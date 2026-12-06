@@ -1,4 +1,4 @@
-# Build context: the repository root (see docker/docker-compose.dev.yml)
+# Build context: the repository root (see compose.yaml)
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /repo
 COPY ["global.json", "Directory.Packages.props", "./"]

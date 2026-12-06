@@ -142,6 +142,17 @@ _NCrunch*
 **.env.local
 
 **.vs
-.vscode
+.vscode/*
+!.vscode/launch.json
 
 /coveragereport
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+tfplan
+*.tfplan
+budget-manager-deploy
+budget-manager-deploy.pub

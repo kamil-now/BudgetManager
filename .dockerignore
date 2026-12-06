@@ -8,4 +8,4 @@
 src/BudgetManager.UI/
 tests/
 coveragereport/
-docker/.env
+.env

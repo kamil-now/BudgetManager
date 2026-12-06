@@ -37,6 +37,9 @@ Writes go through one store of generic entity operations. Every read has a class
 - There are no roles or permissions. Only a ledger has an owner column, every other row reaches it through its parent, and a request lists the rows the mediator has to check against the user in the token.
 - Missing abstractions are deliberate. Nothing is added for a case that does not exist yet.
 
-## Elsewhere
+## Documentation
 
-[GUIDELINES.md](GUIDELINES.md) — commands, test layout, code style.
+1. [GUIDELINES.md](GUIDELINES.md) — commands, test layout, code style.
+2. [infra/README.md](infra/README.md) — deployment, any VM.
+3. [infra/hetzner/README.md](infra/hetzner/README.md) — creating the server on Hetzner.
+4. [src/BudgetManager.UI/README.md](src/BudgetManager.UI/README.md) — the Angular UI.

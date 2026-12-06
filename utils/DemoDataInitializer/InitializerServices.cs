@@ -25,6 +25,8 @@ public static class InitializerServices
         services.UsePostgreSQL(configuration);
         services.UseMediator();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.AddOptions();
+        services.AddSingleton<IRegistrationAllowlist, FileRegistrationAllowlist>();
         services.AddScoped<DemoUser>();
         services.AddScoped<ICurrentUserService>(s => s.GetRequiredService<DemoUser>());
         services.AddScoped<DemoDataInitializer>();

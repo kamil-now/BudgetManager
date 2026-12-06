@@ -1,0 +1,14 @@
+# TLS certificate from Let's Encrypt, renewed by Caddy
+{$DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+
+	# straight to the API, so X-Forwarded-For carries the client address Caddy saw
+	handle /api/* {
+		reverse_proxy budget-manager-api:8080
+	}
+
+	handle {
+		reverse_proxy budget-manager-ui:80
+	}
+}

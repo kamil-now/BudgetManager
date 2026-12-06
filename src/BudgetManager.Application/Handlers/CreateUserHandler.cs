@@ -9,7 +9,7 @@ using BudgetManager.Domain.Models;
 
 namespace BudgetManager.Application.Handlers;
 
-public sealed class CreateUserHandler(IEntityStore store, IPasswordHasher passwordHasher) : IRequestHandler<CreateUserCommand, UserDTO>
+public sealed class CreateUserHandler(IEntityStore store, IPasswordHasher passwordHasher, IRegistrationAllowlist allowlist) : IRequestHandler<CreateUserCommand, UserDTO>
 {
     public async Task<UserDTO> Handle(CreateUserCommand command, CancellationToken cancellationToken)
     {
@@ -39,6 +39,11 @@ public sealed class CreateUserHandler(IEntityStore store, IPasswordHasher passwo
         command.Name?.EnsureNotEmpty().EnsureNotLongerThan(Constants.MaxNameLength);
         command.Password.EnsureValidPassword();
         var preferences = command.Preferences?.EnsureValidPreferences() ?? new UserPreferences();
+
+        if (!await allowlist.IsAllowedAsync(email, cancellationToken))
+        {
+            throw new ValidationException("This email is not allowed to register.");
+        }
 
         if (await store.ExistsAsync<User>(x => x.Email == email, cancellationToken))
         {

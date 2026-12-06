@@ -20,6 +20,8 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection UseBudgetManagerAuth(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.Configure<RegistrationSettings>(configuration.GetSection(RegistrationSettings.SectionName));
+        services.AddSingleton<IRegistrationAllowlist, FileRegistrationAllowlist>();
         var jwtSection = configuration.GetSection("JwtTokenSettings");
         if (!jwtSection.Exists())
             throw new InvalidOperationException("JwtTokenSettings configuration section is missing");

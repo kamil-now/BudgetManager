@@ -1,0 +1,4 @@
+hcloud_token          = "<hetzner api token>"
+admin_ssh_public_key  = "ssh-ed25519 AAAA... you@laptop"
+deploy_ssh_public_key = "ssh-ed25519 AAAA... budget-manager-deploy"
+# domain              = "budget.example.com"

@@ -29,6 +29,8 @@ public class ApplicationFixture : TestBedFixture
         services.AddSingleton<ICurrentUserService>(s => s.GetService<MockCurrentUserService>()!);
 
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.AddOptions();
+        services.AddSingleton<IRegistrationAllowlist, FileRegistrationAllowlist>();
 
         services.UseStore();
         services.UseMediator();

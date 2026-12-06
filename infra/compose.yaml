@@ -1,0 +1,77 @@
+# runs on the server from /opt/budget-manager, next to the .env cloud-init.yaml generated
+# (DOMAIN, DB_*, JWT_SECRET) and the IMAGE_* lines the deploy workflow writes
+name: budget-manager
+
+services:
+  budget-manager-proxy:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - network
+    depends_on:
+      - budget-manager-api
+      - budget-manager-ui
+
+  budget-manager-api:
+    image: ${IMAGE_PREFIX}/api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    networks:
+      - network
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      RunDatabaseMigrationsOnStartup: true
+      ConnectionStrings__DefaultConnection: Host=budget-manager-db;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}
+      JwtTokenSettings__Secret: ${JWT_SECRET}
+      JwtTokenSettings__Issuer: ${DOMAIN}
+      JwtTokenSettings__Audience: ${DOMAIN}
+      Registration__AllowedEmailsFile: /config/allowed-emails.txt
+    # the folder, because a mount of the file alone goes stale when an editor replaces it
+    volumes:
+      - ./config:/config:ro
+    depends_on:
+      budget-manager-db:
+        condition: service_healthy
+
+  budget-manager-ui:
+    image: ${IMAGE_PREFIX}/ui:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    networks:
+      - network
+    # nginx resolves its /api upstream at startup
+    depends_on:
+      - budget-manager-api
+
+  budget-manager-db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    networks:
+      - network
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  network:

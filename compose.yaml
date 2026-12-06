@@ -5,8 +5,8 @@ services:
     env_file:
       - .env
     build:
-      context: ..
-      dockerfile: src/Dockerfile.dev
+      context: .
+      dockerfile: src/BudgetManager.Api/Dockerfile.dev
     ports:
       - "${API_EXTERNAL_PORT}:8080"
     networks:
@@ -24,7 +24,7 @@ services:
   # one-shot: migrates the database and creates the demo data, then exits
   budget-manager-seed:
     build:
-      context: ..
+      context: .
       dockerfile: utils/DemoDataInitializer/Dockerfile
     networks:
       - network
@@ -37,7 +37,7 @@ services:
 
   budget-manager-ui:
     build:
-      context: ../src/BudgetManager.UI
+      context: src/BudgetManager.UI
       dockerfile: Dockerfile.dev
     environment:
       API_PROXY_TARGET: http://budget-manager-api:8080
@@ -46,7 +46,7 @@ services:
     networks:
       - network
     volumes:
-      - ../src/BudgetManager.UI:/app
+      - ./src/BudgetManager.UI:/app
       - /app/node_modules
     depends_on:
       - budget-manager-api

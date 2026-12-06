@@ -1,1 +1,3 @@
 src/BudgetManager.Api/Assets/swagger-dark.css linguist-vendored
+# bash fails on CRLF, which core.autocrlf would check out on Windows
+*.sh text eol=lf

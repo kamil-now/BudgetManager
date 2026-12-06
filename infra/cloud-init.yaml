@@ -1,0 +1,32 @@
+#cloud-config
+# rendered by templatefile() in the provider's Terraform: dollar-brace placeholders are Terraform variables, $(...) is shell
+package_update: true
+package_upgrade: true
+packages:
+  - docker.io
+  - docker-compose-v2
+
+users:
+  - default
+  - name: deploy
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${deploy_ssh_public_key}
+
+ssh_pwauth: false
+
+runcmd:
+  - usermod -aG docker deploy
+  - systemctl enable --now docker
+  - mkdir -p /opt/budget-manager
+  # secrets are generated here and never leave the server
+  - |
+    cat > /opt/budget-manager/.env <<EOF
+    DOMAIN=${domain}
+    DB_NAME=budget_manager
+    DB_USER=budget_manager
+    DB_PASSWORD=$(openssl rand -hex 32)
+    JWT_SECRET=$(openssl rand -hex 64)
+    EOF
+  - chmod 600 /opt/budget-manager/.env
+  - chown -R deploy:deploy /opt/budget-manager
