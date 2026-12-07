@@ -15,7 +15,8 @@ public sealed class GetLedgerHandler(ILedgerReader ledgerReader) : IRequestHandl
         {
             Id = account.Id,
             Balance = account.Balance,
-            Name = account.Name
+            Name = account.Name,
+            IsArchived = account.IsArchived
         }).ToArray();
 
         var budgets = ledger.Budgets.Select(budget =>
@@ -24,7 +25,8 @@ public sealed class GetLedgerHandler(ILedgerReader ledgerReader) : IRequestHandl
             {
                 Id = fund.Id,
                 Balance = fund.Balance,
-                Name = fund.Name
+                Name = fund.Name,
+                IsArchived = fund.IsArchived
             }).ToArray();
             return new LedgerDTO.Budget()
             {

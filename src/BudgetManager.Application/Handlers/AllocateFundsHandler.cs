@@ -14,21 +14,9 @@ public sealed class AllocateFundsHandler(IEntityStore store, IUnallocatedReader 
     {
         ValidateCommand(command);
 
-        var unallocated = await unallocatedReader.ReadAsync(command.LedgerId, command.Currency, cancellationToken);
-        if (unallocated <= 0)
-        {
-            throw new ValidationException($"Nothing to allocate in {command.Currency}.");
-        }
-
-        var amount = new Money(command.Amount ?? unallocated, command.Currency);
-        if (amount.Amount > unallocated)
-        {
-            throw new ValidationException(FormattableString.Invariant(
-                $"Amount {amount.Amount} cannot exceed the unallocated {unallocated} {command.Currency}."));
-        }
-
-        command.Allocation.EnsureValidAllocation(amount);
-
+        var amount = new Money(
+            command.Amount ?? await unallocatedReader.ReadAsync(command.LedgerId, command.Currency, cancellationToken),
+            command.Currency);
         var amounts = await IncomeAllocation.SplitAsync(store, command.Allocation, amount, command.LedgerId, cancellationToken);
         if (amounts.Count == 0)
         {
@@ -38,7 +26,7 @@ public sealed class AllocateFundsHandler(IEntityStore store, IUnallocatedReader 
         var date = command.Date ?? new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero);
 
         var allocation = await store.CreateAsync(
-            Allocation.Create(command.LedgerId, command.Currency, date, amounts),
+            Allocation.Create(command.LedgerId, command.Currency, date, amounts, command.Title),
             cancellationToken);
 
         await store.SaveChangesAsync(cancellationToken);
@@ -50,18 +38,12 @@ public sealed class AllocateFundsHandler(IEntityStore store, IUnallocatedReader 
     {
         command.Currency.EnsureValidCurrency();
 
-        if (command.Amount is { } amount)
-        {
-            if (amount <= 0)
-            {
-                throw new ValidationException("Amount must be positive.");
-            }
-            amount.EnsureValidAmount("Amount");
-        }
-
         if (command.Allocation is null)
         {
             throw new ValidationException("Allocation cannot be empty.");
         }
+
+        command.Allocation.EnsureValidFundAllocation(command.Amount);
+        command.Title?.EnsureNotLongerThan(Constants.MaxTitleLength);
     }
 }

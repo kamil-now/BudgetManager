@@ -29,7 +29,7 @@ import { BudgetService } from '../shared/budget';
 import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
 import { Modal } from '../shared/modal';
-import { AllocationTemplateDTO, BudgetDTO } from '../shared/models';
+import { AllocationTemplateDTO, BudgetDTO, pickable } from '../shared/models';
 import { currencyOptions, formatMoney } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 
@@ -83,7 +83,10 @@ export class AllocationEditor {
   );
 
   protected readonly funds = computed<StepFund[]>(() =>
-    (this.budget()?.funds ?? []).map((f) => ({ id: f.id, label: f.name })),
+    pickable(this.budget()?.funds ?? [], this.selected()?.steps.map((s) => s.fundId)).map((f) => ({
+      id: f.id,
+      label: f.name,
+    })),
   );
 
   protected readonly currencies = computed(() => currencyOptions(this.prefs.favoriteCurrencies()));

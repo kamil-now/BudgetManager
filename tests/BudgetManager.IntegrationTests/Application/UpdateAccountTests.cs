@@ -59,6 +59,48 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
         await Should.NotThrowAsync(() => Mediator.Send(new UpdateAccountCommand(ledger.Accounts.Single().Id, "Bank")));
     }
 
+    [Fact]
+    public async Task UpdateAccount_WhenArchived_ShouldMarkItArchived()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+        var accountId = ledger.Accounts.Single().Id;
+
+        // Act
+        await Mediator.Send(new UpdateAccountCommand(accountId, "Cash", IsArchived: true));
+
+        // Assert
+        (await Mediator.Send(new GetAccountQuery(accountId))).IsArchived.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task UpdateAccount_WhenNameIsTakenByAnArchivedAccount_ShouldSucceed()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+        await Mediator.Send(new UpdateAccountCommand(ledger.Accounts.Single().Id, "Cash", IsArchived: true));
+        var otherId = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Bank"));
+
+        // Act & Assert
+        await Should.NotThrowAsync(() => Mediator.Send(new UpdateAccountCommand(otherId, "Cash")));
+    }
+
+    [Fact]
+    public async Task UpdateAccount_WhenArchivedAccountIsRestored_And_NameIsTaken_ShouldThrowConflictException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+        var archivedId = ledger.Accounts.Single().Id;
+        await Mediator.Send(new UpdateAccountCommand(archivedId, "Cash", IsArchived: true));
+        await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Cash"));
+
+        // Act & Assert
+        await Should.ThrowAsync<ConflictException>(() => Mediator.Send(new UpdateAccountCommand(archivedId, "Cash")));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData(null)]

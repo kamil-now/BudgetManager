@@ -31,6 +31,9 @@ export const en = {
   'common.addAccount': 'Add account',
   'common.toggleTheme': 'Toggle theme',
   'common.empty': 'Empty',
+  'common.archived': 'Archived',
+  'common.archivedName': '{name} (archived)',
+  'common.showArchived': 'Show archived ({count})',
 
   'error.noLedger': 'No ledger selected.',
   'error.invalidDetails': 'Some of the details are not valid.',
@@ -39,6 +42,7 @@ export const en = {
   'error.fundGone': 'A budget or fund is no longer available.',
   'error.tooManyAttempts': 'Too many attempts. Wait a minute and try again.',
   'error.amountPositive': 'Enter an amount greater than zero.',
+  'error.amountNotNegative': 'Enter an amount of zero or more.',
   'error.twoDecimals': 'Use at most 2 decimals.',
   'error.twoDecimalPlaces': 'Amounts and percents can have at most two decimal places.',
   'error.chooseDate': 'Choose a date.',
@@ -167,6 +171,7 @@ export const en = {
   'account.conflict': 'An account with that name already exists in this ledger.',
   'account.gone': 'That account is no longer available.',
   'account.saveFallback': 'Could not save the account. Try again.',
+  'account.archivedHint': 'An archived account keeps its history and money but takes no new money.',
 
   'budget.create': 'Create budget',
   'budget.namePlaceholder': 'e.g. Holiday budget',
@@ -179,6 +184,7 @@ export const en = {
   'budget.removeHint': 'Money in a removed fund goes back to unallocated',
   'budget.gone': 'That budget is no longer available.',
   'budget.saveFallback': 'Could not save the budget. Try again.',
+  'budget.archiveFund': 'Archive fund {name}',
 
   'txd.edit': 'Edit transaction',
   'txd.save': 'Save transaction',
@@ -231,11 +237,11 @@ export const en = {
   'allocate.available': 'Available to allocate',
   'allocate.split': 'Split',
   'allocate.chooseLedger': 'Choose a ledger first.',
-  'allocate.nothing': 'Nothing to allocate in {currency}.',
-  'allocate.atMost': 'The amount can be at most {amount}.',
   'allocate.chooseSplit': 'Choose how to split the money.',
   'allocate.invalid': 'The allocation is not valid.',
   'allocate.fallback': 'Could not allocate the money. Try again.',
+  'allocate.moveHint':
+    'A negative fixed line takes money back out of a fund: with a positive line too it moves money between funds, and with an amount of 0 nothing unallocated is needed.',
 
   'split.none': 'Don\'t allocate',
   'split.template': 'Use a template',
@@ -294,6 +300,7 @@ export const en = {
   'steps.hundredNotLast': 'A 100% step takes everything that is left, so it must be the last step.',
   'steps.percentRange': 'A percent must be above 0 and at most 100.',
   'steps.tooLarge': 'The steps need more than the maximum amount to fund every fixed step.',
+  'steps.takesBackWithPercent': 'Steps that take money out of a fund can only be combined with fixed amounts.',
 
   'templates.title': 'Allocation templates · {name}',
   'templates.save': 'Save templates',

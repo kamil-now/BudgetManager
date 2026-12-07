@@ -46,7 +46,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             switch (entry.State)
             {
-                case EntityState.Added:
+                case EntityState.Added when entry.Entity.CreatedAt == default:
                     entry.Entity.CreatedAt = DateTimeOffset.UtcNow;
                     break;
 

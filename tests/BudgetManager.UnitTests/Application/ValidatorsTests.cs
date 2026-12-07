@@ -553,6 +553,60 @@ public class ValidatorsTests
         result.ShouldBeSameAs(allocation);
     }
 
+    public sealed class InvalidFundAllocations : TheoryData<AllocationInput, decimal?, string>
+    {
+        public InvalidFundAllocations()
+        {
+            var give = new AllocationLineInput(FundA, 0, AllocationType.Fixed, Amount: 40);
+            var take = new AllocationLineInput(FundB, 1, AllocationType.Fixed, Amount: -40);
+
+            Add(new AllocationInput(Lines: [give]), -1, "Amount cannot be negative.");
+            Add(new AllocationInput(Lines: [give with { Amount = 0 }]), null, "Allocation line amount cannot be zero.");
+            Add(
+                new AllocationInput(Lines: [take, new AllocationLineInput(FundA, 2, AllocationType.Percent, Percent: 50)]),
+                null,
+                "Allocation lines that take money out of a fund can only be combined with fixed amounts.");
+            Add(new AllocationInput(Lines: [take with { Amount = -1.234m }]), null, $"Allocation line amount value '{-1.234m}' cannot have more than {Constants.MoneyDecimalPlaces} decimal places.");
+            Add(new AllocationInput(Lines: [give, take with { Sequence = 0 }]), null, "Allocation lines must have unique sequences.");
+        }
+    }
+
+    [Theory]
+    [ClassData(typeof(InvalidFundAllocations))]
+    public void EnsureValidFundAllocation_WhenAllocationIsInvalid_ShouldThrowValidationException(AllocationInput allocation, decimal? amount, string expectedException)
+    {
+        // Act & Assert
+        var ex = Should.Throw<ValidationException>(() => allocation.EnsureValidFundAllocation(amount));
+        ex.Message.ShouldBeEquivalentTo(expectedException);
+    }
+
+    public sealed class ValidFundAllocations : TheoryData<AllocationInput, decimal?>
+    {
+        public ValidFundAllocations()
+        {
+            var give = new AllocationLineInput(FundA, 0, AllocationType.Fixed, Amount: 40);
+            var take = new AllocationLineInput(FundB, 1, AllocationType.Fixed, Amount: -40);
+
+            Add(new AllocationInput(Lines: [give]), null);
+            Add(new AllocationInput(Lines: [give]), 40);
+            Add(new AllocationInput(Lines: [give]), 0);
+            Add(new AllocationInput(Lines: [take, give with { Sequence = 2 }]), 0);
+            Add(new AllocationInput(Lines: [take]), null);
+            Add(new AllocationInput(TemplateId: Guid.NewGuid()), 100);
+        }
+    }
+
+    [Theory]
+    [ClassData(typeof(ValidFundAllocations))]
+    public void EnsureValidFundAllocation_WhenAllocationIsValid_ShouldReturnInput(AllocationInput allocation, decimal? amount)
+    {
+        // Act
+        var result = allocation.EnsureValidFundAllocation(amount);
+
+        // Assert
+        result.ShouldBeSameAs(allocation);
+    }
+
     [Fact]
     public void EnsureValidRange_WhenFromIsLaterThanTo_ShouldThrowValidationException()
     {

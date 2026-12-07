@@ -17,14 +17,14 @@ public sealed class LedgerReader(ApplicationDbContext dbContext) : ILedgerReader
                 x.Name,
                 Accounts = x.Accounts
                     .OrderBy(a => a.Name)
-                    .Select(a => new { a.Id, a.Name })
+                    .Select(a => new { a.Id, a.Name, a.IsArchived })
                     .ToList(),
                 Budgets = x.Budgets
                     .Select(b => new
                     {
                         b.Id,
                         b.Name,
-                        Funds = b.Funds.Select(f => new { f.Id, f.Name }).ToList()
+                        Funds = b.Funds.Select(f => new { f.Id, f.Name, f.IsArchived }).ToList()
                     })
                     .ToList()
             })
@@ -53,11 +53,11 @@ public sealed class LedgerReader(ApplicationDbContext dbContext) : ILedgerReader
         {
             Id = ledger.Id,
             Name = ledger.Name,
-            Accounts = [.. ledger.Accounts.Select(a => new LedgerSummary.Account(a.Id, a.Name, BalanceRows.BalanceOf(accountBalances, a.Id)))],
+            Accounts = [.. ledger.Accounts.Select(a => new LedgerSummary.Account(a.Id, a.Name, BalanceRows.BalanceOf(accountBalances, a.Id), a.IsArchived))],
             Budgets = [.. ledger.Budgets.Select(b => new LedgerSummary.Budget(
                 b.Id,
                 b.Name,
-                [.. b.Funds.Select(f => new LedgerSummary.Fund(f.Id, f.Name, BalanceRows.BalanceOf(fundBalances, f.Id)))]))]
+                [.. b.Funds.Select(f => new LedgerSummary.Fund(f.Id, f.Name, BalanceRows.BalanceOf(fundBalances, f.Id), f.IsArchived))]))]
         };
     }
 }

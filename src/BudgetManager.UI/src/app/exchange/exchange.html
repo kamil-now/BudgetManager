@@ -19,7 +19,7 @@
             [ngModel]="accountId()"
             (ngModelChange)="setAccount($event)"
           >
-            @for (a of accounts(); track a.id) {
+            @for (a of sources(); track a.id) {
               <option [value]="a.id">{{ a.name }}</option>
             }
           </select>

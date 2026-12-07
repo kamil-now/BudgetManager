@@ -29,6 +29,56 @@ public class CreateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     }
 
     [Fact]
+    public async Task CreateAccountTransaction_WhenIncomeGoesToArchivedAccount_ShouldThrowValidationException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+        var accountId = ledger.Accounts.Single().Id;
+        await Mediator.Send(new UpdateAccountCommand(accountId, "Cash", IsArchived: true));
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<ValidationException>(() =>
+            Mediator.Send(new CreateAccountTransactionCommand(accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary")));
+        ex.Message.ShouldBe("An archived account cannot get new money.");
+    }
+
+    [Fact]
+    public async Task CreateAccountTransaction_WhenExpenseIsPaidFromArchivedAccountAndFund_ShouldCreateIt()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food");
+        var accountId = ledger.Accounts.Single().Id;
+        var budget = ledger.Budgets.Single();
+        await Mediator.Send(new UpdateAccountCommand(accountId, "Cash", IsArchived: true));
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name, [new UpdateFundDTO(FundId(ledger, "Food"), "Food", IsArchived: true)]));
+
+        // Act
+        var id = await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(-10, "EUR"), DateTimeOffset.UtcNow, "Shop", FundId: FundId(ledger, "Food")));
+
+        // Assert
+        (await EntityStore.GetAsync<AccountTransaction>(id)).Value.ShouldBe(new Money(-10, "EUR"));
+    }
+
+    [Fact]
+    public async Task CreateAccountTransaction_WhenIncomeIsAllocatedToArchivedFund_ShouldThrowValidationException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        var budget = ledger.Budgets.Single();
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name,
+            [new UpdateFundDTO(FundId(ledger, "Food"), "Food", IsArchived: true), new UpdateFundDTO(FundId(ledger, "Rent"), "Rent")]));
+        var allocation = new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10)]);
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<ValidationException>(() =>
+            Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary", allocation)));
+        ex.Message.ShouldBe("An archived fund cannot get new money.");
+    }
+
+    [Fact]
     public async Task CreateAccountTransaction_WhenAllocationUsesTemplate_ShouldAllocateIncomeByTemplate()
     {
         // Arrange

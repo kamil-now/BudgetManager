@@ -9,12 +9,6 @@ namespace BudgetManager.Application.Handlers;
 
 internal static class IncomeAllocation
 {
-    /// <summary>
-    /// The amount each step gives a fund from <paramref name="income"/>: the pipeline of the template, of the custom
-    /// lines, or of the ledger template followed by the budget templates. Every template (which must be in the income's
-    /// currency) and every fund must belong to <paramref name="ledgerId"/>, custom lines must allocate something, and the
-    /// income must reach the minimum of the steps.
-    /// </summary>
     public static async Task<IReadOnlyList<FundAmount>> SplitAsync(
         IEntityStore store,
         AllocationInput allocation,
@@ -22,15 +16,20 @@ internal static class IncomeAllocation
         Guid ledgerId,
         CancellationToken cancellationToken)
     {
-        if (allocation.TemplateId is { } templateId)
+        var amounts = allocation switch
         {
-            return await FromTemplateAsync(store, templateId, income, ledgerId, cancellationToken);
-        }
-        if (allocation.LedgerTemplate is { } ledgerTemplate)
+            { TemplateId: { } templateId } => await FromTemplateAsync(store, templateId, income, ledgerId, cancellationToken),
+            { LedgerTemplate: { } ledgerTemplate } => await FromLedgerTemplateAsync(store, ledgerTemplate, income, ledgerId, cancellationToken),
+            _ => await FromLinesAsync(store, allocation.Lines ?? [], income, ledgerId, cancellationToken)
+        };
+
+        var funded = amounts.Where(x => x.Amount > 0).Select(x => x.FundId).Distinct().ToArray();
+        if (await store.ExistsAsync<Fund>(x => funded.Contains(x.Id) && x.IsArchived, cancellationToken))
         {
-            return await FromLedgerTemplateAsync(store, ledgerTemplate, income, ledgerId, cancellationToken);
+            throw new ValidationException("An archived fund cannot get new money.");
         }
-        return await FromLinesAsync(store, allocation.Lines ?? [], income, ledgerId, cancellationToken);
+
+        return amounts;
     }
 
     public static IEnumerable<FundTransaction> ToFundTransactions(this IEnumerable<FundAmount> amounts, AccountTransaction income)
@@ -171,7 +170,10 @@ internal static class IncomeAllocation
             throw new ValidationException("Allocated funds must belong to a budget in the account's ledger.");
         }
 
-        var amounts = Split(income, rules);
+
+        IReadOnlyList<FundAmount> amounts = rules.Any(x => x.Value < 0)
+            ? [.. rules.Select(x => new FundAmount(x.TargetId, x.Value))]
+            : Split(income, rules);
         if (amounts.Count == 0)
         {
             throw new ValidationException("Allocation does not allocate anything to funds.");

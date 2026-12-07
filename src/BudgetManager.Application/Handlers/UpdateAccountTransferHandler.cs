@@ -14,6 +14,11 @@ public sealed class UpdateAccountTransferHandler(IEntityStore store) : IRequestH
 
         var transfer = await store.GetAsync<AccountTransfer>(command.Id, [x => x.Expense, x => x.Income], cancellationToken);
 
+        if (command.TargetAccountId != transfer.Income.AccountId || command.Value != transfer.Income.Value)
+        {
+            await store.EnsureAccountNotArchivedAsync(command.TargetAccountId, cancellationToken);
+        }
+
         transfer.UpdateTransfer(
             command.AccountId,
             command.TargetAccountId,

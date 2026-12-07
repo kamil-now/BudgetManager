@@ -1,7 +1,8 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslatePipe } from '../../i18n/t.pipe';
 import { BudgetDTO } from '../../shared/models';
 import { UiActions } from '../../shared/ui-actions';
+import { UiState } from '../../shared/ui-state';
 import { Scope } from '../dashboard-data';
 import { BudgetCard } from '../budget-card/budget-card';
 
@@ -17,6 +18,13 @@ export class BudgetsPanel {
   readonly budgets = input.required<BudgetDTO[]>();
   readonly scope = input<Scope | null>(null);
   readonly scopeChange = output<Scope | null>();
+
+  protected readonly showArchived = inject(UiState).persisted('budgets.showArchived', false);
+  protected readonly archivedCount = computed(
+    () => this.budgets()
+      .flatMap((b) => b.funds)
+      .filter((f) => f.isArchived).length,
+  );
 
   protected newBudget(): void {
     this.ui.open({ kind: 'budget' });

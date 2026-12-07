@@ -11,6 +11,7 @@ public sealed class CreateAccountTransferHandler(IEntityStore store) : IRequestH
     public async Task<Guid> Handle(CreateAccountTransferCommand command, CancellationToken cancellationToken)
     {
         ValidateCommand(command);
+        await store.EnsureAccountNotArchivedAsync(command.TargetAccountId, cancellationToken);
 
         var transfer = AccountTransfer.Transfer(
             command.AccountId,

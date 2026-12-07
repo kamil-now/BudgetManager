@@ -52,6 +52,32 @@ public class GetAccountTransactionTests(ITestOutputHelper testOutputHelper, Appl
     }
 
     [Fact]
+    public async Task GetAccountTransaction_WhenAllocationsWereCreatedAtTheSameTime_ShouldOrderThemById()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        var accountId = ledger.Accounts.Single().Id;
+        var createdAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var income = await EntityStore.CreateAsync(AccountTransaction.Create(accountId, new Money(50, "EUR"), createdAt, "Salary"));
+        var later = FundTransaction.Allocate(FundId(ledger, "Rent"), new Money(20, "EUR"), income);
+        later.Id = Guid.Parse("ffffffff-0000-0000-0000-000000000000");
+        later.CreatedAt = createdAt;
+        var earlier = FundTransaction.Allocate(FundId(ledger, "Food"), new Money(30, "EUR"), income);
+        earlier.Id = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        earlier.CreatedAt = createdAt;
+        await EntityStore.CreateAsync(later);
+        await EntityStore.CreateAsync(earlier);
+        await EntityStore.SaveChangesAsync();
+
+        // Act
+        var result = await Mediator.Send(new GetAccountTransactionQuery(accountId, income.Id));
+
+        // Assert
+        result.ShouldNotBeNull().Allocations.Select(x => x.FundId).ShouldBe([FundId(ledger, "Food"), FundId(ledger, "Rent")]);
+    }
+
+    [Fact]
     public async Task GetAccountTransaction_WhenExpenseIsNotPaidFromFund_ShouldHaveNoFundId()
     {
         // Arrange

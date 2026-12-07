@@ -20,9 +20,14 @@ export class BudgetCard {
 
   readonly budget = input.required<BudgetDTO>();
   readonly scope = input<Scope | null>(null);
+  readonly showArchived = input(false);
   readonly scopeChange = output<Scope | null>();
 
   protected readonly balanceLines = balanceLines;
+
+  protected readonly funds = computed(() =>
+    this.showArchived() ? this.budget().funds : this.budget().funds.filter((f) => !f.isArchived),
+  );
 
   private readonly uiState = inject(UiState);
   private readonly open = this.uiState.persistedSet('budgets.expanded');

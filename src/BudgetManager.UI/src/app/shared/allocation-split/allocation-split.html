@@ -112,6 +112,7 @@
       [steps]="steps()"
       (stepsChange)="setSteps($event)"
       [sample]="amountReady() ? amount() : null"
+      [allowNegative]="allowNegative()"
     />
     @if (funds().length === 0) {
       <p class="hint">{{ 'split.noFunds' | t }}</p>

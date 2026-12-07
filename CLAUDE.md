@@ -54,6 +54,6 @@ Details beyond `README.md` and `GUIDELINES.md`:
 
 **Domain**: entities derive from `Entity` (Guid `Id` defaulted at construction, `CreatedAt`/`UpdatedAt`, identity equality). Money is a `Money(Amount, Currency)` record mapped as an EF owned type into `Amount`/`Currency` columns; multi-currency totals use `Balance : Dictionary<string, decimal>`, which drops zero entries.
 
-**Persistence**: one `IEntityTypeConfiguration` per entity applied by assembly scan, `ConfigureEntity()` for the shared key setup. `ApplicationDbContext` stamps `CreatedAt`/`UpdatedAt` — in the `SaveChanges` override only, not `SaveChangesAsync`.
+**Persistence**: one `IEntityTypeConfiguration` per entity applied by assembly scan, `ConfigureEntity()` for the shared key setup. `ApplicationDbContext` stamps `CreatedAt`/`UpdatedAt` in both `SaveChanges` and `SaveChangesAsync`: `CreatedAt` on insert only when it is unset (`default`), so a preset time (an imported row) survives, `UpdatedAt` on every update.
 
 **Constants** live in `Domain/Constants.cs`, including max lengths used by both validators and EF configuration.

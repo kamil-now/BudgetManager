@@ -107,7 +107,7 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, ApiFixtur
     }
 
     [Fact]
-    public async Task UpdateAllocation_WhenAmountExceedsUnallocated_422()
+    public async Task UpdateAllocation_WhenAmountIsNegative_422()
     {
         // Arrange
         await RegisterAndLogin();
@@ -115,7 +115,7 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, ApiFixtur
         var allocationId = await AllocateAsync(ledger, 25);
 
         // Act
-        var response = await Client.PutAsJsonAsync(Url(ledger.Id, allocationId), Body(Food(ledger), 100.01m));
+        var response = await Client.PutAsJsonAsync(Url(ledger.Id, allocationId), Body(Food(ledger), -1m));
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);

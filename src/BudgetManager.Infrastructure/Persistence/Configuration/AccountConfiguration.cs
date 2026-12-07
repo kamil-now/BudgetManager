@@ -16,10 +16,10 @@ public class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(x => x.Name)
             .IsRequired()
             .HasMaxLength(Constants.MaxNameLength);
-
         builder
             .HasIndex(a => new { a.Name, a.LedgerId })
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("NOT \"IsArchived\"");
 
         builder.HasMany(x => x.Transactions)
             .WithOne(x => x.Account)

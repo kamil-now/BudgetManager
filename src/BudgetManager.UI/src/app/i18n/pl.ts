@@ -33,6 +33,9 @@ export const pl: Record<TranslationKey, string> = {
   'common.addAccount': 'Dodaj konto',
   'common.toggleTheme': 'Przełącz motyw',
   'common.empty': 'Puste',
+  'common.archived': 'Zarchiwizowane',
+  'common.archivedName': '{name} (zarchiwizowany)',
+  'common.showArchived': 'Pokaż zarchiwizowane ({count})',
 
   'error.noLedger': 'Nie wybrano księgi.',
   'error.invalidDetails': 'Niektóre dane są nieprawidłowe.',
@@ -41,6 +44,7 @@ export const pl: Record<TranslationKey, string> = {
   'error.fundGone': 'Budżet lub fundusz nie jest już dostępny.',
   'error.tooManyAttempts': 'Zbyt wiele prób. Odczekaj minutę i spróbuj ponownie.',
   'error.amountPositive': 'Wpisz kwotę większą od zera.',
+  'error.amountNotNegative': 'Wpisz kwotę równą zero lub większą.',
   'error.twoDecimals': 'Użyj najwyżej 2 miejsc po przecinku.',
   'error.twoDecimalPlaces': 'Kwoty i procenty mogą mieć najwyżej dwa miejsca po przecinku.',
   'error.chooseDate': 'Wybierz datę.',
@@ -169,6 +173,7 @@ export const pl: Record<TranslationKey, string> = {
   'account.conflict': 'Konto o tej nazwie już istnieje w tej księdze.',
   'account.gone': 'To konto nie jest już dostępne.',
   'account.saveFallback': 'Nie udało się zapisać konta. Spróbuj ponownie.',
+  'account.archivedHint': 'Zarchiwizowane konto zachowuje historię i pieniądze, ale nie przyjmuje nowych środków.',
 
   'budget.create': 'Utwórz budżet',
   'budget.namePlaceholder': 'np. Budżet wakacyjny',
@@ -181,6 +186,7 @@ export const pl: Record<TranslationKey, string> = {
   'budget.removeHint': 'Pieniądze z usuniętego funduszu wracają do nieprzydzielonych środków',
   'budget.gone': 'Ten budżet nie jest już dostępny.',
   'budget.saveFallback': 'Nie udało się zapisać budżetu. Spróbuj ponownie.',
+  'budget.archiveFund': 'Zarchiwizuj fundusz {name}',
 
   'txd.edit': 'Edytuj transakcję',
   'txd.save': 'Zapisz transakcję',
@@ -233,11 +239,11 @@ export const pl: Record<TranslationKey, string> = {
   'allocate.available': 'Dostępne do przydzielenia',
   'allocate.split': 'Podział',
   'allocate.chooseLedger': 'Najpierw wybierz księgę.',
-  'allocate.nothing': 'Brak środków do przydzielenia w {currency}.',
-  'allocate.atMost': 'Kwota może wynosić najwyżej {amount}.',
   'allocate.chooseSplit': 'Wybierz, jak podzielić pieniądze.',
   'allocate.invalid': 'Przydział jest nieprawidłowy.',
   'allocate.fallback': 'Nie udało się przydzielić pieniędzy. Spróbuj ponownie.',
+  'allocate.moveHint':
+    'Ujemna stała pozycja zabiera pieniądze z funduszu: razem z dodatnią przenosi je między funduszami, a przy kwocie 0 nie potrzeba nieprzydzielonych środków.',
 
   'split.none': 'Nie przydzielaj',
   'split.template': 'Użyj szablonu',
@@ -296,6 +302,7 @@ export const pl: Record<TranslationKey, string> = {
   'steps.hundredNotLast': 'Krok 100% bierze wszystko, co zostało, więc musi być ostatni.',
   'steps.percentRange': 'Procent musi być większy od 0 i co najwyżej 100.',
   'steps.tooLarge': 'Kroki wymagają więcej niż maksymalna kwota, aby w pełni zasilić każdy krok stały.',
+  'steps.takesBackWithPercent': 'Kroki, które zabierają pieniądze z funduszu, można łączyć tylko z kwotami stałymi.',
 
   'templates.title': 'Szablony przydziału · {name}',
   'templates.save': 'Zapisz szablony',

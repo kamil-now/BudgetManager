@@ -48,7 +48,6 @@
             step="0.01"
             min="0"
             placeholder="0.00"
-            [max]="unallocated()"
             [ngModel]="amount()"
             (ngModelChange)="amount.set($event)"
           />
@@ -83,6 +82,8 @@
       [amount]="amount()"
       [currency]="currency()"
       [prefill]="prefill()"
+      [allowNegative]="true"
     />
+    <p class="hint">{{ 'allocate.moveHint' | t }}</p>
   </app-modal>
 }

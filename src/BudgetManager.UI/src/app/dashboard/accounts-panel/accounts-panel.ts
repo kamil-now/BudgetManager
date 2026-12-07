@@ -1,8 +1,9 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslatePipe } from '../../i18n/t.pipe';
 import { AccountDTO } from '../../shared/models';
 import { balanceLines } from '../../shared/money';
 import { UiActions } from '../../shared/ui-actions';
+import { UiState } from '../../shared/ui-state';
 import { Scope, isScope } from '../dashboard-data';
 
 @Component({
@@ -19,6 +20,12 @@ export class AccountsPanel {
   readonly scopeChange = output<Scope | null>();
 
   protected readonly balanceLines = balanceLines;
+  protected readonly showArchived = inject(UiState).persisted('accounts.showArchived', false);
+
+  protected readonly archivedCount = computed(() => this.accounts().filter((a) => a.isArchived).length);
+  protected readonly shown = computed(() =>
+    this.showArchived() ? this.accounts() : this.accounts().filter((a) => !a.isArchived),
+  );
 
   protected isScoped(account: AccountDTO): boolean {
     return isScope(this.scope(), 'account', account.id);

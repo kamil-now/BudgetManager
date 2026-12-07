@@ -110,6 +110,17 @@
   font-size: 0.82rem;
   margin: 0;
 }
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  input {
+    accent-color: var(--accent);
+  }
+}
 
 .segment {
   display: inline-flex;

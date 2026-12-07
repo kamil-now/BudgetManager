@@ -24,7 +24,7 @@ import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
 import { LedgerStore } from '../shared/ledger-store';
 import { Modal } from '../shared/modal';
-import { AccountTransactionDTO, Money } from '../shared/models';
+import { AccountTransactionDTO, Money, pickable } from '../shared/models';
 import { currencyOptions, hasAtMostTwoDecimals } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 import { TransactionKind } from '../shared/ui-actions';
@@ -59,6 +59,7 @@ export class NewTransaction {
   private readonly destroyRef = inject(DestroyRef);
   private readonly prefs = inject(PreferencesService);
   protected readonly store = inject(LedgerStore);
+  protected readonly pickable = pickable;
 
   readonly open = input(false);
   readonly initialKind = input<Kind>('expense');
@@ -108,7 +109,7 @@ export class NewTransaction {
     effect(() => {
       const accounts = this.store.accounts();
       untracked(() => {
-        if (this.open() && !this.accountId) this.accountId = accounts[0]?.id ?? '';
+        if (this.open() && !this.accountId) this.accountId = pickable(accounts)[0]?.id ?? '';
       });
     });
   }
@@ -187,7 +188,7 @@ export class NewTransaction {
     this.currency.set(source?.value.currency ?? this.prefs.defaultCurrency());
     this.date = tx ? calendarDate(tx.date) : today();
     this.title = source?.title ?? '';
-    this.accountId = source?.accountId ?? this.store.accounts()[0]?.id ?? '';
+    this.accountId = source?.accountId ?? pickable(this.store.accounts())[0]?.id ?? '';
 
     this.initialBalance.set(!!tx && isInitialBalance(tx));
     this.hadAllocations.set(false);

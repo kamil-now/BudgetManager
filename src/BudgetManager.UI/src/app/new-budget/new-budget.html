@@ -31,7 +31,7 @@
         <span class="hint">{{ (editing ? 'budget.removeHint' : 'budget.fundsHint') | t }}</span>
       </div>
       <div class="flat-rows funds" role="group" aria-labelledby="nb-funds-label" #fundsList>
-        @for (fund of funds(); track fund.id; let i = $index) {
+        @for (fund of shownFunds(); track fund.id) {
           <div class="flat-row fund-row">
             <div class="input f-name">
               <input
@@ -44,19 +44,43 @@
                 (keydown.enter)="$event.preventDefault()"
               />
             </div>
-            <button
-              type="button"
-              class="btn-icon btn-icon-sm remove"
-              [attr.aria-label]="'common.removeFund' | t"
-              (click)="removeFund(i)"
-            >
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            </button>
+            @if (fund.fundId) {
+              <label class="check archive">
+                <input
+                  type="checkbox"
+                  [name]="'farchived-' + fund.id"
+                  [attr.aria-label]="'budget.archiveFund' | t: { name: fund.name }"
+                  [(ngModel)]="fund.archived"
+                />
+                <span aria-hidden="true">{{ 'common.archived' | t }}</span>
+              </label>
+            }
+            @if (!fund.archived) {
+              <button
+                type="button"
+                class="btn-icon btn-icon-sm remove"
+                [attr.aria-label]="'common.removeFund' | t"
+                (click)="removeFund(fund)"
+              >
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            }
           </div>
         }
       </div>
+      @if (archivedCount() > 0) {
+        <label class="check">
+          <input
+            type="checkbox"
+            name="showArchived"
+            [ngModel]="showArchived()"
+            (ngModelChange)="showArchived.set($event)"
+          />
+          {{ 'common.showArchived' | t: { count: archivedCount() } }}
+        </label>
+      }
     </div>
 
     <div class="funds-foot">

@@ -21,7 +21,7 @@ import { TransferCopy, TransferRef } from '../shared/feed-models';
 import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
 import { Modal } from '../shared/modal';
-import { AccountDTO } from '../shared/models';
+import { AccountDTO, pickable } from '../shared/models';
 import { currencyOptions, formatMoney, hasAtMostTwoDecimals } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 
@@ -59,6 +59,9 @@ export class Transfer {
   protected date = today();
   protected title = '';
   private loadRequest?: Subscription;
+
+  protected readonly fromAccounts = computed(() => pickable(this.accounts(), [this.fromId()]));
+  protected readonly toAccounts = computed(() => pickable(this.accounts(), [this.toId()]));
 
   protected readonly isEdit = computed(() => this.transfer() !== null);
 
@@ -128,7 +131,7 @@ export class Transfer {
   }
 
   private reset(transfer: TransferRef | null, copy: TransferCopy | null): void {
-    const [first, second] = this.accounts();
+    const [first, second] = pickable(this.accounts());
     this.loadRequest?.unsubscribe();
     this.error.set('');
     this.submitting.set(false);

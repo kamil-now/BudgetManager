@@ -53,36 +53,22 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     }
 
     [Fact]
-    public async Task UpdateAllocation_WhenAmountExceedsUnallocatedPlusOldTotal_ShouldThrowValidationException()
+    public async Task UpdateAllocation_WhenAmountExceedsUnallocated_ShouldAllocateItAndLeaveUnallocatedNegative()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         await IncomeAsync(ledger, 100);
         var id = await AllocateAsync(ledger, 80, ("Food", 80));
-        var command = new UpdateAllocationCommand(ledger.Id, id, "EUR", 100.01m,
-            new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 50)]), Date);
+        var command = new UpdateAllocationCommand(ledger.Id, id, "EUR", 120,
+            new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 120)]), Date);
 
-        // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
-        ex.Message.ShouldStartWith("Amount 100.01 cannot exceed the unallocated 100");
-    }
+        // Act
+        await Mediator.Send(command);
 
-    [Fact]
-    public async Task UpdateAllocation_WhenCurrencyChanges_ShouldNotAddTheOldTotalBack()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        await IncomeAsync(ledger, 100);
-        await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(50, "USD"), DateTimeOffset.UtcNow, "Dollars"));
-        var id = await AllocateAsync(ledger, 100, ("Food", 100));
-        var command = new UpdateAllocationCommand(ledger.Id, id, "USD", 60,
-            new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 60)]), Date);
-
-        // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
-        ex.Message.ShouldStartWith("Amount 60 cannot exceed the unallocated 50");
+        // Assert
+        (await RowsAsync(id)).ShouldHaveSingleItem().Value.ShouldBe(new Money(120, "EUR"));
+        (await UnallocatedAsync(ledger.Id)).ShouldBe(-20);
     }
 
     [Fact]
@@ -278,22 +264,60 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
         ex.Message.ShouldBe("Allocation cannot be empty.");
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public async Task UpdateAllocation_WhenAmountIsNotPositive_ShouldThrowValidationException(decimal amount)
+    [Fact]
+    public async Task UpdateAllocation_WhenTitleIsGiven_ShouldReplaceIt()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         await IncomeAsync(ledger, 100);
         var id = await AllocateAsync(ledger, 50, ("Food", 50));
-        var command = new UpdateAllocationCommand(ledger.Id, id, "EUR", amount,
+
+        // Act
+        await Mediator.Send(new UpdateAllocationCommand(ledger.Id, id, "EUR", 50,
+            new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 50)]), Date, "Groceries "));
+
+        // Assert
+        (await EntityStore.GetAsync<Allocation>(id)).Title.ShouldBe("Groceries ");
+    }
+
+    [Fact]
+    public async Task UpdateAllocation_WhenNothingIsUnallocated_And_LinesMoveMoneyBetweenFunds_ShouldReplaceRows()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        await IncomeAsync(ledger, 100);
+        await AllocateAsync(ledger, 100, ("Food", 100));
+        var id = await AllocateAsync(ledger, 0, ("Food", -10), ("Rent", 10));
+
+        // Act
+        await Mediator.Send(new UpdateAllocationCommand(ledger.Id, id, "EUR", 0,
+            new AllocationInput(Lines: [
+                new(FundId(ledger, "Food"), 0, AllocationType.Fixed, -30),
+                new(FundId(ledger, "Rent"), 1, AllocationType.Fixed, 30)]), Date));
+
+        // Assert
+        (await RowsAsync(id)).Select(x => (x.FundId, x.Value.Amount)).ShouldBe([
+            (FundId(ledger, "Food"), -30m),
+            (FundId(ledger, "Rent"), 30m)], ignoreOrder: true);
+        (await UnallocatedAsync(ledger.Id)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task UpdateAllocation_WhenAmountIsNegative_ShouldThrowValidationException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food");
+        await IncomeAsync(ledger, 100);
+        var id = await AllocateAsync(ledger, 50, ("Food", 50));
+        var command = new UpdateAllocationCommand(ledger.Id, id, "EUR", -1,
             new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10)]), Date);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe("Amount must be positive.");
+        ex.Message.ShouldBe("Amount cannot be negative.");
     }
 
     private async Task IncomeAsync(LedgerDTO ledger, decimal amount)

@@ -16,10 +16,9 @@ export interface CreateBudgetCommand {
   allocationTemplates?: NewAllocationTemplateInput[];
 }
 
-/** A fund with an id is renamed, one without is added, and a fund of the budget left out is removed. */
 export interface UpdateBudgetBody {
   name: string;
-  funds: { id?: string | null; name: string }[];
+  funds: { id?: string | null; name: string; isArchived: boolean }[];
 }
 
 @Injectable({ providedIn: 'root' })

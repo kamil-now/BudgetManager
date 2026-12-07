@@ -348,6 +348,60 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
     }
 
     [Fact]
+    public async Task GetLedgerFeed_WhenAllocationMovesMoneyBetweenFunds_ShouldReturnItWithItsNegativeLine()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        var move = await AllocationAsync([new(FundId(ledger, "Food"), -20), new(FundId(ledger, "Rent"), 20)]);
+
+        // Act
+        var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new()));
+
+        // Assert
+        result.Items.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            x => x.Id.ShouldBe(move),
+            x => x.Value.ShouldBe(new Money(0, "EUR")),
+            x => x.Allocations.Select(a => (a.FundName, a.Amount)).ShouldBe([
+                ("Food", new Money(-20, "EUR")),
+                ("Rent", new Money(20, "EUR"))], ignoreOrder: true));
+    }
+
+    [Fact]
+    public async Task GetLedgerFeed_WhenAllocationHasTitle_ShouldReturnIt()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food");
+        await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(100, "EUR"), Today, "Salary"));
+        await Mediator.Send(new AllocateFundsCommand(ledger.Id, "EUR",
+            new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10)]), Date: Today, Title: "initial"));
+
+        // Act
+        var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new() { Types = [FeedItemType.Allocation] }));
+
+        // Assert
+        result.Items.ShouldHaveSingleItem().Title.ShouldBe("initial");
+    }
+
+    [Fact]
+    public async Task GetLedgerFeed_WhenFundIsArchived_ShouldStillReturnItsRows()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food");
+        var allocation = await StandaloneAsync(FundId(ledger, "Food"), 10);
+        var budget = ledger.Budgets.Single();
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name, [new UpdateFundDTO(FundId(ledger, "Food"), "Food", IsArchived: true)]));
+
+        // Act
+        var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new()));
+
+        // Assert
+        result.Items.ShouldHaveSingleItem().Id.ShouldBe(allocation);
+    }
+
+    [Fact]
     public async Task GetLedgerFeed_WhenFundIdIsSet_ShouldReturnAllocationsWithALineInIt()
     {
         // Arrange

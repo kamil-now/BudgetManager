@@ -11,6 +11,7 @@ public sealed class CreateCurrencyExchangeHandler(IEntityStore store) : IRequest
     public async Task<Guid> Handle(CreateCurrencyExchangeCommand command, CancellationToken cancellationToken)
     {
         ValidateCommand(command);
+        await store.EnsureAccountNotArchivedAsync(command.TargetAccountId ?? command.AccountId, cancellationToken);
 
         var transfer = AccountTransfer.Exchange(
             command.AccountId,

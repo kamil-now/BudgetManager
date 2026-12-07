@@ -71,10 +71,8 @@ export class AllocateFunds {
   protected readonly unallocated = computed(() => this.availableIn(this.currency()));
 
   protected readonly currencies = computed(() => {
-    const open = this.store.totals()
-      .filter((t) => t.unallocated > 0)
-      .map((t) => t.currency);
-    const all = open.includes(this.currency()) ? open : [this.currency(), ...open];
+    const held = this.store.totals().map((t) => t.currency);
+    const all = held.includes(this.currency()) ? held : [this.currency(), ...held];
     const favorites = this.prefs.favoriteCurrencies().filter((c) => all.includes(c));
     return [...favorites, ...all.filter((c) => !favorites.includes(c))];
   });
@@ -97,22 +95,18 @@ export class AllocateFunds {
     if (this.submitting()) return;
     const id = this.ledgers.currentLedgerId();
     const currency = this.currency();
-    const left = this.unallocated();
     const amount = this.amount();
     const edited = this.editing();
     if (!id) return this.error.set(translate('allocate.chooseLedger'));
-    if (left <= 0) return this.error.set(translate('allocate.nothing', { currency }));
-    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
-      return this.error.set(translate('error.amountPositive'));
-    }
-    if (!hasAtMostTwoDecimals(amount)) return this.error.set(translate('error.twoDecimals'));
-    if (cents(amount) > cents(left)) {
-      return this.error.set(translate('allocate.atMost', { amount: formatMoney(left, currency) }));
-    }
-    if (!this.date) return this.error.set(translate('error.chooseDate'));
     const split: SplitResult = this.split()?.build() ?? {};
     if (split.error) return this.error.set(split.error);
     if (!split.allocation) return this.error.set(translate('allocate.chooseSplit'));
+
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) {
+      return this.error.set(translate('error.amountNotNegative'));
+    }
+    if (!hasAtMostTwoDecimals(amount)) return this.error.set(translate('error.twoDecimals'));
+    if (!this.date) return this.error.set(translate('error.chooseDate'));
 
     this.error.set('');
     this.submitting.set(true);
@@ -151,7 +145,8 @@ export class AllocateFunds {
     const first = this.store.totals().find((t) => t.unallocated > 0)?.currency;
     const chosen = source?.currency ?? dialog.currency ?? first ?? this.prefs.defaultCurrency();
     this.currency.set(chosen);
-    this.amount.set(source ? source.amount : this.defaultAmount(chosen));
+    // an allocation that took money back totals below zero, but put no new money in
+    this.amount.set(source ? Math.max(source.amount, 0) : this.defaultAmount(chosen));
     this.date = dialog.allocation ? calendarDate(dialog.allocation.date) : today();
     this.title = source?.title ?? '';
     this.prefill.set(source ? { mode: 'custom', lines: source.lines } : autoPrefill);
@@ -159,9 +154,10 @@ export class AllocateFunds {
     this.submitting.set(false);
   }
 
-  private defaultAmount(currency: string): number | null {
+  /** All that is unallocated, or none when nothing is, for a move between funds. */
+  private defaultAmount(currency: string): number {
     const left = this.availableIn(currency);
-    return left > 0 ? left : null;
+    return left > 0 ? left : 0;
   }
 
   private availableIn(currency: string): number {

@@ -89,6 +89,10 @@
   background: var(--card);
 }
 
+.tile.archived {
+  opacity: 0.65;
+}
+
 .no-funds {
   padding: 0 6px;
 }

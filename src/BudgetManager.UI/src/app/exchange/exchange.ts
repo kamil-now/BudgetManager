@@ -21,7 +21,7 @@ import { TransferCopy, TransferRef } from '../shared/feed-models';
 import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
 import { Modal } from '../shared/modal';
-import { AccountDTO, Money } from '../shared/models';
+import { AccountDTO, Money, pickable } from '../shared/models';
 import { currencyOptions, formatNumber, hasAtMostTwoDecimals } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 
@@ -50,8 +50,9 @@ export class Exchange {
 
   protected readonly accountId = signal('');
   protected readonly targetId = signal('');
+  protected readonly sources = computed(() => pickable(this.accounts(), [this.accountId()]));
   protected readonly targets = computed(() =>
-    this.accounts().filter((a) => a.id !== this.accountId()),
+    pickable(this.accounts(), [this.targetId()]).filter((a) => a.id !== this.accountId()),
   );
   protected readonly sellAmount = signal<number | null>(null);
   protected readonly sellCurrency = signal('EUR');
@@ -143,7 +144,7 @@ export class Exchange {
   }
 
   private reset(transfer: TransferRef | null, copy: TransferCopy | null): void {
-    const [first] = this.accounts();
+    const [first] = pickable(this.accounts());
     this.loadRequest?.unsubscribe();
     this.error.set('');
     this.submitting.set(false);

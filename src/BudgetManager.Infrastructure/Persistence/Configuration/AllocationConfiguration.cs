@@ -20,6 +20,9 @@ public class AllocationConfiguration : IEntityTypeConfiguration<Allocation>
         builder.Property(x => x.Date)
             .IsRequired();
 
+        builder.Property(x => x.Title)
+            .HasMaxLength(Constants.MaxTitleLength);
+
         builder.Property(x => x.IsInitial)
             .IsRequired();
 

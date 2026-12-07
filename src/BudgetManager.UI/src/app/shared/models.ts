@@ -11,6 +11,7 @@ export interface FundDTO {
   id: string;
   balance: Balance;
   name: string;
+  isArchived: boolean;
 }
 
 export interface BudgetDTO {
@@ -24,6 +25,14 @@ export interface AccountDTO {
   id: string;
   balance: Balance;
   name: string;
+  isArchived: boolean;
+}
+
+export function pickable<T extends { id: string; isArchived: boolean }>(
+  items: readonly T[],
+  picked: readonly (string | null | undefined)[] = [],
+): T[] {
+  return items.filter((x) => !x.isArchived || picked.includes(x.id));
 }
 
 export interface LedgerDTO {

@@ -5,6 +5,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   effect,
   inject,
   input,
@@ -23,6 +24,7 @@ import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
 import { Modal } from '../shared/modal';
 import { BudgetDTO, FundDTO } from '../shared/models';
+import { UiState } from '../shared/ui-state';
 
 const maxNameLength = 100;
 
@@ -32,13 +34,22 @@ interface FundForm {
   name: string;
   /** The saved fund this row edits; none for a fund added in the form. */
   fundId?: string;
+  archived: boolean;
+  /** Archived when the form opened. */
+  wasArchived: boolean;
 }
 
 let fundSeq = 0;
 
-const newFund = (): FundForm => ({ id: ++fundSeq, name: '' });
+const newFund = (): FundForm => ({ id: ++fundSeq, name: '', archived: false, wasArchived: false });
 
-const existingFund = (fund: FundDTO): FundForm => ({ id: ++fundSeq, name: fund.name, fundId: fund.id });
+const existingFund = (fund: FundDTO): FundForm => ({
+  id: ++fundSeq,
+  name: fund.name,
+  fundId: fund.id,
+  archived: fund.isArchived,
+  wasArchived: fund.isArchived,
+});
 
 @Component({
   selector: 'app-new-budget',
@@ -66,6 +77,12 @@ export class NewBudget {
 
   protected name = '';
   protected readonly funds = signal<FundForm[]>([newFund()]);
+  protected readonly showArchived = inject(UiState).persisted('budgets.showArchived', false);
+  /** Funds archived before the form opened are hidden unless shown; they are sent either way. */
+  protected readonly archivedCount = computed(() => this.funds().filter((f) => f.wasArchived).length);
+  protected readonly shownFunds = computed(() =>
+    this.showArchived() ? this.funds() : this.funds().filter((f) => !f.wasArchived),
+  );
 
   constructor() {
     effect(() => {
@@ -78,8 +95,8 @@ export class NewBudget {
     afterNextRender(() => this.focusLastFund(), { injector: this.injector });
   }
 
-  protected removeFund(index: number): void {
-    this.funds.update((list) => list.filter((_, i) => i !== index));
+  protected removeFund(fund: FundForm): void {
+    this.funds.update((list) => list.filter((f) => f.id !== fund.id));
   }
 
   protected submit(): void {
@@ -93,7 +110,7 @@ export class NewBudget {
     const request: Observable<unknown> = editing
       ? this.budgets.updateBudget(editing.id, {
         name: this.name.trim(),
-        funds: this.funds().map((f) => ({ id: f.fundId ?? null, name: f.name.trim() })),
+        funds: this.funds().map((f) => ({ id: f.fundId ?? null, name: f.name.trim(), isArchived: f.archived })),
       })
       : this.budgets.createBudget(this.buildCommand());
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -118,10 +135,13 @@ export class NewBudget {
 
   private validate(): string {
     const names = this.funds().map((f) => f.name.trim());
+    const open = this.funds()
+      .filter((f) => !f.archived)
+      .map((f) => f.name.trim());
     if (!this.budget() && !this.ledgers.currentLedgerId()) return translate('error.noLedger');
     if (!this.name.trim()) return translate('budget.nameRequired');
     if (names.some((n) => !n)) return translate('error.fundName');
-    if (new Set(names).size !== names.length) return translate('wizard.err.uniqueFunds');
+    if (new Set(open).size !== open.length) return translate('wizard.err.uniqueFunds');
     return '';
   }
 

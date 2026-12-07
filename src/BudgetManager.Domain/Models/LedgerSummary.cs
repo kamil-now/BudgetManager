@@ -7,9 +7,9 @@ public record LedgerSummary
     public required IEnumerable<Account> Accounts { get; init; }
     public required IEnumerable<Budget> Budgets { get; init; }
 
-    public record Account(Guid Id, string Name, Balance Balance);
+    public record Account(Guid Id, string Name, Balance Balance, bool IsArchived);
 
     public record Budget(Guid Id, string Name, IEnumerable<Fund> Funds);
 
-    public record Fund(Guid Id, string Name, Balance Balance);
+    public record Fund(Guid Id, string Name, Balance Balance, bool IsArchived);
 }

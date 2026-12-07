@@ -3,7 +3,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using BudgetManager.Application.Models;
 using BudgetManager.Domain;
+using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
+using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
 using BudgetManager.Domain.Services;
 
@@ -61,9 +63,6 @@ public static class ValidationExtensions
         return funds;
     }
 
-    /// <summary>
-    /// Validates the funds of an edited budget: the rules of a new budget's funds, and every existing fund listed once.
-    /// </summary>
     public static IReadOnlyList<UpdateFundDTO> EnsureValidFunds(this IEnumerable<UpdateFundDTO>? funds)
     {
         var array = funds?.ToArray() ?? [];
@@ -76,7 +75,11 @@ public static class ValidationExtensions
             throw new ValidationException("Fund cannot be empty.");
         }
 
-        array.Select(x => new CreateFundDTO(x.Name)).EnsureValidFunds();
+        foreach (var fund in array)
+        {
+            fund.Name.EnsureNotEmpty("Fund name").EnsureNotLongerThan(Constants.MaxNameLength, "Fund name");
+        }
+        array.Where(x => !x.IsArchived).Select(x => new CreateFundDTO(x.Name)).EnsureValidFunds();
 
         var ids = array.Where(x => x.Id is not null).Select(x => x.Id!.Value).ToArray();
         foreach (var id in ids)
@@ -91,10 +94,6 @@ public static class ValidationExtensions
         return array;
     }
 
-    /// <summary>
-    /// Validates the allocation templates of a new budget: a name that is unique in the budget, a currency, and steps
-    /// that follow the pipeline rules and name funds of <paramref name="funds"/>. A null <paramref name="templates"/> is none.
-    /// </summary>
     public static IEnumerable<CreateAllocationTemplateDTO> EnsureValidAllocationTemplates(
         this IEnumerable<CreateAllocationTemplateDTO>? templates,
         IEnumerable<CreateFundDTO> funds)
@@ -137,11 +136,6 @@ public static class ValidationExtensions
         return array;
     }
 
-    /// <summary>
-    /// Validates the allocation of a new ledger's initial balances: every allocation names a fund of <paramref name="budgets"/>,
-    /// and in each currency the allocations add up to exactly the positive total of the <paramref name="accounts"/>' initial balances.
-    /// A null <paramref name="allocations"/> is treated as none, so positive balances still have to be allocated.
-    /// </summary>
     public static IEnumerable<InitialAllocationDTO> EnsureValidInitialAllocations(
         this IEnumerable<InitialAllocationDTO>? allocations,
         IEnumerable<CreateBudgetDTO> budgets,
@@ -216,10 +210,6 @@ public static class ValidationExtensions
         return lines!;
     }
 
-    /// <summary>
-    /// Validates the lines of a ledger's allocation template: no empty line or budget, then the pipeline rules of
-    /// <see cref="EnsureValidSteps"/>. Budgets may repeat.
-    /// </summary>
     public static IEnumerable<LedgerAllocationLine> EnsureValidLedgerAllocationLines(this IEnumerable<LedgerAllocationLine> lines, string currency)
     {
         currency.EnsureValidCurrency("Allocation template currency");
@@ -239,11 +229,7 @@ public static class ValidationExtensions
         return array;
     }
 
-    /// <summary>
-    /// The rules shared by template lines and custom allocation lines: no empty line or fund, then the pipeline rules
-    /// of <see cref="EnsureValidSteps"/>. Funds may repeat.
-    /// </summary>
-    private static void EnsureValidRules(AllocationLine[] lines)
+    private static void EnsureValidRules(AllocationLine[] lines, bool allowNegative = false)
     {
         foreach (var line in lines)
         {
@@ -254,17 +240,12 @@ public static class ValidationExtensions
             line.FundId.EnsureNotEmpty("Allocation line fund");
         }
 
-        EnsureValidSteps([.. lines.Select(x => new Step(x.Sequence, x.Type, x.Amount, x.Percent))], "Allocation line");
+        EnsureValidSteps([.. lines.Select(x => new Step(x.Sequence, x.Type, x.Amount, x.Percent))], "Allocation line", allowNegative);
     }
 
     private readonly record struct Step(int Sequence, AllocationType Type, decimal? Amount, decimal? Percent);
 
-    /// <summary>
-    /// The pipeline rules: at least one step, unique sequences, every value valid for its type (a fixed amount above zero,
-    /// a percent above zero and up to 100), a 100% step only last because it takes everything that is left, and a minimum
-    /// that does not exceed the maximum amount.
-    /// </summary>
-    private static void EnsureValidSteps(Step[] steps, string name)
+    private static void EnsureValidSteps(Step[] steps, string name, bool allowNegative = false)
     {
         if (steps.Length == 0)
         {
@@ -278,7 +259,7 @@ public static class ValidationExtensions
 
         foreach (var step in steps)
         {
-            EnsureValidAllocationValue(step.Sequence, step.Type, step.Amount, step.Percent, name);
+            EnsureValidAllocationValue(step.Sequence, step.Type, step.Amount, step.Percent, name, allowNegative);
         }
 
         var ordered = steps.OrderBy(x => x.Sequence).ToArray();
@@ -298,12 +279,6 @@ public static class ValidationExtensions
         }
     }
 
-    /// <summary>
-    /// Validates the allocation of <paramref name="income"/> to funds, by a template or by custom lines that follow the
-    /// pipeline rules of a template. Whether the income reaches the minimum is checked when it is split. With
-    /// <paramref name="allowClear"/> (an update), empty lines and no template are accepted for any amount: they only
-    /// remove the existing allocations.
-    /// </summary>
     public static AllocationInput EnsureValidAllocation(this AllocationInput allocation, Money income, bool allowClear = false)
     {
         if (allowClear && allocation.Lines is not null && !allocation.AllocatesAnything)
@@ -314,6 +289,34 @@ public static class ValidationExtensions
         {
             throw new ValidationException("Only an income can be allocated to funds.");
         }
+
+        return allocation.EnsureValidSource(allowNegative: false);
+    }
+
+    public static AllocationInput EnsureValidFundAllocation(this AllocationInput allocation, decimal? amount)
+    {
+        if (amount is { } value)
+        {
+            value.EnsureValidAmount("Amount");
+            if (value < 0)
+            {
+                throw new ValidationException("Amount cannot be negative.");
+            }
+        }
+
+        allocation.EnsureValidSource(allowNegative: true);
+
+        var lines = allocation.Lines?.ToArray() ?? [];
+        if (lines.Any(x => x.Amount < 0) && lines.Any(x => x.Type != AllocationType.Fixed))
+        {
+            throw new ValidationException("Allocation lines that take money out of a fund can only be combined with fixed amounts.");
+        }
+
+        return allocation;
+    }
+
+    private static AllocationInput EnsureValidSource(this AllocationInput allocation, bool allowNegative)
+    {
         if (new object?[] { allocation.TemplateId, allocation.Lines, allocation.LedgerTemplate }.Count(x => x is not null) != 1)
         {
             throw new ValidationException("Allocation must have exactly one of a template, lines or a ledger template.");
@@ -338,15 +341,11 @@ public static class ValidationExtensions
             return allocation;
         }
 
-        EnsureValidRules([.. allocation.Lines!.Select(x => x?.ToLine()!)]);
+        EnsureValidRules([.. allocation.Lines!.Select(x => x?.ToLine()!)], allowNegative);
 
         return allocation;
     }
 
-    /// <summary>
-    /// Validates the fund an expense is paid from: nothing to check when there is none, otherwise the value must be an
-    /// expense and the transaction cannot also be allocated.
-    /// </summary>
     public static void EnsureValidExpenseFund(this Guid? fundId, Money value, AllocationInput? allocation)
     {
         if (fundId is not { } id)
@@ -365,6 +364,14 @@ public static class ValidationExtensions
         }
     }
 
+    public static async Task EnsureAccountNotArchivedAsync(this IEntityStore store, Guid accountId, CancellationToken cancellationToken)
+    {
+        if (await store.ExistsAsync<Account>(x => x.Id == accountId && x.IsArchived, cancellationToken))
+        {
+            throw new ValidationException("An archived account cannot get new money.");
+        }
+    }
+
     public static void EnsureValidRange(this DateTimeOffset? from, DateTimeOffset? to)
     {
         if (from > to)
@@ -373,7 +380,7 @@ public static class ValidationExtensions
         }
     }
 
-    private static void EnsureValidAllocationValue(int sequence, AllocationType type, decimal? amount, decimal? percent, string name)
+    private static void EnsureValidAllocationValue(int sequence, AllocationType type, decimal? amount, decimal? percent, string name, bool allowNegative)
     {
         sequence.EnsureNonnegative($"{name} sequence");
 
@@ -384,7 +391,11 @@ public static class ValidationExtensions
                 {
                     throw new ValidationException($"{name} amount is required.");
                 }
-                if (amount.Value <= 0)
+                if (allowNegative && amount.Value == 0)
+                {
+                    throw new ValidationException($"{name} amount cannot be zero.");
+                }
+                if (!allowNegative && amount.Value <= 0)
                 {
                     throw new ValidationException($"{name} amount must be greater than zero.");
                 }

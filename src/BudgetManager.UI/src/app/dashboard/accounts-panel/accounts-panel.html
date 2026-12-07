@@ -1,7 +1,7 @@
 <section class="card panel" aria-labelledby="h-accounts">
   <div class="card-head">
     <h2 class="section-title" id="h-accounts">{{ 'accounts.title' | t }}</h2>
-    <span class="count muted tiny">{{ accounts().length }}</span>
+    <span class="count muted tiny">{{ shown().length }}</span>
     <button
       type="button"
       class="btn-icon btn-icon-sm"
@@ -18,8 +18,8 @@
     <p class="muted small none">{{ 'accounts.none' | t }}</p>
   } @else {
     <ul class="tiles panel-scroll">
-      @for (account of accounts(); track account.id) {
-        <li class="account-row">
+      @for (account of shown(); track account.id) {
+        <li class="account-row" [class.archived]="account.isArchived">
           <button
             type="button"
             class="tile"
@@ -37,7 +37,12 @@
                 <span class="sr-only">{{ 'common.empty' | t }}</span>
               }
             </span>
-            <span class="tile-name">{{ account.name }}</span>
+            <span class="tile-name">
+              {{ account.name }}
+              @if (account.isArchived) {
+                <span class="muted tiny">· {{ 'common.archived' | t }}</span>
+              }
+            </span>
           </button>
           <button
             type="button"
@@ -53,5 +58,15 @@
         </li>
       }
     </ul>
+    @if (archivedCount() > 0) {
+      <label class="check show-archived">
+        <input
+          type="checkbox"
+          [checked]="showArchived()"
+          (change)="showArchived.set(!showArchived())"
+        />
+        {{ 'common.showArchived' | t: { count: archivedCount() } }}
+      </label>
+    }
   }
 </section>

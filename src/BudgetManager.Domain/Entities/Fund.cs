@@ -8,6 +8,8 @@ public class Fund : Entity, IAccessControlled<Fund>
     public required Guid BudgetId { get; set; }
     public required string Name { get; set; }
 
+    public bool IsArchived { get; set; }
+
     public Budget Budget { get; set; } = null!;
 
     public virtual ICollection<FundTransaction> Transactions { get; set; } = [];

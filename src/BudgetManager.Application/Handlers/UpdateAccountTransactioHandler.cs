@@ -37,6 +37,11 @@ public sealed class UpdateAccountTransactioHandler(IEntityStore store) : IReques
             }
         }
 
+        if (command.Amount.Amount > 0 && (command.AccountId != transaction.AccountId || command.Amount != transaction.Value))
+        {
+            await store.EnsureAccountNotArchivedAsync(command.AccountId, cancellationToken);
+        }
+
         if (transaction.Type == AccountTransactionType.InitialBalance)
         {
             if (command.Date != transaction.Date)

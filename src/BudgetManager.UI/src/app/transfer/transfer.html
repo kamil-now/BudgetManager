@@ -19,7 +19,7 @@
             [ngModel]="fromId()"
             (ngModelChange)="fromId.set($event)"
           >
-            @for (a of accounts(); track a.id) {
+            @for (a of fromAccounts(); track a.id) {
               <option [value]="a.id">{{ a.name }}</option>
             }
           </select>
@@ -37,7 +37,7 @@
         <label for="tf-to">{{ 'common.to' | t }}</label>
         <div class="input">
           <select id="tf-to" name="to" [ngModel]="toId()" (ngModelChange)="toId.set($event)">
-            @for (a of accounts(); track a.id) {
+            @for (a of toAccounts(); track a.id) {
               <option [value]="a.id">{{ a.name }}</option>
             }
           </select>

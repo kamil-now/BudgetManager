@@ -14,9 +14,15 @@ public sealed class UpdateCurrencyExchangeHandler(IEntityStore store) : IRequest
 
         var transfer = await store.GetAsync<AccountTransfer>(command.Id, [x => x.Expense, x => x.Income], cancellationToken);
 
+        var targetAccountId = command.TargetAccountId ?? command.AccountId;
+        if (targetAccountId != transfer.Income.AccountId || command.Buy != transfer.Income.Value)
+        {
+            await store.EnsureAccountNotArchivedAsync(targetAccountId, cancellationToken);
+        }
+
         transfer.UpdateExchange(
             command.AccountId,
-            command.TargetAccountId ?? command.AccountId,
+            targetAccountId,
             command.Sell,
             command.Buy,
             command.Date,

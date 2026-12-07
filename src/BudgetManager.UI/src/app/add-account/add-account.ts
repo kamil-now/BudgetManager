@@ -48,6 +48,7 @@ export class AddAccount {
   protected readonly error = signal('');
 
   protected name = '';
+  protected archived = false;
   protected amount: number | null = null;
   protected currency = 'EUR';
 
@@ -106,7 +107,7 @@ export class AddAccount {
     this.error.set('');
     this.submitting.set(true);
     this.accountsApi
-      .updateAccount(account.id, name)
+      .updateAccount(account.id, name, this.archived)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.done(),
@@ -135,6 +136,7 @@ export class AddAccount {
     this.submitting.set(false);
     this.currency = this.prefs.defaultCurrency();
     this.name = this.account()?.name ?? '';
+    this.archived = this.account()?.isArchived ?? false;
     this.amount = null;
   }
 }

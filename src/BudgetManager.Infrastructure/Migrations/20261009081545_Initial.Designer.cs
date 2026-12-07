@@ -34,6 +34,9 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("LedgerId")
                         .HasColumnType("uuid");
 
@@ -56,7 +59,8 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.HasIndex("LedgerId");
 
                     b.HasIndex("Name", "LedgerId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("NOT \"IsArchived\"");
 
                     b.ToTable("Accounts", (string)null);
                 });
@@ -156,6 +160,10 @@ namespace BudgetManager.Infrastructure.Migrations
 
                     b.Property<Guid>("LedgerId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -302,6 +310,9 @@ namespace BudgetManager.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()

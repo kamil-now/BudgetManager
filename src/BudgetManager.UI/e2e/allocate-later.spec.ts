@@ -89,10 +89,6 @@ test.describe('allocate later', () => {
     await openNew(page, 'Allocation');
     await expect(dialog.locator('.af-left')).toContainText('500.00');
 
-    await dialog.getByLabel('Amount', { exact: true }).fill('600');
-    await dialog.getByRole('button', { name: 'Allocate', exact: true }).click();
-    await expect(dialog.getByRole('alert')).toHaveText(/^The amount can be at most 500\.00\s?EUR\.$/);
-
     await dialog.getByLabel('Amount', { exact: true }).fill('200');
     await mode('Custom').click();
     await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Savings' });
@@ -175,5 +171,27 @@ test.describe('allocate later', () => {
 
     await expect(editButton('Savings copy E2E')).toHaveCount(0);
     await expect(fund('Savings')).toContainText('420.00');
+  });
+
+  test('moves money between funds with a negative line', async () => {
+    await page.goto('/dashboard');
+    await openNew(page, 'Allocation');
+    await dialog.getByLabel('Amount', { exact: true }).fill('0');
+    await mode('Custom').click();
+    await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Food' });
+    await dialog.getByLabel('Fund 1 amount', { exact: true }).fill('-100');
+    await dialog.getByRole('button', { name: 'Add step', exact: true }).click();
+    await dialog.getByLabel('Fund 2', { exact: true }).selectOption({ label: 'Savings' });
+    await dialog.getByLabel('Fund 2 amount', { exact: true }).fill('100');
+    await dialog.getByLabel('Title', { exact: true }).fill('Food to savings E2E');
+    await allocate();
+
+    await expect(fund('Food')).toContainText('800.00');
+    await expect(fund('Savings')).toContainText('520.00');
+    await expect(total()).toContainText('400.00');
+
+    await pick('Food to savings E2E', 'Edit');
+    await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Food to savings E2E');
+    await expect(dialog.getByLabel('Amount', { exact: true })).toHaveValue('0');
   });
 });

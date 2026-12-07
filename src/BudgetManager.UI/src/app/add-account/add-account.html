@@ -25,6 +25,14 @@
       </div>
     </div>
 
+    @if (editing) {
+      <label class="check">
+        <input type="checkbox" name="archived" [(ngModel)]="archived" />
+        {{ 'common.archived' | t }}
+      </label>
+      <p class="hint">{{ 'account.archivedHint' | t }}</p>
+    }
+
     @if (!editing) {
     <div class="field">
       <label for="aa-amount">{{ 'account.initialBalance' | t }}</label>

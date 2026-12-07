@@ -17,7 +17,7 @@ public sealed class LedgerStatisticsReader(ApplicationDbContext dbContext) : ILe
             {
                 Accounts = x.Accounts
                     .OrderBy(a => a.Name)
-                    .Select(a => new LedgerStatistics.Account(a.Id, a.Name))
+                    .Select(a => new { a.Id, a.Name, a.IsArchived })
                     .ToList(),
                 Budgets = x.Budgets
                     .OrderBy(b => b.Name)
@@ -27,7 +27,7 @@ public sealed class LedgerStatisticsReader(ApplicationDbContext dbContext) : ILe
                         b.Name,
                         Funds = b.Funds
                             .OrderBy(f => f.Name)
-                            .Select(f => new LedgerStatistics.Fund(f.Id, f.Name))
+                            .Select(f => new { f.Id, f.Name, f.IsArchived })
                             .ToList()
                     })
                     .ToList()
@@ -79,15 +79,23 @@ public sealed class LedgerStatisticsReader(ApplicationDbContext dbContext) : ILe
                 g.Key.Currency,
                 g.Sum(x => (from == null || x.Date >= from)
                     && (includeInitial || x.Allocation == null || !x.Allocation.IsInitial)
-                    && x.Value.Amount > 0 ? x.Value.Amount : 0),
-                g.Sum(x => (from == null || x.Date >= from) && x.Value.Amount < 0 ? x.Value.Amount : 0),
+                    && (x.AllocationId != null || x.Value.Amount > 0) ? x.Value.Amount : 0),
+                g.Sum(x => (from == null || x.Date >= from) && x.AllocationId == null && x.Value.Amount < 0 ? x.Value.Amount : 0),
                 g.Sum(x => x.Value.Amount)))
             .ToArrayAsync(cancellationToken);
 
+        var accountIds = accountTotals.Select(x => x.AccountId).ToHashSet();
+        var fundIds = fundTotals.Select(x => x.FundId).ToHashSet();
+
         return new LedgerStatistics
         {
-            Accounts = structure.Accounts,
-            Budgets = [.. structure.Budgets.Select(b => new LedgerStatistics.Budget(b.Id, b.Name, b.Funds))],
+            Accounts = [.. structure.Accounts
+                .Where(a => !a.IsArchived || accountIds.Contains(a.Id))
+                .Select(a => new LedgerStatistics.Account(a.Id, a.Name))],
+            Budgets = [.. structure.Budgets.Select(b => new LedgerStatistics.Budget(
+                b.Id,
+                b.Name,
+                [.. b.Funds.Where(f => !f.IsArchived || fundIds.Contains(f.Id)).Select(f => new LedgerStatistics.Fund(f.Id, f.Name))]))],
             Totals = totals,
             AccountTotals = accountTotals,
             FundTotals = fundTotals

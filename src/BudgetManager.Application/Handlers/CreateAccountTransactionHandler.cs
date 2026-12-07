@@ -13,6 +13,11 @@ public sealed class CreateAccountTransactionHandler(IEntityStore store) : IReque
     {
         ValidateCommand(command);
 
+        if (command.Value.Amount > 0)
+        {
+            await store.EnsureAccountNotArchivedAsync(command.AccountId, cancellationToken);
+        }
+
         IReadOnlyList<FundAmount> allocations = [];
         if (command.Allocation is not null || command.FundId is not null)
         {

@@ -41,9 +41,24 @@
     <ul class="budgets panel-scroll">
       @for (budget of budgets(); track budget.id) {
         <li>
-          <app-budget-card [budget]="budget" [scope]="scope()" (scopeChange)="scopeChange.emit($event)" />
+          <app-budget-card
+            [budget]="budget"
+            [scope]="scope()"
+            [showArchived]="showArchived()"
+            (scopeChange)="scopeChange.emit($event)"
+          />
         </li>
       }
     </ul>
+    @if (archivedCount() > 0) {
+      <label class="check show-archived">
+        <input
+          type="checkbox"
+          [checked]="showArchived()"
+          (change)="showArchived.set(!showArchived())"
+        />
+        {{ 'common.showArchived' | t: { count: archivedCount() } }}
+      </label>
+    }
   }
 </section>

@@ -23,7 +23,7 @@ import {
   of,
   switchMap,
 } from 'rxjs';
-import { minimumAmount, stepsProblem, toAllocationLines } from '../allocation';
+import { minimumAmount, stepsProblem, takesBack, toAllocationLines } from '../allocation';
 import { AllocationApi } from '../allocation-api';
 import { AllocationInput, FundAmount, SplitPreview } from '../allocation-models';
 import {
@@ -37,7 +37,7 @@ import {
 import { BudgetService } from '../budget';
 import { httpErrorMessage } from '../http-error';
 import { LedgerService } from '../ledger';
-import { AllocationTemplateDTO, BudgetDTO, LedgerAllocationTemplateDTO } from '../models';
+import { AllocationTemplateDTO, BudgetDTO, LedgerAllocationTemplateDTO, pickable } from '../models';
 import { formatMoney, hasAtMostTwoDecimals } from '../money';
 
 export type SplitMode = 'none' | 'template' | 'ledger' | 'custom';
@@ -119,6 +119,7 @@ export class AllocationSplit {
   readonly heading = input('');
   readonly disabled = input(false);
   readonly prefill = input<SplitPrefill | null>(null);
+  readonly allowNegative = input(false);
 
   protected readonly headingId = `split-title-${++splitSeq}`;
   protected readonly formatMoney = formatMoney;
@@ -237,13 +238,22 @@ export class AllocationSplit {
     () => this.options().find((o) => o.template.id === this.templateId())?.template,
   );
 
-  protected readonly funds = computed<StepFund[]>(() =>
-    this.budgets().flatMap((b) => b.funds.map((f) => ({ id: f.id, label: f.name, group: b.name }))),
-  );
+  protected readonly funds = computed<StepFund[]>(() => {
+    const picked = this.steps().map((s) => s.fundId);
+    return this.budgets().flatMap((b) =>
+      (this.allowNegative() ? b.funds : pickable(b.funds, picked)).map((f) => ({
+        id: f.id,
+        label: f.isArchived ? translate('common.archivedName', { name: f.name }) : f.name,
+        group: b.name,
+      })),
+    );
+  });
+
+  private readonly takesBack = computed(() => this._mode() === 'custom' && takesBack(this.steps()));
 
   protected readonly customProblem = computed(() => {
-    const problem = stepProblemText(stepsProblem(this.steps()));
-    if (problem) return problem;
+    const problem = stepProblemText(stepsProblem(this.steps(), this.allowNegative()));
+    if (problem || this.takesBack()) return problem;
     const minimum = minimumAmount(toAllocationLines(this.steps()));
     const amount = this.amount();
     if (this.amountReady() && minimum !== null && Math.round(minimum * 100) > Math.round((amount as number) * 100)) {
@@ -281,7 +291,7 @@ export class AllocationSplit {
       const ledgerId = this.ledgers.currentLedgerId();
       const amount = this.amount();
       const allocation = this.allocation();
-      if (!ledgerId || !allocation || this.disabled() || !this.amountReady()) return null;
+      if (!ledgerId || !allocation || this.disabled() || !this.amountReady() || this.takesBack()) return null;
       return { ledgerId, amount: amount as number, currency: this.currency(), allocation };
     },
     { equal: (a, b) => keyOf(a) === keyOf(b) },
@@ -403,7 +413,7 @@ export class AllocationSplit {
   }
 
   private firstStep(): StepDraft {
-    return newStep(this.funds()[0]?.id ?? '');
+    return newStep(pickable(this.budgets().flatMap((b) => b.funds))[0]?.id ?? '');
   }
 
   private apply(prefill: SplitPrefill | null): void {

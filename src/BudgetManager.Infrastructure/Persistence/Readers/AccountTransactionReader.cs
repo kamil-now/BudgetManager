@@ -34,6 +34,7 @@ public sealed class AccountTransactionReader(ApplicationDbContext dbContext) : I
             .AsNoTracking()
             .Where(x => x.AccountTransactionId == id)
             .OrderBy(x => x.CreatedAt)
+            .ThenBy(x => x.Id)
             .Select(x => new FundAmount(x.FundId, x.Value.Amount))
             .ToArrayAsync(cancellationToken);
 

@@ -1,6 +1,9 @@
+using BudgetManager.Application.Commands;
+using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain.Entities;
+using BudgetManager.Domain.Enums;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -26,6 +29,31 @@ public class GetLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetLedgerStatisticsQuery(ledgerId, new())));
+    }
+
+    [Fact]
+    public async Task GetLedger_WhenAccountAndFundAreArchived_ShouldReturnThemMarkedWithTheirBalances()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food");
+        var account = ledger.Accounts.Single();
+        var budget = ledger.Budgets.Single();
+        await Mediator.Send(new CreateAccountTransactionCommand(account.Id, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
+            new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 40)])));
+        await Mediator.Send(new UpdateAccountCommand(account.Id, account.Name, IsArchived: true));
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name, [new UpdateFundDTO(FundId(ledger, "Food"), "Food", IsArchived: true)]));
+
+        // Act
+        var result = await Mediator.Send(new GetLedgerQuery(ledger.Id));
+
+        // Assert
+        result.Accounts.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            x => x.IsArchived.ShouldBeTrue(),
+            x => x.Balance["EUR"].ShouldBe(100));
+        result.Budgets.Single().Funds.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            x => x.IsArchived.ShouldBeTrue(),
+            x => x.Balance["EUR"].ShouldBe(40));
     }
 
     [Fact]

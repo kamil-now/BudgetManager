@@ -33,11 +33,9 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
             .Select(x => (Guid?)x.Id)
             .ToArray();
 
-        // the page's incomes and allocations, with all of their lines whatever the fund scope; the payment of an expense
-        // is a negative row and is not a line
         var linesByOwner = (await dbContext.FundTransactions
                 .AsNoTracking()
-                .Where(x => x.Value.Amount > 0 && (ownerIds.Contains(x.AccountTransactionId) || ownerIds.Contains(x.AllocationId)))
+                .Where(x => ownerIds.Contains(x.AccountTransactionId) || ownerIds.Contains(x.AllocationId))
                 .OrderBy(x => x.CreatedAt)
                 .ThenBy(x => x.Id)
                 .Select(x => new
@@ -133,9 +131,10 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
     /// <summary>
     /// Every item of the ledger as a flat row. The type codes are <see cref="FeedItemType"/>
     /// (0 Income, 1 Expense, 2 Transfer, 3 Exchange, 4 Allocation), and the account transaction types are
-    /// <see cref="AccountTransactionType"/> (0 Regular, 1 InitialBalance). Zero amounts are left out.
-    /// An expense paid from a fund carries the fund and its budget. An allocation is one row per Allocation (its total, the
-    /// distinct budget and fund names of its lines); its last column marks an initial allocation like an initial balance.
+    /// <see cref="AccountTransactionType"/> (0 Regular, 1 InitialBalance). Zero amounts are left out, except the total of an
+    /// allocation, which is zero for a move between funds. An expense paid from a fund carries the fund and its budget.
+    /// An allocation is one row per Allocation with lines (its title, its total, the distinct budget and fund names of its
+    /// lines); its last column marks an initial allocation like an initial balance.
     /// The ledger parameter is named explicitly: the default names of interpolated parameters (p0, p1…) collide with
     /// the parameters EF generates for the composed query, such as the paging ones.
     /// </summary>
@@ -194,7 +193,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
                4,
                al."Date",
                al."CreatedAt",
-               NULL::text,
+               al."Title",
                NULL, NULL, NULL, NULL,
                NULL::uuid,
                s."BudgetNames",
@@ -213,7 +212,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
             JOIN "Funds" fu ON fu."Id" = f."FundId"
             JOIN "Budgets" b ON b."Id" = fu."BudgetId"
             WHERE f."AllocationId" = al."Id") s ON TRUE
-        WHERE al."LedgerId" = @feed_ledger_id AND s."Amount" <> 0
+        WHERE al."LedgerId" = @feed_ledger_id AND s."Amount" IS NOT NULL
         """;
 
     /// <summary>

@@ -19,6 +19,7 @@ import {
   minimumAmount,
   runPipeline,
   stepsProblem,
+  takesBack,
   toAllocationLines,
 } from '../allocation';
 import { formatMoney } from '../money';
@@ -79,6 +80,8 @@ export function stepProblemText(problem: StepProblem, target: StepTarget = 'fund
       return translate('steps.hundredNotLast');
     case 'tooLarge':
       return translate('steps.tooLarge');
+    case 'takesBackWithPercent':
+      return translate('steps.takesBackWithPercent');
     default:
       return '';
   }
@@ -100,6 +103,7 @@ export class AllocationSteps {
   readonly sample = input<number | null>(null);
   /** What the steps allocate to: the funds of a budget's template or the budgets of a ledger's template. */
   readonly target = input<StepTarget>('fund');
+  readonly allowNegative = input(false);
 
   protected readonly id = `steps-${++hostSeq}`;
   protected readonly formatMoney = formatMoney;
@@ -116,8 +120,10 @@ export class AllocationSteps {
   });
 
   private readonly lines = computed(() => toAllocationLines(this.steps()));
-  protected readonly minimum = computed(() => minimumAmount(this.lines()));
-  protected readonly problem = computed(() => stepProblemText(stepsProblem(this.steps()), this.target()));
+  protected readonly minimum = computed(() => (takesBack(this.steps()) ? 0 : minimumAmount(this.lines())));
+  protected readonly problem = computed(() =>
+    stepProblemText(stepsProblem(this.steps(), this.allowNegative()), this.target()),
+  );
 
   protected readonly run = computed(() => {
     const sample = this.sample();

@@ -19,3 +19,12 @@
 .account-row .edit {
   flex: none;
 }
+
+.account-row.archived .tile {
+  opacity: 0.65;
+}
+
+.show-archived {
+  padding: 8px 12px 0;
+  color: var(--muted);
+}

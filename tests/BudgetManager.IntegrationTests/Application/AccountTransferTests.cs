@@ -159,6 +159,79 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
         ex.Message.ShouldBe("Initial balance cannot be moved to another account.");
     }
 
+    [Fact]
+    public async Task CreateAccountTransfer_WhenTargetAccountIsArchived_ShouldThrowValidationException()
+    {
+        // Arrange
+        var userId = await MockAuthenticatedUserAsync();
+        var source = await CreateAccountAsync(userId);
+        var target = await CreateAccountAsync(userId, source.LedgerId, isArchived: true);
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<ValidationException>(() =>
+            Mediator.Send(new CreateAccountTransferCommand(source.Id, target.Id, new(100, "PLN"), DateTimeOffset.UtcNow, null)));
+        ex.Message.ShouldBe("An archived account cannot get new money.");
+    }
+
+    [Fact]
+    public async Task CreateAccountTransfer_WhenSourceAccountIsArchived_ShouldCreateIt()
+    {
+        // Arrange
+        var userId = await MockAuthenticatedUserAsync();
+        var source = await CreateAccountAsync(userId, isArchived: true);
+        var target = await CreateAccountAsync(userId, source.LedgerId);
+
+        // Act & Assert
+        await Should.NotThrowAsync(() =>
+            Mediator.Send(new CreateAccountTransferCommand(source.Id, target.Id, new(100, "PLN"), DateTimeOffset.UtcNow, null)));
+    }
+
+    [Fact]
+    public async Task CreateCurrencyExchange_WhenAccountIsArchived_ShouldThrowValidationException()
+    {
+        // Arrange
+        var userId = await MockAuthenticatedUserAsync();
+        var account = await CreateAccountAsync(userId, isArchived: true);
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<ValidationException>(() =>
+            Mediator.Send(new CreateCurrencyExchangeCommand(account.Id, null, new(90, "EUR"), new(100, "USD"), DateTimeOffset.UtcNow, null)));
+        ex.Message.ShouldBe("An archived account cannot get new money.");
+    }
+
+    [Fact]
+    public async Task UpdateAccountTransfer_WhenTargetAccountWasArchived_And_OnlyTitleChanges_ShouldUpdateIt()
+    {
+        // Arrange
+        var userId = await MockAuthenticatedUserAsync();
+        var source = await CreateAccountAsync(userId);
+        var target = await CreateAccountAsync(userId, source.LedgerId);
+        var date = DateTimeOffset.UtcNow;
+        var id = await Mediator.Send(new CreateAccountTransferCommand(source.Id, target.Id, new(100, "PLN"), date, null));
+        await Mediator.Send(new UpdateAccountCommand(target.Id, target.Name, IsArchived: true));
+
+        // Act
+        await Mediator.Send(new UpdateAccountTransferCommand(id, source.Id, target.Id, new(100, "PLN"), date, "renamed"));
+
+        // Assert
+        (await GetTransactionsAsync(id)).Income.Title.ShouldBe("renamed");
+    }
+
+    [Fact]
+    public async Task UpdateAccountTransfer_WhenTargetAccountWasArchived_And_ValueGrows_ShouldThrowValidationException()
+    {
+        // Arrange
+        var userId = await MockAuthenticatedUserAsync();
+        var source = await CreateAccountAsync(userId);
+        var target = await CreateAccountAsync(userId, source.LedgerId);
+        var id = await Mediator.Send(new CreateAccountTransferCommand(source.Id, target.Id, new(100, "PLN"), DateTimeOffset.UtcNow, null));
+        await Mediator.Send(new UpdateAccountCommand(target.Id, target.Name, IsArchived: true));
+
+        // Act & Assert
+        await Should.ThrowAsync<ValidationException>(() =>
+            Mediator.Send(new UpdateAccountTransferCommand(id, source.Id, target.Id, new(150, "PLN"), DateTimeOffset.UtcNow, null)));
+    }
+
     private async Task<(AccountTransaction Expense, AccountTransaction Income)> GetTransactionsAsync(Guid transferId)
     {
         var transfer = await EntityStore.GetAsync<AccountTransfer>(transferId);
@@ -167,7 +240,7 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
         return (expense, income);
     }
 
-    private async Task<Account> CreateAccountAsync(Guid ownerId, Guid? ledgerId = null)
+    private async Task<Account> CreateAccountAsync(Guid ownerId, Guid? ledgerId = null, bool isArchived = false)
     {
         if (ledgerId == null)
         {
@@ -176,7 +249,7 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
             ledgerId = ledger.Id;
         }
 
-        var account = await EntityStore.CreateAsync(new Account { LedgerId = ledgerId.Value, Name = $"Account {Guid.NewGuid()}" });
+        var account = await EntityStore.CreateAsync(new Account { LedgerId = ledgerId.Value, Name = $"Account {Guid.NewGuid()}", IsArchived = isArchived });
         await EntityStore.SaveChangesAsync();
         return account;
     }

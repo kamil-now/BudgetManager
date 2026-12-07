@@ -216,6 +216,48 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
         result.UpdatedAt.ShouldNotBeNull();
     }
 
+    [Fact]
+    public async Task Add_WhenAccountWithTheSameNameIsArchived_SavesAccount()
+    {
+        // Arrange
+        var user = NewUser();
+        var ledger = NewLedger(user);
+        var name = $"Test Account {Guid.NewGuid()}";
+        var dbContext = GetContext();
+        dbContext.Users.Add(user);
+        dbContext.Ledgers.Add(ledger);
+        dbContext.Accounts.Add(new Account { LedgerId = ledger.Id, Name = name, IsArchived = true });
+        await dbContext.SaveChangesAsync(CancellationToken.None);
+
+        // Act
+        var other = GetContext();
+        other.Accounts.Add(new Account { LedgerId = ledger.Id, Name = name });
+        await other.SaveChangesAsync(CancellationToken.None);
+
+        // Assert
+        GetContext().Accounts.Count(x => x.LedgerId == ledger.Id && x.Name == name).ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Add_WhenCreatedAtIsSet_KeepsIt()
+    {
+        // Arrange
+        var createdAt = new DateTimeOffset(2023, 9, 9, 17, 41, 55, 153, TimeSpan.Zero);
+        var user = NewUser();
+        var ledger = NewLedger(user);
+        var account = new Account { LedgerId = ledger.Id, Name = $"Test Account {Guid.NewGuid()}", CreatedAt = createdAt };
+        var dbContext = GetContext();
+
+        // Act
+        dbContext.Users.Add(user);
+        dbContext.Ledgers.Add(ledger);
+        dbContext.Accounts.Add(account);
+        await dbContext.SaveChangesAsync(CancellationToken.None);
+
+        // Assert
+        GetContext().Accounts.Single(x => x.Id == account.Id).CreatedAt.ShouldBe(createdAt);
+    }
+
     private static User NewUser() => new()
     {
         Name = "Test User",

@@ -15,7 +15,7 @@ public sealed class BudgetReader(ApplicationDbContext dbContext) : IBudgetReader
             {
                 x.Id,
                 x.Name,
-                Funds = x.Funds.Select(f => new { f.Id, f.Name }).ToList()
+                Funds = x.Funds.Select(f => new { f.Id, f.Name, f.IsArchived }).ToList()
             })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -34,6 +34,6 @@ public sealed class BudgetReader(ApplicationDbContext dbContext) : IBudgetReader
         return new BudgetSummary(
             budget.Id,
             budget.Name,
-            [.. budget.Funds.Select(f => new BudgetSummary.Fund(f.Id, f.Name,BalanceRows.BalanceOf(fundBalances, f.Id)))]);
+            [.. budget.Funds.Select(f => new BudgetSummary.Fund(f.Id, f.Name, BalanceRows.BalanceOf(fundBalances, f.Id), f.IsArchived))]);
     }
 }

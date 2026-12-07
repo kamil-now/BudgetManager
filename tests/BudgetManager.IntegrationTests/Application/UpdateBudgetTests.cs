@@ -247,6 +247,59 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
+    public async Task UpdateBudget_WhenFundIsArchived_ShouldKeepItsMoneyAndMarkItArchived()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        var food = FundId(ledger, "Food");
+        await IncomeAsync(ledger, 100);
+        await AllocationAsync(ledger.Id, (food, 20));
+
+        // Act
+        await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget",
+            [new(food, "Food", IsArchived: true), new(FundId(ledger, "Rent"), "Rent")]));
+
+        // Assert
+        var fund = (await Mediator.Send(new GetBudgetQuery(ledger.Budgets.Single().Id))).Funds.Single(x => x.Id == food);
+        fund.IsArchived.ShouldBeTrue();
+        fund.Balance.ShouldBe(new Balance { ["EUR"] = 20 });
+    }
+
+    [Fact]
+    public async Task UpdateBudget_WhenArchivedFundIsLeftOut_ShouldKeepIt()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        var food = FundId(ledger, "Food");
+        var rent = FundId(ledger, "Rent");
+        await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(food, "Food", IsArchived: true), new(rent, "Rent")]));
+
+        // Act
+        await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(rent, "Rent")]));
+
+        // Assert
+        (await EntityStore.ExistsAsync<Fund>(x => x.Id == food && x.IsArchived)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task UpdateBudget_WhenFundNameIsTakenByAnArchivedFund_ShouldAddIt()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food");
+        var food = FundId(ledger, "Food");
+
+        // Act
+        await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(food, "Food", IsArchived: true), new(null, "Food")]));
+
+        // Assert
+        (await Mediator.Send(new GetBudgetQuery(ledger.Budgets.Single().Id))).Funds
+            .Select(x => (x.Name, x.IsArchived)).ShouldBe([("Food", true), ("Food", false)], ignoreOrder: true);
+    }
+
+    [Fact]
     public async Task UpdateBudget_WhenFundIsListedTwice_ShouldThrowValidationException()
     {
         // Arrange

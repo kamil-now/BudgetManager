@@ -15,7 +15,8 @@ public sealed class GetBudgetHandler(IBudgetReader budgetReader) : IRequestHandl
         {
             Id = fund.Id,
             Balance = fund.Balance,
-            Name = fund.Name
+            Name = fund.Name,
+            IsArchived = fund.IsArchived
         }).ToArray();
 
         return new BudgetDTO

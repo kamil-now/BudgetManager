@@ -15,6 +15,7 @@ public record LedgerDTO
         public required Guid Id { get; init; }
         public required Balance Balance { get; init; }
         public required string Name { get; init; }
+        public required bool IsArchived { get; init; }
     };
 
     public record Budget
@@ -30,5 +31,6 @@ public record LedgerDTO
         public Guid Id { get; init; }
         public required Balance Balance { get; init; }
         public required string Name { get; init; }
+        public required bool IsArchived { get; init; }
     }
 }

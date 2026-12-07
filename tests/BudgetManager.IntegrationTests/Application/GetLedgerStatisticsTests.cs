@@ -190,6 +190,64 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
     }
 
     [Fact]
+    public async Task GetLedgerStatistics_WhenAllocationMovesMoneyBetweenFunds_ShouldCountItAsAllocatedNotSpent()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        await IncomeAsync(ledger, 100, January, ("Food", 30));
+        await Mediator.Send(new AllocateFundsCommand(ledger.Id, "EUR", new AllocationInput(Lines: [
+            new(FundId(ledger, "Food"), 0, AllocationType.Fixed, -10),
+            new(FundId(ledger, "Rent"), 1, AllocationType.Fixed, 10)]), Amount: 0, Date: February));
+
+        // Act
+        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new()));
+
+        // Assert
+        FlowsOf(statistics, "Food")["EUR"].ShouldBe(new LedgerStatisticsDTO.FundFlow(Allocated: 20, Spent: 0, NetChange: 20, Ending: 20));
+        FlowsOf(statistics, "Rent")["EUR"].ShouldBe(new LedgerStatisticsDTO.FundFlow(Allocated: 10, Spent: 0, NetChange: 10, Ending: 10));
+    }
+
+    [Fact]
+    public async Task GetLedgerStatistics_WhenArchivedAccountAndFundHaveNoFigures_ShouldLeaveThemOut()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        var budget = ledger.Budgets.Single();
+        await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Old"));
+        var old = (await Mediator.Send(new GetLedgerQuery(ledger.Id))).Accounts.Single(x => x.Name == "Old");
+        await Mediator.Send(new UpdateAccountCommand(old.Id, "Old", IsArchived: true));
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name,
+            [new UpdateFundDTO(FundId(ledger, "Food"), "Food"), new UpdateFundDTO(FundId(ledger, "Rent"), "Rent", IsArchived: true)]));
+
+        // Act
+        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new()));
+
+        // Assert
+        statistics.ShouldNotBeNull();
+        statistics.Accounts.Select(x => x.Name).ShouldBe(["Cash"]);
+        statistics.Budgets.Single().Funds.Select(x => x.Name).ShouldBe(["Food"]);
+    }
+
+    [Fact]
+    public async Task GetLedgerStatistics_WhenArchivedFundHoldsMoney_ShouldListIt()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food");
+        var budget = ledger.Budgets.Single();
+        await IncomeAsync(ledger, 100, January, ("Food", 30));
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name, [new UpdateFundDTO(FundId(ledger, "Food"), "Food", IsArchived: true)]));
+
+        // Act
+        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new()));
+
+        // Assert
+        FlowsOf(statistics, "Food")["EUR"].Ending.ShouldBe(30);
+    }
+
+    [Fact]
     public async Task GetLedgerStatistics_WhenPaidExpenseIsBeforeFrom_ShouldOnlyLowerEnding()
     {
         // Arrange

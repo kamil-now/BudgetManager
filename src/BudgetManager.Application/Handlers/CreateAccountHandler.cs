@@ -32,7 +32,7 @@ public sealed class CreateAccountHandler(IEntityStore store) : IRequestHandler<C
 
     private async Task ValidateCommandAsync(CreateAccountCommand command, CancellationToken cancellationToken)
     {
-        if (await store.ExistsAsync<Account>(x => x.Name == command.Name && x.LedgerId == command.LedgerId, cancellationToken))
+        if (await store.ExistsAsync<Account>(x => x.Name == command.Name && x.LedgerId == command.LedgerId && !x.IsArchived, cancellationToken))
         {
             throw new ConflictException($"Account with name {command.Name} already exists in ledger {command.LedgerId}.");
         }

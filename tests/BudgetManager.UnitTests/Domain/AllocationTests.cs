@@ -49,7 +49,7 @@ public class AllocationTests
         var allocation = Allocation.CreateInitial(LedgerId, "EUR", [new FundAmount(Food, 30)]);
 
         // Act & Assert
-        Should.Throw<InvalidOperationException>(() => allocation.Update("EUR", Date));
+        Should.Throw<InvalidOperationException>(() => allocation.Update("EUR", Date, null));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class AllocationTests
         var allocation = Allocation.CreateInitial(LedgerId, "EUR", [new FundAmount(Food, 30)]);
 
         // Act
-        allocation.Update("PLN", default);
+        allocation.Update("PLN", default, null);
 
         // Assert
         allocation.ShouldSatisfyAllConditions(
@@ -75,12 +75,35 @@ public class AllocationTests
         var newDate = Date.AddDays(5);
 
         // Act
-        allocation.Update("PLN", newDate);
+        allocation.Update("PLN", newDate, "Bonus");
 
         // Assert
         allocation.ShouldSatisfyAllConditions(
             x => x.Currency.ShouldBe("PLN"),
             x => x.Date.ShouldBe(newDate),
+            x => x.Title.ShouldBe("Bonus"),
             x => x.Transactions.ShouldAllBe(t => t.Date == newDate));
+    }
+
+    [Fact]
+    public void Create_WhenTitleIsGiven_ShouldKeepIt()
+    {
+        // Act
+        var allocation = Allocation.Create(LedgerId, "EUR", Date, [new FundAmount(Food, 30)], "initial ");
+
+        // Assert
+        allocation.Title.ShouldBe("initial ");
+    }
+
+    [Fact]
+    public void Create_WhenMoneyMovesBetweenFunds_ShouldCreateNegativeAndPositiveRowsTotallingZero()
+    {
+        // Act
+        var allocation = Allocation.Create(LedgerId, "EUR", Date, [new FundAmount(Food, -30), new FundAmount(Rent, 30)]);
+
+        // Assert
+        allocation.ShouldSatisfyAllConditions(
+            x => x.Total.ShouldBe(0),
+            x => x.Transactions.Select(t => t.Value.Amount).ShouldBe([-30m, 30m]));
     }
 }

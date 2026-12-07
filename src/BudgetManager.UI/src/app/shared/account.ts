@@ -41,8 +41,8 @@ export class AccountService {
     return this.http.post<string>('/api/accounts', body);
   }
 
-  updateAccount(accountId: string, name: string): Observable<void> {
-    return this.http.put<void>(`/api/accounts/${accountId}`, { name });
+  updateAccount(accountId: string, name: string, isArchived: boolean): Observable<void> {
+    return this.http.put<void>(`/api/accounts/${accountId}`, { name, isArchived });
   }
 
   getTransaction(accountId: string, id: string): Observable<AccountTransactionDTO> {

@@ -63,14 +63,14 @@ public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApiFixture f
     }
 
     [Fact]
-    public async Task AllocateFunds_WhenAmountExceedsUnallocated_422()
+    public async Task AllocateFunds_WhenAmountIsNegative_422()
     {
         // Arrange
         await RegisterAndLogin();
         var ledger = await CreateLedgerWithIncomeAsync();
 
         // Act
-        var response = await Client.PostAsJsonAsync(Url(ledger.Id), Body(Food(ledger), amount: 100.01m));
+        var response = await Client.PostAsJsonAsync(Url(ledger.Id), Body(Food(ledger), amount: -1m));
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);

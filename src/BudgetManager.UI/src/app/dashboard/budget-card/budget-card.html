@@ -57,10 +57,11 @@
   [id]="'budget-body-' + b.id"
   [hidden]="!expanded()">
 <ul class="tiles">
-  @for (fund of b.funds; track fund.id) {
+  @for (fund of funds(); track fund.id) {
   <li>
     <button type="button"
       class="tile"
+      [class.archived]="fund.isArchived"
       [class.on]="isFundScoped(fund)"
       [attr.aria-pressed]="isFundScoped(fund)"
       (click)="toggleFund(b, fund)">
@@ -72,7 +73,12 @@
         <span class="sr-only">{{ 'common.empty' | t }}</span>
         }
       </span>
-      <span class="tile-name">{{ fund.name }}</span>
+      <span class="tile-name">
+        {{ fund.name }}
+        @if (fund.isArchived) {
+        <span class="muted tiny">· {{ 'common.archived' | t }}</span>
+        }
+      </span>
     </button>
   </li>
   } @empty {

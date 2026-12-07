@@ -32,7 +32,7 @@ public sealed class UpdateBudgetHandler(IEntityStore store) : IRequestHandler<Up
         budget.Name = command.Name;
 
         var kept = funds.Where(x => x.Id is not null).Select(x => x.Id!.Value).ToHashSet();
-        var removed = existing.Keys.Where(x => !kept.Contains(x)).ToArray();
+        var removed = existing.Values.Where(x => !kept.Contains(x.Id) && !x.IsArchived).Select(x => x.Id).ToArray();
         await RemoveFundsAsync(budget, removed, cancellationToken);
 
         foreach (var fund in funds)
@@ -40,11 +40,14 @@ public sealed class UpdateBudgetHandler(IEntityStore store) : IRequestHandler<Up
             if (fund.Id is { } id)
             {
                 existing[id].Name = fund.Name;
+                existing[id].IsArchived = fund.IsArchived;
             }
             else
             {
                 // the id is set at construction, so a fund found only through Funds would be taken for an existing row
-                await store.CreateAsync(budget.AddFund(fund.Name), cancellationToken);
+                var added = budget.AddFund(fund.Name);
+                added.IsArchived = fund.IsArchived;
+                await store.CreateAsync(added, cancellationToken);
             }
         }
 

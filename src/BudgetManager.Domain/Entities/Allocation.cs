@@ -9,6 +9,7 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
     public Guid LedgerId { get; private set; }
     public string Currency { get; private set; } = null!;
     public DateTimeOffset Date { get; private set; }
+    public string? Title { get; private set; }
 
     /// <summary>
     /// The allocation made when the ledger was created; its date cannot be changed.
@@ -24,13 +25,13 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
 
     private Allocation() { }
 
-    public static Allocation Create(Guid ledgerId, string currency, DateTimeOffset date, IEnumerable<FundAmount> amounts)
-        => New(ledgerId, currency, date, false, amounts);
+    public static Allocation Create(Guid ledgerId, string currency, DateTimeOffset date, IEnumerable<FundAmount> amounts, string? title = null)
+        => New(ledgerId, currency, date, false, title, amounts);
 
     public static Allocation CreateInitial(Guid ledgerId, string currency, IEnumerable<FundAmount> amounts)
-        => New(ledgerId, currency, default, true, amounts);
+        => New(ledgerId, currency, default, true, null, amounts);
 
-    public void Update(string currency, DateTimeOffset date)
+    public void Update(string currency, DateTimeOffset date, string? title)
     {
         if (IsInitial && date != Date)
         {
@@ -39,6 +40,7 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
 
         Currency = currency;
         Date = date;
+        Title = title;
 
         foreach (var transaction in Transactions)
         {
@@ -51,6 +53,7 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
         string currency,
         DateTimeOffset date,
         bool isInitial,
+        string? title,
         IEnumerable<FundAmount> amounts)
     {
         var allocation = new Allocation
@@ -58,6 +61,7 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
             LedgerId = ledgerId,
             Currency = currency,
             Date = date,
+            Title = title,
             IsInitial = isInitial
         };
         allocation.Transactions.AddRange(amounts.Select(x =>
