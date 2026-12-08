@@ -6,6 +6,7 @@
         <ng-container *ngTemplateOutlet="cell; context: { $implicit: t }" />
       }
     </div>
+    <ng-container *ngTemplateOutlet="unallocatedGroup" />
   </section>
 } @else {
   @for (t of shown(); track t.currency) {
@@ -35,6 +36,7 @@
       }
     </div>
   }
+  <ng-container *ngTemplateOutlet="unallocatedGroup" />
 }
 
 <ng-template #cell let-t>
@@ -42,14 +44,21 @@
     <span class="bal-total amount" [class.amount--out]="t.total < 0"
       >{{ formatAmount(t.total) }}<span class="ccy">{{ t.currency }}</span></span
     >
-    @if (t.unallocated !== 0) {
-      <span class="bal-sub" [class.over]="t.unallocated < 0">
-        {{ 'common.unallocated' | t }}
-        <span class="amount">{{ formatMoney(t.unallocated, t.currency) }}</span>
-        @if (t.unallocated < 0) {
-          <span class="sr-only">{{ (t.total < 0 ? 'totals.overdrawn' : 'totals.overAllocated') | t }}</span>
-        }
-      </span>
-    }
   </div>
+</ng-template>
+
+<ng-template #unallocatedGroup>
+  @if (unallocated().length > 0) {
+    <div class="bal-sub" role="group" [attr.aria-label]="'common.unallocated' | t">
+      {{ 'common.unallocated' | t }}
+      @for (t of unallocated(); track t.currency) {
+        <span class="amount" [class.over]="t.unallocated < 0"
+          >{{ formatMoney(t.unallocated, t.currency) }}
+          @if (t.unallocated < 0) {
+            <span class="sr-only">{{ (t.total < 0 ? 'totals.overdrawn' : 'totals.overAllocated') | t }}</span>
+          }
+        </span>
+      }
+    </div>
+  }
 </ng-template>

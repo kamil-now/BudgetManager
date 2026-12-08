@@ -159,7 +159,7 @@
   grid-template-rows: 18px 18px;
   grid-template-areas:
     'sym amt title act tgl'
-    '. meta meta act tgl';
+    '. . meta act tgl';
 }
 
 .cell {

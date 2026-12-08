@@ -5,10 +5,12 @@ import { CurrencyTotal, currencyTotals } from '../dashboard/dashboard-data';
 import { LedgerService } from './ledger';
 import { AccountDTO, BudgetDTO, LedgerDTO } from './models';
 import { PageState } from './page-status';
+import { PreferencesService } from './preferences';
 
 @Injectable({ providedIn: 'root' })
 export class LedgerStore {
   private readonly ledgers = inject(LedgerService);
+  private readonly prefs = inject(PreferencesService);
 
   private readonly _ledger = signal<LedgerDTO | null>(null);
   private readonly _status = signal<PageState>('loading');
@@ -20,7 +22,8 @@ export class LedgerStore {
   readonly budgets = computed<BudgetDTO[]>(() => this._ledger()?.budgets ?? []);
   readonly totals = computed<CurrencyTotal[]>(() => {
     const ledger = this._ledger();
-    return ledger ? currencyTotals(ledger) : [];
+    const preferred = [this.prefs.defaultCurrency(), ...this.prefs.favoriteCurrencies()];
+    return ledger ? currencyTotals(ledger, preferred) : [];
   });
 
   constructor() {

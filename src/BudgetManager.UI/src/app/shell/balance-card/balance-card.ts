@@ -31,6 +31,7 @@ export class BalanceCard {
   protected readonly popoverOpen = signal(false);
   protected readonly shown = computed(() => this.totals().slice(0, this.inline()));
   protected readonly rest = computed(() => this.totals().slice(this.inline()));
+  protected readonly unallocated = computed(() => this.totals().filter((t) => t.unallocated !== 0));
 
   private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('more');
 

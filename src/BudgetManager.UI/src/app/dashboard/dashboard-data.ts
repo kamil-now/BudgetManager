@@ -531,9 +531,15 @@ export interface CurrencyTotal {
   unallocated: number;
 }
 
-export function currencyTotals(ledger: LedgerDTO): CurrencyTotal[] {
+/** Preferred currencies first, in the order given, then the rest alphabetically. */
+export function currencyTotals(
+  ledger: LedgerDTO,
+  preferred: readonly string[] = [],
+): CurrencyTotal[] {
   const balances = [ledger.balance, ...ledger.budgets.map((b) => b.balance)];
-  const currencies = [...new Set(balances.flatMap((b) => Object.keys(b ?? {})))].sort();
+  const held = [...new Set(balances.flatMap((b) => Object.keys(b ?? {})))].sort();
+  const first = [...new Set(preferred)].filter((c) => held.includes(c));
+  const currencies = [...first, ...held.filter((c) => !first.includes(c))];
   return currencies.map((currency) => {
     const total = toCents(ledger.balance?.[currency]);
     const inFunds = ledger.budgets.reduce((sum, b) => sum + toCents(b.balance?.[currency]), 0);
