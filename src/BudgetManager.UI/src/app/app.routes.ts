@@ -1,30 +1,47 @@
 import { Routes } from '@angular/router';
-import { Login } from './login/login';
-import { Register } from './register/register';
-import { Shell } from './shell/shell';
-import { Dashboard } from './dashboard/dashboard';
-import { Statistics } from './statistics/statistics';
-import { NewLedger } from './new-ledger/new-ledger';
-import { Settings } from './settings/settings';
 import { authGuard, guestGuard } from './auth/auth.guard';
 import { TranslationKey } from './i18n/i18n';
 
 const title = (key: TranslationKey) => ({ title: key });
 
 export const routes: Routes = [
-  { path: '', component: Login, canActivate: [guestGuard] },
-  { path: 'register', component: Register, canActivate: [guestGuard] },
-  { path: 'new-ledger', component: NewLedger, canActivate: [authGuard] },
   {
     path: '',
-    component: Shell,
+    loadComponent: () => import('./login/login').then((m) => m.Login),
+    canActivate: [guestGuard],
+  },
+  {
+    path: 'register',
+    loadComponent: () => import('./register/register').then((m) => m.Register),
+    canActivate: [guestGuard],
+  },
+  {
+    path: 'new-ledger',
+    loadComponent: () => import('./new-ledger/new-ledger').then((m) => m.NewLedger),
+    canActivate: [authGuard],
+  },
+  {
+    path: '',
+    loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     canActivate: [authGuard],
     children: [
-      { path: 'dashboard', component: Dashboard, data: title('nav.dashboard') },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./dashboard/dashboard').then((m) => m.Dashboard),
+        data: title('nav.dashboard'),
+      },
       { path: 'transactions', redirectTo: 'dashboard' },
       { path: 'budgets', redirectTo: 'dashboard' },
-      { path: 'statistics', component: Statistics, data: title('nav.statistics') },
-      { path: 'settings', component: Settings, data: title('nav.settings') },
+      {
+        path: 'statistics',
+        loadComponent: () => import('./statistics/statistics').then((m) => m.Statistics),
+        data: title('nav.statistics'),
+      },
+      {
+        path: 'settings',
+        loadComponent: () => import('./settings/settings').then((m) => m.Settings),
+        data: title('nav.settings'),
+      },
     ],
   },
   { path: '**', redirectTo: '' },
