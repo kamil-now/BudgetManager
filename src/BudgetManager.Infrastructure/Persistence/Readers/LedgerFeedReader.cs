@@ -6,12 +6,6 @@ using Npgsql;
 
 namespace BudgetManager.Infrastructure.Persistence.Readers;
 
-/// <summary>
-/// Reads the feed in SQL: the incomes and expenses, the transfers and exchanges, and the allocations
-/// are projected to one flat row each and joined with UNION ALL, then filtered, ordered and paged by the database.
-/// The union is raw SQL because its branches fill different columns and leave the rest as typed NULLs, which EF's set
-/// operations do not translate reliably; the filters, the ordering and the paging are composed on top of it with LINQ.
-/// </summary>
 public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFeedReader
 {
     public async Task<LedgerFeed> ReadAsync(Guid ledgerId, LedgerFeedFilters filters, CancellationToken cancellationToken = default)
@@ -21,7 +15,8 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         var total = await rows.CountAsync(cancellationToken);
 
         var page = await rows
-            .OrderByDescending(x => x.Date)
+            .OrderByDescending(x => x.FeedDate)
+            .ThenBy(x => x.IsInitialBalance) // false first: an opening row follows every row of its day
             .ThenByDescending(x => x.CreatedAt)
             .ThenByDescending(x => x.Id)
             .Skip(filters.Offset)
@@ -52,7 +47,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
     private static LedgerFeed.Item ToItem(FeedRow row, IReadOnlyList<LedgerFeed.Allocation> allocations) => new(
         row.Id,
         (FeedItemType)row.Type,
-        row.Date,
+        row.FeedDate,
         row.Title,
         row.AccountId,
         row.AccountName,
@@ -71,11 +66,11 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
     {
         if (filters.From is { } from)
         {
-            rows = rows.Where(x => x.Date >= from);
+            rows = rows.Where(x => x.FeedDate >= from);
         }
         if (filters.To is { } to)
         {
-            rows = rows.Where(x => x.Date <= to);
+            rows = rows.Where(x => x.FeedDate <= to);
         }
         if (filters.Types is { Length: > 0 } types)
         {
@@ -145,6 +140,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         SELECT t."Id",
                CASE WHEN t."Amount" > 0 THEN 0 ELSE 1 END AS "Type",
                t."Date",
+               CASE WHEN t."Type" = 1 THEN date_trunc('day', t."CreatedAt", 'UTC') ELSE t."Date" END AS "FeedDate",
                t."CreatedAt",
                t."Title",
                t."AccountId",
@@ -170,6 +166,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         SELECT tr."Id",
                CASE WHEN e."Currency" = i."Currency" THEN 2 ELSE 3 END,
                i."Date",
+               i."Date",
                tr."CreatedAt",
                i."Title",
                e."AccountId",
@@ -192,6 +189,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         SELECT al."Id",
                4,
                al."Date",
+               CASE WHEN al."IsInitial" THEN date_trunc('day', al."CreatedAt", 'UTC') ELSE al."Date" END,
                al."CreatedAt",
                al."Title",
                NULL, NULL, NULL, NULL,
@@ -222,7 +220,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
     {
         public Guid Id { get; set; }
         public int Type { get; set; }
-        public DateTimeOffset Date { get; set; }
+        public DateTimeOffset FeedDate { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
         public string? Title { get; set; }
         public Guid? AccountId { get; set; }
