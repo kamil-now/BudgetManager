@@ -23,6 +23,16 @@
   gap: 8px 12px;
 }
 
+.split-head .segment {
+  flex-wrap: wrap;
+  height: auto;
+  max-width: 100%;
+
+  button {
+    min-height: 26px;
+  }
+}
+
 .split-title {
   margin: 0;
   font-size: 0.9rem;

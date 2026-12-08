@@ -83,8 +83,7 @@ test.describe('dashboard', () => {
     await expect(transactions().getByText('Salary E2E')).toBeVisible();
     await expect(transactions().getByText('Rent E2E')).toBeVisible();
     await expect(total('EUR')).toContainText('7,600.00');
-    await expect(total('EUR')).toContainText('Unallocated');
-    await expect(total('EUR')).toContainText('1,200.00');
+    await expect(page.getByRole('group', { name: 'Unallocated', exact: true })).toContainText('1,200.00');
   });
 
   test('edits a transaction', async () => {
@@ -263,6 +262,7 @@ test.describe('dashboard', () => {
     await typeFilter('Transfers').click();
     await expect(transactions().getByText('Transfer E2E')).toBeVisible();
     await expect(transactions().getByText('Salary E2E')).toBeHidden();
+    await typeFilter('All').click();
   });
 
   test('exchanges one currency for another', async () => {

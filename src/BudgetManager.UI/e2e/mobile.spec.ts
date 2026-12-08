@@ -22,6 +22,10 @@ test.describe('phone layout', () => {
   const menuButton = (): Locator => page.locator('.menu-btn');
   const dialog = (): Locator => page.getByRole('dialog');
 
+  async function showTab(name: string): Promise<void> {
+    await page.getByRole('group', { name: 'Dashboard' }).getByRole('button', { name, exact: true }).click();
+  }
+
   async function openDrawer(): Promise<Locator> {
     await menuButton().click();
     const sidebar = page.locator('aside.sidebar.open');
@@ -141,15 +145,16 @@ test.describe('phone layout', () => {
       await expect(page).toHaveURL(/\/dashboard/);
     });
 
-    test('shows a 52px row: symbol, then amount, then title, with a details line', async () => {
+    test('shows a 44px row: symbol, then amount, then title, with a details line', async () => {
       await page.goto('/dashboard');
+      await showTab('Transactions');
       const row = transactions()
         .getByRole('row')
         .filter({ has: page.getByRole('button', { name: 'Edit transaction: Phone Lunch E2E', exact: true }) });
       await expect(row).toBeVisible();
 
       const box = await row.boundingBox();
-      expect(Math.round(box?.height ?? 0)).toBe(52);
+      expect(Math.round(box?.height ?? 0)).toBe(44);
 
       const sym = await row.locator('.sym').boundingBox();
       const amt = await row.locator('.amt').boundingBox();
@@ -166,6 +171,7 @@ test.describe('phone layout', () => {
 
     test('offers Edit, Copy and Delete on a row and the type filter is a select', async () => {
       await page.goto('/dashboard');
+      await showTab('Transactions');
       await expect(transactions().locator('#tx-type')).toBeVisible();
       await expect(transactions().getByRole('group', { name: 'Transaction type' })).toHaveCount(0);
 
@@ -178,6 +184,7 @@ test.describe('phone layout', () => {
 
     test('only renders a window of the rows on a phone (the list is virtual)', async () => {
       await page.goto('/dashboard');
+      await showTab('Transactions');
       const region = transactions().getByRole('region', { name: 'Transactions table' });
       await expect(region).toBeVisible();
       const box = await region.boundingBox();
@@ -213,6 +220,7 @@ test.describe('phone layout', () => {
 
     test('opens the allocation templates dialog within the screen', async () => {
       await page.goto('/dashboard');
+      await showTab('Budgets');
       await page
         .locator('section[aria-labelledby="h-budgets"]')
         .getByRole('button', { name: 'Actions for Main budget', exact: true })

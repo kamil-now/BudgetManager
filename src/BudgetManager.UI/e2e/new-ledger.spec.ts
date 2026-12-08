@@ -81,7 +81,7 @@ test.describe('new-ledger wizard', () => {
 
     const eur = page.getByRole('group', { name: 'Total EUR', exact: true });
     await expect(eur).toContainText('6,400.00');
-    await expect(eur).not.toContainText('Unallocated');
+    await expect(page.getByRole('group', { name: 'Unallocated', exact: true })).toHaveCount(0);
   });
 
   async function toAllocateStep(name: string, accounts?: () => Promise<void>): Promise<void> {
@@ -132,7 +132,7 @@ test.describe('new-ledger wizard', () => {
     );
     const total = page.getByRole('group', { name: 'Total EUR', exact: true });
     await expect(total).toContainText('6,400.00');
-    await expect(total).not.toContainText('Unallocated');
+    await expect(page.getByRole('group', { name: 'Unallocated', exact: true })).toHaveCount(0);
   });
 
   test('starts a currency without a template at zero and skips non-positive totals', async () => {

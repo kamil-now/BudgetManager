@@ -36,8 +36,7 @@ test.describe('transactions list', () => {
   const amountOf = (title: string): Locator => rowOf(title).locator('.amt .amount');
 
   async function pick(title: string, action: string): Promise<void> {
-    await transactions.getByRole('button', { name: `Actions for ${title}`, exact: true }).click();
-    await page.getByRole('menuitem', { name: action, exact: true }).click();
+    await rowOf(title).getByRole('button', { name: action, exact: true }).click();
   }
 
   test.beforeAll(async ({ browser }) => {
@@ -189,12 +188,11 @@ test.describe('transactions list', () => {
 
   test('offers Allocate only for incomes that are not fully allocated', async () => {
     await page.goto('/dashboard');
-    await transactions.getByRole('button', { name: 'Actions for Salary List E2E', exact: true }).click();
-    await expect(page.getByRole('menuitem', { name: 'Edit', exact: true })).toBeVisible();
-    await expect(page.getByRole('menuitem', { name: 'Copy', exact: true })).toBeVisible();
-    await expect(page.getByRole('menuitem', { name: 'Delete', exact: true })).toBeVisible();
-    await expect(page.getByRole('menuitem', { name: 'Allocate', exact: true })).toHaveCount(0);
-    await page.keyboard.press('Escape');
+    const row = rowOf('Salary List E2E');
+    await expect(row.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Copy', exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Allocate', exact: true })).toHaveCount(0);
   });
 
   test('loads more than one page while scrolling and ends with the opening balances', async () => {

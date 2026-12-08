@@ -381,6 +381,7 @@ export function displayRows(
   let cents: Record<string, number> = {};
   const closeDay = () => {
     if (dayIndex >= 0) (rows[dayIndex] as DayRow).net = netLines(cents);
+    dayIndex = -1;
     dayKey = null;
   };
 
@@ -389,7 +390,6 @@ export function displayRows(
     const count = Math.min(pageSize, total - page * pageSize);
     const items = pages.get(page);
     if (!items) {
-      closeDay();
       rows.push({ kind: 'gap', key: `gap:${page}`, height: count * metrics.row, day: -1, page, count });
       continue;
     }
@@ -415,14 +415,13 @@ export function displayRows(
           });
         }
       }
-      const index = key === null ? -1 : dayIndex;
-      if (key !== null && row.net) cents[row.net.currency] = (cents[row.net.currency] ?? 0) + toCents(row.net.amount);
+      if (row.net) cents[row.net.currency] = (cents[row.net.currency] ?? 0) + toCents(row.net.amount);
       const isExpanded = row.item.allocations.length > 0 && expanded.has(row.key);
       rows.push({
         kind: 'item',
         key: row.key,
         height: metrics.row,
-        day: index,
+        day: dayIndex,
         page,
         row,
         expanded: isExpanded,
@@ -433,7 +432,7 @@ export function displayRows(
           kind: 'alloc',
           key: `alloc:${allocation.id}`,
           height: metrics.row,
-          day: index,
+          day: dayIndex,
           page,
           parent: row,
           allocation,

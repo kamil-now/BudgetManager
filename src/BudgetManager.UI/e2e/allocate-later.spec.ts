@@ -10,6 +10,7 @@ test.describe('allocate later', () => {
   let dialog: Locator;
 
   const total = (): Locator => page.getByRole('group', { name: 'Total EUR', exact: true });
+  const unallocated = (): Locator => page.getByRole('group', { name: 'Unallocated', exact: true });
   const fund = (name: string): Locator =>
     budgets.locator('ul.tiles button.tile').filter({
       has: page.locator('.tile-name', { hasText: new RegExp(`^\\s*${name}\\s*$`) }),
@@ -25,8 +26,11 @@ test.describe('allocate later', () => {
     transactions.getByRole('button', { name: `Edit transaction: ${title}`, exact: true });
 
   async function pick(title: string, action: string): Promise<void> {
-    await transactions.getByRole('button', { name: `Actions for ${title}`, exact: true }).click();
-    await page.getByRole('menuitem', { name: action, exact: true }).click();
+    await transactions
+      .getByRole('row')
+      .filter({ has: page.getByRole('button', { name: `Edit transaction: ${title}`, exact: true }) })
+      .getByRole('button', { name: action, exact: true })
+      .click();
   }
 
   async function addIncome(amount: string, title: string): Promise<void> {
@@ -59,8 +63,7 @@ test.describe('allocate later', () => {
   test('allocates everything unallocated with the template from the New menu', async () => {
     await page.goto('/dashboard');
     await addIncome('2000', 'Unallocated Income E2E');
-    await expect(total()).toContainText('Unallocated');
-    await expect(total()).toContainText('2,000.00');
+    await expect(unallocated()).toContainText('2,000.00');
 
     await openNew(page, 'Allocation');
     await expect(dialog.getByRole('heading', { name: 'Allocation', exact: true })).toBeVisible();
@@ -78,7 +81,7 @@ test.describe('allocate later', () => {
     await expect(fund('Rent')).toContainText('800.00');
     await expect(fund('Food')).toContainText('600.00');
     await expect(fund('Savings')).toContainText('320.00');
-    await expect(total()).not.toContainText('Unallocated');
+    await expect(unallocated()).toHaveCount(0);
     await expect(total()).not.toContainText('In funds');
   });
 
@@ -103,14 +106,13 @@ test.describe('allocate later', () => {
     await allocate();
 
     await expect(fund('Savings')).toContainText('420.00');
-    await expect(total()).toContainText('Unallocated');
-    await expect(total()).toContainText('400.00');
+    await expect(unallocated()).toContainText('400.00');
   });
 
   test('allocates an existing income from its row', async () => {
     await page.goto('/dashboard');
     await addIncome('300', 'Row Income E2E');
-    await expect(total()).toContainText('700.00');
+    await expect(unallocated()).toContainText('700.00');
 
     await pick('Row Income E2E', 'Allocate');
 
@@ -127,7 +129,7 @@ test.describe('allocate later', () => {
     await expect(dialog).toBeHidden();
 
     await expect(fund('Food')).toContainText('900.00');
-    await expect(total()).toContainText('400.00');
+    await expect(unallocated()).toContainText('400.00');
   });
 
   test('shows an allocation in the feed and edits it', async () => {
@@ -188,7 +190,7 @@ test.describe('allocate later', () => {
 
     await expect(fund('Food')).toContainText('800.00');
     await expect(fund('Savings')).toContainText('520.00');
-    await expect(total()).toContainText('400.00');
+    await expect(unallocated()).toContainText('400.00');
 
     await pick('Food to savings E2E', 'Edit');
     await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Food to savings E2E');
