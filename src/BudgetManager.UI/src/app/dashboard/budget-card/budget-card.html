@@ -7,6 +7,7 @@
       [attr.aria-pressed]="isBudgetScoped(b)"
       (click)="toggleBudget(b)">
       <span class="budget-name">{{ b.name }}</span>
+      @if (!expanded()) {
       <span class="budget-total">
         @for (line of balanceLines(b.balance); track line.currency) {
         <span class="amount">{{ line.number }}<span class="ccy">{{ line.currency }}</span></span>
@@ -15,6 +16,7 @@
         <span class="sr-only">{{ 'common.empty' | t }}</span>
         }
       </span>
+      }
     </button>
   </h3>
   <app-menu-button

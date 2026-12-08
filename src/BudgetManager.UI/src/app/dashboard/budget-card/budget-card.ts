@@ -30,12 +30,12 @@ export class BudgetCard {
   );
 
   private readonly uiState = inject(UiState);
-  private readonly open = this.uiState.persistedSet('budgets.expanded');
+  private readonly collapsed = this.uiState.persistedSet('budgets.collapsed');
 
-  protected readonly expanded = computed(() => this.open().has(this.budget().id));
+  protected readonly expanded = computed(() => !this.collapsed().has(this.budget().id));
 
   protected toggleExpanded(): void {
-    this.uiState.toggle(this.open, this.budget().id);
+    this.uiState.toggle(this.collapsed, this.budget().id);
   }
 
   protected isBudgetScoped(budget: BudgetDTO): boolean {
