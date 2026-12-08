@@ -197,7 +197,7 @@ test.describe('transactions list', () => {
     await page.keyboard.press('Escape');
   });
 
-  test('lists the opening balances below the day the ledger was created and loads more than one page while scrolling', async () => {
+  test('loads more than one page while scrolling and ends with the opening balances', async () => {
     await page.goto('/dashboard');
     const count = transactions.locator('.foot .count');
     await expect(count).toHaveText(/^\d+ transactions$/);
@@ -207,19 +207,22 @@ test.describe('transactions list', () => {
     const bulk = transactions.getByRole('button', { name: /^Edit transaction: Bulk \d+ E2E$/ });
     expect(await bulk.count()).toBeLessThan(BULK);
 
-    await expect(transactions.getByRole('rowheader', { name: 'Opening balances' })).toBeVisible();
-    await expect(transactions.getByText('Initial balance', { exact: true }).first()).toBeVisible();
-    await expect(transactions.locator('.sym').filter({ hasText: '=' }).first()).toBeVisible();
-    await expect(transactions.getByText('Initial allocation', { exact: true }).first()).toBeVisible();
-
     const nextPage = page.waitForRequest((r) => r.url().includes('/feed') && r.url().includes('offset=50'));
     const region = transactions.getByRole('region', { name: 'Transactions table' });
     await expect(async () => {
       await region.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
-      await expect(editButton('Bulk 01 E2E')).toBeVisible({ timeout: 1_000 });
+      await expect(transactions.getByRole('rowheader', { name: 'Opening balances' })).toBeVisible({
+        timeout: 1_000,
+      });
     }).toPass();
     await nextPage;
 
+    await expect(editButton('Bulk 01 E2E')).toBeVisible();
     await expect(editButton('Groceries List E2E')).toHaveCount(0);
+
+    await region.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+    await expect(transactions.getByText('Initial balance', { exact: true }).first()).toBeVisible();
+    await expect(transactions.locator('.sym').filter({ hasText: '=' }).first()).toBeVisible();
+    await expect(transactions.getByText('Initial allocation', { exact: true }).first()).toBeVisible();
   });
 });

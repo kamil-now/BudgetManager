@@ -14,7 +14,6 @@ namespace BudgetManager.IntegrationTests.Application;
 public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     private static readonly DateTimeOffset Today = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
-    private static readonly DateTimeOffset Day = new(2026, 6, 15, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public async Task GetLedgerFeed_WhenLedgerHasEveryKindOfItem_ShouldReturnOneItemOfEachTypeNewestFirst()
@@ -521,78 +520,7 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         result.Items.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             x => x.Type.ShouldBe(FeedItemType.Income),
             x => x.IsInitialBalance.ShouldBeTrue(),
-            x => x.Date.ShouldBe(default),
             x => x.Value.ShouldBe(new Money(50, "EUR")));
-    }
-
-    [Fact]
-    public async Task GetLedgerFeed_WhenOpeningBalanceIsCreatedDuringADay_ShouldPlaceItAfterEveryItemOfThatDay()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
-        var next = await IncomeAsync(cash, 10, Day.AddDays(1));
-        var sameDay = await RegularAsync(cash, 20, Day, Day.AddHours(1));
-        var opening = await OpeningBalanceAsync(cash, 30, Today);
-        var previous = await IncomeAsync(cash, 40, Day.AddDays(-1));
-
-        // Act
-        var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new()));
-
-        // Assert
-        result.Items.Select(x => x.Id).ShouldBe([next, sameDay, opening, previous]);
-    }
-
-    [Fact]
-    public async Task GetLedgerFeed_WhenInitialAllocationIsCreatedDuringADay_ShouldPlaceItAfterEveryItemOfThatDay()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var food = FundId(ledger, "Food");
-        var next = await StandaloneAsync(food, 1, Day.AddDays(1));
-        var sameDay = await StandaloneAsync(food, 2, Day, Day.AddHours(1));
-        var opening = await InitialAllocationAsync(ledger.Id, food, 10, Today);
-        var previous = await StandaloneAsync(food, 3, Day.AddDays(-1));
-
-        // Act
-        var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new()));
-
-        // Assert
-        result.Items.Select(x => x.Id).ShouldBe([next, sameDay, opening, previous]);
-    }
-
-    [Fact]
-    public async Task GetLedgerFeed_WhenPeriodCoversTheCreationDayOfAnOpeningBalance_ShouldReturnIt()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var opening = await OpeningBalanceAsync(ledger.Accounts.Single().Id, 30, Today);
-
-        // Act
-        var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new() { From = Day, To = Day.AddDays(1).AddTicks(-1) }));
-
-        // Assert
-        result.Items.ShouldHaveSingleItem().Id.ShouldBe(opening);
-    }
-
-    [Fact]
-    public async Task GetLedgerFeed_WhenPeriodStartsAfterTheCreationDayOfAnOpeningBalance_ShouldNotReturnIt()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
-        await OpeningBalanceAsync(cash, 30, Today.AddDays(-10));
-        var income = await IncomeAsync(cash, 10, Today);
-
-        // Act
-        var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new() { From = Today.AddDays(-1) }));
-
-        // Assert
-        result.Items.ShouldHaveSingleItem().Id.ShouldBe(income);
     }
 
     [Fact]
@@ -716,45 +644,13 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
     private async Task<Guid> IncomeAsync(Guid accountId, decimal amount, DateTimeOffset? date = null, AllocationInput? allocation = null)
         => await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(amount, "EUR"), date ?? Today, $"Transaction {amount}", Allocation: allocation));
 
-    private async Task<Guid> RegularAsync(Guid accountId, decimal amount, DateTimeOffset date, DateTimeOffset createdAt)
-    {
-        var transaction = AccountTransaction.Create(accountId, new(amount, "EUR"), date, $"Transaction {amount}");
-        transaction.CreatedAt = createdAt;
-        await EntityStore.CreateAsync(transaction);
-        await EntityStore.SaveChangesAsync();
-        return transaction.Id;
-    }
+    private async Task<Guid> StandaloneAsync(Guid fundId, decimal amount, DateTimeOffset? date = null)
+        => await AllocationAsync([new FundAmount(fundId, amount)], date);
 
-    private async Task<Guid> OpeningBalanceAsync(Guid accountId, decimal amount, DateTimeOffset createdAt)
-    {
-        var opening = AccountTransaction.CreateInitialBalance(accountId, new(amount, "EUR"));
-        opening.CreatedAt = createdAt;
-        await EntityStore.CreateAsync(opening);
-        await EntityStore.SaveChangesAsync();
-        return opening.Id;
-    }
-
-    private async Task<Guid> InitialAllocationAsync(Guid ledgerId, Guid fundId, decimal amount, DateTimeOffset createdAt)
-    {
-        var opening = Allocation.CreateInitial(ledgerId, "EUR", [new FundAmount(fundId, amount)]);
-        opening.CreatedAt = createdAt;
-        await EntityStore.CreateAsync(opening);
-        await EntityStore.SaveChangesAsync();
-        return opening.Id;
-    }
-
-    private async Task<Guid> StandaloneAsync(Guid fundId, decimal amount, DateTimeOffset? date = null, DateTimeOffset? createdAt = null)
-        => await AllocationAsync([new FundAmount(fundId, amount)], date, createdAt);
-
-    private async Task<Guid> AllocationAsync(FundAmount[] amounts, DateTimeOffset? date = null, DateTimeOffset? createdAt = null)
+    private async Task<Guid> AllocationAsync(FundAmount[] amounts, DateTimeOffset? date = null)
     {
         var fund = await EntityStore.GetAsync<Fund>(amounts[0].FundId, [x => x.Budget]);
-        var allocation = Allocation.Create(fund.Budget.LedgerId, "EUR", date ?? Today, amounts);
-        if (createdAt is { } created)
-        {
-            allocation.CreatedAt = created;
-        }
-        await EntityStore.CreateAsync(allocation);
+        var allocation = await EntityStore.CreateAsync(Allocation.Create(fund.Budget.LedgerId, "EUR", date ?? Today, amounts));
         await EntityStore.SaveChangesAsync();
         return allocation.Id;
     }

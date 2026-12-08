@@ -15,8 +15,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         var total = await rows.CountAsync(cancellationToken);
 
         var page = await rows
-            .OrderByDescending(x => x.FeedDate)
-            .ThenBy(x => x.IsInitialBalance) // false first: an opening row follows every row of its day
+            .OrderByDescending(x => x.Date)
             .ThenByDescending(x => x.CreatedAt)
             .ThenByDescending(x => x.Id)
             .Skip(filters.Offset)
@@ -47,7 +46,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
     private static LedgerFeed.Item ToItem(FeedRow row, IReadOnlyList<LedgerFeed.Allocation> allocations) => new(
         row.Id,
         (FeedItemType)row.Type,
-        row.FeedDate,
+        row.Date,
         row.Title,
         row.AccountId,
         row.AccountName,
@@ -66,11 +65,11 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
     {
         if (filters.From is { } from)
         {
-            rows = rows.Where(x => x.FeedDate >= from);
+            rows = rows.Where(x => x.Date >= from);
         }
         if (filters.To is { } to)
         {
-            rows = rows.Where(x => x.FeedDate <= to);
+            rows = rows.Where(x => x.Date <= to);
         }
         if (filters.Types is { Length: > 0 } types)
         {
@@ -140,7 +139,6 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         SELECT t."Id",
                CASE WHEN t."Amount" > 0 THEN 0 ELSE 1 END AS "Type",
                t."Date",
-               CASE WHEN t."Type" = 1 THEN date_trunc('day', t."CreatedAt", 'UTC') ELSE t."Date" END AS "FeedDate",
                t."CreatedAt",
                t."Title",
                t."AccountId",
@@ -166,7 +164,6 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         SELECT tr."Id",
                CASE WHEN e."Currency" = i."Currency" THEN 2 ELSE 3 END,
                i."Date",
-               i."Date",
                tr."CreatedAt",
                i."Title",
                e."AccountId",
@@ -189,7 +186,6 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         SELECT al."Id",
                4,
                al."Date",
-               CASE WHEN al."IsInitial" THEN date_trunc('day', al."CreatedAt", 'UTC') ELSE al."Date" END,
                al."CreatedAt",
                al."Title",
                NULL, NULL, NULL, NULL,
@@ -220,7 +216,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
     {
         public Guid Id { get; set; }
         public int Type { get; set; }
-        public DateTimeOffset FeedDate { get; set; }
+        public DateTimeOffset Date { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
         public string? Title { get; set; }
         public Guid? AccountId { get; set; }

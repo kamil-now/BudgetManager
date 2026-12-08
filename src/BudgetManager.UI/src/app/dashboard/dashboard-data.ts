@@ -397,24 +397,26 @@ export function displayRows(
       const row = feedRow(item);
       if (seen.has(row.key)) continue;
       seen.add(row.key);
-      const key = dayKeyOf(item.date);
-      if (withDays && dayKey !== key) {
+      const key = withDays || row.opening ? dayKeyOf(item.date) : null;
+      if (dayKey !== key) {
         closeDay();
-        const n = dayKeys.get(key) ?? 0;
-        dayKeys.set(key, n + 1);
-        dayIndex = rows.length;
-        dayKey = key;
-        cents = {};
-        rows.push({
-          kind: 'day',
-          key: n === 0 ? `day:${key}` : `day:${key}:${n}`,
-          height: metrics.day,
-          label: dayLabel(item.date),
-          net: [],
-        });
+        if (key !== null) {
+          const n = dayKeys.get(key) ?? 0;
+          dayKeys.set(key, n + 1);
+          dayIndex = rows.length;
+          dayKey = key;
+          cents = {};
+          rows.push({
+            kind: 'day',
+            key: n === 0 ? `day:${key}` : `day:${key}:${n}`,
+            height: metrics.day,
+            label: dayLabel(item.date),
+            net: [],
+          });
+        }
       }
-      const index = withDays ? dayIndex : -1;
-      if (row.net) cents[row.net.currency] = (cents[row.net.currency] ?? 0) + toCents(row.net.amount);
+      const index = key === null ? -1 : dayIndex;
+      if (key !== null && row.net) cents[row.net.currency] = (cents[row.net.currency] ?? 0) + toCents(row.net.amount);
       const isExpanded = row.item.allocations.length > 0 && expanded.has(row.key);
       rows.push({
         kind: 'item',
