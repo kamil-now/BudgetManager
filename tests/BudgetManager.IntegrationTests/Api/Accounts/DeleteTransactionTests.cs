@@ -17,7 +17,7 @@ public class DeleteTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
     public async Task DeleteTransaction_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.DeleteAsync($"/api/accounts/{Guid.NewGuid()}/transaction/{Guid.NewGuid()}");

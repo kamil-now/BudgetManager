@@ -75,6 +75,16 @@ public class EntityStore(ApplicationDbContext dbContext) : IEntityStore
         dbContext.ChangeTracker.Clear();
     }
 
+    public async Task DeleteExpiredSessionsAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        // a bulk delete, so rows another request already deleted do not fail it
+        await dbContext.Sessions
+            .Where(x => x.UserId == userId && x.ExpiresAt <= now)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        dbContext.ChangeTracker.Clear();
+    }
+
     public async Task<T> CreateAsync<T>(T entity, CancellationToken cancellationToken) where T : Entity
     {
         if (entity is null)

@@ -24,4 +24,19 @@ public class RateLimitTests(ITestOutputHelper testOutputHelper, ApiFixture fixtu
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
     }
+
+    [Fact]
+    public async Task Logout_WhenLimitIsExceeded_ShouldReturnTooManyRequests()
+    {
+        // Arrange
+        using var client = _fixture.CreateClient(builder => builder.UseSetting("LogoutRateLimit:PermitLimit", "2"));
+        await client.PostAsync("/api/auth/logout", null);
+        await client.PostAsync("/api/auth/logout", null);
+
+        // Act
+        var response = await client.PostAsync("/api/auth/logout", null);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+    }
 }

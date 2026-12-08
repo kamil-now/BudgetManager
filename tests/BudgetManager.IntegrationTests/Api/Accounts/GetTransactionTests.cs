@@ -16,7 +16,7 @@ public class GetTransactionTests(ITestOutputHelper testOutputHelper, ApiFixture 
     public async Task GetTransaction_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.GetAsync($"/api/accounts/{Guid.NewGuid()}/transaction/{Guid.NewGuid()}");

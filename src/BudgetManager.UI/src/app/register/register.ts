@@ -112,10 +112,9 @@ export class Register {
 
   private signIn(): void {
     const draft = this.draft;
-    this.auth.login(draft.email(), draft.password()).subscribe({
-      next: (response) => {
+    this.auth.login(draft.email(), draft.password(), true).subscribe({
+      next: () => {
         const preferences = draft.preferences();
-        this.auth.storeToken(response.token, true);
         this.ledgers.clearCurrentLedger();
         this.prefs.adopt(preferences);
         draft.reset();

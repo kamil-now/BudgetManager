@@ -1,9 +1,7 @@
 
 using BudgetManager.Api.Configuration;
-using BudgetManager.Api.Models;
+using BudgetManager.Api.Services;
 using BudgetManager.Application.Commands;
-using BudgetManager.Infrastructure.Auth.Interfaces;
-using BudgetManager.Infrastructure.Auth.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -12,15 +10,30 @@ namespace BudgetManager.Api.Controllers;
 
 [AllowAnonymous]
 [EnableRateLimiting(AuthRateLimit.PolicyName)]
-public class AuthController(IMediator mediator, IJwtTokenGenerator jwtGenerator) : BaseController
+public class AuthController(IMediator mediator) : BaseController
 {
+    public const string SessionCookiePath = "/api";
+
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginCommand command)
     {
-        var user = await mediator.Send(command);
-        var token = jwtGenerator.GenerateToken(new UserDTO(user.Id, user.Name, user.Email));
+        var session = await mediator.Send(command);
+        Response.Cookies.Append(
+            SessionAuthenticationHandler.CookieName,
+            session.Token,
+            SessionCookieOptions(command.RememberMe ? session.ExpiresAt : null));
+        HttpContext.User = SessionAuthenticationHandler.PrincipalOf(session.UserId);
+        return Ok(session.User);
+    }
 
-        return Ok(new TokenResponse(token));
+    [HttpPost("logout")]
+    [EnableRateLimiting(LogoutRateLimit.PolicyName)]
+    public async Task<IActionResult> Logout()
+    {
+        await mediator.Send(new LogoutCommand(Request.Cookies[SessionAuthenticationHandler.CookieName]));
+        Response.Cookies.Delete(SessionAuthenticationHandler.CookieName, SessionCookieOptions(null));
+        HttpContext.User = SessionAuthenticationHandler.Anonymous();
+        return NoContent();
     }
 
     [HttpPost("register")]
@@ -29,4 +42,13 @@ public class AuthController(IMediator mediator, IJwtTokenGenerator jwtGenerator)
         var user = await mediator.Send(command);
         return Ok(user.Id);
     }
+
+    private static CookieOptions SessionCookieOptions(DateTimeOffset? expires) => new()
+    {
+        HttpOnly = true,
+        Secure = true,
+        SameSite = SameSiteMode.Strict,
+        Path = SessionCookiePath,
+        Expires = expires,
+    };
 }

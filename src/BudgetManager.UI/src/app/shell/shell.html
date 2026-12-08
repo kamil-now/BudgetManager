@@ -81,8 +81,8 @@
       <div class="user">
         <span class="avatar" aria-hidden="true">{{ initials() }}</span>
         <div class="user-text">
-          <div class="small name">{{ user?.name }}</div>
-          <div class="tiny muted email">{{ user?.email }}</div>
+          <div class="small name">{{ user()?.name }}</div>
+          <div class="tiny muted email">{{ user()?.email }}</div>
         </div>
       </div>
       <button type="button" class="btn-icon" [attr.aria-label]="'shell.signOut' | t" (click)="signOut()">

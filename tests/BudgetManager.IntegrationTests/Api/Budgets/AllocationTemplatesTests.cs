@@ -18,7 +18,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
     public async Task GetAllocationTemplates_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.GetAsync($"/api/budgets/{Guid.NewGuid()}/allocationTemplates");
@@ -31,7 +31,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
     public async Task CreateAllocationTemplate_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.PostAsJsonAsync($"/api/budgets/{Guid.NewGuid()}/allocationTemplates", new { name = "A", currency = "EUR", lines = Array.Empty<object>() });
@@ -44,7 +44,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
     public async Task UpdateAllocationTemplate_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/budgets/{Guid.NewGuid()}/allocationTemplates/{Guid.NewGuid()}", new { name = "A", lines = Array.Empty<object>() });
@@ -57,7 +57,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
     public async Task DeleteAllocationTemplate_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.DeleteAsync($"/api/budgets/{Guid.NewGuid()}/allocationTemplates/{Guid.NewGuid()}");

@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { PASSWORD, uniqueEmail } from './helpers';
+import { PASSWORD, api, uniqueEmail } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -52,12 +52,10 @@ test.describe('onboarding', () => {
     await expect(page.locator('#password')).toHaveValue(PASSWORD);
   });
 
-  test('a duplicate email returns to step 1 with an error', async ({ page, request }) => {
+  test('a duplicate email returns to step 1 with an error', async ({ page }) => {
     const email = uniqueEmail('dupe');
-    const created = await request.post('/api/auth/register', {
-      data: { email, password: PASSWORD, name: null },
-    });
-    expect(created.ok()).toBeTruthy();
+    await page.goto('/');
+    await api(page, 'POST', '/api/auth/register', { email, password: PASSWORD, name: null });
 
     await fillStepOne(page, email);
     await page.getByRole('button', { name: 'Create account' }).click();

@@ -16,7 +16,7 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
     public async Task UpdateAccount_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/accounts/{Guid.NewGuid()}", new { name = "Bank" });

@@ -15,8 +15,7 @@ COPY src/BudgetManager.Infrastructure/ src/BudgetManager.Infrastructure/
 COPY utils/DemoDataInitializer/ utils/DemoDataInitializer/
 RUN dotnet publish "utils/DemoDataInitializer/BudgetManager.DemoDataInitializer.csproj" -c Release -o /app --no-restore
 
-# aspnet runtime: Infrastructure references the ASP.NET Core shared framework (JwtBearer)
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/runtime:10.0 AS final
 WORKDIR /app
 COPY --from=build /app .
 ENTRYPOINT ["dotnet", "BudgetManager.DemoDataInitializer.dll"]

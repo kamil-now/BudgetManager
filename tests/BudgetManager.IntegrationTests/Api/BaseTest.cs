@@ -1,7 +1,7 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using BudgetManager.Api.Models;
+using BudgetManager.Api.Controllers;
+using BudgetManager.Api.Services;
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Infrastructure.Persistence;
@@ -15,19 +15,29 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApiFixture fi
 {
     protected HttpClient Client => _fixture.GetService<HttpClient>(_testOutputHelper)
      ?? throw new InvalidOperationException($"{nameof(HttpClient)} is not registered in the service collection.");
+    protected BrowserCookieHandler Browser => _fixture.GetService<BrowserCookieHandler>(_testOutputHelper)
+     ?? throw new InvalidOperationException($"{nameof(BrowserCookieHandler)} is not registered in the service collection.");
     protected ApplicationDbContext DbContext => _fixture.GetService<ApplicationDbContext>(_testOutputHelper)
      ?? throw new InvalidOperationException($"{nameof(ApplicationDbContext)} is not registered in the service collection.");
 
+    protected void SignOut() => Browser.Clear();
+
+    protected void UseInvalidSession()
+    {
+        SignOut();
+        Browser.Cookies.Add(new Cookie(SessionAuthenticationHandler.CookieName, "invalid_session", AuthController.SessionCookiePath, Client.BaseAddress!.Host));
+    }
+
     protected async Task AssertPostFailsWhenUnauthorized(string endpoint)
     {
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
         var response = await Client.PostAsJsonAsync(endpoint, new { });
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    protected async Task AssertUnauthorizedWhenTokenIsInvalid(string endpoint)
+    protected async Task AssertUnauthorizedWhenSessionIsInvalid(string endpoint)
     {
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "invalid_token");
+        UseInvalidSession();
         var response = await Client.PostAsJsonAsync(endpoint, new { });
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -49,7 +59,7 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApiFixture fi
         return user;
     }
 
-    private async Task<Guid> Register(CreateUserCommand command)
+    protected async Task<Guid> Register(CreateUserCommand command)
     {
         var response = await Client.PostAsJsonAsync("/api/auth/register", command);
 
@@ -62,20 +72,14 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApiFixture fi
         return id;
     }
 
-    private async Task Login(LoginCommand command)
+    protected async Task<HttpResponseMessage> Login(LoginCommand command)
     {
         var response = await Client.PostAsJsonAsync("/api/auth/login", command);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        var tokenResponse = await response.Content.ReadFromJsonAsync<TokenResponse>();
+        Browser.Cookies.GetCookies(new Uri(Client.BaseAddress!, AuthController.SessionCookiePath))[SessionAuthenticationHandler.CookieName].ShouldNotBeNull();
 
-        tokenResponse.ShouldNotBeNull();
-
-        var token = tokenResponse.Token;
-
-        token.ShouldNotBeEmpty();
-
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return response;
     }
 }

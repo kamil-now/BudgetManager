@@ -23,7 +23,7 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
     public async Task GetUserPreferences_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.GetAsync(Url);
@@ -36,7 +36,7 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
     public async Task UpdateUserPreferences_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.PutAsJsonAsync(Url, Body());

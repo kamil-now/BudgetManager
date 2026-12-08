@@ -17,7 +17,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
     public async Task GetLedgerAllocationTemplates_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.GetAsync($"/api/ledgers/{Guid.NewGuid()}/allocationTemplates");
@@ -30,7 +30,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
     public async Task CreateLedgerAllocationTemplate_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.PostAsJsonAsync($"/api/ledgers/{Guid.NewGuid()}/allocationTemplates", new { name = "A", currency = "EUR", lines = Array.Empty<object>() });
@@ -43,7 +43,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
     public async Task UpdateLedgerAllocationTemplate_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/ledgers/{Guid.NewGuid()}/allocationTemplates/{Guid.NewGuid()}", new { name = "A", lines = Array.Empty<object>() });
@@ -56,7 +56,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
     public async Task DeleteLedgerAllocationTemplate_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.DeleteAsync($"/api/ledgers/{Guid.NewGuid()}/allocationTemplates/{Guid.NewGuid()}");

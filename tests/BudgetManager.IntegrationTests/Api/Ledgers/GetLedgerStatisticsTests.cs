@@ -15,7 +15,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, ApiFix
     public async Task GetLedgerStatistics_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.GetAsync(Url(Guid.NewGuid()));

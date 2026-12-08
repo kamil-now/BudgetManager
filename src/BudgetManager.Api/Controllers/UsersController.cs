@@ -1,4 +1,5 @@
 using BudgetManager.Api.Configuration;
+using BudgetManager.Api.Services;
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Queries;
 using Microsoft.AspNetCore.Authorization;
@@ -10,6 +11,13 @@ namespace BudgetManager.Api.Controllers;
 [Authorize]
 public class UsersController(IMediator mediator) : BaseController
 {
+    [HttpGet("me")]
+    public async Task<ActionResult> GetMe()
+    {
+        var user = await mediator.Send(new GetCurrentUserQuery());
+        return Ok(user);
+    }
+
     [HttpGet("me/preferences")]
     public async Task<ActionResult> GetPreferences()
     {
@@ -29,6 +37,7 @@ public class UsersController(IMediator mediator) : BaseController
     public async Task<ActionResult> DeleteMe([FromBody] DeleteUserCommand request)
     {
         await mediator.Send(request);
+        HttpContext.User = SessionAuthenticationHandler.Anonymous();
         return NoContent();
     }
 }

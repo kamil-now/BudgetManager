@@ -18,4 +18,5 @@ public interface IEntityStore
     Task<bool> ExistsAsync<T>(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default) where T : Entity;
     Task DeleteAsync<T>(Guid id, CancellationToken cancellationToken = default) where T : Entity;
     Task DeleteUserAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task DeleteExpiredSessionsAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
 }

@@ -6,7 +6,9 @@ using BudgetManager.Application.Configuration;
 using BudgetManager.Application.Services;
 using BudgetManager.Infrastructure.Configuration;
 using BudgetManager.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -21,6 +23,7 @@ Log.Logger = new LoggerConfiguration()
 
 try
 {
+    const string antiforgerySchemeName = "Antiforgery";
     var builder = WebApplication.CreateBuilder(args);
 
     builder.Host.UseSerilog((ctx, config) => config.ReadFrom.Configuration(ctx.Configuration));
@@ -55,20 +58,32 @@ try
             document.Components ??= new OpenApiComponents();
             document.Components.SecuritySchemes = new Dictionary<string, IOpenApiSecurityScheme>
             {
-                ["Bearer"] = new OpenApiSecurityScheme
+                [antiforgerySchemeName] = new OpenApiSecurityScheme
                 {
-                    Type = SecuritySchemeType.Http,
-                    Scheme = "bearer",
+                    Type = SecuritySchemeType.ApiKey,
                     In = ParameterLocation.Header,
-                    BearerFormat = "JWT"
+                    Name = AntiforgeryTokenMiddleware.HeaderName,
                 }
             };
             return Task.CompletedTask;
         });
     });
 
+    builder.Services.AddAuthentication(SessionAuthenticationHandler.SchemeName)
+        .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(SessionAuthenticationHandler.SchemeName, null);
     builder.Services.AddAuthorization();
     builder.Services.UseBudgetManagerAuth(builder.Configuration);
+
+    builder.Services.AddAntiforgery(options =>
+    {
+        options.HeaderName = AntiforgeryTokenMiddleware.HeaderName;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+    });
+    var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+    if (!string.IsNullOrEmpty(dataProtectionKeysPath))
+    {
+        builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+    }
 
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddScoped<ICurrentUserService, HttpContextUserService>();
@@ -88,21 +103,30 @@ try
     });
 
     builder.Services.Configure<AuthRateLimit>(builder.Configuration.GetSection(AuthRateLimit.SectionName));
+    builder.Services.Configure<LogoutRateLimit>(builder.Configuration.GetSection(LogoutRateLimit.SectionName));
     builder.Services.AddRateLimiter(options =>
     {
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         options.AddPolicy(AuthRateLimit.PolicyName, context =>
         {
             var limit = context.RequestServices.GetRequiredService<IOptions<AuthRateLimit>>().Value;
-            return RateLimitPartition.GetFixedWindowLimiter(
+            return PerClientLimiter(context, limit.PermitLimit, limit.WindowSeconds);
+        });
+        options.AddPolicy(LogoutRateLimit.PolicyName, context =>
+        {
+            var limit = context.RequestServices.GetRequiredService<IOptions<LogoutRateLimit>>().Value;
+            return PerClientLimiter(context, limit.PermitLimit, limit.WindowSeconds);
+        });
+
+        static RateLimitPartition<string> PerClientLimiter(HttpContext context, int permitLimit, int windowSeconds)
+            => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = limit.PermitLimit,
-                    Window = TimeSpan.FromSeconds(limit.WindowSeconds),
+                    PermitLimit = permitLimit,
+                    Window = TimeSpan.FromSeconds(windowSeconds),
                     QueueLimit = 0,
                 });
-        });
     });
 
     var app = builder.Build();
@@ -112,7 +136,9 @@ try
     app.UseSerilogRequestLogging();
 
     app.UseAuthentication();
+    app.UseMiddleware<AntiforgeryTokenMiddleware>();
     app.UseAuthorization();
+    app.UseMiddleware<AntiforgeryValidationMiddleware>();
 
     app.UseRateLimiter();
 
@@ -138,7 +164,7 @@ try
     if (!app.Environment.IsProduction())
     {
         app.MapOpenApi();
-        app.MapScalarApiReference(options => options.AddPreferredSecuritySchemes("Bearer").EnablePersistentAuthentication());
+        app.MapScalarApiReference(options => options.AddPreferredSecuritySchemes(antiforgerySchemeName).EnablePersistentAuthentication());
     }
 
     app.UseHttpsRedirection();

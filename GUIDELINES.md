@@ -36,6 +36,7 @@ Only where it makes sense, no test fixtures, no database, no dependency injectio
 - authorization and authentication
 - response codes
 - `ApiFixture` (`Program.cs` setup with the `ApplicationDbContext` pointed at a containerised postgres, full DI),
+- the client signs in through the session cookie: `BrowserCookieHandler` keeps the cookies and sends the antiforgery header as the UI does, `SignOut()` clears them
 
 ### Persistence integration tests
 - **test the most important entities dependencies and constraints**,
@@ -81,7 +82,7 @@ Merged code coverage report can be generated using `dotnet-reportgenerator-globa
 
 ### Authentication and authorization
 - never authenticate or authorize in handlers - `RequestAuthorizer` does both for every request sent through the mediator
-- every request needs a signed in user unless it implements `IAnonymousRequest`; `RequestAuthorizer` also checks on every such request that the user still exists (`Resource.Of<User>`), so a token of a deleted account gets `AuthenticationException` (401) - every test that sends authenticated requests needs a persisted user
+- every request needs a signed in user unless it implements `IAnonymousRequest`; `RequestAuthorizer` also checks on every such request that the user still exists (`Resource.Of<User>`), so a request of a deleted account gets `AuthenticationException` (401) - every test that sends authenticated requests needs a persisted user
 - to guard a resource implement `IRequiresAccess` and list its `Resources`:
   - `Resource.Of<Ledger>(LedgerId)` - every entity declares where its owner is as `IAccessControlled<T>.OwnerPath`, so the call is the same for a ledger and for anything owned through a parent
 - a resource owned by somebody else and a resource that does not exist both give `AuthorizationException`

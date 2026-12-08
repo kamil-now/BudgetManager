@@ -49,9 +49,8 @@ export class Login {
     this.error.set('');
     this.submitting.set(true);
 
-    this.auth.login(this.email.trim(), this.password).subscribe({
-      next: (response) => {
-        this.auth.storeToken(response.token, this.rememberMe);
+    this.auth.login(this.email.trim(), this.password, this.rememberMe).subscribe({
+      next: () => {
         forkJoin([
           this.prefs.load().pipe(catchError(() => of(null))),
           this.ledgers.ensureLedgerSelected().pipe(catchError(() => of(undefined))),

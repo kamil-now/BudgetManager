@@ -17,7 +17,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
     public async Task UpdateBudget_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/budgets/{Guid.NewGuid()}", new { name = "Home", funds = Array.Empty<object>() });

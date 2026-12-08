@@ -15,7 +15,7 @@ public class GetLedgersTests(ITestOutputHelper testOutputHelper, ApiFixture fixt
     public async Task GetLedgers_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.GetAsync(_baseUrl);

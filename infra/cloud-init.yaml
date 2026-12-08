@@ -26,7 +26,6 @@ runcmd:
     DB_NAME=budget_manager
     DB_USER=budget_manager
     DB_PASSWORD=$(openssl rand -hex 32)
-    JWT_SECRET=$(openssl rand -hex 64)
     EOF
   - chmod 600 /opt/budget-manager/.env
   - chown -R deploy:deploy /opt/budget-manager

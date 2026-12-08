@@ -28,8 +28,8 @@ public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApiFixture f
         => await AssertPostFailsWhenUnauthorized(Url(Guid.NewGuid()));
 
     [Fact]
-    public async Task AllocateFunds_WhenBearerTokenIsInvalid_401()
-        => await AssertUnauthorizedWhenTokenIsInvalid(Url(Guid.NewGuid()));
+    public async Task AllocateFunds_WhenSessionIsInvalid_401()
+        => await AssertUnauthorizedWhenSessionIsInvalid(Url(Guid.NewGuid()));
 
     [Fact]
     public async Task AllocateFunds_WhenLedgerBelongsToAnotherUser_403()

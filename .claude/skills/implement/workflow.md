@@ -118,7 +118,7 @@ Write the code in the main thread, to `request.md` and nothing beyond it.
    - `dotnet test tests/BudgetManager.IntegrationTests/BudgetManager.IntegrationTests.csproj` — needs Docker, since `TestDatabase` starts a `postgres:17` container. Check with `docker info` first; if Docker is down, ask the user to start it and wait, or to skip the integration run. Narrow with `--filter "FullyQualifiedName~<Name>"` while fixing, but finish on the full project.
 5. Fix every build or test failure before continuing. Report the actual command output — never claim a pass you did not observe.
 6. Invoke `/simplify` (it applies its own fixes), then `Skill(skill="code-review", args="medium --fix - also check every changed file under src and tests against GUIDELINES.md")`. Both edit on their own; hold them to the scope: revert any edit either made to a file this change did not otherwise touch, and report those findings in Step 5 instead of acting on them.
-7. If the change touches `Application/Security`, `IRequiresAccess`/`IAccessControlled` declarations, `AuthController`, JWT settings or password hashing, also invoke `/security-review`.
+7. If the change touches `Application/Security`, `IRequiresAccess`/`IAccessControlled` declarations, `AuthController`, session or antiforgery settings or password hashing, also invoke `/security-review`.
 8. If `/simplify`, `/code-review` or `/security-review` changed code, rebuild (4.3), rerun the tests (4.4) and fix any failure, so no unverified change is handed back. Move on once build and tests are green and nothing is waiting on the user.
 
 ### Step 5 — Report

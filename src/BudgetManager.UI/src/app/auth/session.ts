@@ -10,6 +10,7 @@ export class SessionService {
   private readonly router = inject(Router);
 
   signOut(): void {
+    this.auth.logout().subscribe({ error: () => undefined });
     this.auth.clear();
     this.ledgers.clearCurrentLedger();
     this.router.navigateByUrl('/');

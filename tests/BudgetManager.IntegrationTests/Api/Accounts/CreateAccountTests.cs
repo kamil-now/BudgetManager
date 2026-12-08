@@ -12,6 +12,9 @@ public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
     [Fact]
     public async Task CreateAccount_WhenUserIsUnauthorized_Fails()
     {
+        // Arrange
+        SignOut();
+
         // Act
         var response = await Client.PostAsJsonAsync(_url, new { });
 
@@ -20,10 +23,10 @@ public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
     }
 
     [Fact]
-    public async Task CreateAccount_WhenBearerTokenIsInvalid_Fails()
+    public async Task CreateAccount_WhenSessionIsInvalid_Fails()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "invalid_token");
+        UseInvalidSession();
 
         // Act
         var response = await Client.PostAsJsonAsync(_url, new { });
@@ -34,7 +37,7 @@ public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
 
 
     [Fact]
-    public async Task CreateAccount_WhenBearerTokenIsValid_Succeeds()
+    public async Task CreateAccount_WhenSessionIsValid_Succeeds()
     {
         // Arrange
         await RegisterAndLogin();

@@ -19,7 +19,7 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, ApiFixtur
     public async Task DeleteAllocation_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.DeleteAsync($"/api/ledgers/{Guid.NewGuid()}/allocations/{Guid.NewGuid()}");

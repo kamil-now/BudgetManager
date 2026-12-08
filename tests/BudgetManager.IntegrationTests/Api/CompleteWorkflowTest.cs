@@ -1,7 +1,5 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using BudgetManager.Api.Models;
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Domain.Enums;
@@ -47,13 +45,9 @@ public class CompleteWorkflowTest(ITestOutputHelper testOutputHelper, ApiFixture
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        var tokenResponse = await response.Content.ReadFromJsonAsync<TokenResponse>();
+        var user = await response.Content.ReadFromJsonAsync<CurrentUserDTO>();
 
-        tokenResponse.ShouldNotBeNull();
-
-        tokenResponse.Token.ShouldNotBeEmpty();
-
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenResponse.Token);
+        user.ShouldBe(new CurrentUserDTO(_testState.UserName, _testState.UserEmail));
     }
 
     [Fact, TestPriority(3)]

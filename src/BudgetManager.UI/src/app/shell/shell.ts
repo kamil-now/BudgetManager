@@ -75,7 +75,7 @@ export class Shell {
   protected readonly viewport = inject(Viewport);
 
   protected readonly user = this.auth.user;
-  protected readonly initials = computed(() => initialsOf(this.user?.name ?? ''));
+  protected readonly initials = computed(() => initialsOf(this.user()?.name ?? ''));
   protected readonly theme = this.prefs.theme;
   protected readonly themeLabel = computed(() =>
     translate('theme.current', { theme: translate(themeNames[this.theme()]) }),

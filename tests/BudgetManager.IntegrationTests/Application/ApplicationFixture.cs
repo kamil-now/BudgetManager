@@ -2,6 +2,7 @@ using BudgetManager.Application.Configuration;
 using BudgetManager.Application.Interfaces;
 using BudgetManager.Application.Services;
 using BudgetManager.Application.Validators;
+using BudgetManager.Infrastructure.Auth.Models;
 using BudgetManager.Infrastructure.Auth.Services;
 using BudgetManager.Infrastructure.Configuration;
 using BudgetManager.Infrastructure.Persistence;
@@ -9,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Xunit.Microsoft.DependencyInjection;
 using Xunit.Microsoft.DependencyInjection.Abstracts;
 
@@ -31,6 +33,7 @@ public class ApplicationFixture : TestBedFixture
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddOptions();
         services.AddSingleton<IRegistrationAllowlist, FileRegistrationAllowlist>();
+        services.AddSingleton<ISessionTokenGenerator>(new SessionTokenGenerator(Options.Create(new SessionSettings(30))));
 
         services.UseStore();
         services.UseMediator();
@@ -48,11 +51,7 @@ public class ApplicationFixture : TestBedFixture
 public class MockCurrentUserService : ICurrentUserService
 {
     public string? MockUserId { get; set; }
-    public string? MockUserEmail { get; set; }
-    public string? MockUserName { get; set; }
     public string? Id => MockUserId;
-    public string? Email => MockUserEmail;
-    public string? Name => MockUserName;
 
     public Guid UserId
     {

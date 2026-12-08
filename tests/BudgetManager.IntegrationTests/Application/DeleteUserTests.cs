@@ -56,6 +56,22 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     }
 
     [Fact]
+    public async Task DeleteUser_WhenUserHasSessions_ShouldDeleteThem()
+    {
+        // Arrange
+        var email = $"test{Guid.NewGuid()}@email.com";
+        var user = await Mediator.Send(new CreateUserCommand(email, Password, "Test User"));
+        MockCurrentUserService.MockUserId = user.Id.ToString();
+        await Mediator.Send(new LoginCommand(email, Password));
+
+        // Act
+        await Mediator.Send(new DeleteUserCommand(Password));
+
+        // Assert
+        (await DbContext.Sessions.AsNoTracking().AnyAsync(x => x.UserId == user.Id)).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task DeleteUser_WhenOtherUsersHaveLedgers_ShouldKeepThem()
     {
         // Arrange

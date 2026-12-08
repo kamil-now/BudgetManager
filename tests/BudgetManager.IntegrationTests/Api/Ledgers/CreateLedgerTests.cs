@@ -36,8 +36,8 @@ public class LedgersControllerTests(ITestOutputHelper testOutputHelper, ApiFixtu
     => await AssertPostFailsWhenUnauthorized(_baseUrl);
 
     [Fact]
-    public async Task CreateLedger_WhenBearerTokenIsInvalid_401()
-    => await AssertUnauthorizedWhenTokenIsInvalid(_baseUrl);
+    public async Task CreateLedger_WhenSessionIsInvalid_401()
+    => await AssertUnauthorizedWhenSessionIsInvalid(_baseUrl);
 
     [Fact]
     public async Task CreateLedger_WhenRequestIsValid_OK()

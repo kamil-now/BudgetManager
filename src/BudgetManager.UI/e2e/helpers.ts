@@ -142,11 +142,15 @@ export async function api<T = unknown>(
 ): Promise<T> {
   const result = await page.evaluate(
     async (args) => {
-      const key = 'budget-manager.token';
-      const token = localStorage.getItem(key) ?? sessionStorage.getItem(key);
+      const readToken = () => {
+        const cookie = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='));
+        return cookie ? decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) : null;
+      };
+      if (readToken() === null) await fetch('/api/users/me');
+      const token = readToken() ?? '';
       const response = await fetch(args.path, {
         method: args.method,
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
         body: args.body === undefined ? undefined : JSON.stringify(args.body),
       });
       if (!response.ok) throw new Error(`${args.method} ${args.path} answered ${response.status}`);

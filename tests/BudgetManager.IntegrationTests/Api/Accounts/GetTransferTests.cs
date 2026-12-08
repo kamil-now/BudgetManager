@@ -16,7 +16,7 @@ public class GetTransferTests(ITestOutputHelper testOutputHelper, ApiFixture fix
     public async Task GetTransfer_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.GetAsync($"/api/accounts/{Guid.NewGuid()}/transfer/{Guid.NewGuid()}");

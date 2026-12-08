@@ -21,6 +21,29 @@ test.describe('authentication', () => {
     await page.waitForURL(/\/(new-ledger|dashboard)/);
   });
 
+  test('stays signed in across a reload with no credential readable by scripts', async ({ page }) => {
+    await registerUser(page);
+
+    await page.reload();
+
+    await expect(page.getByRole('heading', { name: 'Create your ledger' })).toBeVisible();
+    const readable = await page.evaluate(() => ({
+      cookies: document.cookie,
+      storage: JSON.stringify({ ...localStorage, ...sessionStorage }),
+    }));
+    expect(readable.cookies).not.toContain('budget-manager.session');
+    expect(readable.storage).not.toContain('token');
+  });
+
+  test('signs out when the session is ended elsewhere', async ({ page, context }) => {
+    await registerUser(page);
+
+    await context.clearCookies({ name: 'budget-manager.session' });
+    await page.goto('/dashboard');
+
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  });
+
   test('refuses a wrong password', async ({ page }) => {
     await page.goto('/');
     await page.getByLabel('Email', { exact: true }).fill('nobody@example.com');

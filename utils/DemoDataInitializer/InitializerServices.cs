@@ -12,7 +12,7 @@ public static class InitializerServices
 {
     /// <summary>
     /// The services the initializer needs: the database, the mediator with all its handlers and a current user the initializer signs in itself.
-    /// The authentication setup of the API is left out, so no JWT settings are needed.
+    /// The authentication setup of the API is left out, so no session settings are needed.
     /// </summary>
     public static ServiceProvider Create(IConfiguration configuration)
     {

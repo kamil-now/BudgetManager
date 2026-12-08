@@ -18,7 +18,7 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApiFixture fixt
     public async Task DeleteUser_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await DeleteAsync(new { password = "password" });

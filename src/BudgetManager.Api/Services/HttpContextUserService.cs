@@ -7,10 +7,8 @@ namespace BudgetManager.Api.Services;
 public class HttpContextUserService(IHttpContextAccessor httpContextAccessor) : ICurrentUserService
 {
     public string? Id => httpContextAccessor?.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-    public string? Email => httpContextAccessor?.HttpContext?.User?.FindFirst(ClaimTypes.Email)?.Value;
-    public string? Name => httpContextAccessor?.HttpContext?.User?.FindFirst(ClaimTypes.Name)?.Value;
 
-    // The token is signed, so the id it carries is trusted without reading the database.
+    // The session handler read the id from the session row, so it is trusted as it is.
     public Guid UserId
     {
         get

@@ -1,6 +1,7 @@
 using BudgetManager.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,10 +15,13 @@ public class ApiFixture : TestBedFixture
 {
     private static readonly Lock FactoryLock = new();
 
+    private static readonly Uri BaseAddress = new("https://localhost");
+
     public static HttpClient? SharedClient { get; private set; }
 
     private WebApplicationFactory<Program>? Factory { get; set; }
     private HttpClient? Client { get; set; }
+    private BrowserCookieHandler? Browser { get; set; }
     private readonly string _connectionString;
 
     public ApiFixture()
@@ -41,7 +45,8 @@ public class ApiFixture : TestBedFixture
                     builder.UseSetting("AuthRateLimit:PermitLimit", int.MaxValue.ToString());
                 });
 
-            Client = Factory.CreateClient();
+            Browser = new BrowserCookieHandler();
+            Client = CreateBrowserClient(Factory, Browser);
         }
 
         SharedClient = Client;
@@ -52,7 +57,18 @@ public class ApiFixture : TestBedFixture
     {
         lock (FactoryLock)
         {
-            return Factory!.WithWebHostBuilder(configure).CreateClient();
+            return CreateBrowserClient(Factory!.WithWebHostBuilder(configure), new BrowserCookieHandler());
+        }
+    }
+
+    private static HttpClient CreateBrowserClient(WebApplicationFactory<Program> factory, BrowserCookieHandler browser)
+        => factory.CreateDefaultClient(BaseAddress, browser, new CookieContainerHandler(browser.Cookies));
+
+    public HttpClient CreatePlainClient()
+    {
+        lock (FactoryLock)
+        {
+            return Factory!.CreateDefaultClient(BaseAddress);
         }
     }
 
@@ -60,6 +76,7 @@ public class ApiFixture : TestBedFixture
     {
         services.AddSingleton(Factory!);
         services.AddSingleton(Client!);
+        services.AddSingleton(Browser!);
         // lets tests assert on what the API persisted, in the same database the API uses
         services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(_connectionString));
     }

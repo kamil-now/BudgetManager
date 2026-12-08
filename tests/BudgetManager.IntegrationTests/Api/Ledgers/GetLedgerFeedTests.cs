@@ -17,7 +17,7 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApiFixture f
     public async Task GetLedgerFeed_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.GetAsync($"/api/ledgers/{Guid.NewGuid()}/feed");

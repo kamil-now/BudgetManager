@@ -12,7 +12,7 @@ public class DeleteTransferTests(ITestOutputHelper testOutputHelper, ApiFixture 
     public async Task DeleteTransfer_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.DeleteAsync($"/api/accounts/{Guid.NewGuid()}/transfer/{Guid.NewGuid()}");

@@ -12,7 +12,7 @@ public class UpdateTransferTests(ITestOutputHelper testOutputHelper, ApiFixture 
     public async Task UpdateTransfer_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/accounts/{Guid.NewGuid()}/transfer/{Guid.NewGuid()}", new { });
@@ -59,7 +59,7 @@ public class UpdateTransferTests(ITestOutputHelper testOutputHelper, ApiFixture 
     public async Task UpdateCurrencyExchange_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/accounts/{Guid.NewGuid()}/currencyExchange/{Guid.NewGuid()}", new { });

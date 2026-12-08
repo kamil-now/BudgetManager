@@ -16,6 +16,7 @@ public static class Constants
     public const int MaxEmailLength = 254;  // RFC 5321 limit
     public const int MinPasswordLength = 8;
     public const int MaxPasswordBytes = 72; // bcrypt ignores everything past 72 bytes
+    public const int SessionTokenHashLength = 64; // SHA-256 as hex
     public const int MaxTitleLength = 200;
     public const int MaxSearchLength = 100;
     public const int DefaultFeedLimit = 50;

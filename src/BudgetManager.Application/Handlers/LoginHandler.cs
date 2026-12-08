@@ -7,11 +7,11 @@ using BudgetManager.Domain.Interfaces;
 
 namespace BudgetManager.Application.Handlers;
 
-public sealed class LoginHandler(IEntityStore store, IPasswordHasher passwordHasher) : IRequestHandler<LoginCommand, UserDTO>
+public sealed class LoginHandler(IEntityStore store, IPasswordHasher passwordHasher, ISessionTokenGenerator sessionTokens) : IRequestHandler<LoginCommand, SessionDTO>
 {
     private const string InvalidCredentialsMessage = "Invalid email or password.";
 
-    public async Task<UserDTO> Handle(LoginCommand command, CancellationToken cancellationToken)
+    public async Task<SessionDTO> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
         var email = command.Email.NormalizeEmail();
         var users = await store.GetAsync<User>(x => x.Email == email, cancellationToken);
@@ -33,6 +33,23 @@ public sealed class LoginHandler(IEntityStore store, IPasswordHasher passwordHas
             throw new AuthenticationException(InvalidCredentialsMessage);
         }
 
-        return new UserDTO(user);
+        var now = DateTimeOffset.UtcNow;
+        var token = sessionTokens.Generate();
+        var expiresAt = now + sessionTokens.Lifetime;
+
+        await store.RunInTransactionAsync(async () =>
+        {
+            await store.DeleteExpiredSessionsAsync(user.Id, now, cancellationToken);
+            await store.CreateAsync(new Session
+            {
+                UserId = user.Id,
+                TokenHash = sessionTokens.Hash(token),
+                ExpiresAt = expiresAt,
+                Persistent = command.RememberMe,
+            }, cancellationToken);
+            await store.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
+
+        return new SessionDTO(token, expiresAt, user.Id, CurrentUserDTO.Of(user));
     }
 }

@@ -14,10 +14,10 @@ Ledgers, accounts and budgets each have an owner. There are no roles; a user see
 
 ## Structure
 
-    Api            HTTP, tokens, turning errors into status codes
+    Api            HTTP, session cookies, turning errors into status codes
     Application    one handler per thing a user can do, and the interfaces the reads use
     Domain         the model, and the interface the writes use
-    Infrastructure database, tokens, password hashing
+    Infrastructure database, session tokens, password hashing
     Common         the mediator, money, balances
 
 `Api` depends on `Application` and `Infrastructure`; `Application` on `Domain`; `Infrastructure` on `Domain` and on `Application`, whose interfaces it implements. `Common` depends on nothing.
@@ -34,7 +34,7 @@ Writes go through one store of generic entity operations. Every read has a class
 - Handlers call save, and may call it more than once. The store never saves, so the handler decides what one write covers.
 - The mediator is written by hand instead of taken from a library. It finds the single handler registered for a request type and calls it, which is all this project needs.
 - There are no pipeline steps around a handler. Access is checked in the mediator, validation and transactions are plain code inside the handler, and request logging is middleware in the `Api`.
-- There are no roles or permissions. Only a ledger has an owner column, every other row reaches it through its parent, and a request lists the rows the mediator has to check against the user in the token.
+- There are no roles or permissions. Only a ledger has an owner column, every other row reaches it through its parent, and a request lists the rows the mediator has to check against the user of the session.
 - Missing abstractions are deliberate. Nothing is added for a case that does not exist yet.
 
 ## Documentation

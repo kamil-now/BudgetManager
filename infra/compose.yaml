@@ -1,5 +1,5 @@
 # runs on the server from /opt/budget-manager, next to the .env cloud-init.yaml generated
-# (DOMAIN, DB_*, JWT_SECRET) and the IMAGE_* lines the deploy workflow writes
+# (DOMAIN, DB_*) and the IMAGE_* lines the deploy workflow writes
 name: budget-manager
 
 services:
@@ -31,13 +31,12 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       RunDatabaseMigrationsOnStartup: true
       ConnectionStrings__DefaultConnection: Host=budget-manager-db;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}
-      JwtTokenSettings__Secret: ${JWT_SECRET}
-      JwtTokenSettings__Issuer: ${DOMAIN}
-      JwtTokenSettings__Audience: ${DOMAIN}
       Registration__AllowedEmailsFile: /config/allowed-emails.txt
+      DataProtection__KeysPath: /data-protection-keys
     # the folder, because a mount of the file alone goes stale when an editor replaces it
     volumes:
       - ./config:/config:ro
+      - data_protection_keys:/data-protection-keys
     depends_on:
       budget-manager-db:
         condition: service_healthy
@@ -72,6 +71,7 @@ volumes:
   postgres_data:
   caddy_data:
   caddy_config:
+  data_protection_keys:
 
 networks:
   network:

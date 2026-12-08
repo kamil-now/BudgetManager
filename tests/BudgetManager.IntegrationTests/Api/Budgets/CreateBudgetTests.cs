@@ -19,8 +19,8 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
     => await AssertPostFailsWhenUnauthorized(_baseUrl);
 
     [Fact]
-    public async Task CreateBudget_WhenBearerTokenIsInvalid_401()
-    => await AssertUnauthorizedWhenTokenIsInvalid(_baseUrl);
+    public async Task CreateBudget_WhenSessionIsInvalid_401()
+    => await AssertUnauthorizedWhenSessionIsInvalid(_baseUrl);
 
     [Fact]
     public async Task CreateBudget_WhenRequestIsValid_201()

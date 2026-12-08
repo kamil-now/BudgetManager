@@ -1,7 +1,5 @@
-using System.Text;
 using BudgetManager.Application.Interfaces;
 using BudgetManager.Domain.Interfaces;
-using BudgetManager.Infrastructure.Auth.Interfaces;
 using BudgetManager.Infrastructure.Auth.Models;
 using BudgetManager.Infrastructure.Auth.Services;
 using BudgetManager.Infrastructure.Events;
@@ -11,7 +9,6 @@ using BudgetManager.Infrastructure.Persistence.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 
 namespace BudgetManager.Infrastructure.Configuration;
 
@@ -22,36 +19,12 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.Configure<RegistrationSettings>(configuration.GetSection(RegistrationSettings.SectionName));
         services.AddSingleton<IRegistrationAllowlist, FileRegistrationAllowlist>();
-        var jwtSection = configuration.GetSection("JwtTokenSettings");
-        if (!jwtSection.Exists())
-            throw new InvalidOperationException("JwtTokenSettings configuration section is missing");
+        var sessionSection = configuration.GetSection(SessionSettings.SectionName);
+        if (sessionSection.Get<SessionSettings>() is not { LifetimeDays: > 0 })
+            throw new InvalidOperationException($"{SessionSettings.SectionName}:LifetimeDays must be set to a positive number of days");
 
-        services.Configure<JwtTokenSettings>(jwtSection);
-
-        services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
-
-        services.AddAuthentication("Bearer")
-            .AddJwtBearer("Bearer", options =>
-            {
-                var jwtSettings = jwtSection.Get<JwtTokenSettings>()
-                      ?? throw new InvalidOperationException("JwtTokenSettings configuration is invalid");
-                if (jwtSettings.Secret == string.Empty)
-                {
-                    throw new InvalidOperationException("JwtTokenSettings.Secret cannot be empty");
-                }
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidateLifetime = true,
-                    ValidateIssuerSigningKey = true,
-                    ValidIssuer = jwtSettings.Issuer,
-                    ValidAudience = jwtSettings.Audience,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Secret)),
-                    ClockSkew = TimeSpan.Zero
-                };
-            });
-        services.AddAuthorization();
+        services.Configure<SessionSettings>(sessionSection);
+        services.AddSingleton<ISessionTokenGenerator, SessionTokenGenerator>();
         return services;
     }
 
@@ -113,6 +86,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUnallocatedReader, UnallocatedReader>();
         services.AddScoped<IUserPreferencesReader, UserPreferencesReader>();
         services.AddScoped<IResourceOwnerReader, ResourceOwnerReader>();
+        services.AddScoped<ISessionReader, SessionReader>();
+        services.AddScoped<ICurrentUserReader, CurrentUserReader>();
 
         return services;
     }

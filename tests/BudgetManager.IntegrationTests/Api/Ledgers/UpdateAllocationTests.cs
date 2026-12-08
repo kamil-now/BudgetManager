@@ -29,7 +29,7 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, ApiFixtur
     public async Task UpdateAllocation_WhenUserIsUnauthorized_401()
     {
         // Arrange
-        Client.DefaultRequestHeaders.Authorization = null;
+        SignOut();
 
         // Act
         var response = await Client.PutAsJsonAsync(Url(Guid.NewGuid(), Guid.NewGuid()), new { });
