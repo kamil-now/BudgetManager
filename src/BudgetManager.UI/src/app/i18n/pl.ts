@@ -112,7 +112,7 @@ export const pl: Record<TranslationKey, string> = {
   'tx.notAllocated': '{amount} nieprzydzielone',
   'tx.clearScope': 'Wyczyść zakres {scope}',
   'tx.clear': 'Wyczyść',
-  'tx.showDays': 'Sekcje dni',
+  'tx.showDays': 'Grupuj dni',
   'tx.loadError': 'Nie udało się wczytać transakcji.',
   'tx.loading': 'Wczytywanie transakcji…',
   'tx.noMatch': 'Żadna transakcja nie pasuje do tych filtrów.',

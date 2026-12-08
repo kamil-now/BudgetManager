@@ -110,7 +110,7 @@ export const en = {
   'tx.notAllocated': '{amount} not allocated',
   'tx.clearScope': 'Clear scope {scope}',
   'tx.clear': 'Clear',
-  'tx.showDays': 'Day sections',
+  'tx.showDays': 'Group days',
   'tx.loadError': 'Couldn\'t load the transactions.',
   'tx.loading': 'Loading transactions…',
   'tx.noMatch': 'No transactions match these filters.',
