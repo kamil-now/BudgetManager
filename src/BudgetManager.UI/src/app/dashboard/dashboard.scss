@@ -7,8 +7,7 @@
 
 @mixin stacked {
   .dash {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
+    flex-direction: column;
     height: auto;
   }
 
@@ -27,15 +26,9 @@
 }
 
 .dash {
-  display: grid;
-  grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  display: flex;
   gap: 16px;
   height: 100%;
-}
-
-.balance {
-  grid-column: 1 / -1;
 }
 
 .tabs {
@@ -44,6 +37,7 @@
 }
 
 .side {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -54,6 +48,7 @@
 .accounts,
 .budgets,
 .main {
+  flex: 3;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -61,11 +56,11 @@
 }
 
 // Never shrinks, and the 45% cap never goes below the panel holding four single-currency account
-// rows: card border and padding 30px, head 28px + 8px, four rows of 13px + 1.25rem each and the
-// list's 2px bottom padding.
+// rows: card border and padding 30px, head 28px + 8px, the accounts card's border and padding 18px,
+// four rows of 13px + 1.25rem each and the scroll area's 2px bottom padding.
 .accounts {
   flex: none;
-  max-height: max(45%, calc(120px + 5rem));
+  max-height: max(45%, calc(138px + 5rem));
 }
 
 .budgets {
