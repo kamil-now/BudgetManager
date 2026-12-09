@@ -16,6 +16,11 @@
   grid-auto-flow: column;
 }
 
+.fund-actions {
+  display: flex;
+  gap: 2px;
+}
+
 .archive {
   color: var(--muted);
 }

@@ -50,22 +50,45 @@
                   type="checkbox"
                   [name]="'farchived-' + fund.id"
                   [attr.aria-label]="'budget.archiveFund' | t: { name: fund.name }"
-                  [(ngModel)]="fund.archived"
+                  [ngModel]="fund.archived"
+                  (ngModelChange)="setArchived(fund, $event)"
                 />
                 <span aria-hidden="true">{{ 'common.archived' | t }}</span>
               </label>
             }
             @if (!fund.archived) {
-              <button
-                type="button"
-                class="btn-icon btn-icon-sm remove"
-                [attr.aria-label]="'common.removeFund' | t"
-                (click)="removeFund(fund)"
-              >
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M18 6 6 18M6 6l12 12" />
-                </svg>
-              </button>
+              <div class="fund-actions">
+                <button
+                  type="button"
+                  class="btn-icon btn-icon-sm"
+                  [id]="'nb-' + fund.id + '-up'"
+                  [attr.aria-label]="'common.moveUp' | t: { name: fund.name }"
+                  [disabled]="active()[0] === fund"
+                  (click)="move(fund, -1)"
+                >
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>
+                </button>
+                <button
+                  type="button"
+                  class="btn-icon btn-icon-sm"
+                  [id]="'nb-' + fund.id + '-down'"
+                  [attr.aria-label]="'common.moveDown' | t: { name: fund.name }"
+                  [disabled]="active().at(-1) === fund"
+                  (click)="move(fund, 1)"
+                >
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+                <button
+                  type="button"
+                  class="btn-icon btn-icon-sm remove"
+                  [attr.aria-label]="'common.removeFund' | t"
+                  (click)="removeFund(fund)"
+                >
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
             }
           </div>
         }

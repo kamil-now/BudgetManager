@@ -30,6 +30,8 @@ export const pl: Record<TranslationKey, string> = {
   'common.fundName': 'Nazwa funduszu',
   'common.addFund': 'Dodaj fundusz',
   'common.removeFund': 'Usuń fundusz',
+  'common.moveUp': 'Przesuń {name} w górę',
+  'common.moveDown': 'Przesuń {name} w dół',
   'common.addAccount': 'Dodaj konto',
   'common.toggleTheme': 'Przełącz motyw',
   'common.empty': 'Puste',

@@ -80,8 +80,9 @@ export class NewBudget {
   protected readonly showArchived = inject(UiState).persisted('budgets.showArchived', false);
   /** Funds archived before the form opened are hidden unless shown; they are sent either way. */
   protected readonly archivedCount = computed(() => this.funds().filter((f) => f.wasArchived).length);
+  protected readonly active = computed(() => this.funds().filter((f) => !f.archived));
   protected readonly shownFunds = computed(() =>
-    this.showArchived() ? this.funds() : this.funds().filter((f) => !f.wasArchived),
+    this.showArchived() ? this.funds() : this.funds().filter((f) => !f.archived || !f.wasArchived),
   );
 
   constructor() {
@@ -91,8 +92,34 @@ export class NewBudget {
   }
 
   protected addFund(): void {
-    this.funds.update((list) => [...list, newFund()]);
-    afterNextRender(() => this.focusLastFund(), { injector: this.injector });
+    const editing = this.budget() !== null;
+    this.funds.update((list) => (editing ? [newFund(), ...list] : [...list, newFund()]));
+    afterNextRender(() => this.focusFund(editing ? 0 : this.funds().length - 1), { injector: this.injector });
+  }
+
+  protected move(fund: FundForm, delta: -1 | 1): void {
+    const list = [...this.funds()];
+    const index = list.indexOf(fund);
+    const target = index + delta;
+    if (target < 0 || target >= this.active().length) return;
+    [list[index], list[target]] = [list[target], list[index]];
+    this.funds.set(list);
+    const [same, other] = delta < 0 ? ['up', 'down'] : ['down', 'up'];
+    afterNextRender(
+      () => {
+        const root = this.fundsList()?.nativeElement;
+        const button = root?.querySelector<HTMLButtonElement>(`#nb-${fund.id}-${same}`);
+        const fallback = root?.querySelector<HTMLElement>(`#nb-${fund.id}-${other}`);
+        (button && !button.disabled ? button : fallback)?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected setArchived(fund: FundForm, archived: boolean): void {
+    fund.archived = archived;
+    const rest = this.funds().filter((f) => f !== fund);
+    this.funds.set(archived ? [...rest, fund] : [fund, ...rest]);
   }
 
   protected removeFund(fund: FundForm): void {
@@ -161,8 +188,7 @@ export class NewBudget {
     this.funds.set(budget?.funds.length ? budget.funds.map(existingFund) : [newFund()]);
   }
 
-  private focusLastFund(): void {
-    const names = this.fundsList()?.nativeElement.querySelectorAll<HTMLElement>('.f-name input');
-    names?.[names.length - 1]?.focus();
+  private focusFund(index: number): void {
+    this.fundsList()?.nativeElement.querySelectorAll<HTMLElement>('.f-name input')[index]?.focus();
   }
 }

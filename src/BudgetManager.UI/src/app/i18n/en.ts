@@ -28,6 +28,8 @@ export const en = {
   'common.fundName': 'Fund name',
   'common.addFund': 'Add fund',
   'common.removeFund': 'Remove fund',
+  'common.moveUp': 'Move {name} up',
+  'common.moveDown': 'Move {name} down',
   'common.addAccount': 'Add account',
   'common.toggleTheme': 'Toggle theme',
   'common.empty': 'Empty',
