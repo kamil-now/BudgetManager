@@ -31,16 +31,19 @@ public sealed class UpdateBudgetHandler(IEntityStore store) : IRequestHandler<Up
 
         budget.Name = command.Name;
 
+        var archivedBefore = existing.Values.Where(x => x.IsArchived).OrderBy(x => x.Sequence).ToArray();
         var kept = funds.Where(x => x.Id is not null).Select(x => x.Id!.Value).ToHashSet();
         var removed = existing.Values.Where(x => !kept.Contains(x.Id) && !x.IsArchived).Select(x => x.Id).ToArray();
         await RemoveFundsAsync(budget, removed, cancellationToken);
 
+        var listed = new List<Fund>();
         foreach (var fund in funds)
         {
             if (fund.Id is { } id)
             {
                 existing[id].Name = fund.Name;
                 existing[id].IsArchived = fund.IsArchived;
+                listed.Add(existing[id]);
             }
             else
             {
@@ -48,7 +51,17 @@ public sealed class UpdateBudgetHandler(IEntityStore store) : IRequestHandler<Up
                 var added = budget.AddFund(fund.Name);
                 added.IsArchived = fund.IsArchived;
                 await store.CreateAsync(added, cancellationToken);
+                listed.Add(added);
             }
+        }
+
+        Fund[] order = [
+            .. listed.Where(x => !x.IsArchived),
+            .. archivedBefore.Where(x => x.IsArchived),
+            .. listed.Where(x => x.IsArchived && !archivedBefore.Contains(x))];
+        for (var i = 0; i < order.Length; i++)
+        {
+            order[i].Sequence = i;
         }
 
         await store.SaveChangesAsync(cancellationToken);

@@ -81,6 +81,89 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
+    public async Task UpdateBudget_WhenFundsAreReordered_ShouldListThemInTheNewOrder()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent", "Bills");
+        var budget = ledger.Budgets.Single();
+
+        // Act
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, "Budget",
+            [new(FundId(ledger, "Bills"), "Bills"), new(FundId(ledger, "Food"), "Food"), new(FundId(ledger, "Rent"), "Rent")]));
+
+        // Assert
+        (await Mediator.Send(new GetBudgetQuery(budget.Id))).Funds.Select(x => x.Name).ShouldBe(["Bills", "Food", "Rent"]);
+    }
+
+    [Fact]
+    public async Task UpdateBudget_WhenFundHasNoId_ShouldListItWhereItIsListed()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        var budget = ledger.Budgets.Single();
+
+        // Act
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, "Budget",
+            [new(FundId(ledger, "Food"), "Food"), new(null, "Repairs"), new(FundId(ledger, "Rent"), "Rent")]));
+
+        // Assert
+        (await Mediator.Send(new GetBudgetQuery(budget.Id))).Funds.Select(x => x.Name).ShouldBe(["Food", "Repairs", "Rent"]);
+    }
+
+    [Fact]
+    public async Task UpdateBudget_WhenFundIsArchived_ShouldListItAfterTheArchivedFunds()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent", "Bills");
+        var budget = ledger.Budgets.Single();
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, "Budget",
+            [new(FundId(ledger, "Food"), "Food"), new(FundId(ledger, "Rent"), "Rent"), new(FundId(ledger, "Bills"), "Bills", IsArchived: true)]));
+
+        // Act
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, "Budget",
+            [new(FundId(ledger, "Food"), "Food", IsArchived: true), new(FundId(ledger, "Rent"), "Rent"), new(FundId(ledger, "Bills"), "Bills", IsArchived: true)]));
+
+        // Assert
+        (await Mediator.Send(new GetBudgetQuery(budget.Id))).Funds.Select(x => x.Name).ShouldBe(["Rent", "Bills", "Food"]);
+    }
+
+    [Fact]
+    public async Task UpdateBudget_WhenArchivedFundIsListedBeforeActiveFunds_ShouldListItAfterThem()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        var budget = ledger.Budgets.Single();
+
+        // Act
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, "Budget",
+            [new(FundId(ledger, "Food"), "Food", IsArchived: true), new(FundId(ledger, "Rent"), "Rent")]));
+
+        // Assert
+        (await Mediator.Send(new GetBudgetQuery(budget.Id))).Funds.Select(x => x.Name).ShouldBe(["Rent", "Food"]);
+    }
+
+    [Fact]
+    public async Task UpdateBudget_WhenArchivedFundIsLeftOut_ShouldKeepItsPlaceAmongArchivedFunds()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent", "Bills");
+        var budget = ledger.Budgets.Single();
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, "Budget",
+            [new(FundId(ledger, "Food"), "Food", IsArchived: true), new(FundId(ledger, "Rent"), "Rent", IsArchived: true), new(FundId(ledger, "Bills"), "Bills")]));
+
+        // Act
+        await Mediator.Send(new UpdateBudgetCommand(budget.Id, "Budget", [new(FundId(ledger, "Bills"), "Bills")]));
+
+        // Assert
+        (await Mediator.Send(new GetBudgetQuery(budget.Id))).Funds.Select(x => x.Name).ShouldBe(["Bills", "Food", "Rent"]);
+    }
+
+    [Fact]
     public async Task UpdateBudget_WhenFundIsLeftOut_ShouldDeallocateItsMoney()
     {
         // Arrange

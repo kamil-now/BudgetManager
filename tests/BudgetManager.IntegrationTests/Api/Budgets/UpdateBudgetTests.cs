@@ -50,6 +50,28 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
     }
 
     [Fact]
+    public async Task UpdateBudget_WhenFundsAreReordered_204_AndListsThemInTheNewOrder()
+    {
+        // Arrange
+        await RegisterAndLogin();
+        var budget = await CreateBudgetAsync();
+        var food = budget.Funds.Single(x => x.Name == "Food").Id;
+        var rent = budget.Funds.Single(x => x.Name == "Rent").Id;
+
+        // Act
+        var response = await Client.PutAsJsonAsync($"/api/budgets/{budget.Id}", new
+        {
+            name = "Home",
+            funds = new object[] { new { id = rent, name = "Rent" }, new { id = food, name = "Food" } }
+        });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
+        var updated = await Client.GetFromJsonAsync<BudgetShape>($"/api/budgets/{budget.Id}");
+        updated.ShouldNotBeNull().Funds.Select(x => x.Name).ShouldBe(["Rent", "Food"]);
+    }
+
+    [Fact]
     public async Task UpdateBudget_WhenFundsAreEmpty_422()
     {
         // Arrange
