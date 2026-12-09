@@ -92,6 +92,9 @@ export const en = {
 
   'accounts.title': 'Accounts',
   'accounts.none': 'No accounts yet.',
+  'accounts.edit': 'Edit accounts',
+  'accounts.orderHint': 'Archived accounts stay below the active ones.',
+  'accounts.orderFallback': 'Could not save the order of accounts. Try again.',
   'budgets.title': 'Budgets',
   'budgets.new': 'New budget',
   'budgets.none': 'No budgets yet. Create one to plan with funds.',

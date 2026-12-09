@@ -94,6 +94,9 @@ export const pl: Record<TranslationKey, string> = {
 
   'accounts.title': 'Konta',
   'accounts.none': 'Nie masz jeszcze kont.',
+  'accounts.edit': 'Edytuj konta',
+  'accounts.orderHint': 'Zarchiwizowane konta zostają pod aktywnymi.',
+  'accounts.orderFallback': 'Nie udało się zapisać kolejności kont. Spróbuj ponownie.',
   'budgets.title': 'Budżety',
   'budgets.new': 'Nowy budżet',
   'budgets.none': 'Nie masz jeszcze budżetów. Utwórz budżet, aby planować wydatki w funduszach.',

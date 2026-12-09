@@ -41,6 +41,10 @@ export class AccountsPanel {
     this.ui.open({ kind: 'account' });
   }
 
+  protected editOrder(): void {
+    this.ui.open({ kind: 'accountOrder' });
+  }
+
   protected edit(account: AccountDTO): void {
     this.ui.open({ kind: 'account', account });
   }

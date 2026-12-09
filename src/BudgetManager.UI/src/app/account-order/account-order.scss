@@ -1,0 +1,15 @@
+.order-row {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+}
+
+.order-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.archived {
+  color: var(--muted);
+  margin-top: 12px;
+}

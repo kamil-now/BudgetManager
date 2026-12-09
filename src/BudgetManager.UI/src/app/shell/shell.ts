@@ -9,6 +9,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
+import { AccountOrder } from '../account-order/account-order';
 import { AddAccount } from '../add-account/add-account';
 import { AllocateFunds } from '../allocate-funds/allocate-funds';
 import { AllocationEditor } from '../allocation-editor/allocation-editor';
@@ -44,6 +45,7 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
 @Component({
   selector: 'app-shell',
   imports: [
+    AccountOrder,
     AddAccount,
     AllocateFunds,
     AllocationEditor,
