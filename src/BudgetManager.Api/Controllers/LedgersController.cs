@@ -93,6 +93,13 @@ public class LedgersController(IMediator mediator) : BaseController
         return NoContent();
     }
 
+    [HttpPut("{id}/accountOrder")]
+    public async Task<ActionResult> UpdateAccountOrder([FromRoute] Guid id, [FromBody] UpdateAccountOrderCommand request)
+    {
+        await mediator.Send(request with { LedgerId = id });
+        return NoContent();
+    }
+
     [HttpGet("{id}/statistics")]
     public async Task<ActionResult> GetLedgerStatistics([FromRoute] Guid id, [FromQuery] LedgerStatisticsFilters filters)
     {
