@@ -1,4 +1,5 @@
 using BudgetManager.Application.Security;
+using BudgetManager.Domain.Models;
 
 namespace BudgetManager.Application.Commands;
 
@@ -8,7 +9,8 @@ public record UpdateUserPreferencesCommand(
   string DateFormat,
   string DefaultCurrency,
   IEnumerable<string> FavoriteCurrencies,
-  string Language
+  string Language,
+  DashboardLayout Dashboard
 ) : IRequest, IRequiresAccess
 {
     IEnumerable<Resource> IRequiresAccess.Resources => [];

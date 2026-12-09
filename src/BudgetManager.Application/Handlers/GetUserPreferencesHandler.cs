@@ -19,6 +19,7 @@ public sealed class GetUserPreferencesHandler(ICurrentUserService currentUser, I
             preferences.DateFormat,
             preferences.DefaultCurrency,
             preferences.FavoriteCurrencies,
-            preferences.Language);
+            preferences.Language,
+            preferences.Dashboard);
     }
 }

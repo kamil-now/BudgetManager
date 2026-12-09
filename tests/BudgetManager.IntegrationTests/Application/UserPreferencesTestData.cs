@@ -1,11 +1,23 @@
 using BudgetManager.Application.Models;
 using BudgetManager.Domain;
+using BudgetManager.Domain.Models;
 
 namespace BudgetManager.IntegrationTests.Application;
 
 public static class UserPreferencesTestData
 {
-    public static readonly UserPreferencesDTO Valid = new("dark", "dd.MM.yyyy", "PLN", ["PLN", "EUR"], "pl");
+    public static readonly DashboardLayout ThreeColumns = new(
+    [
+        new(50, [new("transactions", 100)]),
+        new(30, [new("budgets", 100)]),
+        new(20, [new("accounts", 100)])
+    ]);
+
+    public static readonly UserPreferencesDTO Valid = new("dark", "dd.MM.yyyy", "PLN", ["PLN", "EUR"], "pl", ThreeColumns);
+
+    private static readonly DashboardColumn[] FirstTwoColumns = [ThreeColumns.Columns[0], ThreeColumns.Columns[1]];
+
+    private const string PanelsError = "Dashboard must show each of the panels accounts, budgets, transactions once.";
 
     public sealed class Invalid : TheoryData<UserPreferencesDTO, string>
     {
@@ -20,6 +32,18 @@ public static class UserPreferencesTestData
             Add(Valid with { FavoriteCurrencies = ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF", "GGG", "HHH", "III", "JJJ", "KKK"] },
                 $"FavoriteCurrencies cannot have more than {Constants.MaxFavoriteCurrencies} entries.");
             Add(Valid with { Language = "de" }, "Language value 'de' is not valid. Allowed values are: en, pl.");
+            Add(Valid with { Dashboard = null! }, "Dashboard must have between 1 and 3 columns.");
+            Add(Valid with { Dashboard = new([.. ThreeColumns.Columns, new(10, [new("accounts", 100)])]) }, "Dashboard must have between 1 and 3 columns.");
+            Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [])]) }, "Dashboard column must have panels.");
+            Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [new("budgets", 100)])]) }, PanelsError);
+            Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [new("goals", 100)])]) }, PanelsError);
+            Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [new("accounts", 50), new("accounts", 50)])]) }, PanelsError);
+            Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(25, [new("accounts", 100)])]) },
+                "Dashboard column widths must each be at least 10 and add up to 100.");
+            Add(Valid with { Dashboard = new([new(91, [new("transactions", 100)]), new(9, [new("accounts", 50), new("budgets", 50)])]) },
+                "Dashboard column widths must each be at least 10 and add up to 100.");
+            Add(Valid with { Dashboard = new([new(100, [new("transactions", 50), new("accounts", 45), new("budgets", 4)])]) },
+                "Dashboard panel heights must each be at least 10 and add up to 100.");
         }
     }
 }

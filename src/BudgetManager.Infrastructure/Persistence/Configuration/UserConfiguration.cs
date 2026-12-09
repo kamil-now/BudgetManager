@@ -1,5 +1,7 @@
+using System.Text.Json;
 using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
+using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -56,6 +58,18 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                 .HasColumnName("Language")
                 .HasMaxLength(Constants.MaxPreferenceValueLength)
                 .IsRequired();
+            preferences.Property(x => x.Dashboard)
+                .HasColumnName("Dashboard")
+                .HasColumnType("jsonb")
+                .HasConversion(
+                    dashboard => SerializeDashboard(dashboard),
+                    value => DeserializeDashboard(value))
+                .IsRequired()
+                .Metadata.SetValueComparer(
+                    new ValueComparer<DashboardLayout>(
+                    (d1, d2) => SerializeDashboard(d1!) == SerializeDashboard(d2!),
+                    d => SerializeDashboard(d).GetHashCode(),
+                    d => DeserializeDashboard(SerializeDashboard(d))));
         });
         builder.Navigation(x => x.Preferences).IsRequired();
 
@@ -66,4 +80,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.HasIndex(x => x.Email).IsUnique();
     }
+
+    private static string SerializeDashboard(DashboardLayout dashboard)
+        => JsonSerializer.Serialize(dashboard);
+
+    private static DashboardLayout DeserializeDashboard(string value)
+        => JsonSerializer.Deserialize<DashboardLayout>(value)!;
 }

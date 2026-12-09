@@ -1,7 +1,9 @@
+using System.Text.Json;
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
+using BudgetManager.Domain.Models;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -14,7 +16,8 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, Applicatio
         UserPreferencesTestData.Valid.DateFormat,
         UserPreferencesTestData.Valid.DefaultCurrency,
         UserPreferencesTestData.Valid.FavoriteCurrencies,
-        UserPreferencesTestData.Valid.Language);
+        UserPreferencesTestData.Valid.Language,
+        UserPreferencesTestData.Valid.Dashboard);
 
     [Fact]
     public async Task GetUserPreferences_WhenNothingWasSet_ShouldReturnDefaults()
@@ -31,7 +34,8 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, Applicatio
             x => x.DateFormat.ShouldBe("yyyy-MM-dd"),
             x => x.DefaultCurrency.ShouldBe("EUR"),
             x => x.FavoriteCurrencies.ShouldBe(["EUR", "USD", "PLN"]),
-            x => x.Language.ShouldBe("en"));
+            x => x.Language.ShouldBe("en"),
+            x => JsonSerializer.Serialize(x.Dashboard).ShouldBe(JsonSerializer.Serialize(DashboardLayout.Default)));
     }
 
     [Fact]
@@ -50,7 +54,8 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, Applicatio
             x => x.DateFormat.ShouldBe("dd.MM.yyyy"),
             x => x.DefaultCurrency.ShouldBe("PLN"),
             x => x.FavoriteCurrencies.ShouldBe(["PLN", "EUR"]),
-            x => x.Language.ShouldBe("pl"));
+            x => x.Language.ShouldBe("pl"),
+            x => JsonSerializer.Serialize(x.Dashboard).ShouldBe(JsonSerializer.Serialize(UserPreferencesTestData.ThreeColumns)));
     }
 
     [Fact]
@@ -89,7 +94,7 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, Applicatio
             foreach (var row in new UserPreferencesTestData.Invalid())
             {
                 var p = (UserPreferencesDTO)row[0];
-                Add(new(p.Theme, p.DateFormat, p.DefaultCurrency, p.FavoriteCurrencies, p.Language), (string)row[1]);
+                Add(new(p.Theme, p.DateFormat, p.DefaultCurrency, p.FavoriteCurrencies, p.Language, p.Dashboard), (string)row[1]);
             }
         }
     }

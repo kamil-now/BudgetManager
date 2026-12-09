@@ -1,6 +1,6 @@
 @let l = store.ledger();
 @if (store.status() === 'ready' && l) {
-  <div class="dash">
+  <div class="dash" [class.dragging]="dragged()" (dragleave)="dragLeave($event)">
     @if (viewport.phone()) {
       <app-balance-card class="balance" layout="page" [name]="l.name" [totals]="store.totals()" />
       <div class="segment tabs" role="group" [attr.aria-label]="'nav.dashboard' | t">
@@ -16,28 +16,87 @@
         }
       </div>
     }
-    <div class="side">
-      <app-accounts-panel
-        class="accounts"
-        [class.tab-hidden]="viewport.phone() && tab() !== 'accounts'"
-        [accounts]="l.accounts"
-        [scope]="scope()"
-        (scopeChange)="scope.set($event)"
-      />
-      <app-budgets-panel
-        class="budgets"
-        [class.tab-hidden]="viewport.phone() && tab() !== 'budgets'"
-        [budgets]="l.budgets"
-        [scope]="scope()"
-        (scopeChange)="scope.set($event)"
-      />
-    </div>
-
-    <app-transactions-panel
-      class="main"
-      [class.tab-hidden]="viewport.phone() && tab() !== 'transactions'"
-      [(scope)]="scope"
-    />
+    @let columns = layout().columns;
+    @for (column of columns; track $index; let c = $index; let lastColumn = $last) {
+      @if (c > 0) {
+        <div
+          class="handle"
+          role="separator"
+          tabindex="0"
+          aria-orientation="vertical"
+          [attr.aria-valuenow]="columns[c - 1].width"
+          aria-valuemin="10"
+          aria-valuemax="90"
+          [attr.aria-label]="'dashboard.resizeColumns' | t: { n: c, next: c + 1 }"
+          (pointerdown)="$any($event.target).setPointerCapture($event.pointerId)"
+          (pointermove)="resize($event, c - 1)"
+          (lostpointercapture)="saveLayout()"
+          (keydown)="step($event, c - 1)"
+        ></div>
+      }
+      <div
+        class="column"
+        [style.--share]="column.width"
+        [class.drop-left]="dropColumn(c)"
+        [class.drop-right]="lastColumn && dropColumn(c + 1)"
+        (dragover)="dragOver($event, c)"
+        (drop)="drop($event)"
+      >
+        @for (panel of column.panels; track panel.name; let i = $index; let lastPanel = $last) {
+          @if (i > 0) {
+            <div
+              class="handle"
+              role="separator"
+              tabindex="0"
+              aria-orientation="horizontal"
+              [attr.aria-valuenow]="column.panels[i - 1].height"
+              aria-valuemin="10"
+              aria-valuemax="90"
+              [attr.aria-label]="
+                'dashboard.resizePanels'
+                  | t: { panel: panelLabels[column.panels[i - 1].name] | t, next: panelLabels[panel.name] | t }
+              "
+              (pointerdown)="$any($event.target).setPointerCapture($event.pointerId)"
+              (pointermove)="resize($event, c, i - 1)"
+              (lostpointercapture)="saveLayout()"
+              (keydown)="step($event, c, i - 1)"
+            ></div>
+          }
+          <div
+            class="dash-slot"
+            [class]="panel.name"
+            [style.--share]="panel.height"
+            [class.tab-hidden]="viewport.phone() && tab() !== panel.name"
+            [class.drop-before]="dropBefore(c, i)"
+            [class.drop-after]="lastPanel && dropBefore(c, i + 1)"
+            [class.moving]="dragged() === panel.name"
+            (pointerdown)="arm($event)"
+            (dragstart)="dragStart($event, panel.name)"
+            (dragend)="dragEnd($event)"
+          >
+            @switch (panel.name) {
+              @case ('accounts') {
+                <app-accounts-panel
+                  [accounts]="l.accounts"
+                  [scope]="scope()"
+                  (scopeChange)="scope.set($event)"
+                />
+              }
+              @case ('budgets') {
+                <app-budgets-panel
+                  [budgets]="l.budgets"
+                  [scope]="scope()"
+                  (scopeChange)="scope.set($event)"
+                />
+              }
+              @case ('transactions') {
+                <app-transactions-panel [(scope)]="scope" />
+              }
+            }
+          </div>
+        }
+      </div>
+    }
   </div>
 } @else {
   <app-page-status

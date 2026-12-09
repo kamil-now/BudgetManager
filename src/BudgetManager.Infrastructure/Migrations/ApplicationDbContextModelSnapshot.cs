@@ -852,6 +852,11 @@ namespace BudgetManager.Infrastructure.Migrations
                             b1.Property<Guid>("UserId")
                                 .HasColumnType("uuid");
 
+                            b1.Property<string>("Dashboard")
+                                .IsRequired()
+                                .HasColumnType("jsonb")
+                                .HasColumnName("Dashboard");
+
                             b1.Property<string>("DateFormat")
                                 .IsRequired()
                                 .HasMaxLength(10)

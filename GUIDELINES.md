@@ -71,7 +71,8 @@ Merged code coverage report can be generated using `dotnet-reportgenerator-globa
 
 ### Migrations
 - use Entity Framework Tools, pinned in `.config/dotnet-tools.json` (`dotnet tool restore`)
-- go to `/src` and execute `dotnet ef migrations add [MigrationName] --context ApplicationDbContext --project BudgetManager.Infrastructure --startup-project BudgetManager.Api --verbose`
+- from the repository root execute `dotnet ef migrations add [MigrationName] --context ApplicationDbContext --project src/BudgetManager.Infrastructure --startup-project src/BudgetManager.Api --verbose`
+- never write or edit a migration's generated files (`.Designer.cs`, `ApplicationDbContextModelSnapshot.cs`) by hand - if `dotnet ef` cannot run, stop and ask; only the generated `Up`/`Down` may be adjusted, e.g. `defaultValue` for existing rows
 
 ## API & Application
 - use commands/queries models as request models

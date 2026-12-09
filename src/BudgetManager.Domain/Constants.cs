@@ -33,4 +33,10 @@ public static class Constants
     public const int MaxFavoriteCurrenciesLength = MaxFavoriteCurrencies * (CurrencyCodeLength + 1) - 1; // comma-joined
     public const string DefaultLanguage = "en";
     public static readonly IReadOnlyList<string> Languages = ["en", "pl"];
+    public const string AccountsPanel = "accounts";
+    public const string BudgetsPanel = "budgets";
+    public const string TransactionsPanel = "transactions";
+    public static readonly IReadOnlyList<string> DashboardPanels = [AccountsPanel, BudgetsPanel, TransactionsPanel];
+    public const int MaxDashboardColumns = 3;
+    public const int MinDashboardPercent = 10;
 }

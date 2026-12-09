@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { AuthService } from '../auth/auth';
 import { Language, isLanguage, setLanguage } from '../i18n/i18n';
+import { DEFAULT_DASHBOARD, DashboardLayout, normalizeDashboard } from './dashboard-layout';
 import { DEFAULT_DATE_FORMAT, DateFormat, isDateFormat, setDateFormat } from './date';
 import { currencyOptions } from './money';
 import { ThemePreference, ThemeService, isThemePreference, nextTheme } from './theme';
@@ -13,6 +14,7 @@ export interface UserPreferences {
   defaultCurrency: string;
   favoriteCurrencies: string[];
   language: Language;
+  dashboard: DashboardLayout;
 }
 
 /** Matches Constants.MaxFavoriteCurrencies in the API. */
@@ -24,6 +26,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   defaultCurrency: 'EUR',
   favoriteCurrencies: ['EUR', 'USD', 'PLN'],
   language: 'en',
+  dashboard: DEFAULT_DASHBOARD,
 };
 
 const isCurrency = (value: unknown): value is string =>
@@ -42,6 +45,7 @@ export function normalizePreferences(value: unknown): UserPreferences {
       : DEFAULT_PREFERENCES.defaultCurrency,
     favoriteCurrencies: favorites,
     language: isLanguage(raw.language) ? raw.language : DEFAULT_PREFERENCES.language,
+    dashboard: normalizeDashboard(raw.dashboard),
   };
 }
 
@@ -102,7 +106,15 @@ export class PreferencesService {
   }
 
   cycleTheme(): void {
-    const next = { ...this._preferences(), theme: nextTheme(this._preferences().theme) };
+    this.change({ theme: nextTheme(this._preferences().theme) });
+  }
+
+  setDashboard(dashboard: DashboardLayout): void {
+    this.change({ dashboard });
+  }
+
+  private change(changes: Partial<UserPreferences>): void {
+    const next = { ...this._preferences(), ...changes };
     this.set(next);
     if (this.auth.isAuthenticated) this.http.put<void>(this.url, next).subscribe({ error: () => undefined });
   }

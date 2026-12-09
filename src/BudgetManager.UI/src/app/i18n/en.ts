@@ -89,6 +89,8 @@ export const en = {
   'status.createLedger': 'Create a ledger',
   'dashboard.loading': 'Loading your dashboard…',
   'dashboard.error': 'Couldn\'t load the dashboard.',
+  'dashboard.resizeColumns': 'Resize columns {n} and {next}',
+  'dashboard.resizePanels': 'Resize {panel} and {next}',
 
   'accounts.title': 'Accounts',
   'accounts.none': 'No accounts yet.',

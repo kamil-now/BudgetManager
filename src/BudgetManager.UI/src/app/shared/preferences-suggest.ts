@@ -80,6 +80,7 @@ export function suggestPreferences(
   if (!first) return { ...DEFAULT_PREFERENCES, theme, favoriteCurrencies: favoritesFor('EUR') };
   const defaultCurrency = currencyOf(first);
   return {
+    ...DEFAULT_PREFERENCES,
     theme,
     dateFormat: dateFormatOf(first),
     defaultCurrency,

@@ -9,6 +9,10 @@
   flex: none;
   margin-bottom: 8px;
 }
+// The dashboard moves a panel that is dragged by its head.
+.dash-slot .card-head {
+  cursor: grab;
+}
 .panel .count {
   margin-right: auto;
   background: var(--field);

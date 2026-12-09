@@ -13,4 +13,8 @@ public sealed class UserPreferences
     /// </summary>
     public List<string> FavoriteCurrencies { get; set; } = [.. Constants.DefaultFavoriteCurrencies];
     public string Language { get; set; } = Constants.DefaultLanguage;
+    /// <summary>
+    /// Stored as JSON.
+    /// </summary>
+    public DashboardLayout Dashboard { get; set; } = DashboardLayout.Default;
 }

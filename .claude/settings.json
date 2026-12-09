@@ -7,6 +7,8 @@
       "Bash(dotnet format*)",
       "Bash(dotnet run*)",
       "Bash(dotnet list*)",
+      "Bash(dotnet ef *)",
+      "Bash(dotnet tool restore*)",
 
       "Bash(code --diff*)",
 

@@ -8,18 +8,25 @@
 @mixin stacked {
   .dash {
     flex-direction: column;
+    gap: 16px;
     height: auto;
   }
 
-  .side {
+  .column {
     display: contents;
   }
 
-  .accounts {
+  .handle {
+    display: none;
+  }
+
+  .dash-slot,
+  .dash-slot:last-child {
+    flex: none;
     max-height: none;
   }
 
-  .main {
+  .dash-slot.transactions {
     height: calc(100dvh - var(--topbar-h) - 24px);
     min-height: 420px;
   }
@@ -27,7 +34,6 @@
 
 .dash {
   display: flex;
-  gap: 16px;
   height: 100%;
 }
 
@@ -36,38 +42,110 @@
   height: 40px;
 }
 
-.side {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  min-height: 0;
-}
-
-.accounts,
-.budgets,
-.main {
-  flex: 3;
+// --share is the column's width in percent of what the handles leave, or the most of its column a panel
+// may take: a panel is only as tall as its content, and the last one in the column takes the rest.
+.column,
+.dash-slot {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
 
-// Never shrinks, and the 45% cap never goes below the panel holding four single-currency account
-// rows: card border and padding 30px, head 28px + 8px, the accounts card's border and padding 18px,
-// four rows of 13px + 1.25rem each and the scroll area's 2px bottom padding.
-.accounts {
-  flex: none;
-  max-height: max(45%, calc(138px + 5rem));
+.column {
+  flex: var(--share) 1 0;
 }
 
-.budgets {
+.dash-slot {
+  flex: 0 1 auto;
+  max-height: calc(var(--share) * 1%);
+
+  &:last-child {
+    flex: 1 1 0;
+    max-height: none;
+  }
+}
+
+.dash-slot > * {
   flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }
 
-// After the panel rules above so it wins over their `display: flex`.
+.dash-slot.moving {
+  opacity: 0.5;
+}
+
+// Where a dragged panel would land: a line above or below a panel, or beside a column for a new one.
+.dash-slot.drop-before::before,
+.dash-slot.drop-after::after,
+.column.drop-left::before,
+.column.drop-right::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.dash-slot.drop-before::before {
+  inset: -9px 0 auto;
+  height: 2px;
+}
+
+.dash-slot.drop-after::after {
+  inset: auto 0 -9px;
+  height: 2px;
+}
+
+.column.drop-left::before {
+  inset: 0 auto 0 -9px;
+  width: 2px;
+}
+
+.column.drop-right::after {
+  inset: 0 -9px 0 auto;
+  width: 2px;
+}
+
+// Takes the place of the gap between two columns or panels; the line shows while it is hovered, focused or dragged.
+.handle {
+  flex: 0 0 16px;
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 8px 7px;
+    border-radius: 1px;
+  }
+
+  &:hover::after,
+  &:focus-visible::after,
+  &:active::after {
+    background: var(--accent);
+  }
+}
+
+.column > .handle {
+  cursor: row-resize;
+
+  &::after {
+    inset: 7px 8px;
+  }
+}
+
+.dash.dragging .handle {
+  pointer-events: none;
+}
+
+// After the rules above so it wins over their `display: flex`.
 .tab-hidden {
   display: none;
 }

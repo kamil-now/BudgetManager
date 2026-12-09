@@ -16,7 +16,15 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
         dateFormat = "dd/MM/yyyy",
         defaultCurrency = "USD",
         favoriteCurrencies = new[] { "USD", "EUR" },
-        language = "pl"
+        language = "pl",
+        dashboard = new
+        {
+            columns = new[]
+            {
+                new { width = 70, panels = new[] { new { name = "transactions", height = 100 } } },
+                new { width = 30, panels = new[] { new { name = "budgets", height = 60 }, new { name = "accounts", height = 40 } } }
+            }
+        }
     };
 
     [Fact]
@@ -62,6 +70,8 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
         json.RootElement.GetProperty("defaultCurrency").GetString().ShouldBe("EUR");
         json.RootElement.GetProperty("favoriteCurrencies").EnumerateArray().Select(x => x.GetString()).ShouldBe(["EUR", "USD", "PLN"]);
         json.RootElement.GetProperty("language").GetString().ShouldBe("en");
+        json.RootElement.GetProperty("dashboard").GetProperty("columns").EnumerateArray()
+            .Select(x => x.GetProperty("width").GetInt32()).ShouldBe([25, 75]);
     }
 
     [Fact]
@@ -81,6 +91,9 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
         json.RootElement.GetProperty("defaultCurrency").GetString().ShouldBe("USD");
         json.RootElement.GetProperty("favoriteCurrencies").EnumerateArray().Select(x => x.GetString()).ShouldBe(["USD", "EUR"]);
         json.RootElement.GetProperty("language").GetString().ShouldBe("pl");
+        json.RootElement.GetProperty("dashboard").GetProperty("columns").EnumerateArray()
+            .SelectMany(x => x.GetProperty("panels").EnumerateArray())
+            .Select(x => x.GetProperty("name").GetString()).ShouldBe(["transactions", "budgets", "accounts"]);
     }
 
     [Fact]

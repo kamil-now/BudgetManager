@@ -13,7 +13,7 @@ public sealed class UpdateUserPreferencesHandler(ICurrentUserService currentUser
     {
         var userId = currentUser.UserId;
 
-        var preferences = new UserPreferencesDTO(command.Theme, command.DateFormat, command.DefaultCurrency, command.FavoriteCurrencies, command.Language)
+        var preferences = new UserPreferencesDTO(command.Theme, command.DateFormat, command.DefaultCurrency, command.FavoriteCurrencies, command.Language, command.Dashboard)
             .EnsureValidPreferences();
 
         var user = await store.GetAsync<User>(userId, cancellationToken);
@@ -23,6 +23,7 @@ public sealed class UpdateUserPreferencesHandler(ICurrentUserService currentUser
         user.Preferences.DefaultCurrency = preferences.DefaultCurrency;
         user.Preferences.FavoriteCurrencies = preferences.FavoriteCurrencies;
         user.Preferences.Language = preferences.Language;
+        user.Preferences.Dashboard = preferences.Dashboard;
 
         await store.SaveChangesAsync(cancellationToken);
     }

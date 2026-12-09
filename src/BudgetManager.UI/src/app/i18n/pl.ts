@@ -91,6 +91,8 @@ export const pl: Record<TranslationKey, string> = {
   'status.createLedger': 'Utwórz księgę',
   'dashboard.loading': 'Wczytywanie pulpitu…',
   'dashboard.error': 'Nie udało się wczytać pulpitu.',
+  'dashboard.resizeColumns': 'Zmień szerokość kolumn {n} i {next}',
+  'dashboard.resizePanels': 'Zmień wysokość: {panel} i {next}',
 
   'accounts.title': 'Konta',
   'accounts.none': 'Nie masz jeszcze kont.',

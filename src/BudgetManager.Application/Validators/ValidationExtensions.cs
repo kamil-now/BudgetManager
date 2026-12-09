@@ -539,6 +539,7 @@ public static class ValidationExtensions
         preferences.DefaultCurrency.EnsureValidCurrency();
         var favoriteCurrencies = preferences.FavoriteCurrencies.EnsureValidFavoriteCurrencies();
         preferences.Language.EnsureOneOf(Constants.Languages);
+        preferences.Dashboard.EnsureValidDashboard();
 
         return new UserPreferences
         {
@@ -546,8 +547,43 @@ public static class ValidationExtensions
             DateFormat = preferences.DateFormat,
             DefaultCurrency = preferences.DefaultCurrency,
             FavoriteCurrencies = [.. favoriteCurrencies],
-            Language = preferences.Language
+            Language = preferences.Language,
+            Dashboard = preferences.Dashboard
         };
+    }
+
+    private static void EnsureValidDashboard(this DashboardLayout? dashboard)
+    {
+        var columns = dashboard?.Columns?.ToArray() ?? [];
+        if (columns.Length == 0 || columns.Length > Constants.MaxDashboardColumns)
+        {
+            throw new ValidationException($"Dashboard must have between 1 and {Constants.MaxDashboardColumns} columns.");
+        }
+        if (columns.Any(x => x == null || x.Panels == null || x.Panels.Count == 0 || x.Panels.Any(p => p == null)))
+        {
+            throw new ValidationException("Dashboard column must have panels.");
+        }
+
+        var names = columns.SelectMany(x => x.Panels).Select(x => x.Name).ToArray();
+        if (names.Length != Constants.DashboardPanels.Count || Constants.DashboardPanels.Any(x => !names.Contains(x)))
+        {
+            throw new ValidationException($"Dashboard must show each of the panels {string.Join(", ", Constants.DashboardPanels)} once.");
+        }
+
+        EnsureValidDashboardShares(columns.Select(x => x.Width), "Dashboard column widths");
+        foreach (var column in columns)
+        {
+            EnsureValidDashboardShares(column.Panels.Select(x => x.Height), "Dashboard panel heights");
+        }
+    }
+
+    private static void EnsureValidDashboardShares(IEnumerable<int> shares, string name)
+    {
+        var array = shares.ToArray();
+        if (array.Any(x => x < Constants.MinDashboardPercent) || array.Sum() != 100)
+        {
+            throw new ValidationException($"{name} must each be at least {Constants.MinDashboardPercent} and add up to 100.");
+        }
     }
 
     public static string NormalizeEmail(this string email)
