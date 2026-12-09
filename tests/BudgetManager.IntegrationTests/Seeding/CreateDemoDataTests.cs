@@ -1,8 +1,6 @@
-using BudgetManager.Application.Interfaces;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Common;
-using BudgetManager.DemoDataInitializer;
 using BudgetManager.Domain;
 using BudgetManager.Domain.Enums;
 using BudgetManager.Infrastructure.Persistence;
@@ -12,54 +10,27 @@ using Shouldly;
 
 namespace BudgetManager.IntegrationTests.Seeding;
 
-using DemoDataInitializer = BudgetManager.DemoDataInitializer.DemoDataInitializer;
-
-public class DemoDataInitializerTests(DemoDataFixture fixture) : IClassFixture<DemoDataFixture>
+public class CreateDemoDataTests(DemoDataFixture fixture) : IClassFixture<DemoDataFixture>
 {
     [Fact]
-    public void InitializeAsync_WhenDatabaseIsEmpty_ShouldCreateData()
-    {
-        // Assert
-        fixture.FirstRunInitialized.ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task InitializeAsync_WhenUserExists_ShouldCreateNothing()
-    {
-        // Arrange
-        await using var scope = fixture.Services.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var counts = await CountsAsync(dbContext);
-
-        // Act
-        var initialized = await scope.ServiceProvider.GetRequiredService<DemoDataInitializer>().InitializeAsync();
-
-        // Assert
-        initialized.ShouldBeFalse();
-        (await CountsAsync(dbContext)).ShouldBe(counts);
-    }
-
-    [Fact]
-    public async Task InitializeAsync_ShouldCreateOneUserWithTheDocumentedCredentials()
+    public async Task CreateDemoData_ShouldCreateDataOnlyForTheCurrentUser()
     {
         // Arrange
         await using var scope = fixture.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         // Act
-        var users = await dbContext.Users.AsNoTracking().ToListAsync();
+        var owners = await dbContext.Ledgers.Select(x => x.OwnerId).Distinct().ToListAsync();
 
         // Assert
-        var user = users.ShouldHaveSingleItem();
-        user.Email.ShouldBe("test@example.com");
-        scope.ServiceProvider.GetRequiredService<IPasswordHasher>().Verify("testtest", user.HashedPassword).ShouldBeTrue();
+        owners.ShouldBe([fixture.UserId]);
     }
 
     [Fact]
-    public async Task InitializeAsync_ShouldCreatePersonalAndBusinessLedgers()
+    public async Task CreateDemoData_ShouldCreatePersonalAndBusinessLedgers()
     {
         // Arrange
-        await using var scope = await fixture.CreateSignedInScopeAsync();
+        await using var scope = fixture.Services.CreateAsyncScope();
 
         // Act
         var ledgers = await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new GetLedgersQuery());
@@ -71,10 +42,10 @@ public class DemoDataInitializerTests(DemoDataFixture fixture) : IClassFixture<D
     [Theory]
     [InlineData("Personal", new[] { "Goals", "Household", "Lifestyle" })]
     [InlineData("Business", new[] { "Growth", "Operations", "Taxes" })]
-    public async Task InitializeAsync_ShouldCreateThreeBudgetsInEveryLedger(string ledgerName, string[] budgets)
+    public async Task CreateDemoData_ShouldCreateThreeBudgetsInEveryLedger(string ledgerName, string[] budgets)
     {
         // Arrange
-        await using var scope = await fixture.CreateSignedInScopeAsync();
+        await using var scope = fixture.Services.CreateAsyncScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
         var ledgerId = (await mediator.Send(new GetLedgersQuery())).Single(x => x.Name == ledgerName).Id;
 
@@ -86,7 +57,7 @@ public class DemoDataInitializerTests(DemoDataFixture fixture) : IClassFixture<D
     }
 
     [Fact]
-    public async Task InitializeAsync_ShouldUseOnlyEur()
+    public async Task CreateDemoData_ShouldUseOnlyEur()
     {
         // Arrange
         await using var scope = fixture.Services.CreateAsyncScope();
@@ -100,7 +71,7 @@ public class DemoDataInitializerTests(DemoDataFixture fixture) : IClassFixture<D
     }
 
     [Fact]
-    public async Task InitializeAsync_ShouldCreateHistoryOfEveryKind()
+    public async Task CreateDemoData_ShouldCreateHistoryOfEveryKind()
     {
         // Arrange
         var feed = await PersonalFeedAsync();
@@ -111,7 +82,7 @@ public class DemoDataInitializerTests(DemoDataFixture fixture) : IClassFixture<D
     }
 
     [Fact]
-    public async Task InitializeAsync_ShouldCreateAllocatedAndUnallocatedIncome()
+    public async Task CreateDemoData_ShouldCreateAllocatedAndUnallocatedIncome()
     {
         // Arrange
         var feed = await PersonalFeedAsync();
@@ -122,7 +93,7 @@ public class DemoDataInitializerTests(DemoDataFixture fixture) : IClassFixture<D
     }
 
     [Fact]
-    public async Task InitializeAsync_ShouldPayExpensesFromFunds()
+    public async Task CreateDemoData_ShouldPayExpensesFromFunds()
     {
         // Arrange
         var feed = await PersonalFeedAsync();
@@ -132,7 +103,7 @@ public class DemoDataInitializerTests(DemoDataFixture fixture) : IClassFixture<D
     }
 
     [Fact]
-    public async Task InitializeAsync_ShouldNotDateAnythingInTheFuture()
+    public async Task CreateDemoData_ShouldNotDateAnythingInTheFuture()
     {
         // Arrange
         var feed = await PersonalFeedAsync();
@@ -143,7 +114,7 @@ public class DemoDataInitializerTests(DemoDataFixture fixture) : IClassFixture<D
 
     private async Task<IReadOnlyList<FeedItemDTO>> PersonalFeedAsync()
     {
-        await using var scope = await fixture.CreateSignedInScopeAsync();
+        await using var scope = fixture.Services.CreateAsyncScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
         var personal = (await mediator.Send(new GetLedgersQuery())).Single(x => x.Name == "Personal");
 
@@ -158,12 +129,4 @@ public class DemoDataInitializerTests(DemoDataFixture fixture) : IClassFixture<D
 
         return items;
     }
-
-    private static async Task<(int Users, int Ledgers, int AccountTransactions, int FundTransactions, int Transfers, int Allocations)> CountsAsync(ApplicationDbContext dbContext)
-        => (await dbContext.Users.CountAsync(),
-            await dbContext.Ledgers.CountAsync(),
-            await dbContext.AccountTransactions.CountAsync(),
-            await dbContext.FundTransactions.CountAsync(),
-            await dbContext.AccountTransfers.CountAsync(),
-            await dbContext.Allocations.CountAsync());
 }

@@ -1,27 +1,20 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
-using BudgetManager.Application.Validators;
 using BudgetManager.Domain.Enums;
+using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
-using BudgetManager.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
 
-namespace BudgetManager.DemoDataInitializer;
+namespace BudgetManager.Application.Handlers;
 
 /// <summary>
-/// Creates the demo user (<see cref="Email"/> / <see cref="Password"/>) with a "Personal" and a "Business" ledger, three budgets in each,
+/// Creates a "Personal" and a "Business" ledger for the current user, three budgets in each,
 /// and about five months of EUR history ending today: monthly incomes split by allocation templates (the latest one left unallocated),
 /// recurring and occasional expenses paid from their funds, transfers and one-off purchases.
-/// Everything is done with the application's commands as the demo user, in one database transaction;
-/// nothing is created when the user exists already.
+/// Everything is done with the application's commands, in one database transaction.
 /// </summary>
-public sealed class DemoDataInitializer(IMediator mediator, DemoUser user, ApplicationDbContext dbContext)
+public sealed class CreateDemoDataHandler(IMediator mediator, IEntityStore store) : IRequestHandler<CreateDemoDataCommand>
 {
-    public const string Email = "test@example.com";
-    public const string Password = "testtest";
-    public const string UserName = "Test User";
-
     private const string Eur = "EUR";
     private const int HistoryDays = 150;
     private const int Months = 5;
@@ -29,29 +22,12 @@ public sealed class DemoDataInitializer(IMediator mediator, DemoUser user, Appli
     private readonly DateTimeOffset today = new(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero);
     private readonly Random random = new(42);
 
-    /// <returns>false when the user exists already and nothing was created.</returns>
-    public async Task<bool> InitializeAsync(CancellationToken cancellationToken = default)
-    {
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-
-        UserDTO created;
-        try
+    public Task Handle(CreateDemoDataCommand command, CancellationToken cancellationToken)
+        => store.RunInTransactionAsync(async () =>
         {
-            created = await mediator.Send(new CreateUserCommand(Email, Password, UserName), cancellationToken);
-        }
-        catch (ConflictException)
-        {
-            return false;
-        }
-
-        user.SignIn(created.Id);
-
-        await CreatePersonalLedgerAsync(cancellationToken);
-        await CreateBusinessLedgerAsync(cancellationToken);
-
-        await transaction.CommitAsync(cancellationToken);
-        return true;
-    }
+            await CreatePersonalLedgerAsync(cancellationToken);
+            await CreateBusinessLedgerAsync(cancellationToken);
+        }, cancellationToken);
 
     private async Task CreatePersonalLedgerAsync(CancellationToken ct)
     {
