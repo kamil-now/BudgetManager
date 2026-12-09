@@ -14,7 +14,7 @@ public sealed class UpdateAccountOrderHandler(IEntityStore store) : IRequestHand
 
         var accounts = (await store.GetAsync<Account>(x => x.LedgerId == command.LedgerId, cancellationToken)).ToArray();
         var active = accounts.Where(x => !x.IsArchived).ToDictionary(x => x.Id);
-        if (ids.Length != active.Count || ids.Distinct().Count() != ids.Length || ids.Any(id => !active.ContainsKey(id)))
+        if (ids.Length != active.Count || !ids.ToHashSet().SetEquals(active.Keys))
         {
             throw new ValidationException("The order must list every active account of the ledger once.");
         }

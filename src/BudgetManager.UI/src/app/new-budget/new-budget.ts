@@ -43,6 +43,8 @@ let fundSeq = 0;
 
 const newFund = (): FundForm => ({ id: ++fundSeq, name: '', archived: false, wasArchived: false });
 
+const isHidden = (fund: FundForm): boolean => fund.archived && fund.wasArchived;
+
 const existingFund = (fund: FundDTO): FundForm => ({
   id: ++fundSeq,
   name: fund.name,
@@ -79,10 +81,10 @@ export class NewBudget {
   protected readonly funds = signal<FundForm[]>([newFund()]);
   protected readonly showArchived = inject(UiState).persisted('budgets.showArchived', false);
   /** Funds archived before the form opened are hidden unless shown; they are sent either way. */
-  protected readonly archivedCount = computed(() => this.funds().filter((f) => f.wasArchived).length);
+  protected readonly archivedCount = computed(() => this.funds().filter(isHidden).length);
   protected readonly active = computed(() => this.funds().filter((f) => !f.archived));
   protected readonly shownFunds = computed(() =>
-    this.showArchived() ? this.funds() : this.funds().filter((f) => !f.archived || !f.wasArchived),
+    this.showArchived() ? this.funds() : this.funds().filter((f) => !isHidden(f)),
   );
 
   constructor() {
