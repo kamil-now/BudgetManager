@@ -25,16 +25,16 @@
   white-space: nowrap;
 }
 .amount--in {
-  color: var(--accent);
+  color: var(--income);
 }
 .amount--out {
-  color: var(--danger);
+  color: var(--expense);
 }
 .amount--neutral {
   color: var(--ink);
 }
 .amount--info {
-  color: var(--info);
+  color: var(--allocation);
 }
 .amount--transfer {
   color: var(--transfer);
@@ -96,16 +96,16 @@
   text-align: center;
 }
 .sym--in {
-  color: var(--accent);
+  color: var(--income);
 }
 .sym--out {
-  color: var(--danger);
+  color: var(--expense);
 }
 .sym--neutral {
   color: var(--muted);
 }
 .sym--info {
-  color: var(--info);
+  color: var(--allocation);
 }
 .sym--transfer {
   color: var(--transfer);

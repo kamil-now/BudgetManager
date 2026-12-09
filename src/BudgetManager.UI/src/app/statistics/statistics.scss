@@ -66,12 +66,12 @@
 
 .stat .value.is-in,
 .stat .value.amount--in {
-  color: var(--accent);
+  color: var(--income);
 }
 
 .stat .value.is-out,
 .stat .value.amount--out {
-  color: var(--danger);
+  color: var(--expense);
 }
 
 .stat .sub:empty {
@@ -110,12 +110,12 @@
 
 .sw--in,
 .bar--in {
-  background: var(--accent);
+  background: var(--income);
 }
 
 .sw--out,
 .bar--out {
-  background: var(--danger);
+  background: var(--expense);
 }
 
 .chart {

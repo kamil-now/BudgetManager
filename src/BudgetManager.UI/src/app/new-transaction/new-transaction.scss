@@ -13,10 +13,10 @@
   min-width: 0;
 
   &.is-in {
-    color: var(--accent);
+    color: var(--income);
   }
   &.is-out {
-    color: var(--danger);
+    color: var(--expense);
   }
 
   .sign {

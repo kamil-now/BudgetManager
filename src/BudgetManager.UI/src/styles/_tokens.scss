@@ -1,24 +1,27 @@
 :root {
   --bg: #eeece2;
   --card: #faf9f5;
-  --ink: #262624;
-  --muted: #6b6a62;
-  --line: #e3e0d6;
+  --ink: #1a1a18;
+  --muted: #4a4943;
+  --line: #d6d2c5;
   --field: #f4f2ea;
-  --accent: #4e7d3f;
+  --accent: #377221;
   --accent-ink: #ffffff;
   --accent-soft: #e4eedd;
-  --danger: #c0392b;
+  --danger: #b3291a;
   --danger-soft: #f6e3e0;
-  --warn: #b8860b;
-  --info: #3b6c9a;
+  --warn: #9f6e04;
+  --info: #1e598f;
   --info-soft: #e1eaf3;
-  --transfer: #8f6a12;
+  --income: #238c2e;
+  --expense: #c81e1e;
+  --allocation: #1d4ed8;
+  --transfer: #a16207;
   --radius: 12px;
   --radius-sm: 10px;
   --radius-chip: 999px;
   --shadow: 0 10px 30px rgba(38, 38, 36, 0.14);
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b6a62' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234a4943' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   --control-h: 36px;
   --row-h: 40px;
@@ -34,21 +37,24 @@
   :root:not([data-theme='light']) {
     --bg: #1f1e1d;
     --card: #262624;
-    --ink: #ecebe3;
-    --muted: #9a968b;
-    --line: #3a3934;
+    --ink: #f6f5ef;
+    --muted: #c4c0b5;
+    --line: #48463f;
     --field: #1a1917;
-    --accent: #7fb069;
+    --accent: #8ecf6e;
     --accent-ink: #11160d;
     --accent-soft: #26311d;
-    --danger: #e88a7d;
+    --danger: #f38171;
     --danger-soft: #3a2420;
-    --warn: #d8b25a;
-    --info: #8db6dc;
+    --warn: #ecbf55;
+    --info: #79b4ec;
     --info-soft: #1f2b36;
-    --transfer: #d8b25a;
+    --income: #3ec94b;
+  --expense: #f8554a;
+  --allocation: #60a5fa;
+  --transfer: #facc15;
     --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239a968b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c4c0b5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     color-scheme: dark;
   }
 }
@@ -56,20 +62,23 @@
 :root[data-theme='dark'] {
   --bg: #1f1e1d;
   --card: #262624;
-  --ink: #ecebe3;
-  --muted: #9a968b;
-  --line: #3a3934;
+  --ink: #f6f5ef;
+  --muted: #c4c0b5;
+  --line: #48463f;
   --field: #1a1917;
-  --accent: #7fb069;
+  --accent: #8ecf6e;
   --accent-ink: #11160d;
   --accent-soft: #26311d;
-  --danger: #e88a7d;
+  --danger: #f38171;
   --danger-soft: #3a2420;
-  --warn: #d8b25a;
-  --info: #8db6dc;
+  --warn: #ecbf55;
+  --info: #79b4ec;
   --info-soft: #1f2b36;
-  --transfer: #d8b25a;
+  --income: #3ec94b;
+  --expense: #f8554a;
+  --allocation: #60a5fa;
+  --transfer: #facc15;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239a968b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c4c0b5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
