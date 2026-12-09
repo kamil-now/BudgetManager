@@ -31,6 +31,16 @@ public class CreateUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     }
 
     [Fact]
+    public async Task CreateUser_WhenEmailEndsWithDemo_ShouldThrowValidationException()
+    {
+        // Arrange
+        var command = new CreateUserCommand($"{Guid.NewGuid():N}@demo", "password", "Test User");
+
+        // Act & Assert
+        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
+    }
+
+    [Fact]
     public async Task CreateUser_WhenPreferencesAreNull_ShouldStoreDefaults()
     {
         // Arrange

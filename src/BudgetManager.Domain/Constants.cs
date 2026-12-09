@@ -39,4 +39,7 @@ public static class Constants
     public static readonly IReadOnlyList<string> DashboardPanels = [AccountsPanel, BudgetsPanel, TransactionsPanel];
     public const int MaxDashboardColumns = 3;
     public const int MinDashboardPercent = 10;
+    public const int DemoUserLifetimeHours = 24;
+    public const string DemoUserName = "Demo User";
+    public const string DemoEmailSuffix = "@demo"; // EmailRegexp needs a dot after '@', so registration can never take one
 }
