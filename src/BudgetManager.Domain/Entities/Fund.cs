@@ -10,6 +10,8 @@ public class Fund : Entity, IAccessControlled<Fund>
 
     public bool IsArchived { get; set; }
 
+    public int Sequence { get; set; }
+
     public Budget Budget { get; set; } = null!;
 
     public virtual ICollection<FundTransaction> Transactions { get; set; } = [];

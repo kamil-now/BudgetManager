@@ -22,6 +22,13 @@ public sealed class UpdateAccountHandler(IEntityStore store) : IRequestHandler<U
             throw new ConflictException($"Account with name {command.Name} already exists in ledger {account.LedgerId}.");
         }
 
+        if (account.IsArchived != command.IsArchived)
+        {
+            var sequences = (await store.GetAsync<Account>(x => x.LedgerId == account.LedgerId && x.Id != account.Id, cancellationToken))
+                .Select(x => x.Sequence).DefaultIfEmpty(account.Sequence).ToArray();
+            account.Sequence = command.IsArchived ? sequences.Max() + 1 : sequences.Min() - 1;
+        }
+
         account.Name = command.Name;
         account.IsArchived = command.IsArchived;
 

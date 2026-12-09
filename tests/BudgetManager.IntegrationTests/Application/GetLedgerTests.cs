@@ -22,6 +22,24 @@ public class GetLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
     }
 
     [Fact]
+    public async Task GetLedger_WhenLedgerIsCreated_ShouldListAccountsAndFundsInTheOrderOfTheCommand()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledgerId = await Mediator.Send(new CreateLedgerCommand(
+            $"Ledger {Guid.NewGuid()}",
+            [new CreateBudgetDTO("Budget", [new CreateFundDTO("Rent"), new CreateFundDTO("Bills")])],
+            [new CreateAccountDTO(new(0, "EUR"), "Savings"), new CreateAccountDTO(new(0, "EUR"), "Cash")]));
+
+        // Act
+        var result = await Mediator.Send(new GetLedgerQuery(ledgerId));
+
+        // Assert
+        result.Accounts.Select(x => x.Name).ShouldBe(["Savings", "Cash"]);
+        result.Budgets.Single().Funds.Select(x => x.Name).ShouldBe(["Rent", "Bills"]);
+    }
+
+    [Fact]
     public async Task GetLedgerStatistics_WhenLedgerBelongsToAnotherUser_ShouldThrowAuthorizationException()
     {
         // Arrange

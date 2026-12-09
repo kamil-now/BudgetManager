@@ -75,6 +75,38 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     }
 
     [Fact]
+    public async Task UpdateAccount_WhenArchived_ShouldListItLast()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+        await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Bank"));
+
+        // Act
+        await Mediator.Send(new UpdateAccountCommand(ledger.Accounts.Single().Id, "Cash", IsArchived: true));
+
+        // Assert
+        (await Mediator.Send(new GetLedgerQuery(ledger.Id))).Accounts.Select(x => x.Name).ShouldBe(["Bank", "Cash"]);
+    }
+
+    [Fact]
+    public async Task UpdateAccount_WhenArchivedAccountIsRestored_ShouldListItFirst()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+        var archivedId = ledger.Accounts.Single().Id;
+        await Mediator.Send(new UpdateAccountCommand(archivedId, "Cash", IsArchived: true));
+        await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Bank"));
+
+        // Act
+        await Mediator.Send(new UpdateAccountCommand(archivedId, "Cash"));
+
+        // Assert
+        (await Mediator.Send(new GetLedgerQuery(ledger.Id))).Accounts.Select(x => x.Name).ShouldBe(["Cash", "Bank"]);
+    }
+
+    [Fact]
     public async Task UpdateAccount_WhenNameIsTakenByAnArchivedAccount_ShouldSucceed()
     {
         // Arrange

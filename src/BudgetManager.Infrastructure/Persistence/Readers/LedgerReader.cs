@@ -16,7 +16,7 @@ public sealed class LedgerReader(ApplicationDbContext dbContext) : ILedgerReader
                 x.Id,
                 x.Name,
                 Accounts = x.Accounts
-                    .OrderBy(a => a.Name)
+                    .OrderBy(a => a.Sequence)
                     .Select(a => new { a.Id, a.Name, a.IsArchived })
                     .ToList(),
                 Budgets = x.Budgets
@@ -24,7 +24,7 @@ public sealed class LedgerReader(ApplicationDbContext dbContext) : ILedgerReader
                     {
                         b.Id,
                         b.Name,
-                        Funds = b.Funds.Select(f => new { f.Id, f.Name, f.IsArchived }).ToList()
+                        Funds = b.Funds.OrderBy(f => f.Sequence).Select(f => new { f.Id, f.Name, f.IsArchived }).ToList()
                     })
                     .ToList()
             })

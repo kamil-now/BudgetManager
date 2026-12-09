@@ -20,7 +20,8 @@ public class Budget : Entity, IAccessControlled<Budget>
         var fund = new Fund
         {
             BudgetId = Id,
-            Name = name
+            Name = name,
+            Sequence = Funds.Count
         };
 
         Funds.Add(fund);

@@ -42,7 +42,7 @@ public sealed class CreateLedgerHandler(ICurrentUserService currentUser, IEntity
             Id = ledgerId,
             OwnerId = userId,
             Name = command.Name,
-            Accounts = [.. command.Accounts.Select(x =>
+            Accounts = [.. command.Accounts.Select((x, i) =>
             {
                 var accountId = Guid.NewGuid();
                 return new Account()
@@ -50,6 +50,7 @@ public sealed class CreateLedgerHandler(ICurrentUserService currentUser, IEntity
                     Id = accountId,
                     LedgerId = ledgerId,
                     Name = x.Name,
+                    Sequence = i,
                     Transactions = [AccountTransaction.CreateInitialBalance(accountId, x.InitialBalance)]
                 };
             })],

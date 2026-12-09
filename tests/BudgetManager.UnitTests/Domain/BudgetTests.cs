@@ -25,6 +25,21 @@ public class BudgetTests
     }
 
     [Fact]
+    public void AddFund_WhenBudgetHasFunds_ShouldPlaceItAfterThem()
+    {
+        // Arrange
+        var budget = NewBudget();
+        budget.AddFund("First");
+        budget.AddFund("Second");
+
+        // Act
+        var result = budget.AddFund("Third");
+
+        // Assert
+        result.Sequence.ShouldBe(2);
+    }
+
+    [Fact]
     public void AddAllocationTemplate_ShouldAddNamedTemplateWithLines()
     {
         // Arrange

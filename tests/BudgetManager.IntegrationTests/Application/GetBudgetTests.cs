@@ -36,6 +36,24 @@ public class GetBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
     }
 
     [Fact]
+    public async Task GetBudget_WhenBudgetIsCreated_ShouldListFundsInTheOrderOfTheCommand()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledgerId = await Mediator.Send(new CreateLedgerCommand(
+            "Ledger",
+            [new("Main budget", [new CreateFundDTO("Rent"), new CreateFundDTO("Bills"), new CreateFundDTO("Food")])],
+            [new(new(0, "EUR"), "Cash")]));
+        var budgetId = (await Mediator.Send(new GetLedgerQuery(ledgerId))).Budgets.Single().Id;
+
+        // Act
+        var result = await Mediator.Send(new GetBudgetQuery(budgetId));
+
+        // Assert
+        result.Funds.Select(x => x.Name).ShouldBe(["Rent", "Bills", "Food"]);
+    }
+
+    [Fact]
     public async Task GetBudget_WhenBudgetBelongsToAnotherUser_ShouldThrowAuthorizationException()
     {
         // Arrange

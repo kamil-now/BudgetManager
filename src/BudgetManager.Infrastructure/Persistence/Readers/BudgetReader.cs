@@ -15,7 +15,7 @@ public sealed class BudgetReader(ApplicationDbContext dbContext) : IBudgetReader
             {
                 x.Id,
                 x.Name,
-                Funds = x.Funds.Select(f => new { f.Id, f.Name, f.IsArchived }).ToList()
+                Funds = x.Funds.OrderBy(f => f.Sequence).Select(f => new { f.Id, f.Name, f.IsArchived }).ToList()
             })
             .SingleOrDefaultAsync(cancellationToken);
 

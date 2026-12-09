@@ -12,12 +12,15 @@ public sealed class CreateAccountHandler(IEntityStore store) : IRequestHandler<C
     {
         await ValidateCommandAsync(command, cancellationToken);
 
+        var sequences = (await store.GetAsync<Account>(x => x.LedgerId == command.LedgerId, cancellationToken)).Select(x => x.Sequence);
+
         var accountId = Guid.NewGuid();
         var entity = await store.CreateAsync(new Account
         {
             Id = accountId,
             LedgerId = command.LedgerId,
             Name = command.Name,
+            Sequence = sequences.DefaultIfEmpty(0).Min() - 1,
             Transactions = [AccountTransaction.CreateInitialBalance(accountId, command.InitialBalance)]
         }, cancellationToken) ?? throw new InvalidOperationException("Failed to create account.");
 

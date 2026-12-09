@@ -353,7 +353,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
     }
 
     [Fact]
-    public async Task GetLedgerStatistics_WhenLedgerHasSeveralBudgetsAndFunds_ShouldOrderThemByName()
+    public async Task GetLedgerStatistics_WhenLedgerHasSeveralBudgetsAndFunds_ShouldOrderBudgetsByNameAndFundsBySequence()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -368,7 +368,25 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         // Assert
         statistics.ShouldNotBeNull();
         statistics.Budgets.Select(x => x.Name).ShouldBe(["Daily", "Home"]);
-        statistics.Budgets.Last().Funds.Select(x => x.Name).ShouldBe(["Bills", "Rent"]);
+        statistics.Budgets.Last().Funds.Select(x => x.Name).ShouldBe(["Rent", "Bills"]);
+    }
+
+    [Fact]
+    public async Task GetLedgerStatistics_WhenLedgerHasSeveralAccounts_ShouldListThemInTheirOrder()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledgerId = await Mediator.Send(new CreateLedgerCommand(
+            $"Ledger {Guid.NewGuid()}",
+            [new CreateBudgetDTO("Budget", [new CreateFundDTO("Food")])],
+            [new CreateAccountDTO(new(0, "EUR"), "Savings"), new CreateAccountDTO(new(0, "EUR"), "Cash")]));
+
+        // Act
+        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledgerId, new()));
+
+        // Assert
+        statistics.ShouldNotBeNull();
+        statistics.Accounts.Select(x => x.Name).ShouldBe(["Savings", "Cash"]);
     }
 
     private static readonly DateTimeOffset January = new(2025, 1, 10, 12, 0, 0, TimeSpan.Zero);

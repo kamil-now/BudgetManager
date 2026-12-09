@@ -9,6 +9,7 @@
 ## Code Style
 
 - use `Constants Class` pattern for constants
+- add a comment only when it is strictly necessary to explain something the code cannot express on its own - do not narrate what the code already says. When a multi-line comment is warranted, use a `/* */` block without a leading `*` on each line. Do not wrap long lines.
 - use `Arrange, Act, Assert` pattern
 - use `Theory` for parameterized tests
 
@@ -69,7 +70,7 @@ Merged code coverage report can be generated using `dotnet-reportgenerator-globa
 - bulk deletes (`ExecuteDeleteAsync`, as in `EntityStore.DeleteUserAsync`) run at once and skip the change tracker: call them inside `RunInTransactionAsync`, delete children before parents where the key is `Restrict`, clear the change tracker afterwards, and never use them on entities with owned `Money` (`AccountTransaction`, `FundTransaction`) - those go with their parent through the cascade
 
 ### Migrations
-- use Entity Framework Tools (`dotnet tool install --global dotnet-ef`)
+- use Entity Framework Tools, pinned in `.config/dotnet-tools.json` (`dotnet tool restore`)
 - go to `/src` and execute `dotnet ef migrations add [MigrationName] --context ApplicationDbContext --project BudgetManager.Infrastructure --startup-project BudgetManager.Api --verbose`
 
 ## API & Application

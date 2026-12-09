@@ -10,6 +10,8 @@ public class Account : Entity, IAccessControlled<Account>
 
     public bool IsArchived { get; set; }
 
+    public int Sequence { get; set; }
+
     public Ledger Ledger { get; set; } = null!;
     public virtual ICollection<AccountTransaction> Transactions { get; set; } = [];
 

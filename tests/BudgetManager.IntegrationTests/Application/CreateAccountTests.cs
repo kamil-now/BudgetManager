@@ -1,4 +1,5 @@
 using BudgetManager.Application.Commands;
+using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
@@ -46,6 +47,20 @@ public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(command));
+    }
+
+    [Fact]
+    public async Task CreateAccount_WhenLedgerHasAccounts_ShouldListItFirst()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+
+        // Act
+        await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Zeta"));
+
+        // Assert
+        (await Mediator.Send(new GetLedgerQuery(ledger.Id))).Accounts.Select(x => x.Name).ShouldBe(["Zeta", "Cash"]);
     }
 
     [Fact]
