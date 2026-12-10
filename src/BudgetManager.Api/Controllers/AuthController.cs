@@ -43,6 +43,15 @@ public class AuthController(IMediator mediator) : BaseController
         return Ok(user.Id);
     }
 
+    [HttpPost("demo")]
+    [EnableRateLimiting(DemoRateLimit.PolicyName)] // replaces the class-level policy
+    public async Task<IActionResult> Demo()
+    {
+        var session = await mediator.Send(new CreateDemoUserCommand());
+        Response.Cookies.Append(SessionAuthenticationHandler.CookieName, session.Token, SessionCookieOptions(session.ExpiresAt));
+        return Ok(session.User);
+    }
+
     private static CookieOptions SessionCookieOptions(DateTimeOffset? expires) => new()
     {
         HttpOnly = true,

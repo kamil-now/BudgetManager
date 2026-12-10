@@ -24,6 +24,11 @@ ssh -i infra/hetzner/budget-manager-deploy deploy@<ip> "echo you@example.com >> 
 
 It takes effect immediately. Removing an email from `allowed-emails.txt` does not delete the account. The email is not verified, so whoever registers a listed address first gets it.
 
+## Demo
+
+- Anyone can start a demo from the login page.
+- Each demo is its own user. Its session ends 24 h after creation, and it is deleted with its data at a later demo start (each start deletes at most the 10 oldest expired demos). A demo start either completes or leaves nothing behind.
+
 ## Backups
 
 Every deploy saves a database dump to `/opt/budget-manager/backups` on the server first and keeps the last 10. To copy them:

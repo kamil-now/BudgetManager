@@ -104,6 +104,8 @@ try
 
     builder.Services.Configure<AuthRateLimit>(builder.Configuration.GetSection(AuthRateLimit.SectionName));
     builder.Services.Configure<LogoutRateLimit>(builder.Configuration.GetSection(LogoutRateLimit.SectionName));
+    builder.Services.Configure<DemoRateLimit>(builder.Configuration.GetSection(DemoRateLimit.SectionName));
+    builder.Services.AddSingleton<DemoGlobalLimiter>();
     builder.Services.AddRateLimiter(options =>
     {
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -117,10 +119,29 @@ try
             var limit = context.RequestServices.GetRequiredService<IOptions<LogoutRateLimit>>().Value;
             return PerClientLimiter(context, limit.PermitLimit, limit.WindowSeconds);
         });
+        // a demo start writes about 1000 rows: a limit per IP, chained with one limit for all clients together
+        options.AddPolicy(DemoRateLimit.PolicyName, context =>
+        {
+            var limit = context.RequestServices.GetRequiredService<IOptions<DemoRateLimit>>().Value;
+            var global = context.RequestServices.GetRequiredService<DemoGlobalLimiter>().Limiter;
+            return RateLimitPartition.Get(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => RateLimiter.CreateChained(
+                    new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limit.PermitLimit,
+                        Window = TimeSpan.FromSeconds(limit.WindowSeconds),
+                        QueueLimit = 0,
+                    }),
+                    global));
+        });
 
         static RateLimitPartition<string> PerClientLimiter(HttpContext context, int permitLimit, int windowSeconds)
+            => FixedWindow(context.Connection.RemoteIpAddress?.ToString() ?? "unknown", permitLimit, windowSeconds);
+
+        static RateLimitPartition<string> FixedWindow(string key, int permitLimit, int windowSeconds)
             => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                key,
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = permitLimit,

@@ -5,6 +5,7 @@ import { Observable, catchError, of, tap } from 'rxjs';
 export interface CurrentUser {
   name: string;
   email: string;
+  expiresAt: string | null;
 }
 
 export interface RegisterPreferences {
@@ -32,6 +33,10 @@ export class AuthService {
     return this.http
       .post<CurrentUser>('/api/auth/login', { email, password, rememberMe })
       .pipe(tap((user) => this._user.set(user)));
+  }
+
+  demo(): Observable<CurrentUser> {
+    return this.http.post<CurrentUser>('/api/auth/demo', null).pipe(tap((user) => this._user.set(user)));
   }
 
   logout(): Observable<void> {

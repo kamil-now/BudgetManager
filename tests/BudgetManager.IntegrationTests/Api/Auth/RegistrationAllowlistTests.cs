@@ -77,6 +77,16 @@ public class RegistrationAllowlistTests : BaseTest
     }
 
     [Fact]
+    public async Task Demo_WhenFileIsMissing_ShouldReturnOk()
+    {
+        // Act
+        var response = await _client.PostAsync("/api/auth/demo", null);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Register_WhenEmailIsAddedWhileRunning_ShouldReturnOk()
     {
         // Arrange

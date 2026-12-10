@@ -26,7 +26,7 @@ public class DemoUserTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
     private static string NewDemoEmail() => $"{Guid.NewGuid():N}{Constants.DemoEmailSuffix}";
 
     [Fact]
-    public async Task CreateDemoUser_ShouldCreateUserWithDemoEmail()
+    public async Task CreateDemoUser_WhenCalled_ShouldCreateUserWithDemoEmail()
     {
         // Act
         var session = await Mediator.Send(new CreateDemoUserCommand());
@@ -37,7 +37,7 @@ public class DemoUserTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
     }
 
     [Fact]
-    public async Task CreateDemoUser_ShouldCreatePersistentSessionEndingAfterLifetime()
+    public async Task CreateDemoUser_WhenCalled_ShouldCreatePersistentSessionEndingAfterLifetime()
     {
         // Act
         var session = await Mediator.Send(new CreateDemoUserCommand());
@@ -50,7 +50,7 @@ public class DemoUserTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
     }
 
     [Fact]
-    public async Task CreateDemoUser_ShouldReturnNameEmailAndExpiry()
+    public async Task CreateDemoUser_WhenCalled_ShouldReturnNameEmailAndExpiry()
     {
         // Act
         var session = await Mediator.Send(new CreateDemoUserCommand());
@@ -60,6 +60,60 @@ public class DemoUserTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
         session.User.Name.ShouldBe(Constants.DemoUserName);
         session.User.Email.ShouldBe(user.Email);
         session.User.ExpiresAt!.Value.ShouldBe(session.ExpiresAt, TimeSpan.FromMilliseconds(1));
+    }
+
+    [Fact]
+    public async Task CreateDemoUser_WhenCalled_ShouldCreateDemoLedgersForTheNewUser()
+    {
+        // Act
+        var session = await Mediator.Send(new CreateDemoUserCommand());
+
+        // Assert
+        (await EntityStore.GetAsync<Ledger>(x => x.OwnerId == session.UserId)).Select(x => x.Name).Order().ShouldBe(["Business", "Personal"]);
+    }
+
+    [Fact]
+    public async Task CreateDemoUser_WhenMoreThanBatchExpired_ShouldDeleteOnlyBatchSize()
+    {
+        // Arrange
+        for (var i = 0; i < Constants.DemoCleanupBatchSize + 2; i++)
+        {
+            await CreateUserAsync(NewDemoEmail(), DateTimeOffset.UtcNow.AddHours(-25));
+        }
+        var before = await ExpiredDemoUsersAsync();
+
+        // Act
+        await Mediator.Send(new CreateDemoUserCommand());
+
+        // Assert
+        (await ExpiredDemoUsersAsync()).ShouldBe(before - Constants.DemoCleanupBatchSize);
+    }
+
+    [Fact]
+    public async Task CreateDemoUser_WhenMoreThanBatchExpired_ShouldDeleteTheOldestFirst()
+    {
+        // Arrange
+        var oldest = DateTimeOffset.UtcNow.AddDays(-100);
+        var users = new List<User>();
+        for (var i = 0; i <= Constants.DemoCleanupBatchSize; i++)
+        {
+            users.Add(await CreateUserAsync(NewDemoEmail(), oldest.AddMinutes(i)));
+        }
+
+        // Act
+        await Mediator.Send(new CreateDemoUserCommand());
+
+        // Assert
+        var oldestId = users[0].Id;
+        var newestId = users[^1].Id;
+        (await EntityStore.ExistsAsync<User>(x => x.Id == oldestId)).ShouldBeFalse();
+        (await EntityStore.ExistsAsync<User>(x => x.Id == newestId)).ShouldBeTrue();
+    }
+
+    private async Task<int> ExpiredDemoUsersAsync()
+    {
+        var limit = DateTimeOffset.UtcNow.AddHours(-Constants.DemoUserLifetimeHours);
+        return (await EntityStore.GetAsync<User>(x => x.Email.EndsWith(Constants.DemoEmailSuffix) && x.CreatedAt <= limit)).Count();
     }
 
     [Fact]

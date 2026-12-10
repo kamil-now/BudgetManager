@@ -20,4 +20,8 @@ public class HttpContextUserService(IHttpContextAccessor httpContextAccessor) : 
             return userId;
         }
     }
+
+    public void SignInAs(Guid userId) => httpContextAccessor.HttpContext!.User = SessionAuthenticationHandler.PrincipalOf(userId);
+
+    public void SignOut() => httpContextAccessor.HttpContext!.User = SessionAuthenticationHandler.Anonymous();
 }

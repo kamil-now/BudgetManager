@@ -27,6 +27,7 @@ export class Login {
 
   protected readonly showPassword = signal(false);
   protected readonly submitting = signal(false);
+  protected readonly demoStarting = signal(false);
   protected readonly error = signal('');
 
   protected email = '';
@@ -50,14 +51,7 @@ export class Login {
     this.submitting.set(true);
 
     this.auth.login(this.email.trim(), this.password, this.rememberMe).subscribe({
-      next: () => {
-        forkJoin([
-          this.prefs.load().pipe(catchError(() => of(null))),
-          this.ledgers.ensureLedgerSelected().pipe(catchError(() => of(undefined))),
-        ]).subscribe(([, id]) =>
-          this.router.navigateByUrl(id === null ? '/new-ledger' : '/dashboard'),
-        );
-      },
+      next: () => this.enter(),
       error: (response) => {
         this.submitting.set(false);
         this.error.set(
@@ -71,5 +65,31 @@ export class Login {
         );
       },
     });
+  }
+
+  protected startDemo(): void {
+    if (this.submitting()) {
+      return;
+    }
+
+    this.error.set('');
+    this.submitting.set(true);
+    this.demoStarting.set(true);
+
+    this.auth.demo().subscribe({
+      next: () => this.enter(),
+      error: (response) => {
+        this.submitting.set(false);
+        this.demoStarting.set(false);
+        this.error.set(translate(response.status === 429 ? 'login.demoLimit' : 'login.demoFallback'));
+      },
+    });
+  }
+
+  private enter(): void {
+    forkJoin([
+      this.prefs.load().pipe(catchError(() => of(null))),
+      this.ledgers.ensureLedgerSelected().pipe(catchError(() => of(undefined))),
+    ]).subscribe(([, id]) => this.router.navigateByUrl(id === null ? '/new-ledger' : '/dashboard'));
   }
 }

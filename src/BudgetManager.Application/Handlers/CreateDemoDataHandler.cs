@@ -2,7 +2,6 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Domain.Enums;
-using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
 
 namespace BudgetManager.Application.Handlers;
@@ -11,9 +10,9 @@ namespace BudgetManager.Application.Handlers;
 /// Creates a "Personal" and a "Business" ledger for the current user, three budgets in each,
 /// and about five months of EUR history ending today: monthly incomes split by allocation templates (the latest one left unallocated),
 /// recurring and occasional expenses paid from their funds, transfers and one-off purchases.
-/// Everything is done with the application's commands, in one database transaction.
+/// Everything is done with the application's commands; the caller wraps it in a transaction.
 /// </summary>
-public sealed class CreateDemoDataHandler(IMediator mediator, IEntityStore store) : IRequestHandler<CreateDemoDataCommand>
+public sealed class CreateDemoDataHandler(IMediator mediator) : IRequestHandler<CreateDemoDataCommand>
 {
     private const string Eur = "EUR";
     private const int HistoryDays = 150;
@@ -22,12 +21,11 @@ public sealed class CreateDemoDataHandler(IMediator mediator, IEntityStore store
     private readonly DateTimeOffset today = new(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero);
     private readonly Random random = new(42);
 
-    public Task Handle(CreateDemoDataCommand command, CancellationToken cancellationToken)
-        => store.RunInTransactionAsync(async () =>
-        {
-            await CreatePersonalLedgerAsync(cancellationToken);
-            await CreateBusinessLedgerAsync(cancellationToken);
-        }, cancellationToken);
+    public async Task Handle(CreateDemoDataCommand command, CancellationToken cancellationToken)
+    {
+        await CreatePersonalLedgerAsync(cancellationToken);
+        await CreateBusinessLedgerAsync(cancellationToken);
+    }
 
     private async Task CreatePersonalLedgerAsync(CancellationToken ct)
     {

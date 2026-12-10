@@ -121,6 +121,10 @@
     </button>
   </form>
 
+  <button type="button" class="demo" [disabled]="submitting()" (click)="startDemo()">
+    {{ (demoStarting() ? 'login.demoStarting' : 'login.demo') | t }}
+  </button>
+
   <p class="foot">
     {{ 'login.noAccount' | t }} <a class="link" routerLink="/register">{{ 'login.createOne' | t }}</a>
   </p>

@@ -64,4 +64,8 @@ public class MockCurrentUserService : ICurrentUserService
             return userId;
         }
     }
+
+    public void SignInAs(Guid userId) => MockUserId = userId.ToString();
+
+    public void SignOut() => MockUserId = null;
 }

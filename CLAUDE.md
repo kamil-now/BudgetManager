@@ -44,6 +44,7 @@ Details beyond `README.md` and `GUIDELINES.md`:
 
 **Authorization**: `MapControllers().RequireAuthorization()` makes every endpoint authenticated (`AuthController` is `[AllowAnonymous]`). The credential is the HttpOnly `budget-manager.session` cookie: `SessionAuthenticationHandler` (`Api/Services`) hashes it and finds the `Sessions` row through `ISessionReader` on every request; a session ends `SessionSettings:LifetimeDays` after login, logout deletes its row. Every unsafe request also needs the `X-XSRF-TOKEN` header matching the `XSRF-TOKEN` cookie (`AntiforgeryTokenMiddleware` issues it on every response, `AntiforgeryValidationMiddleware` answers 400 without it); Data Protection keys persist in `DataProtection:KeysPath` when it is set. Only `Ledger` stores `OwnerId`; other entities declare the path to it as `IAccessControlled<T>.OwnerPath` (`Account` → `x.Ledger.OwnerId`, `AccountTransaction` → `x.Account.Ledger.OwnerId`).
 
+**Demo**: `POST /api/auth/demo` sends `CreateDemoUserCommand`, which in one transaction deletes a batch of expired demo users, creates a `<guid>@demo` user with a session and seeds it with `CreateDemoDataCommand`. A demo user lives `Constants.DemoUserLifetimeHours`.
 
 **Domain**: entities derive from `Entity` (Guid `Id` defaulted at construction, `CreatedAt`/`UpdatedAt`, identity equality). Money is a `Money(Amount, Currency)` record mapped as an EF owned type into `Amount`/`Currency` columns; multi-currency totals use `Balance : Dictionary<string, decimal>`, which drops zero entries.
 

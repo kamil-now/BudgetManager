@@ -13,7 +13,7 @@ namespace BudgetManager.IntegrationTests.Seeding;
 public class CreateDemoDataTests(DemoDataFixture fixture) : IClassFixture<DemoDataFixture>
 {
     [Fact]
-    public async Task CreateDemoData_ShouldCreateDataOnlyForTheCurrentUser()
+    public async Task CreateDemoData_WhenSeeded_ShouldCreateDataOnlyForTheCurrentUser()
     {
         // Arrange
         await using var scope = fixture.Services.CreateAsyncScope();
@@ -27,7 +27,7 @@ public class CreateDemoDataTests(DemoDataFixture fixture) : IClassFixture<DemoDa
     }
 
     [Fact]
-    public async Task CreateDemoData_ShouldCreatePersonalAndBusinessLedgers()
+    public async Task CreateDemoData_WhenSeeded_ShouldCreatePersonalAndBusinessLedgers()
     {
         // Arrange
         await using var scope = fixture.Services.CreateAsyncScope();
@@ -42,7 +42,7 @@ public class CreateDemoDataTests(DemoDataFixture fixture) : IClassFixture<DemoDa
     [Theory]
     [InlineData("Personal", new[] { "Goals", "Household", "Lifestyle" })]
     [InlineData("Business", new[] { "Growth", "Operations", "Taxes" })]
-    public async Task CreateDemoData_ShouldCreateThreeBudgetsInEveryLedger(string ledgerName, string[] budgets)
+    public async Task CreateDemoData_WhenSeeded_ShouldCreateThreeBudgetsInEveryLedger(string ledgerName, string[] budgets)
     {
         // Arrange
         await using var scope = fixture.Services.CreateAsyncScope();
@@ -57,7 +57,7 @@ public class CreateDemoDataTests(DemoDataFixture fixture) : IClassFixture<DemoDa
     }
 
     [Fact]
-    public async Task CreateDemoData_ShouldUseOnlyEur()
+    public async Task CreateDemoData_WhenSeeded_ShouldUseOnlyEur()
     {
         // Arrange
         await using var scope = fixture.Services.CreateAsyncScope();
@@ -71,7 +71,7 @@ public class CreateDemoDataTests(DemoDataFixture fixture) : IClassFixture<DemoDa
     }
 
     [Fact]
-    public async Task CreateDemoData_ShouldCreateHistoryOfEveryKind()
+    public async Task CreateDemoData_WhenSeeded_ShouldCreateHistoryOfEveryKind()
     {
         // Arrange
         var feed = await PersonalFeedAsync();
@@ -82,7 +82,7 @@ public class CreateDemoDataTests(DemoDataFixture fixture) : IClassFixture<DemoDa
     }
 
     [Fact]
-    public async Task CreateDemoData_ShouldCreateAllocatedAndUnallocatedIncome()
+    public async Task CreateDemoData_WhenSeeded_ShouldCreateAllocatedAndUnallocatedIncome()
     {
         // Arrange
         var feed = await PersonalFeedAsync();
@@ -93,7 +93,7 @@ public class CreateDemoDataTests(DemoDataFixture fixture) : IClassFixture<DemoDa
     }
 
     [Fact]
-    public async Task CreateDemoData_ShouldPayExpensesFromFunds()
+    public async Task CreateDemoData_WhenSeeded_ShouldPayExpensesFromFunds()
     {
         // Arrange
         var feed = await PersonalFeedAsync();
@@ -103,7 +103,7 @@ public class CreateDemoDataTests(DemoDataFixture fixture) : IClassFixture<DemoDa
     }
 
     [Fact]
-    public async Task CreateDemoData_ShouldNotDateAnythingInTheFuture()
+    public async Task CreateDemoData_WhenSeeded_ShouldNotDateAnythingInTheFuture()
     {
         // Arrange
         var feed = await PersonalFeedAsync();

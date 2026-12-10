@@ -162,6 +162,15 @@
   min-width: 0;
   min-height: 0;
 }
+.demo-banner {
+  flex: none;
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--warn);
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.85rem;
+}
 .topbar {
   flex: none;
   display: flex;

@@ -103,6 +103,9 @@
     ></button>
   }
   <div class="main">
+    @if (demoEndsAt(); as endsAt) {
+      <p class="demo-banner" role="status">{{ 'shell.demoBanner' | t: { time: endsAt } }}</p>
+    }
     <header class="topbar">
       <button
         type="button"

@@ -88,6 +88,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IResourceOwnerReader, ResourceOwnerReader>();
         services.AddScoped<ISessionReader, SessionReader>();
         services.AddScoped<ICurrentUserReader, CurrentUserReader>();
+        services.AddScoped<IExpiredDemoUserReader, ExpiredDemoUserReader>();
 
         return services;
     }

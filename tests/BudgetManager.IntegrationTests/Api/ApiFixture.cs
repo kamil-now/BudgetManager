@@ -43,6 +43,8 @@ public class ApiFixture : TestBedFixture
                     builder.UseEnvironment("Test");
                     // every test logs in from the same address; RateLimitTests lowers it again
                     builder.UseSetting("AuthRateLimit:PermitLimit", int.MaxValue.ToString());
+                    builder.UseSetting("DemoRateLimit:PermitLimit", int.MaxValue.ToString());
+                    builder.UseSetting("DemoRateLimit:GlobalPermitLimit", int.MaxValue.ToString());
                 });
 
             Browser = new BrowserCookieHandler();

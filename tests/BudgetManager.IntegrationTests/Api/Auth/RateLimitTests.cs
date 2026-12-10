@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Threading.RateLimiting;
 using BudgetManager.Application.Commands;
 using Microsoft.AspNetCore.Hosting;
 using Shouldly;
@@ -23,6 +24,49 @@ public class RateLimitTests(ITestOutputHelper testOutputHelper, ApiFixture fixtu
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task Demo_WhenLimitIsExceeded_ShouldReturnTooManyRequests()
+    {
+        // Arrange
+        using var client = _fixture.CreateClient(builder => builder.UseSetting("DemoRateLimit:PermitLimit", "1"));
+        (await client.PostAsync("/api/auth/demo", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // Act
+        var response = await client.PostAsync("/api/auth/demo", null);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task Demo_WhenOverallLimitIsExceeded_ShouldReturnTooManyRequests()
+    {
+        // Arrange
+        using var client = _fixture.CreateClient(builder => builder.UseSetting("DemoRateLimit:GlobalPermitLimit", "1"));
+        (await client.PostAsync("/api/auth/demo", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // Act
+        var response = await client.PostAsync("/api/auth/demo", null);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public void ChainedLimiter_WhenDisposed_ShouldKeepTheSharedLimiterUsable()
+    {
+        // Arrange
+        var options = new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromHours(1), QueueLimit = 0 };
+        using var shared = new FixedWindowRateLimiter(options);
+        var chained = RateLimiter.CreateChained(new FixedWindowRateLimiter(options), shared);
+
+        // Act
+        chained.Dispose();
+
+        // Assert
+        Should.NotThrow(() => shared.AttemptAcquire().Dispose());
     }
 
     [Fact]
