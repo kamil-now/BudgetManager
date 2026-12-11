@@ -45,6 +45,8 @@
       "Bash(npm run build*)",
       "Bash(npm run test*)",
       "Bash(npm run e2e*)",
+      "Bash(npm audit*)",
+      "Bash(npm install*)",
 
       "Bash(docker compose *)",
       "Bash(docker desktop start*)"

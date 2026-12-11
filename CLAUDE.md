@@ -9,6 +9,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
+Run shell commands only in forms that match the allow list in `.claude/settings.json`: no `cd ... &&`, no pipes, use `--prefix` or full paths, and npm scripts instead of `npx`.
+
 Build/test target `BudgetManager.sln`
 
 ```powershell
