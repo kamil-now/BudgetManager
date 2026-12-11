@@ -1,3 +1,4 @@
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import {
   Component,
   ElementRef,
@@ -89,7 +90,7 @@ export function stepProblemText(problem: StepProblem, target: StepTarget = 'fund
 
 @Component({
   selector: 'app-allocation-steps',
-  imports: [FormsModule, TranslatePipe],
+  imports: [CdkDrag, CdkDragHandle, CdkDropList, FormsModule, TranslatePipe],
   templateUrl: './allocation-steps.html',
   styleUrl: './allocation-steps.scss',
 })
@@ -157,23 +158,11 @@ export class AllocationSteps {
     if (step.kind !== kind) this.patch(step.key, { kind, value: null });
   }
 
-  protected move(index: number, delta: -1 | 1): void {
+  protected drop(event: CdkDragDrop<unknown>): void {
+    if (event.previousIndex === event.currentIndex) return;
     const steps = [...this.steps()];
-    const target = index + delta;
-    if (target < 0 || target >= steps.length) return;
-    [steps[index], steps[target]] = [steps[target], steps[index]];
+    moveItemInArray(steps, event.previousIndex, event.currentIndex);
     this.steps.set(steps);
-    const prefix = `#${this.id}-${steps[target].key}`;
-    const [same, other] = delta < 0 ? ['up', 'down'] : ['down', 'up'];
-    afterNextRender(
-      () => {
-        const root = this.host.nativeElement;
-        const button = root.querySelector<HTMLButtonElement>(`${prefix}-${same}`);
-        const fallback = root.querySelector<HTMLElement>(`${prefix}-${other}`);
-        (button && !button.disabled ? button : fallback)?.focus();
-      },
-      { injector: this.injector },
-    );
   }
 
   private focusAfterRender(selector: string): void {

@@ -112,9 +112,9 @@ test.describe('allocation templates', () => {
     await openEditor();
     await expect(fundOf(1).locator('option:checked')).toHaveText('Rent');
 
-    await dialog().getByRole('button', { name: 'Move line 2 up', exact: true }).click();
+    const rows = dialog().getByRole('list', { name: 'Steps', exact: true }).getByRole('listitem');
+    await rows.nth(1).locator('.drag-handle').dragTo(rows.nth(0), { steps: 10 });
     await expect(fundOf(1).locator('option:checked')).toHaveText('Utilities');
-    await expect(dialog().getByRole('button', { name: 'Move line 1 up', exact: true })).toBeDisabled();
     await save();
     await expect(dialog()).toBeHidden();
 

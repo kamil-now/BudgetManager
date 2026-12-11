@@ -1,3 +1,4 @@
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -55,7 +56,7 @@ const existingFund = (fund: FundDTO): FundForm => ({
 
 @Component({
   selector: 'app-new-budget',
-  imports: [FormsModule, Modal, TranslatePipe],
+  imports: [CdkDrag, CdkDragHandle, CdkDropList, FormsModule, Modal, TranslatePipe],
   templateUrl: './new-budget.html',
   styleUrl: './new-budget.scss',
 })
@@ -99,23 +100,14 @@ export class NewBudget {
     afterNextRender(() => this.focusFund(editing ? 0 : this.funds().length - 1), { injector: this.injector });
   }
 
-  protected move(fund: FundForm, delta: -1 | 1): void {
+  /** Active funds come first in both `funds` and `shownFunds`, so a slot among them is the same index in each. */
+  protected readonly activeSlot = (index: number): boolean => index < this.active().length;
+
+  protected drop(event: CdkDragDrop<unknown>): void {
+    if (event.previousIndex === event.currentIndex) return;
     const list = [...this.funds()];
-    const index = list.indexOf(fund);
-    const target = index + delta;
-    if (target < 0 || target >= this.active().length) return;
-    [list[index], list[target]] = [list[target], list[index]];
+    moveItemInArray(list, event.previousIndex, event.currentIndex);
     this.funds.set(list);
-    const [same, other] = delta < 0 ? ['up', 'down'] : ['down', 'up'];
-    afterNextRender(
-      () => {
-        const root = this.fundsList()?.nativeElement;
-        const button = root?.querySelector<HTMLButtonElement>(`#nb-${fund.id}-${same}`);
-        const fallback = root?.querySelector<HTMLElement>(`#nb-${fund.id}-${other}`);
-        (button && !button.disabled ? button : fallback)?.focus();
-      },
-      { injector: this.injector },
-    );
   }
 
   protected setArchived(fund: FundForm, archived: boolean): void {

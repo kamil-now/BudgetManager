@@ -9,32 +9,17 @@
     (closed)="closed.emit()"
     (submitted)="submit()"
   >
-    <ol class="flat-rows" #list>
-      @for (account of active(); track account.id; let i = $index; let first = $first; let last = $last) {
-        <li class="flat-row order-row">
+    <ol class="flat-rows" cdkDropList cdkDropListLockAxis="y" (cdkDropListDropped)="drop($event)">
+      @for (account of active(); track account.id) {
+        <li class="flat-row order-row" cdkDrag>
           <span class="name">{{ account.name }}</span>
-          <div class="order-actions">
-            <button
-              type="button"
-              class="btn-icon btn-icon-sm"
-              [id]="'ao-' + account.id + '-up'"
-              [attr.aria-label]="'common.moveUp' | t: { name: account.name }"
-              [disabled]="first"
-              (click)="move(i, -1)"
-            >
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>
-            </button>
-            <button
-              type="button"
-              class="btn-icon btn-icon-sm"
-              [id]="'ao-' + account.id + '-down'"
-              [attr.aria-label]="'common.moveDown' | t: { name: account.name }"
-              [disabled]="last"
-              (click)="move(i, 1)"
-            >
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-            </button>
-          </div>
+          <span class="drag-handle" cdkDragHandle aria-hidden="true">
+            <svg class="icon icon-sm" viewBox="0 0 24 24">
+              <circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" />
+              <circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" />
+              <circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" />
+            </svg>
+          </span>
         </li>
       }
     </ol>

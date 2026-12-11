@@ -8,11 +8,17 @@
     }
   </p>
 
-  <ol class="flat-rows steps-list" [attr.aria-label]="'steps.list' | t">
-    @for (step of steps(); track step.key; let i = $index, first = $first, last = $last) {
+  <ol
+    class="flat-rows steps-list"
+    [attr.aria-label]="'steps.list' | t"
+    cdkDropList
+    cdkDropListLockAxis="y"
+    (cdkDropListDropped)="drop($event)"
+  >
+    @for (step of steps(); track step.key; let i = $index) {
       @let n = i + 1;
       @let row = run().rows[i];
-      <li class="flat-row step">
+      <li class="flat-row step" cdkDrag>
         <div class="pick">
           <span class="n" aria-hidden="true">{{ n }}</span>
           <div class="input">
@@ -75,26 +81,13 @@
           <span class="suffix" aria-hidden="true">{{ step.kind === 'Percent' ? '%' : ccy }}</span>
         </div>
         <div class="step-actions">
-          <button
-            type="button"
-            class="btn-icon btn-icon-sm"
-            [id]="id + '-' + step.key + '-up'"
-            [attr.aria-label]="'split.moveUp' | t: { n: n }"
-            [disabled]="first"
-            (click)="move(i, -1)"
-          >
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>
-          </button>
-          <button
-            type="button"
-            class="btn-icon btn-icon-sm"
-            [id]="id + '-' + step.key + '-down'"
-            [attr.aria-label]="'split.moveDown' | t: { n: n }"
-            [disabled]="last"
-            (click)="move(i, 1)"
-          >
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-          </button>
+          <span class="drag-handle" cdkDragHandle aria-hidden="true">
+            <svg class="icon icon-sm" viewBox="0 0 24 24">
+              <circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" />
+              <circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" />
+              <circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" />
+            </svg>
+          </span>
           <button
             type="button"
             class="btn-icon btn-icon-sm remove"
