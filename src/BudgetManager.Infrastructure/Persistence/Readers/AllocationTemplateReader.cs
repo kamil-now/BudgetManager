@@ -14,12 +14,10 @@ public sealed class AllocationTemplateReader(ApplicationDbContext dbContext) : I
             .AsNoTracking()
             .Where(x => x.BudgetId == budgetId)
             .OrderBy(x => x.Name)
-            .ThenBy(x => x.Currency)
             .Select(x => new
             {
                 x.Id,
                 x.Name,
-                x.Currency,
                 Lines = x.Lines.Select(line => new
                 {
                     line.FundId,
@@ -34,7 +32,6 @@ public sealed class AllocationTemplateReader(ApplicationDbContext dbContext) : I
         return [.. templates.Select(template => new AllocationTemplateDetails(
             template.Id,
             template.Name,
-            template.Currency,
             [.. template.Lines
                 .OrderBy(x => x.Sequence)
                 .Select(x => new AllocationTemplateDetails.Line(

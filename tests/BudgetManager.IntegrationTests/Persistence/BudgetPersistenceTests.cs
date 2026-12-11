@@ -145,7 +145,7 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
         var (user, ledger, budget) = NewBudget();
         var fixedFund = new Fund { BudgetId = budget.Id, Name = $"Fund {Guid.NewGuid()}" };
         var percentFund = new Fund { BudgetId = budget.Id, Name = $"Fund {Guid.NewGuid()}" };
-        var template = new AllocationTemplate { BudgetId = budget.Id, Name = "Template", Currency = "EUR" };
+        var template = new AllocationTemplate { BudgetId = budget.Id, Name = "Template" };
         var fixedLine = new FixedAllocationTemplateLine { AllocationTemplateId = template.Id, FundId = fixedFund.Id, Sequence = 0, Amount = 123.45m };
         var percentLine = new PercentAllocationTemplateLine { AllocationTemplateId = template.Id, FundId = percentFund.Id, Sequence = 1, Percent = 12.34m };
         var dbContext = GetContext();
@@ -176,17 +176,17 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
         dbContext.Users.Add(user);
         dbContext.Ledgers.Add(ledger);
         dbContext.Budgets.Add(budget);
-        dbContext.AllocationTemplates.Add(new AllocationTemplate { BudgetId = budget.Id, Name = "Salary", Currency = "EUR" });
+        dbContext.AllocationTemplates.Add(new AllocationTemplate { BudgetId = budget.Id, Name = "Salary" });
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act & Assert
         var other = GetContext();
-        other.AllocationTemplates.Add(new AllocationTemplate { BudgetId = budget.Id, Name = "Salary", Currency = "USD" });
+        other.AllocationTemplates.Add(new AllocationTemplate { BudgetId = budget.Id, Name = "Salary" });
         await Should.ThrowAsync<DbUpdateException>(() => other.SaveChangesAsync(CancellationToken.None));
     }
 
     [Fact]
-    public async Task Add_WhenBudgetAlreadyHasAllocationTemplateInCurrencyWithAnotherName_SavesIt()
+    public async Task Add_WhenBudgetAlreadyHasAllocationTemplateWithAnotherName_SavesIt()
     {
         // Arrange
         var (user, ledger, budget) = NewBudget();
@@ -194,16 +194,16 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
         dbContext.Users.Add(user);
         dbContext.Ledgers.Add(ledger);
         dbContext.Budgets.Add(budget);
-        dbContext.AllocationTemplates.Add(new AllocationTemplate { BudgetId = budget.Id, Name = "Salary", Currency = "EUR" });
+        dbContext.AllocationTemplates.Add(new AllocationTemplate { BudgetId = budget.Id, Name = "Salary" });
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act
         var other = GetContext();
-        other.AllocationTemplates.Add(new AllocationTemplate { BudgetId = budget.Id, Name = "Bonus", Currency = "EUR" });
+        other.AllocationTemplates.Add(new AllocationTemplate { BudgetId = budget.Id, Name = "Bonus" });
         await other.SaveChangesAsync(CancellationToken.None);
 
         // Assert
-        (await GetContext().AllocationTemplates.CountAsync(x => x.BudgetId == budget.Id && x.Currency == "EUR")).ShouldBe(2);
+        (await GetContext().AllocationTemplates.CountAsync(x => x.BudgetId == budget.Id)).ShouldBe(2);
     }
 
     [Fact]
@@ -217,8 +217,8 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
         dbContext.Ledgers.Add(ledger);
         dbContext.Budgets.AddRange(budget, second);
         dbContext.AllocationTemplates.AddRange(
-            new AllocationTemplate { BudgetId = budget.Id, Name = "Salary", Currency = "EUR" },
-            new AllocationTemplate { BudgetId = second.Id, Name = "Salary", Currency = "EUR" });
+            new AllocationTemplate { BudgetId = budget.Id, Name = "Salary" },
+            new AllocationTemplate { BudgetId = second.Id, Name = "Salary" });
 
         // Act & Assert
         await Should.NotThrowAsync(() => dbContext.SaveChangesAsync(CancellationToken.None));
@@ -264,7 +264,7 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
     private static (Fund Fund, AllocationTemplate Template, AllocationTemplateLine Line) NewAllocation(Budget budget)
     {
         var fund = new Fund { BudgetId = budget.Id, Name = $"Fund {Guid.NewGuid()}" };
-        var template = new AllocationTemplate { BudgetId = budget.Id, Name = "Template", Currency = "EUR" };
+        var template = new AllocationTemplate { BudgetId = budget.Id, Name = "Template" };
         var line = new FixedAllocationTemplateLine { AllocationTemplateId = template.Id, FundId = fund.Id, Sequence = 0, Amount = 100 };
         return (fund, template, line);
     }

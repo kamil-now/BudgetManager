@@ -12,13 +12,13 @@ namespace BudgetManager.IntegrationTests.Application;
 public class UpdateAllocationTemplateTests(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task UpdateAllocationTemplate_WhenValid_ShouldRenameAndReplaceLinesKeepingCurrency()
+    public async Task UpdateAllocationTemplate_WhenValid_ShouldRenameAndReplaceLines()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var budgetId = ledger.Budgets.Single().Id;
-        var id = await CreateTemplateAsync(budgetId, "Old", "EUR", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100));
+        var id = await CreateTemplateAsync(budgetId, "Old", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100));
 
         // Act
         await Mediator.Send(new UpdateAllocationTemplateCommand(budgetId, id, "New", [
@@ -28,7 +28,6 @@ public class UpdateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         // Assert
         var template = (await Mediator.Send(new GetAllocationTemplatesQuery(budgetId))).ShouldHaveSingleItem();
         template.Name.ShouldBe("New");
-        template.Currency.ShouldBe("EUR");
         template.Lines.Select(x => x.FundName).ShouldBe(["Rent", "Food"]);
         (await EntityStore.GetAsync<AllocationTemplateLine>(x => x.AllocationTemplateId == id, default)).Count().ShouldBe(2);
     }
@@ -41,7 +40,7 @@ public class UpdateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var ledger = await SeedLedgerAsync("Food");
         var budgetId = ledger.Budgets.Single().Id;
         var line = new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10);
-        var id = await CreateTemplateAsync(budgetId, "Salary", "EUR", line);
+        var id = await CreateTemplateAsync(budgetId, "Salary", line);
 
         // Act & Assert
         await Should.NotThrowAsync(() => Mediator.Send(new UpdateAllocationTemplateCommand(budgetId, id, "Salary", [line])));
@@ -55,8 +54,8 @@ public class UpdateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var ledger = await SeedLedgerAsync("Food");
         var budgetId = ledger.Budgets.Single().Id;
         var line = new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10);
-        await CreateTemplateAsync(budgetId, "Taken", "EUR", line);
-        var id = await CreateTemplateAsync(budgetId, "Other", "EUR", line);
+        await CreateTemplateAsync(budgetId, "Taken", line);
+        var id = await CreateTemplateAsync(budgetId, "Other", line);
 
         // Act & Assert
         await Should.ThrowAsync<ConflictException>(() => Mediator.Send(new UpdateAllocationTemplateCommand(budgetId, id, "Taken", [line])));
@@ -81,7 +80,7 @@ public class UpdateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var line = new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10);
-        var id = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary", "EUR", line);
+        var id = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary", line);
         var otherBudgetId = await Mediator.Send(new CreateBudgetCommand(ledger.Id, "Other", [new("Travel")]));
 
         // Act & Assert
@@ -96,7 +95,7 @@ public class UpdateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var ledger = await SeedLedgerAsync("Food");
         var budgetId = ledger.Budgets.Single().Id;
         var line = new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10);
-        var id = await CreateTemplateAsync(budgetId, "Salary", "EUR", line);
+        var id = await CreateTemplateAsync(budgetId, "Salary", line);
 
         // Act & Assert
         await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new UpdateAllocationTemplateCommand(
@@ -111,7 +110,7 @@ public class UpdateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var ledger = await SeedLedgerAsync("Food");
         var budgetId = ledger.Budgets.Single().Id;
         var line = new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10);
-        var id = await CreateTemplateAsync(budgetId, "Salary", "EUR", line);
+        var id = await CreateTemplateAsync(budgetId, "Salary", line);
 
         await MockAuthenticatedUserAsync();
 

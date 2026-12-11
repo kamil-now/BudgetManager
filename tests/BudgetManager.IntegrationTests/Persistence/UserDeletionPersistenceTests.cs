@@ -85,7 +85,7 @@ public class UserDeletionPersistenceTests(ITestOutputHelper testOutputHelper, Pe
         var bank = new Account { LedgerId = ledger.Id, Name = "Bank" };
         var budget = new Budget { LedgerId = ledger.Id, Name = "Budget" };
         var fund = budget.AddFund("Food");
-        budget.AddAllocationTemplate("Template", "EUR", [new AllocationLine(fund.Id, 0, AllocationType.Fixed, 10, null)]);
+        budget.AddAllocationTemplate("Template", [new AllocationLine(fund.Id, 0, AllocationType.Fixed, 10, null)]);
 
         var income = AccountTransaction.Create(cash.Id, new Money(100, "EUR"), DateTimeOffset.UtcNow, "Salary");
         var incomeAllocation = FundTransaction.Allocate(fund.Id, new Money(40, "EUR"), income);

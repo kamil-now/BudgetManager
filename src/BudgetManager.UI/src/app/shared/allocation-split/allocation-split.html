@@ -20,7 +20,7 @@
     @if (templates() === null) {
       <p class="hint" role="status">{{ 'split.checking' | t }}</p>
     } @else if (options().length === 0) {
-      <p class="hint">{{ 'split.noTemplate' | t: { currency: currency() } }}</p>
+      <p class="hint">{{ 'split.noTemplate' | t }}</p>
     } @else {
       <div class="template-row">
         <div class="field">
@@ -59,7 +59,7 @@
     @if (ledgerTemplates() === null || templates() === null) {
       <p class="hint" role="status">{{ 'split.checking' | t }}</p>
     } @else if (ledgerOptions().length === 0) {
-      <p class="hint">{{ 'split.noLedgerTemplate' | t: { currency: currency() } }}</p>
+      <p class="hint">{{ 'split.noLedgerTemplate' | t }}</p>
     } @else {
       <div class="template-row">
         <div class="field">
@@ -84,7 +84,7 @@
           <div class="field">
             <label [for]="headingId + '-budget-' + row.budgetId">{{ row.budgetName }}</label>
             @if (row.options.length === 0) {
-              <p class="error">{{ 'split.budgetNeedsTemplate' | t: { name: row.budgetName, currency: currency() } }}</p>
+              <p class="error">{{ 'split.budgetNeedsTemplate' | t: { name: row.budgetName } }}</p>
             } @else {
               <div class="input">
                 <select

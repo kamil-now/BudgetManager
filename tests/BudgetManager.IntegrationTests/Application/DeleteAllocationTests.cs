@@ -53,7 +53,7 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, Applicati
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        var template = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary", "EUR", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 100));
+        var template = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 100));
         var income = await Mediator.Send(new CreateAccountTransactionCommand(
             ledger.Accounts.Single().Id, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary", Allocation: new AllocationInput(TemplateId: template)));
         var row = (await EntityStore.GetAsync<FundTransaction>(x => x.AccountTransactionId == income)).Single();

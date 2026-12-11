@@ -170,7 +170,7 @@ export class AllocationSplit {
       .map((budget) => ({
         budget,
         options: (all[budget.id] ?? [])
-          .filter((t) => t.currency === currency && t.lines.length > 0)
+          .filter((t) => t.lines.length > 0)
           .map((template): TemplateOption => {
             const min = formatMoney(template.minimumAmount, currency);
             const usable = amount === null || Math.round(template.minimumAmount * 100) <= amount;
@@ -191,7 +191,7 @@ export class AllocationSplit {
     const currency = this.currency();
     const amount = this.amountReady() ? Math.round((this.amount() as number) * 100) : null;
     return (this.ledgerTemplates() ?? [])
-      .filter((t) => t.currency === currency && t.lines.length > 0)
+      .filter((t) => t.lines.length > 0)
       .map((template) => {
         const min = formatMoney(template.minimumAmount, currency);
         const usable = amount === null || Math.round(template.minimumAmount * 100) <= amount;
@@ -220,7 +220,7 @@ export class AllocationSplit {
     }
     return [...budgets].map(([budgetId, budgetName]) => {
       const options = (all[budgetId] ?? [])
-        .filter((t) => t.currency === currency && t.lines.length > 0)
+        .filter((t) => t.lines.length > 0)
         .map((t): TemplateOption => ({
           template: t,
           label:
@@ -346,18 +346,18 @@ export class AllocationSplit {
       case 'template': {
         const template = this.selectedTemplate();
         if (!template) {
-          return { error: translate('split.chooseTemplate', { currency: this.currency() }) };
+          return { error: translate('split.chooseTemplate') };
         }
         return { allocation: { templateId: template.id } };
       }
       case 'ledger': {
         if (!this.selectedLedgerTemplate()) {
-          return { error: translate('split.chooseLedgerTemplate', { currency: this.currency() }) };
+          return { error: translate('split.chooseLedgerTemplate') };
         }
         const missing = this.budgetPickRows().find((r) => !r.templateId);
         if (missing) {
           return {
-            error: translate('split.budgetNeedsTemplate', { name: missing.budgetName, currency: this.currency() }),
+            error: translate('split.budgetNeedsTemplate', { name: missing.budgetName }),
           };
         }
         const allocation = this.ledgerAllocation();

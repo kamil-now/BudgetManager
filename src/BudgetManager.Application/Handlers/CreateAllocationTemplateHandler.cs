@@ -12,7 +12,7 @@ public sealed class CreateAllocationTemplateHandler(IEntityStore store) : IReque
     {
         command.BudgetId.EnsureNotEmpty();
         command.Name.EnsureNotEmpty("Allocation template name").EnsureNotLongerThan(Constants.MaxNameLength, "Allocation template name");
-        command.Lines.EnsureValidAllocationLines(command.Currency);
+        command.Lines.EnsureValidAllocationLines();
 
         await EnsureFundsOfBudgetAsync(command, cancellationToken);
 
@@ -22,7 +22,7 @@ public sealed class CreateAllocationTemplateHandler(IEntityStore store) : IReque
         }
 
         var template = await store.CreateAsync(
-            AllocationTemplate.Create(command.BudgetId, command.Name, command.Currency, command.Lines),
+            AllocationTemplate.Create(command.BudgetId, command.Name, command.Lines),
             cancellationToken);
 
         await store.SaveChangesAsync(cancellationToken);

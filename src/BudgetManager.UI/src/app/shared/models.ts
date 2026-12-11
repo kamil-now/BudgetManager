@@ -124,7 +124,6 @@ export interface LedgerStatisticsDTO {
 export interface AllocationTemplateDTO {
   id: string;
   name: string;
-  currency: string;
   minimumAmount: number;
   lines: AllocationTemplateLineDTO[];
 }
@@ -148,7 +147,6 @@ export interface AllocationTemplateLineInput {
 
 export interface CreateAllocationTemplateBody {
   name: string;
-  currency: string;
   lines: AllocationTemplateLineInput[];
 }
 
@@ -160,7 +158,6 @@ export interface UpdateAllocationTemplateBody {
 export interface LedgerAllocationTemplateDTO {
   id: string;
   name: string;
-  currency: string;
   minimumAmount: number;
   lines: LedgerAllocationTemplateLineDTO[];
 }
@@ -184,7 +181,6 @@ export interface LedgerAllocationLineInput {
 
 export interface CreateLedgerAllocationTemplateBody {
   name: string;
-  currency: string;
   lines: LedgerAllocationLineInput[];
 }
 
@@ -207,7 +203,6 @@ export interface NewTemplateLineInput {
 
 export interface NewAllocationTemplateInput {
   name: string;
-  currency: string;
   lines: NewTemplateLineInput[];
 }
 

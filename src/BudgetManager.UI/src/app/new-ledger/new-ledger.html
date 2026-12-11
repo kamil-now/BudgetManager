@@ -179,35 +179,9 @@
                             />
                           </div>
                         </div>
-                        <div class="field">
-                          <label [for]="'t-ccy-' + bi">{{ 'common.currency' | t }}</label>
-                          <div class="input">
-                            <select
-                              [id]="'t-ccy-' + bi"
-                              [name]="'t-ccy-' + bi"
-                              [(ngModel)]="tpl.currency"
-                              (ngModelChange)="touchBudgets()"
-                            >
-                              @let ccy = currencyOptions();
-                              @if (ccy.favorites.length > 0) {
-                                <optgroup [label]="'currency.favorites' | t">
-                                  @for (c of ccy.favorites; track c) {
-                                    <option [value]="c">{{ c }}</option>
-                                  }
-                                </optgroup>
-                              }
-                              <optgroup [label]="'currency.all' | t">
-                                @for (c of ccy.others; track c) {
-                                  <option [value]="c">{{ c }}</option>
-                                }
-                              </optgroup>
-                            </select>
-                          </div>
-                        </div>
                       </div>
                       <app-allocation-steps
                         [funds]="budget.stepFunds"
-                        [currency]="tpl.currency"
                         [steps]="tpl.steps"
                         (stepsChange)="setSteps(tpl, $event)"
                       />

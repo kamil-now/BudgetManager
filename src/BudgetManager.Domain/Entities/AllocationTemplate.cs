@@ -6,15 +6,13 @@ using BudgetManager.Domain.Services;
 namespace BudgetManager.Domain.Entities;
 
 /// <summary>
-/// A named pipeline of allocation steps in one currency: the lines run in sequence order, each on what the lines
-/// before it left. A budget can have several templates, also in the same currency, as long as their names differ.
-/// The currency is fixed when the template is created.
+/// A named pipeline of allocation steps: the lines run in sequence order, each on what the lines before it left.
+/// A budget can have several templates as long as their names differ.
 /// </summary>
 public class AllocationTemplate : Entity, IAccessControlled<AllocationTemplate>
 {
     public required Guid BudgetId { get; set; }
     public required string Name { get; set; }
-    public required string Currency { get; set; }
 
     public Budget Budget { get; set; } = null!;
 
@@ -22,9 +20,9 @@ public class AllocationTemplate : Entity, IAccessControlled<AllocationTemplate>
 
     public static Expression<Func<AllocationTemplate, Guid>> OwnerId => x => x.Budget.Ledger.OwnerId;
 
-    public static AllocationTemplate Create(Guid budgetId, string name, string currency, IEnumerable<AllocationLine> lines)
+    public static AllocationTemplate Create(Guid budgetId, string name, IEnumerable<AllocationLine> lines)
     {
-        var template = new AllocationTemplate { BudgetId = budgetId, Name = name, Currency = currency };
+        var template = new AllocationTemplate { BudgetId = budgetId, Name = name };
         foreach (var line in lines)
         {
             template.Lines.Add(AllocationTemplateLine.Create(template.Id, line.FundId, line.Sequence, line.Type, line.Amount, line.Percent));

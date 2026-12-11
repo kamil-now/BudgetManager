@@ -42,7 +42,7 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         // Arrange
         await MockAuthenticatedUserAsync();
         var seed = await SeedAsync();
-        var ledgerTemplate = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(seed.LedgerId, "Twice", "EUR", [
+        var ledgerTemplate = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(seed.LedgerId, "Twice", [
             new(seed.Travel, 0, AllocationType.Fixed, Amount: 100),
             new(seed.Travel, 1, AllocationType.Percent, Percent: 10)]));
 
@@ -76,7 +76,7 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         // Arrange
         await MockAuthenticatedUserAsync();
         var seed = await SeedAsync();
-        var secondTravelTemplate = await CreateTemplateAsync(seed.Travel, "Hotels only", "EUR",
+        var secondTravelTemplate = await CreateTemplateAsync(seed.Travel, "Hotels only",
             new AllocationLine(seed.Hotels, 0, AllocationType.Percent, Percent: 100));
 
         // Act & Assert
@@ -92,7 +92,7 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         // Arrange
         await MockAuthenticatedUserAsync();
         var seed = await SeedAsync();
-        var ledgerTemplate = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(seed.LedgerId, "Travel only", "EUR", [
+        var ledgerTemplate = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(seed.LedgerId, "Travel only", [
             new(seed.Travel, 0, AllocationType.Percent, Percent: 100)]));
 
         // Act & Assert
@@ -118,33 +118,22 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
     }
 
     [Fact]
-    public async Task CreateAccountTransaction_WhenLedgerTemplateIsInAnotherCurrency_ShouldThrowValidationException()
+    public async Task CreateAccountTransaction_WhenLedgerTemplateIsUsedForAnyCurrency_ShouldSplitInTheIncomesCurrency()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var seed = await SeedAsync();
 
-        // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new CreateAccountTransactionCommand(
+        // Act
+        var id = await Mediator.Send(new CreateAccountTransactionCommand(
             seed.AccountId, new(1000, "USD"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(LedgerTemplate: new(seed.LedgerTemplate, [seed.HomeTemplate, seed.TravelTemplate])))));
-        ex.Message.ShouldBe("Ledger allocation template is in EUR, the amount is in USD.");
-    }
+            Allocation: new AllocationInput(LedgerTemplate: new(seed.LedgerTemplate, [seed.HomeTemplate, seed.TravelTemplate]))));
 
-    [Fact]
-    public async Task CreateAccountTransaction_WhenPickedTemplateIsInAnotherCurrency_ShouldThrowValidationException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var seed = await SeedAsync();
-        var usdLedgerTemplate = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(seed.LedgerId, "Dollars", "USD", [
-            new(seed.Travel, 0, AllocationType.Percent, Percent: 100)]));
-
-        // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new CreateAccountTransactionCommand(
-            seed.AccountId, new(1000, "USD"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(LedgerTemplate: new(usdLedgerTemplate, [seed.TravelTemplate])))));
-        ex.Message.ShouldBe("Allocation template Trips is in EUR, the amount is in USD.");
+        // Assert
+        (await AllocationsOfAsync(id)).Select(x => (x.FundId, x.Value)).ShouldBe([
+            (seed.Rent, new Money(400, "USD")),
+            (seed.Food, new Money(150, "USD")),
+            (seed.Flights, new Money(300, "USD"))], ignoreOrder: true);
     }
 
     [Fact]
@@ -239,12 +228,12 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         var ledger = await Mediator.Send(new GetLedgerQuery(seeded.Id));
         var home = ledger.Budgets.Single(x => x.Name == "Budget").Id;
 
-        var homeTemplate = await CreateTemplateAsync(home, "Home", "EUR",
+        var homeTemplate = await CreateTemplateAsync(home, "Home",
             new AllocationLine(FundId(ledger, "Rent"), 0, AllocationType.Fixed, Amount: 400),
             new AllocationLine(FundId(ledger, "Food"), 1, AllocationType.Percent, Percent: 50));
-        var travelTemplate = await CreateTemplateAsync(travel, "Trips", "EUR",
+        var travelTemplate = await CreateTemplateAsync(travel, "Trips",
             new AllocationLine(FundId(ledger, "Flights"), 0, AllocationType.Percent, Percent: 100));
-        var ledgerTemplate = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledger.Id, "Salary", "EUR", [
+        var ledgerTemplate = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledger.Id, "Salary", [
             new(home, 0, AllocationType.Percent, Percent: 70),
             new(travel, 1, AllocationType.Percent, Percent: 100)]));
 

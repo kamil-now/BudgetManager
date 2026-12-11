@@ -237,13 +237,12 @@ public class ValidatorsTests
             const string name = "Allocation template Salary";
             var fixedLine = new CreateAllocationLineDTO("Food", 0, AllocationType.Fixed, Amount: 100);
             var percentLine = new CreateAllocationLineDTO("Food", 0, AllocationType.Percent, Percent: 10);
-            var template = new CreateAllocationTemplateDTO("Salary", "EUR", [fixedLine]);
+            var template = new CreateAllocationTemplateDTO("Salary", [fixedLine]);
 
             Add([null!], "Allocation template cannot be empty.");
             Add([template with { Name = string.Empty }], "Allocation template name cannot be empty.");
             Add([template with { Name = new string('a', Constants.MaxNameLength + 1) }], $"Allocation template name value is too long. Max length is {Constants.MaxNameLength}.");
-            Add([template with { Currency = "EU" }], $"{name} currency value 'EU' is not a valid currency code.");
-            Add([template, template with { Currency = "USD" }], "Allocation template names in a budget must be unique.");
+            Add([template, template], "Allocation template names in a budget must be unique.");
             Add([template with { Lines = [] }], "Allocation lines cannot be empty.");
             Add([template with { Lines = [null!] }], "Allocation line cannot be empty.");
             Add([template with { Lines = [fixedLine with { Fund = "Rent" }] }], $"{name} allocates to unknown fund Rent.");
@@ -276,11 +275,11 @@ public class ValidatorsTests
         {
             Add(null);
             Add([]);
-            Add([new("Salary", "EUR", [new("Food", 0, AllocationType.Fixed, Amount: 100)])]);
-            Add([new("Salary", "EUR", [new("Food", 0, AllocationType.Percent, Percent: 100)])]);
-            Add([new("Salary", "EUR", [new("Food", 0, AllocationType.Percent, Percent: 80), new("Food", 1, AllocationType.Percent, Percent: 80)])]);
-            Add([new("Salary", "EUR", [new("Food", 0, AllocationType.Fixed, Amount: 100), new("Food", 3, AllocationType.Percent, Percent: 100)])]);
-            Add([new("Salary", "EUR", [new("Food", 0, AllocationType.Percent, Percent: 10)]), new("Bonus", "EUR", [new("Food", 0, AllocationType.Percent, Percent: 10)])]);
+            Add([new("Salary", [new("Food", 0, AllocationType.Fixed, Amount: 100)])]);
+            Add([new("Salary", [new("Food", 0, AllocationType.Percent, Percent: 100)])]);
+            Add([new("Salary", [new("Food", 0, AllocationType.Percent, Percent: 80), new("Food", 1, AllocationType.Percent, Percent: 80)])]);
+            Add([new("Salary", [new("Food", 0, AllocationType.Fixed, Amount: 100), new("Food", 3, AllocationType.Percent, Percent: 100)])]);
+            Add([new("Salary", [new("Food", 0, AllocationType.Percent, Percent: 10)]), new("Bonus", [new("Food", 0, AllocationType.Percent, Percent: 10)])]);
         }
     }
 
@@ -373,7 +372,7 @@ public class ValidatorsTests
     private static readonly Guid FundA = Guid.Parse("a1a1a1a1-0000-0000-0000-000000000001");
     private static readonly Guid FundB = Guid.Parse("b2b2b2b2-0000-0000-0000-000000000002");
 
-    public sealed class InvalidAllocationLines : TheoryData<AllocationLine[], string, string>
+    public sealed class InvalidAllocationLines : TheoryData<AllocationLine[], string>
     {
         public InvalidAllocationLines()
         {
@@ -382,31 +381,30 @@ public class ValidatorsTests
             const string name = "Allocation line";
             var hundred = percentLine with { Percent = 100 };
 
-            Add([fixedLine], "EU", "Allocation template currency value 'EU' is not a valid currency code.");
-            Add([], "EUR", "Allocation lines cannot be empty.");
-            Add([null!], "EUR", "Allocation line cannot be empty.");
-            Add([fixedLine with { FundId = Guid.Empty }], "EUR", "Allocation line fund cannot be empty.");
-            Add([fixedLine, percentLine with { Sequence = 0 }], "EUR", "Allocation lines must have unique sequences.");
-            Add([fixedLine with { Sequence = -1 }], "EUR", $"{name} sequence must be greater than or equal zero.");
-            Add([fixedLine with { Amount = null }], "EUR", $"{name} amount is required.");
-            Add([fixedLine with { Amount = -1 }], "EUR", $"{name} amount must be greater than zero.");
-            Add([fixedLine with { Amount = 0 }], "EUR", $"{name} amount must be greater than zero.");
-            Add([fixedLine with { Percent = 10 }], "EUR", $"{name} cannot have a percent.");
-            Add([percentLine with { Percent = 100.01m }], "EUR", $"{name} percent must be less than or equal {Constants.MaxAllocationPercent}.");
-            Add([percentLine with { Percent = 0 }], "EUR", $"{name} percent must be greater than zero.");
-            Add([percentLine with { Amount = 10 }], "EUR", $"{name} cannot have an amount.");
-            Add([fixedLine with { Type = (AllocationType)2 }], "EUR", $"{name} type '2' is not valid.");
-            Add([hundred with { Sequence = 0 }, fixedLine with { Sequence = 1 }], "EUR", "A 100% step takes everything that is left, so it must be the last step.");
-            Add([percentLine with { Percent = 50, Sequence = 0 }, fixedLine with { Sequence = 1, Amount = Constants.MaxMoneyAmount }], "EUR", "The steps need more than the maximum amount to fund every fixed step.");
+            Add([], "Allocation lines cannot be empty.");
+            Add([null!], "Allocation line cannot be empty.");
+            Add([fixedLine with { FundId = Guid.Empty }], "Allocation line fund cannot be empty.");
+            Add([fixedLine, percentLine with { Sequence = 0 }], "Allocation lines must have unique sequences.");
+            Add([fixedLine with { Sequence = -1 }], $"{name} sequence must be greater than or equal zero.");
+            Add([fixedLine with { Amount = null }], $"{name} amount is required.");
+            Add([fixedLine with { Amount = -1 }], $"{name} amount must be greater than zero.");
+            Add([fixedLine with { Amount = 0 }], $"{name} amount must be greater than zero.");
+            Add([fixedLine with { Percent = 10 }], $"{name} cannot have a percent.");
+            Add([percentLine with { Percent = 100.01m }], $"{name} percent must be less than or equal {Constants.MaxAllocationPercent}.");
+            Add([percentLine with { Percent = 0 }], $"{name} percent must be greater than zero.");
+            Add([percentLine with { Amount = 10 }], $"{name} cannot have an amount.");
+            Add([fixedLine with { Type = (AllocationType)2 }], $"{name} type '2' is not valid.");
+            Add([hundred with { Sequence = 0 }, fixedLine with { Sequence = 1 }], "A 100% step takes everything that is left, so it must be the last step.");
+            Add([percentLine with { Percent = 50, Sequence = 0 }, fixedLine with { Sequence = 1, Amount = Constants.MaxMoneyAmount }], "The steps need more than the maximum amount to fund every fixed step.");
         }
     }
 
     [Theory]
     [ClassData(typeof(InvalidAllocationLines))]
-    public void EnsureValidAllocationLines_WhenLinesAreInvalid_ShouldThrowValidationException(AllocationLine[] lines, string currency, string expectedException)
+    public void EnsureValidAllocationLines_WhenLinesAreInvalid_ShouldThrowValidationException(AllocationLine[] lines, string expectedException)
     {
         // Act & Assert
-        var ex = Should.Throw<ValidationException>(() => lines.EnsureValidAllocationLines(currency));
+        var ex = Should.Throw<ValidationException>(() => lines.EnsureValidAllocationLines());
         ex.Message.ShouldBeEquivalentTo(expectedException);
     }
 
@@ -427,7 +425,7 @@ public class ValidatorsTests
     public void EnsureValidAllocationLines_WhenLinesAreValid_ShouldReturnInput(AllocationLine[] lines)
     {
         // Act
-        var result = lines.EnsureValidAllocationLines("EUR");
+        var result = lines.EnsureValidAllocationLines();
 
         // Assert
         result.ShouldBeSameAs(lines);
@@ -497,30 +495,29 @@ public class ValidatorsTests
         }
     }
 
-    public sealed class InvalidLedgerAllocationLines : TheoryData<LedgerAllocationLine[], string, string>
+    public sealed class InvalidLedgerAllocationLines : TheoryData<LedgerAllocationLine[], string>
     {
         public InvalidLedgerAllocationLines()
         {
             var fixedLine = new LedgerAllocationLine(FundA, 0, AllocationType.Fixed, Amount: 100);
             var percentLine = new LedgerAllocationLine(FundB, 1, AllocationType.Percent, Percent: 10);
 
-            Add([fixedLine], "EU", "Allocation template currency value 'EU' is not a valid currency code.");
-            Add([], "EUR", "Allocation lines cannot be empty.");
-            Add([null!], "EUR", "Allocation line cannot be empty.");
-            Add([fixedLine with { BudgetId = Guid.Empty }], "EUR", "Allocation line budget cannot be empty.");
-            Add([fixedLine, percentLine with { Sequence = 0 }], "EUR", "Allocation lines must have unique sequences.");
-            Add([fixedLine with { Amount = null }], "EUR", "Allocation line amount is required.");
-            Add([percentLine with { Percent = 0 }], "EUR", "Allocation line percent must be greater than zero.");
-            Add([percentLine with { Percent = 100, Sequence = 0 }, fixedLine with { Sequence = 1 }], "EUR", "A 100% step takes everything that is left, so it must be the last step.");
+            Add([], "Allocation lines cannot be empty.");
+            Add([null!], "Allocation line cannot be empty.");
+            Add([fixedLine with { BudgetId = Guid.Empty }], "Allocation line budget cannot be empty.");
+            Add([fixedLine, percentLine with { Sequence = 0 }], "Allocation lines must have unique sequences.");
+            Add([fixedLine with { Amount = null }], "Allocation line amount is required.");
+            Add([percentLine with { Percent = 0 }], "Allocation line percent must be greater than zero.");
+            Add([percentLine with { Percent = 100, Sequence = 0 }, fixedLine with { Sequence = 1 }], "A 100% step takes everything that is left, so it must be the last step.");
         }
     }
 
     [Theory]
     [ClassData(typeof(InvalidLedgerAllocationLines))]
-    public void EnsureValidLedgerAllocationLines_WhenLinesAreInvalid_ShouldThrowValidationException(LedgerAllocationLine[] lines, string currency, string expectedException)
+    public void EnsureValidLedgerAllocationLines_WhenLinesAreInvalid_ShouldThrowValidationException(LedgerAllocationLine[] lines, string expectedException)
     {
         // Act & Assert
-        var ex = Should.Throw<ValidationException>(() => lines.EnsureValidLedgerAllocationLines(currency));
+        var ex = Should.Throw<ValidationException>(() => lines.EnsureValidLedgerAllocationLines());
         ex.Message.ShouldBeEquivalentTo(expectedException);
     }
 
@@ -536,7 +533,7 @@ public class ValidatorsTests
         ];
 
         // Act
-        var result = lines.EnsureValidLedgerAllocationLines("EUR");
+        var result = lines.EnsureValidLedgerAllocationLines();
 
         // Assert
         result.ShouldBe(lines);

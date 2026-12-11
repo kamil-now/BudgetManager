@@ -106,7 +106,7 @@ public class AllocationTemplateTests
     }
 
     private static AllocationTemplate NewTemplate(params AllocationLine[] lines)
-        => AllocationTemplate.Create(Guid.NewGuid(), "Template", "EUR", lines);
+        => AllocationTemplate.Create(Guid.NewGuid(), "Template", lines);
 
     [Fact]
     public void MinimumAmount_WhenFixedStepFollowsPercentStep_ShouldBeTheSmallestAmountFundingIt()

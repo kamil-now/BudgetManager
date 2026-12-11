@@ -4,7 +4,7 @@
     @if (!minimum()) {
       {{ 'templates.noMinimum' | t }}
     } @else {
-      {{ 'templates.minimum' | t: { amount: formatMoney(minimum() ?? 0, ccy) } }}
+      {{ 'templates.minimum' | t: { amount: money(minimum() ?? 0) } }}
     }
   </p>
 
@@ -78,7 +78,11 @@
             (ngModelChange)="patch(step.key, { value: $event })"
             (keydown.enter)="$event.preventDefault()"
           />
-          <span class="suffix" aria-hidden="true">{{ step.kind === 'Percent' ? '%' : ccy }}</span>
+          @if (step.kind === 'Percent') {
+            <span class="suffix" aria-hidden="true">%</span>
+          } @else if (ccy) {
+            <span class="suffix" aria-hidden="true">{{ ccy }}</span>
+          }
         </div>
         <div class="step-actions">
           <span class="drag-handle" cdkDragHandle aria-hidden="true">
@@ -101,11 +105,11 @@
         </div>
         @if (row) {
           <p class="takes" aria-live="off">
-            <span>{{ 'steps.takes' | t: { amount: formatMoney(row.amount, ccy) } }}</span>
+            <span>{{ 'steps.takes' | t: { amount: money(row.amount) } }}</span>
             <span aria-hidden="true">·</span>
-            <span>{{ 'steps.left' | t: { amount: formatMoney(row.left, ccy) } }}</span>
+            <span>{{ 'steps.left' | t: { amount: money(row.left) } }}</span>
             @if (row.short > 0) {
-              <span class="short">{{ 'steps.short' | t: { amount: formatMoney(row.short, ccy) } }}</span>
+              <span class="short">{{ 'steps.short' | t: { amount: money(row.short) } }}</span>
             }
           </p>
         }
@@ -128,10 +132,10 @@
     @if (problem()) {
       <p class="error">{{ problem() }}</p>
     } @else if (belowMinimum()) {
-      <p class="error">{{ 'steps.belowMinimum' | t: { amount: formatMoney(minimum() ?? 0, ccy) } }}</p>
+      <p class="error">{{ 'steps.belowMinimum' | t: { amount: money(minimum() ?? 0) } }}</p>
     } @else if (steps().length > 0) {
       <p class="steps-left">
-        {{ 'steps.leftOver' | t: { amount: formatMoney(run().unallocated, ccy) } }}
+        {{ 'steps.leftOver' | t: { amount: money(run().unallocated) } }}
       </p>
     }
   </div>

@@ -19,7 +19,6 @@ export interface PlanStep {
 
 export interface PlanTemplate {
   name: string;
-  currency: string;
   steps: readonly PlanStep[];
 }
 
@@ -79,15 +78,11 @@ function linesOf(budget: number, template: PlanTemplate): AllocationRuleLine[] {
   }));
 }
 
-export function templateOptions(
-  budgets: readonly PlanBudget[],
-  currency: string,
-  total: number,
-): TemplateOption[] {
+export function templateOptions(budgets: readonly PlanBudget[], total: number): TemplateOption[] {
   const options: TemplateOption[] = [];
   budgets.forEach((budget, b) =>
     budget.templates.forEach((template, t) => {
-      if (template.currency !== currency || template.steps.length === 0) return;
+      if (template.steps.length === 0) return;
       const minimum = minimumAmount(linesOf(b, template));
       options.push({
         budget: b,
@@ -137,7 +132,7 @@ export function planAllocations(
 ): AllocationPlan[] {
   return accountTotals(accounts).map(({ currency, total }) => {
     const before = previous.find((p) => p.currency === currency);
-    const options = templateOptions(budgets, currency, total);
+    const options = templateOptions(budgets, total);
     const kept = options.find(
       (o) => o.usable && o.budget === before?.source?.budget && o.template === before?.source?.template,
     );

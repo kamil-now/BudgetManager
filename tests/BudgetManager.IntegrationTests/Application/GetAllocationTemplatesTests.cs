@@ -32,7 +32,7 @@ public class GetAllocationTemplatesTests(ITestOutputHelper testOutputHelper, App
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var budgetId = ledger.Budgets.Single().Id;
-        await CreateTemplateAsync(budgetId, "Salary", "EUR",
+        await CreateTemplateAsync(budgetId, "Salary",
             new AllocationLine(FundId(ledger, "Food"), 5, AllocationType.Percent, Percent: 20),
             new AllocationLine(FundId(ledger, "Rent"), 2, AllocationType.Fixed, Amount: 300));
 
@@ -52,7 +52,7 @@ public class GetAllocationTemplatesTests(ITestOutputHelper testOutputHelper, App
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var budgetId = ledger.Budgets.Single().Id;
-        await CreateTemplateAsync(budgetId, "Salary", "EUR",
+        await CreateTemplateAsync(budgetId, "Salary",
             new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 50),
             new AllocationLine(FundId(ledger, "Rent"), 1, AllocationType.Fixed, Amount: 100));
 
@@ -66,15 +66,15 @@ public class GetAllocationTemplatesTests(ITestOutputHelper testOutputHelper, App
     }
 
     [Fact]
-    public async Task GetAllocationTemplates_WhenSeveralTemplatesShareCurrency_ShouldReturnAllOrderedByName()
+    public async Task GetAllocationTemplates_WhenBudgetHasSeveralTemplates_ShouldReturnAllOrderedByName()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var budgetId = ledger.Budgets.Single().Id;
         var line = new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10);
-        await CreateTemplateAsync(budgetId, "Zeta", "EUR", line);
-        await CreateTemplateAsync(budgetId, "Alpha", "EUR", line);
+        await CreateTemplateAsync(budgetId, "Zeta", line);
+        await CreateTemplateAsync(budgetId, "Alpha", line);
 
         // Act
         var result = await Mediator.Send(new GetAllocationTemplatesQuery(budgetId));
@@ -90,7 +90,7 @@ public class GetAllocationTemplatesTests(ITestOutputHelper testOutputHelper, App
         await MockAuthenticatedUserAsync();
         var ledgerId = await Mediator.Send(new CreateLedgerCommand(
             "Ledger",
-            [new("Budget", [new("Food")], [new("Salary", "PLN", [new("Food", 0, AllocationType.Fixed, Amount: 100)])])],
+            [new("Budget", [new("Food")], [new("Salary", [new("Food", 0, AllocationType.Fixed, Amount: 100)])])],
             [new(new(0, "PLN"), "Cash")]));
         var ledger = await Mediator.Send(new GetLedgerQuery(ledgerId));
 
@@ -100,7 +100,6 @@ public class GetAllocationTemplatesTests(ITestOutputHelper testOutputHelper, App
         // Assert
         var template = result.ShouldHaveSingleItem();
         template.Name.ShouldBe("Salary");
-        template.Currency.ShouldBe("PLN");
         template.Lines.ShouldHaveSingleItem().Amount.ShouldBe(100);
     }
 

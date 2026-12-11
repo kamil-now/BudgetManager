@@ -264,28 +264,13 @@ public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApplicationF
     }
 
     [Fact]
-    public async Task AllocateFunds_WhenTemplateIsInAnotherCurrency_ShouldThrowValidationException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        await IncomeAsync(ledger, 100);
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Dollars", "USD", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10));
-        var command = new AllocateFundsCommand(ledger.Id, "EUR", new AllocationInput(TemplateId: templateId));
-
-        // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe("Allocation template is in USD, the amount is in EUR.");
-    }
-
-    [Fact]
     public async Task AllocateFunds_WhenTemplateAllocatesNothing_ShouldThrowValidationException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         await IncomeAsync(ledger, 0.01m);
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Tiny", "EUR", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10));
+        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Tiny",new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10));
         var command = new AllocateFundsCommand(ledger.Id, "EUR", new AllocationInput(TemplateId: templateId));
 
         // Act & Assert
@@ -594,7 +579,7 @@ public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApplicationF
     /// Food: fixed 100, then Rent: 50 % of the rest (or only <paramref name="fund"/>: 100 %).
     /// </summary>
     private Task<Guid> SetTemplateAsync(LedgerDTO ledger, string? fund = null)
-        => CreateTemplateAsync(ledger.Budgets.Single().Id, "Template", "EUR", fund is null
+        => CreateTemplateAsync(ledger.Budgets.Single().Id, "Template", fund is null
             ? [
                 new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100),
                 new AllocationLine(FundId(ledger, "Rent"), 1, AllocationType.Percent, Percent: 50)]

@@ -23,7 +23,7 @@ import {
   takesBack,
   toAllocationLines,
 } from '../allocation';
-import { formatMoney } from '../money';
+import { formatAmount, formatMoney } from '../money';
 
 export interface StepFund {
   id: string;
@@ -99,7 +99,7 @@ export class AllocationSteps {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly funds = input<readonly StepFund[]>([]);
-  readonly currency = input('EUR');
+  readonly currency = input('');
   readonly steps = model<StepDraft[]>([]);
   readonly sample = input<number | null>(null);
   /** What the steps allocate to: the funds of a budget's template or the budgets of a ledger's template. */
@@ -107,7 +107,6 @@ export class AllocationSteps {
   readonly allowNegative = input(false);
 
   protected readonly id = `steps-${++hostSeq}`;
-  protected readonly formatMoney = formatMoney;
 
   protected readonly groups = computed(() => {
     const groups: { label: string | null; funds: StepFund[] }[] = [];
@@ -136,6 +135,11 @@ export class AllocationSteps {
     const minimum = this.minimum();
     return sample !== null && sample > 0 && minimum !== null && sample < minimum;
   });
+
+  protected money(amount: number): string {
+    const currency = this.currency();
+    return currency ? formatMoney(amount, currency) : formatAmount(amount);
+  }
 
   protected add(): void {
     const used = new Set(this.steps().map((s) => s.fundId));

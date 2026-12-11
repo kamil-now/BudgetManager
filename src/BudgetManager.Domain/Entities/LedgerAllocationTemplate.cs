@@ -6,15 +6,14 @@ using BudgetManager.Domain.Services;
 namespace BudgetManager.Domain.Entities;
 
 /// <summary>
-/// A named pipeline that splits an income between the ledger's budgets, in one currency, by the same rules as a budget's
+/// A named pipeline that splits an income between the ledger's budgets by the same rules as a budget's
 /// <see cref="AllocationTemplate"/>. Each budget's share is then split between its funds by one of the budget's
-/// templates, which is picked when the income is allocated. The currency is fixed when the template is created.
+/// templates, which is picked when the income is allocated.
 /// </summary>
 public class LedgerAllocationTemplate : Entity, IAccessControlled<LedgerAllocationTemplate>
 {
     public required Guid LedgerId { get; set; }
     public required string Name { get; set; }
-    public required string Currency { get; set; }
 
     public Ledger Ledger { get; set; } = null!;
 
@@ -22,9 +21,9 @@ public class LedgerAllocationTemplate : Entity, IAccessControlled<LedgerAllocati
 
     public static Expression<Func<LedgerAllocationTemplate, Guid>> OwnerId => x => x.Ledger.OwnerId;
 
-    public static LedgerAllocationTemplate Create(Guid ledgerId, string name, string currency, IEnumerable<LedgerAllocationLine> lines)
+    public static LedgerAllocationTemplate Create(Guid ledgerId, string name, IEnumerable<LedgerAllocationLine> lines)
     {
-        var template = new LedgerAllocationTemplate { LedgerId = ledgerId, Name = name, Currency = currency };
+        var template = new LedgerAllocationTemplate { LedgerId = ledgerId, Name = name };
         foreach (var line in lines)
         {
             template.Lines.Add(LedgerAllocationTemplateLine.Create(template.Id, line));

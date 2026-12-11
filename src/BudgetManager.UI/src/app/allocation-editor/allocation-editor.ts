@@ -30,8 +30,7 @@ import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
 import { Modal } from '../shared/modal';
 import { AllocationTemplateDTO, BudgetDTO, pickable } from '../shared/models';
-import { currencyOptions, formatMoney } from '../shared/money';
-import { PreferencesService } from '../shared/preferences';
+import { formatAmount } from '../shared/money';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -41,7 +40,6 @@ interface Draft {
   key: string;
   id: string | null;
   name: string;
-  currency: string;
   steps: StepDraft[];
   saved: string | null;
 }
@@ -59,14 +57,13 @@ export class AllocationEditor {
   private readonly ledgers = inject(LedgerService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly prefs = inject(PreferencesService);
 
   readonly budget = input<BudgetDTO | null>(null);
   readonly closed = output<void>();
   readonly saved = output<void>();
 
   protected readonly maxNameLength = maxNameLength;
-  protected readonly formatMoney = formatMoney;
+  protected readonly formatAmount = formatAmount;
   protected readonly loadState = signal<LoadState>('loading');
   protected readonly loadError = signal('');
   protected readonly submitting = signal(false);
@@ -88,8 +85,6 @@ export class AllocationEditor {
       label: f.name,
     })),
   );
-
-  protected readonly currencies = computed(() => currencyOptions(this.prefs.favoriteCurrencies()));
 
   private request?: Subscription;
 
@@ -122,7 +117,6 @@ export class AllocationEditor {
       key: `new-${++draftSeq}`,
       id: null,
       name: '',
-      currency: this.prefs.defaultCurrency(),
       steps: [],
       saved: null,
     };
@@ -208,9 +202,8 @@ export class AllocationEditor {
           current = draft;
           const name = draft.name.trim();
           const lines = toAllocationLines(draft.steps);
-          const { currency } = draft;
           const create = this.budgets
-            .createAllocationTemplate(budget.id, { name, currency, lines })
+            .createAllocationTemplate(budget.id, { name, lines })
             .pipe(tap((id) => this.patch(draft.key, { id })));
           const request: Observable<unknown> = draft.id
             ? this.budgets.updateAllocationTemplate(budget.id, draft.id, { name, lines })
@@ -301,7 +294,6 @@ function draftFrom(template: AllocationTemplateDTO): Draft {
     key: template.id,
     id: template.id,
     name: template.name,
-    currency: template.currency,
     steps: stepsFromLines(template.lines),
     saved: null,
   };
@@ -318,5 +310,5 @@ function isDirty(draft: Draft): boolean {
 }
 
 function label(draft: Draft): string {
-  return draft.name.trim() || draft.currency;
+  return draft.name.trim() || translate('templates.unnamed');
 }

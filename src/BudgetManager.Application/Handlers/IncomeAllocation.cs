@@ -44,11 +44,6 @@ internal static class IncomeAllocation
 
         var template = await store.GetAsync<AllocationTemplate>(templateId, [x => x.Lines], cancellationToken);
 
-        if (template.Currency != income.Currency)
-        {
-            throw new ValidationException($"Allocation template is in {template.Currency}, the amount is in {income.Currency}.");
-        }
-
         return Split(income, template.ToRules());
     }
 
@@ -69,12 +64,8 @@ internal static class IncomeAllocation
         }
 
         var ledgerTemplate = await store.GetAsync<LedgerAllocationTemplate>(input.TemplateId, [x => x.Lines], cancellationToken);
-        if (ledgerTemplate.Currency != income.Currency)
-        {
-            throw new ValidationException($"Ledger allocation template is in {ledgerTemplate.Currency}, the amount is in {income.Currency}.");
-        }
 
-        var budgetTemplates = await PickBudgetTemplatesAsync(store, input.BudgetTemplateIds ?? [], ledgerTemplate, income, cancellationToken);
+        var budgetTemplates = await PickBudgetTemplatesAsync(store, input.BudgetTemplateIds ?? [], ledgerTemplate, cancellationToken);
 
         EnsureReachesMinimum(income, ledgerTemplate.ToRules());
         var budgetShares = AllocationCalculator.Split(income.Amount, ledgerTemplate.ToRules())
@@ -101,13 +92,12 @@ internal static class IncomeAllocation
 
     /// <summary>
     /// The picked budget template of every budget of <paramref name="ledgerTemplate"/>, by budget: exactly one per budget,
-    /// none for any other budget, all in the income's currency.
+    /// none for any other budget.
     /// </summary>
     private static async Task<Dictionary<Guid, AllocationTemplate>> PickBudgetTemplatesAsync(
         IEntityStore store,
         IEnumerable<Guid> budgetTemplateIds,
         LedgerAllocationTemplate ledgerTemplate,
-        Money income,
         CancellationToken cancellationToken)
     {
         var templates = new List<AllocationTemplate>();
@@ -128,10 +118,6 @@ internal static class IncomeAllocation
         if (templates.Count != budgetIds.Count)
         {
             throw new ValidationException("Every budget of the ledger allocation template needs an allocation template.");
-        }
-        if (templates.FirstOrDefault(x => x.Currency != income.Currency) is { } other)
-        {
-            throw new ValidationException($"Allocation template {other.Name} is in {other.Currency}, the amount is in {income.Currency}.");
         }
 
         return templates.ToDictionary(x => x.BudgetId);

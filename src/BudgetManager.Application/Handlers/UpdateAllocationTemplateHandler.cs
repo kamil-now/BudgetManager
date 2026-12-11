@@ -17,7 +17,7 @@ public sealed class UpdateAllocationTemplateHandler(IEntityStore store) : IReque
         }
 
         command.Name.EnsureNotEmpty("Allocation template name").EnsureNotLongerThan(Constants.MaxNameLength, "Allocation template name");
-        command.Lines.EnsureValidAllocationLines(template.Currency);
+        command.Lines.EnsureValidAllocationLines();
 
         var fundIds = (await store.GetAsync<Fund>(x => x.BudgetId == command.BudgetId, cancellationToken))
             .Select(x => x.Id)

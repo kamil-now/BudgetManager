@@ -109,7 +109,6 @@ public static class ValidationExtensions
             }
 
             template.Name.EnsureNotEmpty("Allocation template name").EnsureNotLongerThan(Constants.MaxNameLength, "Allocation template name");
-            template.Currency.EnsureValidCurrency($"Allocation template {template.Name} currency");
 
             var lines = template.Lines?.ToArray() ?? [];
             if (lines.Any(x => x == null))
@@ -201,19 +200,15 @@ public static class ValidationExtensions
         return array;
     }
 
-    public static IEnumerable<AllocationLine> EnsureValidAllocationLines(this IEnumerable<AllocationLine> lines, string currency)
+    public static IEnumerable<AllocationLine> EnsureValidAllocationLines(this IEnumerable<AllocationLine> lines)
     {
-        currency.EnsureValidCurrency("Allocation template currency");
-
         EnsureValidRules(lines?.ToArray() ?? []);
 
         return lines!;
     }
 
-    public static IEnumerable<LedgerAllocationLine> EnsureValidLedgerAllocationLines(this IEnumerable<LedgerAllocationLine> lines, string currency)
+    public static IEnumerable<LedgerAllocationLine> EnsureValidLedgerAllocationLines(this IEnumerable<LedgerAllocationLine> lines)
     {
-        currency.EnsureValidCurrency("Allocation template currency");
-
         var array = lines?.ToArray() ?? [];
         foreach (var line in array)
         {

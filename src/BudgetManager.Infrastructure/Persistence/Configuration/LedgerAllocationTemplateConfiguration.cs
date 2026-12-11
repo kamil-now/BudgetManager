@@ -17,10 +17,6 @@ public class LedgerAllocationTemplateConfiguration : IEntityTypeConfiguration<Le
             .IsRequired()
             .HasMaxLength(Constants.MaxNameLength);
 
-        builder.Property(x => x.Currency)
-            .IsRequired()
-            .HasMaxLength(Constants.CurrencyCodeLength);
-
         builder.HasMany(x => x.Lines)
             .WithOne(x => x.LedgerAllocationTemplate)
             .HasForeignKey(x => x.LedgerAllocationTemplateId)

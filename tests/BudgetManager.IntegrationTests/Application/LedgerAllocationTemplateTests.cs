@@ -23,7 +23,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var (ledger, home, travel) = await SeedTwoBudgetsAsync();
 
         // Act
-        var id = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledger.Id, "Salary", "EUR", [
+        var id = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledger.Id, "Salary", [
             new(home, 0, AllocationType.Fixed, Amount: 500),
             new(travel, 1, AllocationType.Percent, Percent: 100)]));
 
@@ -31,7 +31,6 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var template = (await Mediator.Send(new GetLedgerAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
         template.Id.ShouldBe(id);
         template.Name.ShouldBe("Salary");
-        template.Currency.ShouldBe("EUR");
         template.MinimumAmount.ShouldBe(500);
         template.Lines.Select(x => (x.BudgetId, x.BudgetName, x.Sequence, x.Type, x.Amount, x.Percent)).ShouldBe([
             (home, "Budget", 0, AllocationType.Fixed, (decimal?)500, (decimal?)null),
@@ -194,5 +193,5 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
     }
 
     private Task<Guid> CreateLedgerTemplateAsync(Guid ledgerId, string name, params LedgerAllocationLine[] lines)
-        => Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledgerId, name, "EUR", lines));
+        => Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledgerId, name, lines));
 }

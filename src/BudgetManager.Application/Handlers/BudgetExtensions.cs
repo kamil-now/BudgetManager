@@ -20,7 +20,6 @@ internal static class BudgetExtensions
         {
             budget.AddAllocationTemplate(
                 template.Name,
-                template.Currency,
                 template.Lines.Select(x => new AllocationLine(added[x.Fund].Id, x.Sequence, x.Type, x.Amount, x.Percent)));
         }
     }

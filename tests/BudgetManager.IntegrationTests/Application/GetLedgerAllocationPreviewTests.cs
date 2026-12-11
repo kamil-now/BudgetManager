@@ -17,7 +17,7 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary", "EUR",
+        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary",
             new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100),
             new AllocationLine(FundId(ledger, "Rent"), 1, AllocationType.Percent, Percent: 50));
 
@@ -62,24 +62,11 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary", "EUR", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100));
+        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new GetLedgerAllocationPreviewQuery(ledger.Id, 99.99m, "EUR", new AllocationInput(TemplateId: templateId))));
         ex.Message.ShouldBe("Amount 99.99 EUR is below the allocation's minimum of 100 EUR.");
-    }
-
-    [Fact]
-    public async Task GetLedgerAllocationPreview_WhenTemplateIsInAnotherCurrency_ShouldThrowValidationException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary", "USD", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10));
-
-        // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new GetLedgerAllocationPreviewQuery(ledger.Id, 100, "EUR", new AllocationInput(TemplateId: templateId))));
-        ex.Message.ShouldBe("Allocation template is in USD, the amount is in EUR.");
     }
 
     [Fact]
@@ -89,7 +76,7 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var otherLedger = await SeedLedgerAsync("Rent");
-        var templateId = await CreateTemplateAsync(otherLedger.Budgets.Single().Id, "Other", "EUR", new AllocationLine(FundId(otherLedger, "Rent"), 0, AllocationType.Percent, Percent: 10));
+        var templateId = await CreateTemplateAsync(otherLedger.Budgets.Single().Id, "Other", new AllocationLine(FundId(otherLedger, "Rent"), 0, AllocationType.Percent, Percent: 10));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new GetLedgerAllocationPreviewQuery(ledger.Id, 100, "EUR", new AllocationInput(TemplateId: templateId))));

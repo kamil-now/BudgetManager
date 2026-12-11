@@ -36,12 +36,9 @@
                   (click)="select(d.key)"
                 >
                   <span class="tpl-name">{{ d.name || ('templates.unnamed' | t) }}</span>
-                  <span class="tpl-meta">
-                    {{ d.currency }}
-                    @if (minimumOf(d); as min) {
-                      · {{ formatMoney(min, d.currency) }}
-                    }
-                  </span>
+                  @if (minimumOf(d); as min) {
+                    <span class="tpl-meta">{{ formatAmount(min) }}</span>
+                  }
                 </button>
               </li>
             }
@@ -75,44 +72,10 @@
                 />
               </div>
             </div>
-            <div class="field">
-              @if (draft.id === null) {
-                <label for="ae-currency">{{ 'common.currency' | t }}</label>
-                <div class="input">
-                  <select
-                    id="ae-currency"
-                    name="ae-currency"
-                    [ngModel]="draft.currency"
-                    (ngModelChange)="patch(draft.key, { currency: $event })"
-                  >
-                    @let ccy = currencies();
-                    @if (ccy.favorites.length > 0) {
-                      <optgroup [label]="'currency.favorites' | t">
-                        @for (c of ccy.favorites; track c) {
-                          <option [value]="c">{{ c }}</option>
-                        }
-                      </optgroup>
-                    }
-                    <optgroup [label]="'currency.all' | t">
-                      @for (c of ccy.others; track c) {
-                        <option [value]="c">{{ c }}</option>
-                      }
-                    </optgroup>
-                  </select>
-                </div>
-              } @else {
-                <span class="label" id="ae-currency-label">{{ 'common.currency' | t }}</span>
-                <p class="currency-fixed" aria-labelledby="ae-currency-label">
-                  <strong>{{ draft.currency }}</strong>
-                  <span class="hint">{{ 'templates.currencyFixed' | t }}</span>
-                </p>
-              }
-            </div>
           </div>
 
           <app-allocation-steps
             [funds]="funds()"
-            [currency]="draft.currency"
             [steps]="draft.steps"
             (stepsChange)="patch(draft.key, { steps: $event })"
             [sample]="sampleIncome()"
@@ -134,7 +97,6 @@
                 (ngModelChange)="sampleIncome.set($event)"
                 (keydown.enter)="$event.preventDefault()"
               />
-              <span class="suffix" aria-hidden="true">{{ draft.currency }}</span>
             </div>
           </div>
         } @else {

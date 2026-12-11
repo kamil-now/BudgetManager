@@ -63,7 +63,7 @@ public class CompleteWorkflowTest(ITestOutputHelper testOutputHelper, ApiFixture
               new("Entertainment"),
               new("Savings")
               ],
-              [new("Default", "EUR", [
+              [new("Default", [
                 new("Food", 0, AllocationType.Fixed, Amount: 600),
                 new("Rent", 1, AllocationType.Fixed, Amount: 800),
                 new("Utilities", 2, AllocationType.Fixed, Amount: 200),
@@ -377,7 +377,7 @@ public class CompleteWorkflowTest(ITestOutputHelper testOutputHelper, ApiFixture
                 new("Hotels"),
                 new("Spending money")
             ],
-            AllocationTemplates: [new("Trip", "EUR", [
+            AllocationTemplates: [new("Trip", [
                 new("Flights", 0, AllocationType.Fixed, Amount: 500),
                 new("Hotels", 1, AllocationType.Fixed, Amount: 700),
                 new("Spending money", 2, AllocationType.Percent, Percent: 50)

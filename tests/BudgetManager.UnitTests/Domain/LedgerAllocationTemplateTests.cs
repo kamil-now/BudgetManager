@@ -86,5 +86,5 @@ public class LedgerAllocationTemplateTests
     }
 
     private static LedgerAllocationTemplate NewTemplate(params LedgerAllocationLine[] lines)
-        => LedgerAllocationTemplate.Create(Guid.NewGuid(), "Template", "EUR", lines);
+        => LedgerAllocationTemplate.Create(Guid.NewGuid(), "Template", lines);
 }

@@ -40,7 +40,6 @@ test.describe('new-ledger wizard', () => {
     const card = page.locator('.budget-card').first();
     const templateName = card.getByRole('textbox', { name: 'Template name', exact: true });
     await expect(templateName).toHaveValue('Default');
-    await expect(card.locator('#t-ccy-0')).toHaveValue('EUR');
     await expect(card.getByRole('list', { name: 'Steps' }).getByRole('listitem')).toHaveCount(5);
 
     await card.getByRole('button', { name: 'Remove template' }).click();

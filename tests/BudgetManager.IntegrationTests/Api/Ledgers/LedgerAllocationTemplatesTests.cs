@@ -33,7 +33,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
         SignOut();
 
         // Act
-        var response = await Client.PostAsJsonAsync($"/api/ledgers/{Guid.NewGuid()}/allocationTemplates", new { name = "A", currency = "EUR", lines = Array.Empty<object>() });
+        var response = await Client.PostAsJsonAsync($"/api/ledgers/{Guid.NewGuid()}/allocationTemplates", new { name = "A", lines = Array.Empty<object>() });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -78,7 +78,6 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
         var post = await Client.PostAsJsonAsync($"/api/ledgers/{ledger.Id}/allocationTemplates", new
         {
             name = "Salary",
-            currency = "EUR",
             lines = new object[]
             {
                 new { budgetId = home, sequence = 0, type = 0, amount = 500 },
@@ -103,7 +102,6 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
         var template = json.RootElement.EnumerateArray().ShouldHaveSingleItem();
         template.GetProperty("id").GetGuid().ShouldBe(id);
         template.GetProperty("name").GetString().ShouldBe("Salary");
-        template.GetProperty("currency").GetString().ShouldBe("EUR");
         template.GetProperty("minimumAmount").GetDecimal().ShouldBe(500);
         var lines = template.GetProperty("lines").EnumerateArray().ToArray();
         lines.Length.ShouldBe(2);
@@ -132,7 +130,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
 
         // Act
         var response = await Client.PostAsJsonAsync($"/api/ledgers/{ledger.Id}/allocationTemplates",
-            new { name = "Salary", currency = "EUR", lines = Array.Empty<object>() });
+            new { name = "Salary", lines = Array.Empty<object>() });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
@@ -145,7 +143,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
         // Arrange
         await RegisterAndLogin();
         var ledger = await CreateLedgerAsync();
-        var body = new { name = "Salary", currency = "EUR", lines = new[] { new { budgetId = ledger.Budgets[0].Id, sequence = 0, type = 1, percent = 10 } } };
+        var body = new { name = "Salary", lines = new[] { new { budgetId = ledger.Budgets[0].Id, sequence = 0, type = 1, percent = 10 } } };
         await Client.PostAsJsonAsync($"/api/ledgers/{ledger.Id}/allocationTemplates", body);
 
         // Act
@@ -166,7 +164,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
 
         // Act
         var response = await Client.PostAsJsonAsync($"/api/ledgers/{ledger.Id}/allocationTemplates",
-            new { name = "Salary", currency = "EUR", lines = new[] { new { budgetId = ledger.Budgets[0].Id, sequence = 0, type = 1, percent = 10 } } });
+            new { name = "Salary", lines = new[] { new { budgetId = ledger.Budgets[0].Id, sequence = 0, type = 1, percent = 10 } } });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);

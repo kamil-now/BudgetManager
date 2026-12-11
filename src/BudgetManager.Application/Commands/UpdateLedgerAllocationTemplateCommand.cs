@@ -5,7 +5,7 @@ using BudgetManager.Domain.Models;
 namespace BudgetManager.Application.Commands;
 
 /// <summary>
-/// Renames the ledger's allocation template and replaces its lines wholesale. Its currency stays as it is.
+/// Renames the ledger's allocation template and replaces its lines wholesale.
 /// </summary>
 public record UpdateLedgerAllocationTemplateCommand(
   Guid LedgerId,

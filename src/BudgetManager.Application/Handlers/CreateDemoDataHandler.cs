@@ -219,7 +219,6 @@ public sealed class CreateDemoDataHandler(IMediator mediator) : IRequestHandler<
         => await mediator.Send(new CreateAllocationTemplateCommand(
             budgetId,
             name,
-            Eur,
             steps.Select((x, i) => new AllocationLine(
                 funds[x.Fund],
                 i,

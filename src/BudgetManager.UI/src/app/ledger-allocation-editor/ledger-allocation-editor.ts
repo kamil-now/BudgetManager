@@ -29,8 +29,7 @@ import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
 import { Modal } from '../shared/modal';
 import { BudgetDTO, LedgerAllocationLineInput, LedgerAllocationTemplateDTO } from '../shared/models';
-import { currencyOptions, formatMoney } from '../shared/money';
-import { PreferencesService } from '../shared/preferences';
+import { formatAmount } from '../shared/money';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -40,7 +39,6 @@ interface Draft {
   key: string;
   id: string | null;
   name: string;
-  currency: string;
   steps: StepDraft[];
   saved: string | null;
 }
@@ -61,7 +59,6 @@ export class LedgerAllocationEditor {
   private readonly ledgers = inject(LedgerService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly prefs = inject(PreferencesService);
 
   /** The ledger's budgets; null while the editor is closed. */
   readonly budgets = input<readonly BudgetDTO[] | null>(null);
@@ -69,7 +66,7 @@ export class LedgerAllocationEditor {
   readonly saved = output<void>();
 
   protected readonly maxNameLength = maxNameLength;
-  protected readonly formatMoney = formatMoney;
+  protected readonly formatAmount = formatAmount;
   protected readonly loadState = signal<LoadState>('loading');
   protected readonly loadError = signal('');
   protected readonly submitting = signal(false);
@@ -88,8 +85,6 @@ export class LedgerAllocationEditor {
   protected readonly targets = computed<StepFund[]>(() =>
     (this.budgets() ?? []).map((b) => ({ id: b.id, label: b.name })),
   );
-
-  protected readonly currencies = computed(() => currencyOptions(this.prefs.favoriteCurrencies()));
 
   private request?: Subscription;
 
@@ -121,7 +116,6 @@ export class LedgerAllocationEditor {
       key: `new-${++draftSeq}`,
       id: null,
       name: '',
-      currency: this.prefs.defaultCurrency(),
       steps: [],
       saved: null,
     };
@@ -205,9 +199,8 @@ export class LedgerAllocationEditor {
           current = draft;
           const name = draft.name.trim();
           const lines = toLedgerLines(draft.steps);
-          const { currency } = draft;
           const create = this.ledgers
-            .createAllocationTemplate(ledgerId, { name, currency, lines })
+            .createAllocationTemplate(ledgerId, { name, lines })
             .pipe(tap((id) => this.patch(draft.key, { id })));
           const request: Observable<unknown> = draft.id
             ? this.ledgers.updateAllocationTemplate(ledgerId, draft.id, { name, lines })
@@ -297,7 +290,6 @@ function draftFrom(template: LedgerAllocationTemplateDTO): Draft {
     key: template.id,
     id: template.id,
     name: template.name,
-    currency: template.currency,
     steps: stepsFromLines(template.lines.map((l) => ({ ...l, fundId: l.budgetId }))),
     saved: null,
   };
@@ -314,5 +306,5 @@ function isDirty(draft: Draft): boolean {
 }
 
 function label(draft: Draft): string {
-  return draft.name.trim() || draft.currency;
+  return draft.name.trim() || translate('templates.unnamed');
 }

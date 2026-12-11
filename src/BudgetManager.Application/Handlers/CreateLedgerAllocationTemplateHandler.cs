@@ -12,7 +12,7 @@ public sealed class CreateLedgerAllocationTemplateHandler(IEntityStore store) : 
     {
         command.LedgerId.EnsureNotEmpty();
         command.Name.EnsureNotEmpty("Allocation template name").EnsureNotLongerThan(Constants.MaxNameLength, "Allocation template name");
-        var lines = command.Lines.EnsureValidLedgerAllocationLines(command.Currency);
+        var lines = command.Lines.EnsureValidLedgerAllocationLines();
 
         await LedgerAllocationTemplates.EnsureBudgetsOfLedgerAsync(store, lines, command.LedgerId, cancellationToken);
 
@@ -22,7 +22,7 @@ public sealed class CreateLedgerAllocationTemplateHandler(IEntityStore store) : 
         }
 
         var template = await store.CreateAsync(
-            LedgerAllocationTemplate.Create(command.LedgerId, command.Name, command.Currency, lines),
+            LedgerAllocationTemplate.Create(command.LedgerId, command.Name, lines),
             cancellationToken);
 
         await store.SaveChangesAsync(cancellationToken);

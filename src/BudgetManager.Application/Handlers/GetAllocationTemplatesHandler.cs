@@ -14,7 +14,6 @@ public sealed class GetAllocationTemplatesHandler(IAllocationTemplateReader temp
         return [.. templates.Select(template => new AllocationTemplateDTO(
             template.Id,
             template.Name,
-            template.Currency,
             template.MinimumAmount(),
             [.. template.Lines
                 .OrderBy(x => x.Sequence)

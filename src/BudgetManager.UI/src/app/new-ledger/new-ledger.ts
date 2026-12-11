@@ -43,7 +43,6 @@ interface FundForm {
 
 interface TemplateForm {
   name: string;
-  currency: string;
   steps: StepDraft[];
 }
 
@@ -67,7 +66,7 @@ function toPlanBudget(b: BudgetForm): PlanBudget {
       const fund = b.funds.findIndex((f) => String(f.id) === s.fundId);
       return fund < 0 ? [] : [{ fund, kind: s.kind, value: s.value }];
     });
-    templates.push({ name: b.template.name, currency: b.template.currency, steps });
+    templates.push({ name: b.template.name, steps });
   }
   return { name: b.name, funds: b.funds.map((f) => ({ name: f.name })), templates };
 }
@@ -82,7 +81,7 @@ function toTemplateInputs(b: BudgetForm): NewAllocationTemplateInput[] {
     amount: s.kind === 'Fixed' ? s.value : null,
     percent: s.kind === 'Percent' ? s.value : null,
   }));
-  return [{ name: template.name.trim(), currency: template.currency, lines }];
+  return [{ name: template.name.trim(), lines }];
 }
 
 let fundSeq = 0;
@@ -92,13 +91,12 @@ const blankFund = (name = ''): FundForm => ({ id: ++fundSeq, name });
 const stepFundsOf = (funds: readonly FundForm[]): StepFund[] =>
   funds.map((f) => ({ id: String(f.id), label: f.name.trim() || translate('common.fundName') }));
 
-const blankTemplate = (currency: string, steps: StepDraft[] = []): TemplateForm => ({
+const blankTemplate = (steps: StepDraft[] = []): TemplateForm => ({
   name: translate('wizard.default.template'),
-  currency,
   steps,
 });
 
-const defaultBudgets = (currency: string): BudgetForm[] => {
+const defaultBudgets = (): BudgetForm[] => {
   const [rent, utilities, food, entertainment, savings] = [
     translate('wizard.default.rent'),
     translate('wizard.default.utilities'),
@@ -113,7 +111,7 @@ const defaultBudgets = (currency: string): BudgetForm[] => {
       name: translate('wizard.default.budget'),
       funds,
       stepFunds: stepFundsOf(funds),
-      template: blankTemplate(currency, [
+      template: blankTemplate([
         newStep(id(rent), 'Fixed', 800),
         newStep(id(utilities), 'Fixed', 200),
         newStep(id(food), 'Fixed', 600),
@@ -169,7 +167,7 @@ export class NewLedger {
   protected readonly ledgerName = signal(translate('wizard.default.ledger'));
   private nameEdited = false;
 
-  protected readonly budgets = signal<BudgetForm[]>(defaultBudgets(this.defaultCurrency));
+  protected readonly budgets = signal<BudgetForm[]>(defaultBudgets());
   protected readonly accounts = signal<AccountForm[]>(defaultAccounts(this.defaultCurrency));
   protected readonly plans = signal<AllocationPlan[]>([]);
 
@@ -249,9 +247,7 @@ export class NewLedger {
   }
 
   protected addTemplate(budget: BudgetForm): void {
-    budget.template = blankTemplate(this.defaultCurrency, [
-      newStep(budget.funds[0] ? String(budget.funds[0].id) : ''),
-    ]);
+    budget.template = blankTemplate([newStep(budget.funds[0] ? String(budget.funds[0].id) : '')]);
     this.touchBudgets();
   }
 

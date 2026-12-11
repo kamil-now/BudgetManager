@@ -61,16 +61,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.currency-fixed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-  margin: 0;
-  min-height: var(--control-h);
-  padding-top: 6px;
-}
-
 .foot-start {
   display: flex;
   align-items: center;

@@ -21,7 +21,7 @@ public class LedgersControllerTests(ITestOutputHelper testOutputHelper, ApiFixtu
               new("[fund name]")
             ],
             [
-              new("[template name]", "EUR", [new("[fund name]", 42, AllocationType.Percent, Percent: 20)])
+              new("[template name]", [new("[fund name]", 42, AllocationType.Percent, Percent: 20)])
             ])
         ],
         [

@@ -179,7 +179,7 @@ test.describe('income allocation', () => {
     await cancel();
   });
 
-  test('disables templates the amount does not reach and templates in another currency', async () => {
+  test('disables templates the amount does not reach', async () => {
     await page.goto('/dashboard');
     await startIncome('100', 'Too Small E2E');
     await mode('Use a template').click();
@@ -187,10 +187,6 @@ test.describe('income allocation', () => {
     const option = dialog.locator('option', { hasText: /needs at least/ });
     await expect(option).toBeDisabled();
 
-    await dialog.getByLabel('Currency').selectOption('USD');
-    await expect(dialog.getByText(/No budget has a USD template/)).toBeVisible();
-
-    await dialog.getByLabel('Currency').selectOption('EUR');
     await dialog.getByLabel('Amount', { exact: true }).fill('2000');
     await expect(dialog.getByLabel('Template', { exact: true })).not.toHaveValue('');
     await expect(previewLine('Food')).toBeVisible();

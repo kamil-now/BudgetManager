@@ -34,7 +34,7 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var cash = ledger.Accounts.Single().Id;
-        var template = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary", "EUR", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 100));
+        var template = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 100));
         var income = await Mediator.Send(new CreateAccountTransactionCommand(
             cash, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary", Allocation: new AllocationInput(TemplateId: template)));
 

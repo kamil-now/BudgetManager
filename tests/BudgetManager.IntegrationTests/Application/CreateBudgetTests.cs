@@ -99,7 +99,7 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var ledger = await CreateLedgerAsync(userId);
 
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", _funds, AllocationTemplates: [
-            new("Salary", "EUR", [new("Test Fund", -1, AllocationType.Fixed, Amount: 100)])]);
+            new("Salary", [new("Test Fund", -1, AllocationType.Fixed, Amount: 100)])]);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
@@ -114,7 +114,7 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var ledger = await CreateLedgerAsync(userId);
 
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", _funds, AllocationTemplates: [
-            new("Salary", "EUR", [
+            new("Salary", [
                 new("Test Fund", 0, AllocationType.Fixed, Amount: 100),
                 new("Test Fund", 0, AllocationType.Percent, Percent: 10)])]);
 
@@ -132,8 +132,8 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         CreateAllocationLineDTO[] lines = [new("Test Fund", 0, AllocationType.Percent, Percent: 10)];
 
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", _funds, AllocationTemplates: [
-            new("Salary", "EUR", lines),
-            new("Salary", "USD", lines)]);
+            new("Salary", lines),
+            new("Salary", lines)]);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
@@ -148,7 +148,7 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var ledger = await CreateLedgerAsync(userId);
 
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", _funds, AllocationTemplates: [
-            new("Salary", "EUR", [new("Missing", 0, AllocationType.Percent, Percent: 10)])]);
+            new("Salary", [new("Missing", 0, AllocationType.Percent, Percent: 10)])]);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
@@ -226,7 +226,7 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task CreateBudget_ShouldCreateNamedTemplatesAlsoSeveralInOneCurrency()
+    public async Task CreateBudget_ShouldCreateEveryNamedTemplate()
     {
         // Arrange
         var userId = await MockAuthenticatedUserAsync();
@@ -234,16 +234,16 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         CreateAllocationLineDTO[] lines = [new("Fund A", 0, AllocationType.Percent, Percent: 10)];
 
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", [new("Fund A"), new("Fund B")], AllocationTemplates: [
-            new("Salary", "EUR", lines),
-            new("Bonus", "EUR", lines),
-            new("Dollars", "USD", lines)]);
+            new("Salary", lines),
+            new("Bonus", lines),
+            new("Dollars", lines)]);
 
         // Act
         var budgetId = await Mediator.Send(command);
 
         // Assert
         var templates = await EntityStore.GetAsync<AllocationTemplate>(x => x.BudgetId == budgetId);
-        templates.Select(x => (x.Name, x.Currency)).ShouldBe([("Salary", "EUR"), ("Bonus", "EUR"), ("Dollars", "USD")], ignoreOrder: true);
+        templates.Select(x => x.Name).ShouldBe(["Salary", "Bonus", "Dollars"], ignoreOrder: true);
     }
 
     [Fact]
@@ -254,7 +254,7 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var ledger = await CreateLedgerAsync(userId);
 
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", [new("Fund A"), new("Fund B")], AllocationTemplates: [
-            new("Salary", "EUR", [
+            new("Salary", [
                 new("Fund A", 0, AllocationType.Fixed, Amount: 100.50m),
                 new("Fund B", 1, AllocationType.Percent, Percent: 12.34m)])]);
 

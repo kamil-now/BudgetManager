@@ -29,9 +29,9 @@ public class Budget : Entity, IAccessControlled<Budget>
         return fund;
     }
 
-    public AllocationTemplate AddAllocationTemplate(string name, string currency, IEnumerable<AllocationLine> lines)
+    public AllocationTemplate AddAllocationTemplate(string name, IEnumerable<AllocationLine> lines)
     {
-        var template = AllocationTemplate.Create(Id, name, currency, lines);
+        var template = AllocationTemplate.Create(Id, name, lines);
 
         AllocationTemplates.Add(template);
 

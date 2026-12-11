@@ -42,7 +42,7 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
               new("Savings"),
             ],
             [
-              new("Default", "EUR",
+              new("Default",
               [
                 new("Food", 0, AllocationType.Fixed, Amount: 600),
                 new("Rent", 1, AllocationType.Fixed, Amount: 800),
@@ -83,9 +83,9 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var command = new CreateLedgerCommand(
           "Multi-budget ledger",
           [
-            new("Household", [new("Groceries")], [new("Salary", "EUR", [new("Groceries", 0, AllocationType.Percent, Percent: 100)])]),
-            new("Business", [new("Taxes")], [new("Invoices", "EUR", [new("Taxes", 0, AllocationType.Fixed, Amount: 500)])]),
-            new("Travel", [new("Flights")], [new("Salary", "USD", [new("Flights", 0, AllocationType.Percent, Percent: 60)])]),
+            new("Household", [new("Groceries")], [new("Salary", [new("Groceries", 0, AllocationType.Percent, Percent: 100)])]),
+            new("Business", [new("Taxes")], [new("Invoices", [new("Taxes", 0, AllocationType.Fixed, Amount: 500)])]),
+            new("Travel", [new("Flights")], [new("Salary", [new("Flights", 0, AllocationType.Percent, Percent: 60)])]),
           ],
           [new(new(1000, "EUR"), "Account")],
           [new("Household", "Groceries", new(1000, "EUR"))]);
@@ -108,7 +108,7 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
 
         var command = new CreateLedgerCommand(
           "[ledger name]",
-          [new("[budget name]", [new("[fund name]")], [new("[template name]", "EUR", [new("[fund name]", 42, AllocationType.Percent, Percent: 20)])])],
+          [new("[budget name]", [new("[fund name]")], [new("[template name]", [new("[fund name]", 42, AllocationType.Percent, Percent: 20)])])],
           [
             new(new(123, "EUR"), "[account name 1]"),
             new(new(0, "EUR"), "[account name 2]"),
@@ -142,7 +142,6 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         fund.Name.ShouldBe(commandFund.Name);
 
         var template = (await EntityStore.GetAsync<AllocationTemplate>(x => x.BudgetId == budget.Id, default)).ShouldHaveSingleItem();
-        template.Currency.ShouldBe("EUR");
         template.Name.ShouldBe("[template name]");
 
         var line = (await EntityStore.GetAsync<AllocationTemplateLine>(x => x.AllocationTemplateId == template.Id, default)).ShouldHaveSingleItem();
@@ -176,7 +175,7 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         await MockAuthenticatedUserAsync();
         var command = new CreateLedgerCommand(
             "Ledger",
-            [new("Budget", [new("Food")], [new("Salary", "EUR", [new("Missing", 0, AllocationType.Percent, Percent: 10)])])],
+            [new("Budget", [new("Food")], [new("Salary", [new("Missing", 0, AllocationType.Percent, Percent: 10)])])],
             [new(new(0, "EUR"), "Cash")]);
 
         // Act & Assert
@@ -192,7 +191,7 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         CreateAllocationLineDTO[] lines = [new("Food", 0, AllocationType.Percent, Percent: 10)];
         var command = new CreateLedgerCommand(
             "Ledger",
-            [new("Budget", [new("Food")], [new("Salary", "EUR", lines),new("Salary", "EUR", lines)])],
+            [new("Budget", [new("Food")], [new("Salary", lines),new("Salary", lines)])],
             [new(new(0, "EUR"), "Cash")]);
 
         // Act & Assert
@@ -209,8 +208,8 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var command = new CreateLedgerCommand(
             "Ledger",
             [
-                new("A", [new("Food")], [new("Salary", "EUR", lines)]),
-                new("B", [new("Food")], [new("Salary", "EUR", lines)]),
+                new("A", [new("Food")], [new("Salary", lines)]),
+                new("B", [new("Food")], [new("Salary", lines)]),
             ],
             [new(new(0, "EUR"), "Cash")]);
 

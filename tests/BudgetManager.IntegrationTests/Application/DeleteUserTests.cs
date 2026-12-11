@@ -156,7 +156,7 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         var ledgerId = await Mediator.Send(new CreateLedgerCommand(
             $"Ledger {Guid.NewGuid()}",
             [new CreateBudgetDTO("Budget", [new CreateFundDTO("Food"), new CreateFundDTO("Rent")],
-                [new CreateAllocationTemplateDTO("Template", "EUR", [new("Food", 0, AllocationType.Fixed, Amount: 10)])])],
+                [new CreateAllocationTemplateDTO("Template",[new("Food", 0, AllocationType.Fixed, Amount: 10)])])],
             [new CreateAccountDTO(new(100, "EUR"), "Cash"), new CreateAccountDTO(new(0, "EUR"), "Bank")],
             [new InitialAllocationDTO("Budget", "Food", new(100, "EUR"))]));
         var ledger = await Mediator.Send(new GetLedgerQuery(ledgerId));

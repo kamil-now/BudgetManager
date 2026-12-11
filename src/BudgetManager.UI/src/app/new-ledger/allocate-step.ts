@@ -28,7 +28,7 @@ export class AllocateStep {
   protected readonly key = fundKey;
 
   protected options(plan: AllocationPlan): TemplateOption[] {
-    return templateOptions(this.budgets(), plan.currency, plan.total);
+    return templateOptions(this.budgets(), plan.total);
   }
 
   protected optionId(option: { budget: number; template: number }): string {

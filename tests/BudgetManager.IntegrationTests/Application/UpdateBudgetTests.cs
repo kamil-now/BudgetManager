@@ -253,7 +253,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var budgetId = ledger.Budgets.Single().Id;
-        var template = await CreateTemplateAsync(budgetId, "Salary", "EUR", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 100));
+        var template = await CreateTemplateAsync(budgetId, "Salary", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 100));
 
         // Act
         await Mediator.Send(new UpdateBudgetCommand(budgetId, "Budget", [new(FundId(ledger, "Rent"), "Rent")]));
@@ -270,7 +270,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var budgetId = ledger.Budgets.Single().Id;
         var rent = FundId(ledger, "Rent");
-        await CreateTemplateAsync(budgetId, "Salary", "EUR",
+        await CreateTemplateAsync(budgetId, "Salary",
             new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 40),
             new AllocationLine(rent, 1, AllocationType.Percent, Percent: 100));
 

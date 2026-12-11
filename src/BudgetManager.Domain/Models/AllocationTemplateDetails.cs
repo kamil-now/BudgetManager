@@ -3,7 +3,7 @@ using BudgetManager.Domain.Services;
 
 namespace BudgetManager.Domain.Models;
 
-public record AllocationTemplateDetails(Guid Id, string Name, string Currency, IEnumerable<AllocationTemplateDetails.Line> Lines)
+public record AllocationTemplateDetails(Guid Id, string Name,IEnumerable<AllocationTemplateDetails.Line> Lines)
 {
     public record Line(Guid FundId, string FundName, int Sequence, AllocationType Type, decimal? Amount, decimal? Percent);
 

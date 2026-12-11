@@ -16,7 +16,6 @@ public sealed class LedgerAllocationTemplateReader(ApplicationDbContext dbContex
             {
                 x.Id,
                 x.Name,
-                x.Currency,
                 Lines = x.Lines.Select(line => new LedgerAllocationTemplateDetails.Line(
                     line.BudgetId,
                     line.Budget.Name,
@@ -30,7 +29,6 @@ public sealed class LedgerAllocationTemplateReader(ApplicationDbContext dbContex
         return [.. templates.Select(template => new LedgerAllocationTemplateDetails(
             template.Id,
             template.Name,
-            template.Currency,
             [.. template.Lines.OrderBy(x => x.Sequence)]))];
     }
 }

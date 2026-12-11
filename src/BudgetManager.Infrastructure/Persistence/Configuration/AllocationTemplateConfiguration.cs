@@ -17,10 +17,6 @@ public class AllocationTemplateConfiguration : IEntityTypeConfiguration<Allocati
             .IsRequired()
             .HasMaxLength(Constants.MaxNameLength);
 
-        builder.Property(x => x.Currency)
-            .IsRequired()
-            .HasMaxLength(Constants.CurrencyCodeLength);
-
         builder.HasMany(x => x.Lines)
             .WithOne(x => x.AllocationTemplate)
             .HasForeignKey(x => x.AllocationTemplateId)

@@ -20,8 +20,8 @@ public class DeleteAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var budgetId = ledger.Budgets.Single().Id;
         var foodId = FundId(ledger, "Food");
         var line = new AllocationLine(foodId, 0, AllocationType.Fixed, Amount: 100);
-        var first = await CreateTemplateAsync(budgetId, "First", "EUR", line);
-        await CreateTemplateAsync(budgetId, "Second", "EUR", line);
+        var first = await CreateTemplateAsync(budgetId, "First", line);
+        await CreateTemplateAsync(budgetId, "Second", line);
 
         // Act
         await Mediator.Send(new DeleteAllocationTemplateCommand(budgetId, first));
@@ -49,7 +49,7 @@ public class DeleteAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var other = await Mediator.Send(new CreateBudgetCommand(ledger.Id, "Other", [new("Travel")]));
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Template", "EUR", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100));
+        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Template", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100));
 
         // Act & Assert
         await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new DeleteAllocationTemplateCommand(other, templateId)));
@@ -62,7 +62,7 @@ public class DeleteAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var budgetId = ledger.Budgets.Single().Id;
-        var templateId = await CreateTemplateAsync(budgetId, "Template", "EUR", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100));
+        var templateId = await CreateTemplateAsync(budgetId, "Template", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100));
 
         await MockAuthenticatedUserAsync();
 

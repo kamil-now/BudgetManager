@@ -17,7 +17,7 @@ public sealed class UpdateLedgerAllocationTemplateHandler(IEntityStore store) : 
         }
 
         command.Name.EnsureNotEmpty("Allocation template name").EnsureNotLongerThan(Constants.MaxNameLength, "Allocation template name");
-        var lines = command.Lines.EnsureValidLedgerAllocationLines(template.Currency);
+        var lines = command.Lines.EnsureValidLedgerAllocationLines();
 
         await LedgerAllocationTemplates.EnsureBudgetsOfLedgerAsync(store, lines, command.LedgerId, cancellationToken);
 

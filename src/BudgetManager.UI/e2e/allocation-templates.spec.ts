@@ -49,20 +49,18 @@ test.describe('allocation templates', () => {
     await page.close();
   });
 
-  test('shows the Default EUR template of the default budget', async () => {
+  test('shows the Default template of the default budget', async () => {
     await openEditor();
 
     await expect(templates()).toHaveCount(1);
-    await expect(template('Default')).toContainText('EUR');
     await expect(template('Default')).toHaveAttribute('aria-pressed', 'true');
     await expect(dialog().getByLabel('Name', { exact: true })).toHaveValue('Default');
-    await expect(dialog().getByText('The currency cannot be changed once the template is saved.')).toBeVisible();
     await expect(amount(1)).toHaveValue('800');
     await expect(amount(2)).toHaveValue('200');
     await expect(amount(3)).toHaveValue('600');
     await expect(percent(4)).toHaveValue('20');
     await expect(percent(5)).toHaveValue('100');
-    await expect(dialog().locator('.steps-min')).toContainText(/Minimum 1,600\.0[01]\s?EUR/);
+    await expect(dialog().locator('.steps-min')).toContainText(/Minimum 1,600\.00/);
     await cancel();
   });
 
@@ -124,11 +122,10 @@ test.describe('allocation templates', () => {
     await cancel();
   });
 
-  test('adds a second, named template in another currency', async () => {
+  test('adds a second, named template', async () => {
     await openEditor();
     await dialog().getByRole('button', { name: 'New template', exact: true }).click();
     await dialog().getByLabel('Name', { exact: true }).fill('Dollar plan');
-    await dialog().getByLabel('Currency', { exact: true }).selectOption('USD');
 
     await save();
     await expect(dialog().getByRole('alert')).toContainText('Add at least one line.');
@@ -143,14 +140,12 @@ test.describe('allocation templates', () => {
     await dialog().getByLabel('Try an amount', { exact: true }).fill('300');
     await expect(takes(2)).toContainText('20.00');
     await expect(dialog().locator('.steps-left')).toContainText('180.00');
-    await expect(dialog().locator('.steps-min')).toContainText(/Minimum 100\.0[01]\s?USD/);
     await save();
     await expect(dialog()).toBeHidden();
 
     await openEditor();
     await expect(templates()).toHaveCount(2);
     await template('Dollar plan').click();
-    await expect(template('Dollar plan')).toContainText('USD');
     await expect(amount(1)).toHaveValue('100');
     await expect(percent(2)).toHaveValue('10');
     await cancel();
