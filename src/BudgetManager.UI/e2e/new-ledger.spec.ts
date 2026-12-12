@@ -58,7 +58,8 @@ test.describe('new-ledger wizard', () => {
     await page.getByRole('button', { name: 'Add budget' }).click();
     const second = page.locator('.budget-card').nth(1);
     await second.locator('#b-name-1').fill('Savings Plan');
-    await second.getByLabel('Fund name').first().fill('Emergency');
+    await second.getByLabel('Fund name').first()
+      .fill('Emergency');
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(page.getByRole('heading', { name: 'Add your accounts' })).toBeVisible();
@@ -136,7 +137,8 @@ test.describe('new-ledger wizard', () => {
 
   test('starts a currency without a template at zero and skips non-positive totals', async () => {
     await toAllocateStep('No Template E2E', async () => {
-      const first = page.getByRole('list', { name: 'Accounts' }).getByRole('listitem').first();
+      const first = page.getByRole('list', { name: 'Accounts' }).getByRole('listitem')
+        .first();
       await first.getByLabel('Currency').selectOption('USD');
       await page.locator('#a-bal-0').fill('100');
       await page.locator('#a-bal-1').fill('0');

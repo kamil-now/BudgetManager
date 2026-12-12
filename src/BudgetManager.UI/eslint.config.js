@@ -15,9 +15,7 @@ module.exports = defineConfig([
     ],
     languageOptions: {
       parserOptions: {
-        projectService: {
-          allowDefaultProject: ['e2e/*.ts', 'playwright.config.ts'],
-        },
+        projectService: true,
         tsconfigRootDir: __dirname,
       },
     },

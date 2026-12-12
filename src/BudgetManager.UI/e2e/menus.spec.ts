@@ -27,7 +27,8 @@ test.describe('menus', () => {
     await expect(current()).toContainText('6,400.00');
     await expect(current()).toContainText('EUR');
 
-    await ledgerNav(page).getByRole('link', { name: 'New ledger', exact: true }).click();
+    await ledgerNav(page).getByRole('link', { name: 'New ledger', exact: true })
+      .click();
     await page.waitForURL('**/new-ledger');
     await expect(page.getByRole('heading', { name: 'Create a new ledger' })).toBeVisible();
     await expect(page.getByLabel('Name', { exact: true })).toHaveValue('');
@@ -43,7 +44,8 @@ test.describe('menus', () => {
     await expect(ledgers()).toHaveCount(2);
     await expect(current()).toContainText('Second Ledger E2E');
 
-    await ledgerNav(page).getByRole('button', { name: /Default Ledger/ }).click();
+    await ledgerNav(page).getByRole('button', { name: /Default Ledger/ })
+      .click();
     await expect(current()).toContainText('Default Ledger');
     await expect(page.getByRole('group', { name: 'Total EUR', exact: true })).toContainText(
       '6,400.00',

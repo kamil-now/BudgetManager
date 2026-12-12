@@ -23,7 +23,8 @@ test.describe('phone layout', () => {
   const dialog = (): Locator => page.getByRole('dialog');
 
   async function showTab(name: string): Promise<void> {
-    await page.getByRole('group', { name: 'Dashboard' }).getByRole('button', { name, exact: true }).click();
+    await page.getByRole('group', { name: 'Dashboard' }).getByRole('button', { name, exact: true })
+      .click();
   }
 
   async function openDrawer(): Promise<Locator> {
@@ -70,7 +71,8 @@ test.describe('phone layout', () => {
     await page.getByRole('button', { name: 'Add budget' }).click();
     const second = page.locator('.budget-card').nth(1);
     await second.locator('#b-name-1').fill('Phone Plan');
-    await second.getByLabel('Fund name').first().fill('Emergency');
+    await second.getByLabel('Fund name').first()
+      .fill('Emergency');
     await second.getByRole('button', { name: 'Add allocation template' }).click();
     await expectNoHorizontalScroll(page);
     await second.getByRole('button', { name: 'Remove template' }).click();
@@ -134,8 +136,10 @@ test.describe('phone layout', () => {
       const ledgers = sidebar.getByRole('navigation', { name: 'Ledgers' }).locator('button.ledger');
       await expect(ledgers).toHaveCount(1);
 
-      const money = await ledgers.first().locator('.ledger-money').boundingBox();
-      const name = await ledgers.first().locator('.ledger-name').boundingBox();
+      const money = await ledgers.first().locator('.ledger-money')
+        .boundingBox();
+      const name = await ledgers.first().locator('.ledger-name')
+        .boundingBox();
       expect(money && name && money.y < name.y).toBeTruthy();
       await expect(ledgers.first().locator('.ledger-money')).toContainText('EUR');
       await expectNoHorizontalScroll(page);
@@ -175,7 +179,8 @@ test.describe('phone layout', () => {
       await expect(transactions().locator('#tx-type')).toBeVisible();
       await expect(transactions().getByRole('group', { name: 'Transaction type' })).toHaveCount(0);
 
-      await transactions().getByRole('button', { name: 'Actions for Phone Lunch E2E', exact: true }).click();
+      await transactions().getByRole('button', { name: 'Actions for Phone Lunch E2E', exact: true })
+        .click();
       await expect(page.getByRole('menuitem', { name: 'Edit', exact: true })).toBeVisible();
       await expect(page.getByRole('menuitem', { name: 'Copy', exact: true })).toBeVisible();
       await expect(page.getByRole('menuitem', { name: 'Delete', exact: true })).toBeVisible();
@@ -199,7 +204,8 @@ test.describe('phone layout', () => {
         await expect(dialog()).toBeVisible();
         await expectNoHorizontalScroll(page);
         await expectNothingPastTheEdge(page, dialog());
-        await dialog().getByRole('button', { name: 'Cancel', exact: true }).click();
+        await dialog().getByRole('button', { name: 'Cancel', exact: true })
+          .click();
         await expect(dialog()).toBeHidden();
       }
     });
@@ -207,15 +213,18 @@ test.describe('phone layout', () => {
     test('shows the income dialog in custom allocation mode within the screen', async () => {
       await page.goto('/dashboard');
       await openNew(page, 'Income');
-      await dialog().getByLabel('Amount', { exact: true }).fill('1000');
+      await dialog().getByLabel('Amount', { exact: true })
+        .fill('1000');
       await dialog()
         .getByRole('group', { name: 'Allocation', exact: true })
         .getByRole('button', { name: 'Custom', exact: true })
         .click();
-      await dialog().getByRole('button', { name: 'Add step' }).click();
+      await dialog().getByRole('button', { name: 'Add step' })
+        .click();
       await expectNoHorizontalScroll(page);
       await expectNothingPastTheEdge(page, dialog());
-      await dialog().getByRole('button', { name: 'Cancel', exact: true }).click();
+      await dialog().getByRole('button', { name: 'Cancel', exact: true })
+        .click();
     });
 
     test('opens the allocation templates dialog within the screen', async () => {
@@ -226,10 +235,12 @@ test.describe('phone layout', () => {
         .getByRole('button', { name: 'Actions for Main budget', exact: true })
         .click();
       await page.getByRole('menuitem', { name: 'Allocation templates', exact: true }).click();
-      await expect(dialog().locator('button.tpl').first()).toBeVisible();
+      await expect(dialog().locator('button.tpl')
+        .first()).toBeVisible();
       await expectNoHorizontalScroll(page);
       await expectNothingPastTheEdge(page, dialog());
-      await dialog().getByRole('button', { name: 'Cancel', exact: true }).click();
+      await dialog().getByRole('button', { name: 'Cancel', exact: true })
+        .click();
     });
 
     test('statistics does not scroll sideways', async () => {
@@ -246,7 +257,8 @@ test.describe('phone layout', () => {
       await page.getByRole('button', { name: 'Delete account…' }).click();
       await expectNoHorizontalScroll(page);
       await expectNothingPastTheEdge(page, dialog());
-      await dialog().getByRole('button', { name: 'Cancel', exact: true }).click();
+      await dialog().getByRole('button', { name: 'Cancel', exact: true })
+        .click();
     });
   });
 });

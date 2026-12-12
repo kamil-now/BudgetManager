@@ -14,7 +14,8 @@ interface TemplateShape {
 }
 
 function dayHeader(days = 0): string {
-  const [y, m, d] = day(days).split('-').map(Number);
+  const [y, m, d] = day(days).split('-')
+    .map(Number);
   const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(new Date(y, m - 1, d));
   return `${weekday}, ${day(days)}`;
 }
@@ -36,7 +37,8 @@ test.describe('transactions list', () => {
   const amountOf = (title: string): Locator => rowOf(title).locator('.amt .amount');
 
   async function pick(title: string, action: string): Promise<void> {
-    await rowOf(title).getByRole('button', { name: action, exact: true }).click();
+    await rowOf(title).getByRole('button', { name: action, exact: true })
+      .click();
   }
 
   test.beforeAll(async ({ browser }) => {
@@ -220,7 +222,8 @@ test.describe('transactions list', () => {
 
     await region.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
     await expect(transactions.getByText('Initial balance', { exact: true }).first()).toBeVisible();
-    await expect(transactions.locator('.sym').filter({ hasText: '=' }).first()).toBeVisible();
+    await expect(transactions.locator('.sym').filter({ hasText: '=' })
+      .first()).toBeVisible();
     await expect(transactions.getByText('Initial allocation', { exact: true }).first()).toBeVisible();
   });
 });

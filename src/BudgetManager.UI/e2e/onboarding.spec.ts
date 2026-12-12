@@ -35,7 +35,8 @@ test.describe('onboarding', () => {
   test('applies the dark theme at once', async ({ page }) => {
     await fillStepOne(page);
 
-    await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark', exact: true }).click();
+    await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark', exact: true })
+      .click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 

@@ -6,9 +6,11 @@ test.describe.configure({ mode: 'serial' });
 test.describe('allocation templates', () => {
   let page: Page;
   const dialog = (): Locator => page.getByRole('dialog');
-  const templates = (): Locator => dialog().getByRole('list', { name: 'Templates' }).getByRole('listitem');
+  const templates = (): Locator => dialog().getByRole('list', { name: 'Templates' })
+    .getByRole('listitem');
   const template = (name: string): Locator =>
-    dialog().locator('button.tpl').filter({ has: page.locator('.tpl-name', { hasText: name }) });
+    dialog().locator('button.tpl')
+      .filter({ has: page.locator('.tpl-name', { hasText: name }) });
   const fundOf = (line: number): Locator =>
     dialog().getByLabel(`Fund ${line}`, { exact: true });
   const lineType = (line: number, type: 'Fixed' | 'Percent'): Locator =>
@@ -19,16 +21,20 @@ test.describe('allocation templates', () => {
     dialog().getByLabel(`Fund ${line} amount`, { exact: true });
   const percent = (line: number): Locator =>
     dialog().getByLabel(`Fund ${line} percent`, { exact: true });
-  const takes = (line: number): Locator => dialog().locator('.takes').nth(line - 1);
+  const takes = (line: number): Locator => dialog().locator('.takes')
+    .nth(line - 1);
   const remainder = (line: number): Locator =>
     dialog().getByLabel(`Fund ${line} remainder`, { exact: true });
   const example = (): Locator => dialog().getByLabel('Example', { exact: true });
   const addStep = (): Promise<void> =>
-    dialog().getByRole('button', { name: 'Add step', exact: true }).click();
+    dialog().getByRole('button', { name: 'Add step', exact: true })
+      .click();
   const save = (): Promise<void> =>
-    dialog().getByRole('button', { name: 'Save templates', exact: true }).click();
+    dialog().getByRole('button', { name: 'Save templates', exact: true })
+      .click();
   const cancel = async (): Promise<void> => {
-    await dialog().getByRole('button', { name: 'Cancel', exact: true }).click();
+    await dialog().getByRole('button', { name: 'Cancel', exact: true })
+      .click();
     await expect(dialog()).toBeHidden();
   };
 
@@ -77,7 +83,8 @@ test.describe('allocation templates', () => {
     await expect(remainder(5)).toHaveValue('1,120.00');
     await expect(dialog().locator('.takes')).toHaveCount(4);
 
-    await dialog().getByRole('button', { name: 'Remove line 2', exact: true }).click();
+    await dialog().getByRole('button', { name: 'Remove line 2', exact: true })
+      .click();
     await expect(dialog().getByLabel('Fund 5 amount')).toHaveCount(0);
     await expect(takes(3)).toContainText('1,600.00 × 20% = 320.00');
     await expect(remainder(4)).toHaveValue('1,280.00');
@@ -115,8 +122,10 @@ test.describe('allocation templates', () => {
     await openEditor();
     await expect(fundOf(1).locator('option:checked')).toHaveText('Rent');
 
-    const rows = dialog().getByRole('list', { name: 'Steps', exact: true }).getByRole('listitem');
-    await rows.nth(1).locator('.drag-handle').dragTo(rows.nth(0), { steps: 10 });
+    const rows = dialog().getByRole('list', { name: 'Steps', exact: true })
+      .getByRole('listitem');
+    await rows.nth(1).locator('.drag-handle')
+      .dragTo(rows.nth(0), { steps: 10 });
     await expect(fundOf(1).locator('option:checked')).toHaveText('Utilities');
     await save();
     await expect(dialog()).toBeHidden();
@@ -129,8 +138,10 @@ test.describe('allocation templates', () => {
 
   test('adds a second, named template', async () => {
     await openEditor();
-    await dialog().getByRole('button', { name: 'New template', exact: true }).click();
-    await dialog().getByLabel('Name', { exact: true }).fill('Dollar plan');
+    await dialog().getByRole('button', { name: 'New template', exact: true })
+      .click();
+    await dialog().getByLabel('Name', { exact: true })
+      .fill('Dollar plan');
 
     await addStep();
     await fundOf(1).selectOption({ label: 'Food' });
@@ -161,11 +172,13 @@ test.describe('allocation templates', () => {
 
     const remove = dialog().getByRole('button', { name: 'Remove template', exact: true });
     await remove.click();
-    await dialog().getByRole('button', { name: 'Keep it', exact: true }).click();
+    await dialog().getByRole('button', { name: 'Keep it', exact: true })
+      .click();
     await expect(template('Dollar plan')).toBeVisible();
 
     await remove.click();
-    await dialog().getByRole('button', { name: 'Yes, remove', exact: true }).click();
+    await dialog().getByRole('button', { name: 'Yes, remove', exact: true })
+      .click();
     await expect(template('Dollar plan')).toHaveCount(0);
     await expect(templates()).toHaveCount(1);
     await cancel();

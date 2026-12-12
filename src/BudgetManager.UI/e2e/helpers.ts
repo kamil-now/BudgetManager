@@ -28,7 +28,8 @@ export async function registerUser(page: Page, email = uniqueEmail()): Promise<s
     const outcome = await Promise.race([
       page.waitForURL('**/new-ledger', { timeout: 20_000 }).then(() => 'done'),
       limited.waitFor({ timeout: 20_000 }).then(() => 'limited'),
-      page.getByText('signing in failed').waitFor({ timeout: 20_000 }).then(() => 'signin'),
+      page.getByText('signing in failed').waitFor({ timeout: 20_000 })
+        .then(() => 'signin'),
     ]);
     if (outcome === 'done') return email;
     await page.waitForTimeout(10_000);
@@ -80,7 +81,8 @@ export async function createLedger(page: Page, opts: CreateLedgerOptions = {}): 
     await page.getByRole('button', { name: 'Add budget' }).click();
     const card = page.locator('.budget-card').nth(1);
     await card.locator('#b-name-1').fill(opts.secondBudget);
-    await card.getByLabel('Fund name').first().fill('Emergency');
+    await card.getByLabel('Fund name').first()
+      .fill('Emergency');
   }
   await page.getByRole('button', { name: 'Continue' }).click();
 

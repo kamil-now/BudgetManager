@@ -123,19 +123,23 @@ test.describe('dashboard', () => {
   test('searches the transactions on the server and clears the filters', async () => {
     await page.goto('/dashboard');
 
-    await transactions().getByLabel('Search').fill('rent e2e');
+    await transactions().getByLabel('Search')
+      .fill('rent e2e');
     await expect(transactions().getByText('Rent E2E')).toBeVisible();
     await expect(transactions().getByText('Salary E2E')).toBeHidden();
     await expect(transactions().locator('.foot .count')).toHaveText('1 transaction');
 
-    await transactions().getByLabel('Search').fill('MAIN ACCOUNT');
+    await transactions().getByLabel('Search')
+      .fill('MAIN ACCOUNT');
     await expect(transactions().getByText('Rent E2E')).toBeVisible();
     await expect(transactions().getByText('Salary E2E')).toBeVisible();
 
-    await transactions().getByLabel('Search').fill('no such transaction');
+    await transactions().getByLabel('Search')
+      .fill('no such transaction');
     await expect(transactions().getByText('No transactions match these filters.')).toBeVisible();
 
-    await transactions().getByRole('button', { name: 'Clear', exact: true }).click();
+    await transactions().getByRole('button', { name: 'Clear', exact: true })
+      .click();
     await expect(transactions().getByLabel('Search')).toHaveValue('');
     await expect(transactions().getByText('Salary E2E')).toBeVisible();
   });
@@ -144,14 +148,16 @@ test.describe('dashboard', () => {
     await page.goto('/dashboard');
     await addTransaction({ kind: 'Expense', account: 'Cash', amount: '4.50', title: 'Coffee E2E' });
 
-    const cash = accounts().locator('button.tile').filter({ hasText: 'Cash' });
+    const cash = accounts().locator('button.tile')
+      .filter({ hasText: 'Cash' });
     await cash.click();
     await expect(cash).toHaveAttribute('aria-pressed', 'true');
     await expect(transactions().getByText('Account: Cash')).toBeVisible();
     await expect(transactions().getByText('Coffee E2E')).toBeVisible();
     await expect(transactions().getByText('Salary E2E')).toBeHidden();
 
-    await transactions().getByRole('button', { name: 'Clear scope Account: Cash' }).click();
+    await transactions().getByRole('button', { name: 'Clear scope Account: Cash' })
+      .click();
     await expect(cash).toHaveAttribute('aria-pressed', 'false');
     await expect(transactions().getByText('Account: Cash')).toBeHidden();
     await expect(transactions().getByText('Salary E2E')).toBeVisible();
@@ -161,7 +167,8 @@ test.describe('dashboard', () => {
     await cash.click();
     await expect(transactions().getByText('Salary E2E')).toBeVisible();
 
-    const mainBudget = budgets().locator('button.budget-tile').filter({ hasText: 'Main budget' });
+    const mainBudget = budgets().locator('button.budget-tile')
+      .filter({ hasText: 'Main budget' });
     await mainBudget.click();
     await expect(transactions().getByText('Budget: Main budget')).toBeVisible();
     await expect(transactions().getByText('Coffee E2E')).toBeHidden();
@@ -194,12 +201,15 @@ test.describe('dashboard', () => {
     await expect(transactions().getByText('Old Bonus E2E')).toBeHidden();
 
     await period.selectOption({ label: 'Custom' });
-    await transactions().getByLabel('From', { exact: true }).fill(daysAgo(61));
-    await transactions().getByLabel('To', { exact: true }).fill(daysAgo(59));
+    await transactions().getByLabel('From', { exact: true })
+      .fill(daysAgo(61));
+    await transactions().getByLabel('To', { exact: true })
+      .fill(daysAgo(59));
     await expect(transactions().getByText('Old Bonus E2E')).toBeVisible();
     await expect(transactions().getByText('Salary E2E')).toBeHidden();
 
-    await transactions().getByLabel('From', { exact: true }).fill(daysAgo(1));
+    await transactions().getByLabel('From', { exact: true })
+      .fill(daysAgo(1));
     await expect(transactions().getByRole('alert')).toHaveText(
       'The From date must be on or before the To date.',
     );
@@ -236,7 +246,8 @@ test.describe('dashboard', () => {
     await openNew(page, 'Budget');
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Name', { exact: true }).fill('Holiday E2E');
-    await dialog.getByLabel('Fund name').first().fill('Flights');
+    await dialog.getByLabel('Fund name').first()
+      .fill('Flights');
     await dialog.getByRole('button', { name: 'Create budget' }).click();
     await expect(dialog).toBeHidden();
 

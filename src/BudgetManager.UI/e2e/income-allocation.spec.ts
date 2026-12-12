@@ -149,7 +149,8 @@ test.describe('income allocation', () => {
     await expect(remainder(3)).toHaveValue('810.00');
 
     const rows = dialog.getByRole('list', { name: 'Steps', exact: true }).getByRole('listitem');
-    await rows.nth(1).locator('.drag-handle').dragTo(rows.nth(0), { steps: 10 });
+    await rows.nth(1).locator('.drag-handle')
+      .dragTo(rows.nth(0), { steps: 10 });
     await expect(lineType(1, 'Percent')).toHaveAttribute('aria-pressed', 'true');
     await expect(takes(1)).toContainText('100.00');
     await expect(takes(2)).toContainText('100.00');
