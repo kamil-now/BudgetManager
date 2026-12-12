@@ -1,6 +1,7 @@
 import { test, expect, Locator, Page } from '@playwright/test';
 import {
   PASSWORD,
+  allocateDefaultBalances,
   api,
   day,
   expectNoHorizontalScroll,
@@ -13,7 +14,7 @@ test.describe.configure({ mode: 'serial' });
 
 interface LedgerShape {
   accounts: { id: string; name: string }[];
-  budgets: { id: string; name: string }[];
+  budgets: { id: string; name: string; funds: { id: string; name: string }[] }[];
 }
 
 test.describe('phone layout', () => {
@@ -73,9 +74,6 @@ test.describe('phone layout', () => {
     await second.locator('#b-name-1').fill('Phone Plan');
     await second.getByLabel('Fund name').first()
       .fill('Emergency');
-    await second.getByRole('button', { name: 'Add allocation template' }).click();
-    await expectNoHorizontalScroll(page);
-    await second.getByRole('button', { name: 'Remove template' }).click();
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(page.getByRole('heading', { name: 'Add your accounts' })).toBeVisible();
@@ -84,6 +82,7 @@ test.describe('phone layout', () => {
 
     await expect(page.getByRole('heading', { name: 'Allocate your balances' })).toBeVisible();
     await expectNoHorizontalScroll(page);
+    await allocateDefaultBalances(page);
     await page.getByRole('button', { name: 'Create ledger' }).click();
     await page.waitForURL('**/dashboard');
   });
@@ -101,6 +100,11 @@ test.describe('phone layout', () => {
           date: `${day(daysAgo)}T00:00:00.000Z`,
           title,
         });
+      await api(page, 'POST', `/api/ledgers/${ledgerId}/allocationTemplates`, {
+        ledgerId,
+        name: 'Default',
+        lines: [{ fundId: ledger.budgets[0].funds[0].id, sequence: 0, type: 2 }],
+      });
       await tx(500, 'Phone Income E2E');
       await tx(-18.5, 'Phone Lunch E2E');
       await api(page, 'POST', `/api/accounts/${main}/transfer`, {
@@ -232,11 +236,14 @@ test.describe('phone layout', () => {
       await showTab('Budgets');
       await page
         .locator('section[aria-labelledby="h-budgets"]')
-        .getByRole('button', { name: 'Actions for Main budget', exact: true })
+        .getByRole('button', { name: 'Allocation templates', exact: true })
         .click();
-      await page.getByRole('menuitem', { name: 'Allocation templates', exact: true }).click();
-      await expect(dialog().locator('button.tpl')
-        .first()).toBeVisible();
+      await expect(
+        dialog()
+          .getByRole('list', { name: 'Templates' })
+          .getByRole('listitem')
+          .first(),
+      ).toBeVisible();
       await expectNoHorizontalScroll(page);
       await expectNothingPastTheEdge(page, dialog());
       await dialog().getByRole('button', { name: 'Cancel', exact: true })

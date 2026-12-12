@@ -1,0 +1,26 @@
+@if (budget(); as b) {
+  <app-modal
+    size="sm"
+    [danger]="true"
+    [title]="'budgetDelete.title' | t"
+    [submitLabel]="'delete.submit' | t"
+    [busyLabel]="'delete.busy' | t"
+    [submitting]="submitting()"
+    [error]="error()"
+    (closed)="closed.emit()"
+    (submitted)="confirm()"
+  >
+    <p>{{ 'budgetDelete.body' | t: { name: b.name } }}</p>
+    @if (balance().length > 0) {
+      <ul class="split-grid" [attr.aria-label]="'budgetDelete.balance' | t">
+        @for (line of balance(); track line.currency) {
+          <li>
+            <span class="name">{{ b.name }}</span>
+            <span class="amount">{{ line.text }}</span>
+          </li>
+        }
+      </ul>
+    }
+    <div class="muted small">{{ 'delete.cannotUndo' | t }}</div>
+  </app-modal>
+}

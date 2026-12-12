@@ -34,7 +34,10 @@ public sealed class UpdateBudgetHandler(IEntityStore store) : IRequestHandler<Up
         var archivedBefore = existing.Values.Where(x => x.IsArchived).OrderBy(x => x.Sequence).ToArray();
         var kept = funds.Where(x => x.Id is not null).Select(x => x.Id!.Value).ToHashSet();
         var removed = existing.Values.Where(x => !kept.Contains(x.Id) && !x.IsArchived).Select(x => x.Id).ToArray();
-        await RemoveFundsAsync(budget, removed, cancellationToken);
+        if (removed.Length > 0)
+        {
+            await store.DeleteFundsAsync(budget.LedgerId, removed, cancellationToken);
+        }
 
         var listed = new List<Fund>();
         foreach (var fund in funds)
@@ -65,37 +68,5 @@ public sealed class UpdateBudgetHandler(IEntityStore store) : IRequestHandler<Up
         }
 
         await store.SaveChangesAsync(cancellationToken);
-    }
-
-    /// <summary>
-    /// Deletes the funds with their rows, which deallocates what they hold, then the allocations that had rows only in
-    /// those funds. A fund that a template step uses cannot be deleted.
-    /// </summary>
-    private async Task RemoveFundsAsync(Budget budget, Guid[] fundIds, CancellationToken cancellationToken)
-    {
-        if (fundIds.Length == 0)
-        {
-            return;
-        }
-
-        if (await store.ExistsAsync<AllocationTemplateLine>(x => fundIds.Contains(x.FundId), cancellationToken))
-        {
-            throw new ValidationException("A fund used by an allocation template cannot be removed, archive it instead.");
-        }
-
-        var allocations = await store.GetAsync<Allocation>(
-            x => x.LedgerId == budget.LedgerId
-                && x.Transactions.Any(t => fundIds.Contains(t.FundId))
-                && x.Transactions.All(t => fundIds.Contains(t.FundId)),
-            cancellationToken);
-        foreach (var allocation in allocations)
-        {
-            await store.DeleteAsync<Allocation>(allocation.Id, cancellationToken);
-        }
-
-        foreach (var fundId in fundIds)
-        {
-            await store.DeleteAsync<Fund>(fundId, cancellationToken);
-        }
     }
 }

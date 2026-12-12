@@ -155,61 +155,13 @@ export interface UpdateAllocationTemplateBody {
   lines: AllocationTemplateLineInput[];
 }
 
-export interface LedgerAllocationTemplateDTO {
-  id: string;
-  name: string;
-  minimumAmount: number;
-  lines: LedgerAllocationTemplateLineDTO[];
-}
-
-export interface LedgerAllocationTemplateLineDTO {
-  budgetId: string;
-  budgetName: string;
-  sequence: number;
-  type: number;
-  amount?: number | null;
-  percent?: number | null;
-}
-
-export interface LedgerAllocationLineInput {
-  budgetId: string;
-  sequence: number;
-  type: number;
-  amount?: number | null;
-  percent?: number | null;
-}
-
-export interface CreateLedgerAllocationTemplateBody {
-  name: string;
-  lines: LedgerAllocationLineInput[];
-}
-
-export interface UpdateLedgerAllocationTemplateBody {
-  name: string;
-  lines: LedgerAllocationLineInput[];
-}
-
 export interface CreateFundInput {
   name: string;
-}
-
-export interface NewTemplateLineInput {
-  fund: string;
-  sequence: number;
-  type: number;
-  amount?: number | null;
-  percent?: number | null;
-}
-
-export interface NewAllocationTemplateInput {
-  name: string;
-  lines: NewTemplateLineInput[];
 }
 
 export interface CreateBudgetInput {
   name: string;
   funds: CreateFundInput[];
-  allocationTemplates?: NewAllocationTemplateInput[];
 }
 
 export interface CreateLedgerCommand {

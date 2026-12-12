@@ -15,6 +15,6 @@ public sealed class GetLedgerAllocationTemplatesHandler(ILedgerAllocationTemplat
             template.Id,
             template.Name,
             template.MinimumAmount(),
-            [.. template.Lines.Select(x => new LedgerAllocationTemplateDTO.Line(x.BudgetId, x.BudgetName, x.Sequence, x.Type, x.Amount, x.Percent))]))];
+            [.. template.Lines.Select(x => new LedgerAllocationTemplateDTO.Line(x.FundId, x.FundName, x.Sequence, x.Type, x.Amount, x.Percent))]))];
     }
 }

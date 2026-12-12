@@ -25,8 +25,8 @@ export type ActiveDialog =
   | { kind: 'account'; account?: AccountDTO }
   | { kind: 'accountOrder' }
   | { kind: 'budget'; budget?: BudgetDTO }
-  | { kind: 'templates'; budget: BudgetDTO }
-  | { kind: 'ledgerTemplates'; budgets: readonly BudgetDTO[] }
+  | { kind: 'templates'; budgets: readonly BudgetDTO[] }
+  | { kind: 'deleteBudget'; budget: BudgetDTO }
   | {
     kind: 'allocate';
     currency?: string;

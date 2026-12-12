@@ -34,7 +34,8 @@ public class UserDeletionPersistenceTests(ITestOutputHelper testOutputHelper, Pe
         (await result.Funds.AnyAsync(x => seed.FundIds.Contains(x.Id))).ShouldBeFalse();
         (await result.FundTransactions.AnyAsync(x => seed.FundIds.Contains(x.FundId))).ShouldBeFalse();
         (await result.Allocations.AnyAsync(x => x.LedgerId == seed.LedgerId)).ShouldBeFalse();
-        (await result.AllocationTemplates.AnyAsync(x => seed.BudgetIds.Contains(x.BudgetId))).ShouldBeFalse();
+        (await result.LedgerAllocationTemplates.AnyAsync(x => x.LedgerId == seed.LedgerId)).ShouldBeFalse();
+        (await result.LedgerAllocationTemplateLines.AnyAsync(x => seed.FundIds.Contains(x.FundId))).ShouldBeFalse();
     }
 
     [Fact]
@@ -57,7 +58,8 @@ public class UserDeletionPersistenceTests(ITestOutputHelper testOutputHelper, Pe
         (await result.AccountTransfers.AnyAsync(x => kept.TransactionIds.Contains(x.IncomeId))).ShouldBeTrue();
         (await result.FundTransactions.CountAsync(x => kept.FundIds.Contains(x.FundId))).ShouldBe(4);
         (await result.Allocations.AnyAsync(x => x.LedgerId == kept.LedgerId)).ShouldBeTrue();
-        (await result.AllocationTemplates.AnyAsync(x => kept.BudgetIds.Contains(x.BudgetId))).ShouldBeTrue();
+        (await result.LedgerAllocationTemplates.AnyAsync(x => x.LedgerId == kept.LedgerId)).ShouldBeTrue();
+        (await result.LedgerAllocationTemplateLines.AnyAsync(x => kept.FundIds.Contains(x.FundId))).ShouldBeTrue();
     }
 
     [Fact]
@@ -85,7 +87,7 @@ public class UserDeletionPersistenceTests(ITestOutputHelper testOutputHelper, Pe
         var bank = new Account { LedgerId = ledger.Id, Name = "Bank" };
         var budget = new Budget { LedgerId = ledger.Id, Name = "Budget" };
         var fund = budget.AddFund("Food");
-        budget.AddAllocationTemplate("Template", [new AllocationLine(fund.Id, 0, AllocationType.Fixed, 10, null), new AllocationLine(fund.Id, 1, AllocationType.Remainder)]);
+        var template = LedgerAllocationTemplate.Create(ledger.Id, "Template", [new AllocationLine(fund.Id, 0, AllocationType.Fixed, 10, null), new AllocationLine(fund.Id, 1, AllocationType.Remainder)]);
 
         var income = AccountTransaction.Create(cash.Id, new Money(100, "EUR"), DateTimeOffset.UtcNow, "Salary");
         var incomeAllocation = FundTransaction.Allocate(fund.Id, new Money(40, "EUR"), income);
@@ -96,7 +98,7 @@ public class UserDeletionPersistenceTests(ITestOutputHelper testOutputHelper, Pe
         var initial = Allocation.CreateInitial(ledger.Id, "EUR", [new FundAmount(fund.Id, 7)]);
 
         var dbContext = GetContext();
-        dbContext.AddRange(user, ledger, cash, bank, budget, income, incomeAllocation, expense, payment, transfer, allocation, initial);
+        dbContext.AddRange(user, ledger, cash, bank, budget, template, income, incomeAllocation, expense, payment, transfer, allocation, initial);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         return new Seed(

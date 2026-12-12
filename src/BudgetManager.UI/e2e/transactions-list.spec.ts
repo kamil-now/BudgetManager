@@ -52,8 +52,7 @@ test.describe('transactions list', () => {
     const account = (name: string) => ledger.accounts.find((a) => a.name === name)?.id ?? '';
     const main = account('Main Account');
     const cash = account('Cash');
-    const budget = ledger.budgets.find((b) => b.name === 'Main budget')?.id ?? '';
-    const templates = await api<TemplateShape[]>(page, 'GET', `/api/budgets/${budget}/allocationTemplates`);
+    const templates = await api<TemplateShape[]>(page, 'GET', `/api/ledgers/${ledgerId}/allocationTemplates`);
     const tx = (accountId: string, amount: number, title: string, daysAgo: number, extra = {}) =>
       api(page, 'POST', `/api/accounts/${accountId}/transaction`, {
         accountId,

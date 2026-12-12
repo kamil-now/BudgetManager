@@ -1,3 +1,4 @@
+@use '@angular/cdk' as cdk;
 @use 'styles/tokens';
 @use 'styles/base';
 @use 'styles/buttons';
@@ -8,3 +9,5 @@
 @use 'styles/dialogs';
 @use 'styles/menu';
 @use 'styles/panels';
+
+@include cdk.overlay();

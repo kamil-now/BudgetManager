@@ -40,16 +40,6 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
               new("Utilities"),
               new("Entertainment"),
               new("Savings"),
-            ],
-            [
-              new("Default",
-              [
-                new("Food", 0, AllocationType.Fixed, Amount: 600),
-                new("Rent", 1, AllocationType.Fixed, Amount: 800),
-                new("Utilities", 2, AllocationType.Fixed, Amount: 200),
-                new("Entertainment", 3, AllocationType.Percent, Percent: 20),
-                new("Savings", 4, AllocationType.Remainder),
-              ]),
             ]),
           ],
           [
@@ -83,9 +73,9 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var command = new CreateLedgerCommand(
           "Multi-budget ledger",
           [
-            new("Household", [new("Groceries")], [new("Salary", [new("Groceries", 0, AllocationType.Remainder)])]),
-            new("Business", [new("Taxes")], [new("Invoices", [new("Taxes", 0, AllocationType.Fixed, Amount: 500), new("Taxes", 1, AllocationType.Remainder)])]),
-            new("Travel", [new("Flights")], [new("Salary", [new("Flights", 0, AllocationType.Percent, Percent: 60), new("Flights", 1, AllocationType.Remainder)])]),
+            new("Household", [new("Groceries")]),
+            new("Business", [new("Taxes")]),
+            new("Travel", [new("Flights")]),
           ],
           [new(new(1000, "EUR"), "Account")],
           [new("Household", "Groceries", new(1000, "EUR"))]);
@@ -108,7 +98,7 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
 
         var command = new CreateLedgerCommand(
           "[ledger name]",
-          [new("[budget name]", [new("[fund name]")], [new("[template name]", [new("[fund name]", 42, AllocationType.Percent, Percent: 20), new("[fund name]", 43, AllocationType.Remainder)])])],
+          [new("[budget name]", [new("[fund name]")])],
           [
             new(new(123, "EUR"), "[account name 1]"),
             new(new(0, "EUR"), "[account name 2]"),
@@ -141,15 +131,6 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         fund.ShouldNotBeNull();
         fund.Name.ShouldBe(commandFund.Name);
 
-        var template = (await EntityStore.GetAsync<AllocationTemplate>(x => x.BudgetId == budget.Id, default)).ShouldHaveSingleItem();
-        template.Name.ShouldBe("[template name]");
-
-        var lines = (await EntityStore.GetAsync<AllocationTemplateLine>(x => x.AllocationTemplateId == template.Id, default)).OrderBy(x => x.Sequence).ToArray();
-        lines.ShouldAllBe(x => x.FundId == fund.Id);
-        lines.Select(x => x.Sequence).ShouldBe([42, 43]);
-        lines[0].ShouldBeOfType<PercentAllocationTemplateLine>().Percent.ShouldBe(20);
-        lines[1].ShouldBeOfType<RemainderAllocationTemplateLine>();
-
         var accounts = (await EntityStore.GetAsync<Account>(x => x.LedgerId == id, default)).OrderBy(x => x.Name).ToArray();
         accounts.Length.ShouldBe(3);
 
@@ -167,59 +148,6 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
             income.Title.ShouldBe(Constants.InitialBalanceTransactionTitle);
             income.Value.ShouldBeEquivalentTo(commandAccount.InitialBalance);
         }
-    }
-
-    [Fact]
-    public async Task CreateLedger_WhenTemplateAllocatesToUnknownFund_ShouldThrowValidationException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var command = new CreateLedgerCommand(
-            "Ledger",
-            [new("Budget", [new("Food")], [new("Salary", [new("Missing", 0, AllocationType.Remainder)])])],
-            [new(new(0, "EUR"), "Cash")]);
-
-        // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe("Allocation template Salary allocates to unknown fund Missing.");
-    }
-
-    [Fact]
-    public async Task CreateLedger_WhenTemplateNamesRepeatInBudget_ShouldThrowValidationException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        CreateAllocationLineDTO[] lines = [new("Food", 0, AllocationType.Remainder)];
-        var command = new CreateLedgerCommand(
-            "Ledger",
-            [new("Budget", [new("Food")], [new("Salary", lines),new("Salary", lines)])],
-            [new(new(0, "EUR"), "Cash")]);
-
-        // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe("Allocation template names in a budget must be unique.");
-    }
-
-    [Fact]
-    public async Task CreateLedger_WhenSameTemplateNameIsInTwoBudgets_ShouldCreateBoth()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        CreateAllocationLineDTO[] lines = [new("Food", 0, AllocationType.Remainder)];
-        var command = new CreateLedgerCommand(
-            "Ledger",
-            [
-                new("A", [new("Food")], [new("Salary", lines)]),
-                new("B", [new("Food")], [new("Salary", lines)]),
-            ],
-            [new(new(0, "EUR"), "Cash")]);
-
-        // Act
-        var id = await Mediator.Send(command);
-
-        // Assert
-        var budgetIds = (await EntityStore.GetAsync<Budget>(x => x.LedgerId == id, default)).Select(x => x.Id).ToArray();
-        (await EntityStore.GetAsync<AllocationTemplate>(x => budgetIds.Contains(x.BudgetId), default)).Count().ShouldBe(2);
     }
 
     private static CreateLedgerCommand LedgerWithInitialBalances(IEnumerable<InitialAllocationDTO>? allocations, params CreateAccountDTO[] accounts) => new(

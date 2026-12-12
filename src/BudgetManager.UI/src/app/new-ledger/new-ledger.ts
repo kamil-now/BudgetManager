@@ -5,26 +5,15 @@ import { Router, RouterLink } from '@angular/router';
 import { SessionService } from '../auth/session';
 import { TranslationKey, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
-import { allocationType, stepsProblem } from '../shared/allocation';
 import { InitialAllocation } from '../shared/allocation-models';
-import {
-  AllocationSteps,
-  StepDraft,
-  StepFund,
-  newStep,
-  stepProblemText,
-  withRemainder,
-} from '../shared/allocation-steps/allocation-steps';
 import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
-import { CreateLedgerCommand, NewAllocationTemplateInput } from '../shared/models';
+import { CreateLedgerCommand } from '../shared/models';
 import { formatMoney, hasAtMostTwoDecimals } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 import { AllocateStep } from './allocate-step';
 import {
   AllocationPlan,
-  PlanBudget,
-  PlanTemplate,
   leftover,
   planAllocations,
   toInitialAllocations,
@@ -42,16 +31,9 @@ interface FundForm {
   name: string;
 }
 
-interface TemplateForm {
-  name: string;
-  steps: StepDraft[];
-}
-
 interface BudgetForm {
   name: string;
   funds: FundForm[];
-  stepFunds: StepFund[];
-  template: TemplateForm | null;
 }
 
 interface AccountForm {
@@ -60,68 +42,22 @@ interface AccountForm {
   currency: string;
 }
 
-function toPlanBudget(b: BudgetForm): PlanBudget {
-  const templates: PlanTemplate[] = [];
-  if (b.template) {
-    const steps = b.template.steps.flatMap((s) => {
-      const fund = b.funds.findIndex((f) => String(f.id) === s.fundId);
-      return fund < 0 ? [] : [{ fund, kind: s.kind, value: s.value }];
-    });
-    templates.push({ name: b.template.name, steps });
-  }
-  return { name: b.name, funds: b.funds.map((f) => ({ name: f.name })), templates };
-}
-
-function toTemplateInputs(b: BudgetForm): NewAllocationTemplateInput[] {
-  const template = b.template;
-  if (!template) return [];
-  const lines = template.steps.map((s, i) => ({
-    fund: b.funds.find((f) => String(f.id) === s.fundId)?.name.trim() ?? '',
-    sequence: i,
-    type: allocationType[s.kind],
-    amount: s.kind === 'Fixed' ? s.value : null,
-    percent: s.kind === 'Percent' ? s.value : null,
-  }));
-  return [{ name: template.name.trim(), lines }];
-}
-
 let fundSeq = 0;
 
 const blankFund = (name = ''): FundForm => ({ id: ++fundSeq, name });
 
-const stepFundsOf = (funds: readonly FundForm[]): StepFund[] =>
-  funds.map((f) => ({ id: String(f.id), label: f.name.trim() || translate('common.fundName') }));
-
-const blankTemplate = (steps: StepDraft[] = []): TemplateForm => ({
-  name: translate('wizard.default.template'),
-  steps,
-});
-
-const defaultBudgets = (): BudgetForm[] => {
-  const [rent, utilities, food, entertainment, savings] = [
-    translate('wizard.default.rent'),
-    translate('wizard.default.utilities'),
-    translate('wizard.default.food'),
-    translate('wizard.default.entertainment'),
-    translate('wizard.default.savings'),
-  ].map((name) => blankFund(name));
-  const funds = [rent, utilities, food, entertainment, savings];
-  const id = (f: FundForm) => String(f.id);
-  return [
-    {
-      name: translate('wizard.default.budget'),
-      funds,
-      stepFunds: stepFundsOf(funds),
-      template: blankTemplate([
-        newStep(id(rent), 'Fixed', 800),
-        newStep(id(utilities), 'Fixed', 200),
-        newStep(id(food), 'Fixed', 600),
-        newStep(id(entertainment), 'Percent', 20),
-        newStep(id(savings), 'Remainder'),
-      ]),
-    },
-  ];
-};
+const defaultBudgets = (): BudgetForm[] => [
+  {
+    name: translate('wizard.default.budget'),
+    funds: [
+      translate('wizard.default.rent'),
+      translate('wizard.default.utilities'),
+      translate('wizard.default.food'),
+      translate('wizard.default.entertainment'),
+      translate('wizard.default.savings'),
+    ].map((name) => blankFund(name)),
+  },
+];
 
 const defaultAccounts = (currency: string): AccountForm[] => [
   { name: translate('wizard.default.cash'), amount: 256, currency },
@@ -138,7 +74,7 @@ const stepLabels: readonly TranslationKey[] = [
 
 @Component({
   selector: 'app-new-ledger',
-  imports: [AllocateStep, AllocationSteps, FormsModule, RouterLink, TranslatePipe],
+  imports: [AllocateStep, FormsModule, RouterLink, TranslatePipe],
   templateUrl: './new-ledger.html',
   styleUrl: './new-ledger.scss',
 })
@@ -172,8 +108,6 @@ export class NewLedger {
   protected readonly accounts = signal<AccountForm[]>(defaultAccounts(this.defaultCurrency));
   protected readonly plans = signal<AllocationPlan[]>([]);
 
-  protected readonly planBudgets = computed<PlanBudget[]>(() => this.budgets().map(toPlanBudget));
-
   constructor() {
     this.ledgers.refreshLedgers();
     effect(() => {
@@ -193,7 +127,7 @@ export class NewLedger {
   protected goTo(step: Step): void {
     this.error.set('');
     if (step === allocateStep) {
-      this.plans.set(planAllocations(this.planBudgets(), this.accounts(), this.plans()));
+      this.plans.set(planAllocations(this.budgets(), this.accounts(), this.plans()));
     }
     this.step.set(step);
   }
@@ -217,10 +151,7 @@ export class NewLedger {
 
   protected addBudget(): void {
     const funds = [blankFund()];
-    this.budgets.update((list) => [
-      ...list,
-      { name: '', funds, stepFunds: stepFundsOf(funds), template: null },
-    ]);
+    this.budgets.update((list) => [...list, { name: '', funds }]);
   }
 
   protected removeBudget(index: number): void {
@@ -229,41 +160,11 @@ export class NewLedger {
 
   protected addFund(budget: BudgetForm): void {
     budget.funds = [...budget.funds, blankFund()];
-    this.refreshFunds(budget);
+    this.touchBudgets();
   }
 
   protected removeFund(budget: BudgetForm, index: number): void {
-    const removed = budget.funds[index];
     budget.funds = budget.funds.filter((_, i) => i !== index);
-    if (budget.template && removed) {
-      const id = String(removed.id);
-      budget.template.steps = withRemainder(
-        budget.template.steps.filter((s) => s.fundId !== id),
-        budget.funds[0] ? String(budget.funds[0].id) : '',
-      );
-    }
-    this.refreshFunds(budget);
-  }
-
-  protected refreshFunds(budget: BudgetForm): void {
-    budget.stepFunds = stepFundsOf(budget.funds);
-    this.touchBudgets();
-  }
-
-  protected addTemplate(budget: BudgetForm): void {
-    budget.template = blankTemplate([
-      newStep(budget.funds[0] ? String(budget.funds[0].id) : '', 'Remainder'),
-    ]);
-    this.touchBudgets();
-  }
-
-  protected removeTemplate(budget: BudgetForm): void {
-    budget.template = null;
-    this.touchBudgets();
-  }
-
-  protected setSteps(template: TemplateForm, steps: StepDraft[]): void {
-    template.steps = steps;
     this.touchBudgets();
   }
 
@@ -297,12 +198,6 @@ export class NewLedger {
         if (new Set(budget.funds.map((f) => f.name.trim())).size !== budget.funds.length) {
           return translate('wizard.err.uniqueFunds');
         }
-        const template = budget.template;
-        if (template) {
-          if (!template.name.trim()) return translate('templates.nameRequired');
-          const problem = stepProblemText(stepsProblem(template.steps));
-          if (problem) return `${template.name.trim()}: ${problem}`;
-        }
       }
       return '';
     }
@@ -334,12 +229,11 @@ export class NewLedger {
 
   private buildCommand(): CreateLedgerBody {
     return {
-      initialAllocations: toInitialAllocations(this.planBudgets(), this.plans()),
+      initialAllocations: toInitialAllocations(this.budgets(), this.plans()),
       name: this.ledgerName().trim(),
       budgets: this.budgets().map((budget) => ({
         name: budget.name.trim(),
         funds: budget.funds.map((f) => ({ name: f.name.trim() })),
-        allocationTemplates: toTemplateInputs(budget),
       })),
       accounts: this.accounts().map((a) => ({
         name: a.name.trim(),

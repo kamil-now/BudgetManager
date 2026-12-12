@@ -1,19 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import {
-  AllocationTemplateDTO,
-  CreateAllocationTemplateBody,
-  CreateFundInput,
-  NewAllocationTemplateInput,
-  UpdateAllocationTemplateBody,
-} from './models';
+import { CreateFundInput } from './models';
 
 export interface CreateBudgetCommand {
   ledgerId: string;
   name: string;
   funds: CreateFundInput[];
-  allocationTemplates?: NewAllocationTemplateInput[];
 }
 
 export interface UpdateBudgetBody {
@@ -33,33 +26,7 @@ export class BudgetService {
     return this.http.put<void>(`/api/budgets/${budgetId}`, body);
   }
 
-  getAllocationTemplates(budgetId: string): Observable<AllocationTemplateDTO[]> {
-    return this.http.get<AllocationTemplateDTO[]>(`/api/budgets/${budgetId}/allocationTemplates`);
-  }
-
-  createAllocationTemplate(
-    budgetId: string,
-    body: CreateAllocationTemplateBody,
-  ): Observable<string> {
-    return this.http.post<string>(`/api/budgets/${budgetId}/allocationTemplates`, {
-      budgetId,
-      ...body,
-    });
-  }
-
-  updateAllocationTemplate(
-    budgetId: string,
-    templateId: string,
-    body: UpdateAllocationTemplateBody,
-  ): Observable<void> {
-    return this.http.put<void>(`/api/budgets/${budgetId}/allocationTemplates/${templateId}`, {
-      budgetId,
-      templateId,
-      ...body,
-    });
-  }
-
-  deleteAllocationTemplate(budgetId: string, templateId: string): Observable<void> {
-    return this.http.delete<void>(`/api/budgets/${budgetId}/allocationTemplates/${templateId}`);
+  deleteBudget(budgetId: string): Observable<void> {
+    return this.http.delete<void>(`/api/budgets/${budgetId}`);
   }
 }

@@ -24,12 +24,32 @@ import {
   toAllocationLines,
 } from '../allocation';
 import { FundAmount } from '../allocation-models';
+import { BudgetDTO, pickable } from '../models';
 import { formatAmount, formatMoney, formatNumber } from '../money';
 
 export interface StepFund {
   id: string;
   label: string;
   group?: string;
+}
+
+/** The funds a step can pick, grouped by budget: archived ones only while a step uses them, unless all are listed. */
+export function stepFunds(
+  budgets: readonly BudgetDTO[],
+  picked: readonly string[],
+  withArchived = false,
+): StepFund[] {
+  return budgets.flatMap((b) =>
+    (withArchived ? b.funds : pickable(b.funds, picked)).map((f) => ({
+      id: f.id,
+      label: f.isArchived ? translate('common.archivedName', { name: f.name }) : f.name,
+      group: b.name,
+    })),
+  );
+}
+
+export function firstFundId(budgets: readonly BudgetDTO[]): string {
+  return pickable(budgets.flatMap((b) => b.funds))[0]?.id ?? '';
 }
 
 export interface StepDraft extends AllocationRule {
@@ -76,14 +96,12 @@ export function stepsFromAmounts(lines: readonly FundAmount[], fallbackFundId: s
   );
 }
 
-export type StepTarget = 'fund' | 'budget';
-
-export function stepProblemText(problem: StepProblem, target: StepTarget = 'fund'): string {
+export function stepProblemText(problem: StepProblem): string {
   switch (problem) {
     case 'empty':
       return translate('templates.atLeastOne');
     case 'fund':
-      return translate(target === 'budget' ? 'split.budgetEveryLine' : 'split.fundEveryLine');
+      return translate('split.fundEveryLine');
     case 'value':
       return translate('error.lineValue');
     case 'decimals':
@@ -115,12 +133,12 @@ export class AllocationSteps {
   readonly currency = input('');
   readonly steps = model<StepDraft[]>([]);
   readonly sample = input<number | null>(null);
-  /** What the steps allocate to: the funds of a budget's template or the budgets of a ledger's template. */
-  readonly target = input<StepTarget>('fund');
   readonly allowNegative = input(false);
   readonly allowZero = input(false);
 
   protected readonly id = `steps-${++hostSeq}`;
+  /** The step added last in this editor; its fund is the default of the next one. */
+  private lastAddedKey: number | null = null;
   protected readonly formatNumber = formatNumber;
 
   protected readonly groups = computed(() => {
@@ -137,7 +155,7 @@ export class AllocationSteps {
   private readonly lines = computed(() => toAllocationLines(this.steps()));
   protected readonly minimum = computed(() => (takesBack(this.steps()) ? 0 : minimumAmount(this.lines())));
   protected readonly problem = computed(() =>
-    stepProblemText(stepsProblem(this.steps(), this.allowNegative(), this.allowZero()), this.target()),
+    stepProblemText(stepsProblem(this.steps(), this.allowNegative(), this.allowZero())),
   );
 
   protected readonly run = computed(() => {
@@ -158,15 +176,16 @@ export class AllocationSteps {
   }
 
   protected add(): void {
-    const used = new Set(this.steps().map((s) => s.fundId));
-    const funds = this.funds();
-    const fund = funds.find((f) => !used.has(f.id)) ?? funds[0];
-    this.steps.update((steps) => {
-      const step = newStep(fund?.id ?? '');
-      const last = steps.at(-1);
-      return last?.kind === 'Remainder' ? [...steps.slice(0, -1), step, last] : [...steps, step];
+    const steps = this.steps();
+    const added = steps.find((s) => s.key === this.lastAddedKey);
+    const previous = steps.filter((s) => s.kind !== 'Remainder').at(-1);
+    const step = newStep(added?.fundId || previous?.fundId || this.funds()[0]?.id || '');
+    this.lastAddedKey = step.key;
+    this.steps.update((list) => {
+      const last = list.at(-1);
+      return last?.kind === 'Remainder' ? [...list.slice(0, -1), step, last] : [...list, step];
     });
-    this.focusAfterRender(`#${this.id}-${draftSeq}-fund`);
+    this.focusAfterRender(`#${this.id}-${step.key}-fund`);
   }
 
   protected remove(key: number): void {

@@ -1,3 +1,4 @@
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslatePipe } from '../../i18n/t.pipe';
 import { BudgetDTO } from '../../shared/models';
@@ -8,7 +9,7 @@ import { BudgetCard } from '../budget-card/budget-card';
 
 @Component({
   selector: 'app-budgets-panel',
-  imports: [BudgetCard, TranslatePipe],
+  imports: [BudgetCard, CdkScrollable, TranslatePipe],
   templateUrl: './budgets-panel.html',
   styleUrl: './budgets-panel.scss',
 })
@@ -30,7 +31,7 @@ export class BudgetsPanel {
     this.ui.open({ kind: 'budget' });
   }
 
-  protected openLedgerTemplates(): void {
-    this.ui.open({ kind: 'ledgerTemplates', budgets: this.budgets() });
+  protected openTemplates(): void {
+    this.ui.open({ kind: 'templates', budgets: this.budgets() });
   }
 }

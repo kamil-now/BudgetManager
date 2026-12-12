@@ -101,11 +101,10 @@ public class CreateDemoDataTests(DemoDataFixture fixture) : IClassFixture<DemoDa
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         // Act
-        var budgetLines = await dbContext.AllocationTemplateLines.ToListAsync();
         var ledgerLines = await dbContext.LedgerAllocationTemplateLines.ToListAsync();
 
         // Assert
-        budgetLines.GroupBy(x => x.AllocationTemplateId).ShouldAllBe(x => x.OrderBy(l => l.Sequence).Last() is RemainderAllocationTemplateLine);
+        ledgerLines.ShouldNotBeEmpty();
         ledgerLines.GroupBy(x => x.LedgerAllocationTemplateId).ShouldAllBe(x => x.OrderBy(l => l.Sequence).Last().Type == AllocationType.Remainder);
     }
 

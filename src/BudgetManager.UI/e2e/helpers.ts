@@ -95,11 +95,47 @@ export async function createLedger(page: Page, opts: CreateLedgerOptions = {}): 
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await expect(page.getByRole('heading', { name: 'Allocate your balances' })).toBeVisible();
+  if (!opts.zeroBalances) await allocateDefaultBalances(page);
   await page.getByRole('button', { name: 'Create ledger' }).click();
   await page.waitForURL('**/dashboard');
   await expect(ledgerNav(page).locator('[aria-current="true"]')).toContainText(
     opts.name ?? 'Default Ledger',
   );
+  await seedDefaultTemplate(page);
+}
+
+/** Splits the default 6,400.00 EUR of the wizard's allocate step between the funds of the main budget. */
+export async function allocateDefaultBalances(page: Page): Promise<void> {
+  const initial = { Food: 600, Rent: 800, Utilities: 200, Entertainment: 960, Savings: 3840 };
+  for (const [fund, amount] of Object.entries(initial)) {
+    await page.getByLabel(`EUR: Main budget / ${fund}`, { exact: true }).fill(String(amount));
+  }
+}
+
+interface LedgerFunds {
+  budgets: { name: string; funds: { id: string; name: string }[] }[];
+}
+
+/** The allocation template every spec expects: Rent 800, Utilities 200, Food 600, Entertainment 20%, Savings the rest. */
+async function seedDefaultTemplate(page: Page): Promise<void> {
+  const ledgerId = await page.evaluate(() => localStorage.getItem('budget-manager.ledgerId'));
+  const ledger = await api<LedgerFunds>(page, 'GET', `/api/ledgers/${ledgerId}`);
+  const funds = ledger.budgets.find((b) => b.name === 'Main budget')?.funds ?? [];
+  const fund = (name: string) => funds.find((f) => f.name === name)?.id ?? '';
+  const Fixed = 0;
+  const Percent = 1;
+  const Remainder = 2;
+  await api(page, 'POST', `/api/ledgers/${ledgerId}/allocationTemplates`, {
+    ledgerId,
+    name: 'Default',
+    lines: [
+      { fundId: fund('Rent'), sequence: 0, type: Fixed, amount: 800 },
+      { fundId: fund('Utilities'), sequence: 1, type: Fixed, amount: 200 },
+      { fundId: fund('Food'), sequence: 2, type: Fixed, amount: 600 },
+      { fundId: fund('Entertainment'), sequence: 3, type: Percent, percent: 20 },
+      { fundId: fund('Savings'), sequence: 4, type: Remainder },
+    ],
+  });
 }
 
 export async function registerAndCreateLedger(

@@ -19,9 +19,6 @@ public class LedgersControllerTests(ITestOutputHelper testOutputHelper, ApiFixtu
             "[budget name]",
             [
               new("[fund name]")
-            ],
-            [
-              new("[template name]", [new("[fund name]", 42, AllocationType.Percent, Percent: 20), new("[fund name]", 43, AllocationType.Remainder)])
             ])
         ],
         [
@@ -90,8 +87,6 @@ public class LedgersControllerTests(ITestOutputHelper testOutputHelper, ApiFixtu
             var validAccount = ValidCommand.Accounts.First();
             var validBudget = ValidCommand.Budgets.First();
             var validFund = validBudget.Funds.First();
-            var validTemplate = validBudget.AllocationTemplates!.First();
-            var validLine = validTemplate.Lines.First();
 
             Add(ValidCommand with { Name = string.Empty }, "Ledger name cannot be empty.");
 
@@ -132,16 +127,6 @@ public class LedgersControllerTests(ITestOutputHelper testOutputHelper, ApiFixtu
             Add(ValidCommand with { Budgets = [validBudget with { Funds = [validFund with { Name = string.Empty }] }] }, "Fund name cannot be empty.");
 
             Add(ValidCommand with { Budgets = [validBudget with { Funds = [validFund with { Name = tooLongName }] }] }, $"Fund name value is too long. Max length is {Constants.MaxNameLength}.");
-
-            Add(ValidCommand with { Budgets = [validBudget with { AllocationTemplates = [validTemplate with { Lines = [validLine with { Sequence = -1 }] }] }] }, $"Allocation template {validTemplate.Name} sequence must be greater than or equal zero.");
-
-            Add(ValidCommand with { Budgets = [validBudget with { AllocationTemplates = [validTemplate with { Lines = [validLine with { Percent = 100.01m }] }] }] }, $"Allocation template {validTemplate.Name} percent must be less than or equal {Constants.MaxAllocationPercent}.");
-
-            Add(ValidCommand with { Budgets = [validBudget with { AllocationTemplates = [validTemplate with { Lines = [validLine with { Percent = 0 }] }] }] }, $"Allocation template {validTemplate.Name} percent must be greater than zero.");
-
-            Add(ValidCommand with { Budgets = [validBudget with { AllocationTemplates = [validTemplate, validTemplate] }] }, "Allocation template names in a budget must be unique.");
-
-            Add(ValidCommand with { Budgets = [validBudget with { AllocationTemplates = [validTemplate with { Lines = [validLine with { Fund = "[missing]" }] }] }] }, $"Allocation template {validTemplate.Name} allocates to unknown fund [missing].");
 
             Add(ValidCommand with { Budgets = [validBudget with { Funds = [validFund, validFund] }] }, "Fund names in a budget must be unique.");
 

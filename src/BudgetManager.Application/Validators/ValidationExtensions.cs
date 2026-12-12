@@ -94,47 +94,6 @@ public static class ValidationExtensions
         return array;
     }
 
-    public static IEnumerable<CreateAllocationTemplateDTO> EnsureValidAllocationTemplates(
-        this IEnumerable<CreateAllocationTemplateDTO>? templates,
-        IEnumerable<CreateFundDTO> funds)
-    {
-        var array = templates?.ToArray() ?? [];
-        var fundNames = funds.Select(x => x.Name).ToHashSet();
-
-        foreach (var template in array)
-        {
-            if (template == null)
-            {
-                throw new ValidationException("Allocation template cannot be empty.");
-            }
-
-            template.Name.EnsureNotEmpty("Allocation template name").EnsureNotLongerThan(Constants.MaxNameLength, "Allocation template name");
-
-            var lines = template.Lines?.ToArray() ?? [];
-            if (lines.Any(x => x == null))
-            {
-                throw new ValidationException("Allocation line cannot be empty.");
-            }
-            foreach (var line in lines)
-            {
-                line.Fund.EnsureNotEmpty("Allocation line fund");
-                if (!fundNames.Contains(line.Fund))
-                {
-                    throw new ValidationException($"Allocation template {template.Name} allocates to unknown fund {line.Fund}.");
-                }
-            }
-
-            EnsureValidSteps([.. lines.Select(x => new Step(x.Sequence, x.Type, x.Amount, x.Percent))], $"Allocation template {template.Name}");
-        }
-
-        if (array.GroupBy(x => x.Name).Any(g => g.Count() > 1))
-        {
-            throw new ValidationException("Allocation template names in a budget must be unique.");
-        }
-
-        return array;
-    }
-
     public static IEnumerable<InitialAllocationDTO> EnsureValidInitialAllocations(
         this IEnumerable<InitialAllocationDTO>? allocations,
         IEnumerable<CreateBudgetDTO> budgets,
@@ -207,23 +166,6 @@ public static class ValidationExtensions
         return lines!;
     }
 
-    public static IEnumerable<LedgerAllocationLine> EnsureValidLedgerAllocationLines(this IEnumerable<LedgerAllocationLine> lines)
-    {
-        var array = lines?.ToArray() ?? [];
-        foreach (var line in array)
-        {
-            if (line == null)
-            {
-                throw new ValidationException("Allocation line cannot be empty.");
-            }
-            line.BudgetId.EnsureNotEmpty("Allocation line budget");
-        }
-
-        EnsureValidSteps([.. array.Select(x => new Step(x.Sequence, x.Type, x.Amount, x.Percent))], "Allocation line");
-
-        return array;
-    }
-
     private static void EnsureValidRules(AllocationLine[] lines, bool allowNegative = false, bool allowZero = false)
     {
         foreach (var line in lines)
@@ -235,30 +177,23 @@ public static class ValidationExtensions
             line.FundId.EnsureNotEmpty("Allocation line fund");
         }
 
-        EnsureValidSteps([.. lines.Select(x => new Step(x.Sequence, x.Type, x.Amount, x.Percent))], "Allocation line", allowNegative, allowZero);
-    }
-
-    private readonly record struct Step(int Sequence, AllocationType Type, decimal? Amount, decimal? Percent);
-
-    private static void EnsureValidSteps(Step[] steps, string name, bool allowNegative = false, bool allowZero = false)
-    {
-        if (steps.Length == 0)
+        if (lines.Length == 0)
         {
             throw new ValidationException("Allocation lines cannot be empty.");
         }
 
-        if (steps.DistinctBy(x => x.Sequence).Count() != steps.Length)
+        if (lines.DistinctBy(x => x.Sequence).Count() != lines.Length)
         {
             throw new ValidationException("Allocation lines must have unique sequences.");
         }
 
-        foreach (var step in steps)
+        foreach (var line in lines)
         {
-            EnsureValidAllocationValue(step.Sequence, step.Type, step.Amount, step.Percent, name, allowNegative, allowZero);
+            line.EnsureValidAllocationValue(allowNegative, allowZero);
         }
 
-        var ordered = steps.OrderBy(x => x.Sequence).ToArray();
-        var takesBack = steps.Any(x => x.Amount < 0);
+        var ordered = lines.OrderBy(x => x.Sequence).ToArray();
+        var takesBack = lines.Any(x => x.Amount < 0);
         if (!takesBack && (ordered[^1].Type != AllocationType.Remainder || ordered[..^1].Any(x => x.Type == AllocationType.Remainder)))
         {
             throw new ValidationException("The last step, and only the last step, is the remainder.");
@@ -323,27 +258,13 @@ public static class ValidationExtensions
 
     private static AllocationInput EnsureValidSource(this AllocationInput allocation, bool allowNegative)
     {
-        if (new object?[] { allocation.TemplateId, allocation.Lines, allocation.LedgerTemplate }.Count(x => x is not null) != 1)
+        if (new object?[] { allocation.TemplateId, allocation.Lines }.Count(x => x is not null) != 1)
         {
-            throw new ValidationException("Allocation must have exactly one of a template, lines or a ledger template.");
+            throw new ValidationException("Allocation must have exactly one of a template or lines.");
         }
         if (allocation.TemplateId is { } templateId)
         {
             templateId.EnsureNotEmpty("Allocation template");
-            return allocation;
-        }
-        if (allocation.LedgerTemplate is { } ledgerTemplate)
-        {
-            ledgerTemplate.TemplateId.EnsureNotEmpty("Ledger allocation template");
-            var budgetTemplateIds = ledgerTemplate.BudgetTemplateIds?.ToArray() ?? [];
-            foreach (var budgetTemplateId in budgetTemplateIds)
-            {
-                budgetTemplateId.EnsureNotEmpty("Budget allocation template");
-            }
-            if (budgetTemplateIds.Distinct().Count() != budgetTemplateIds.Length)
-            {
-                throw new ValidationException("Budget allocation templates must be unique.");
-            }
             return allocation;
         }
 
@@ -386,8 +307,10 @@ public static class ValidationExtensions
         }
     }
 
-    private static void EnsureValidAllocationValue(int sequence, AllocationType type, decimal? amount, decimal? percent, string name, bool allowNegative, bool allowZero)
+    private static void EnsureValidAllocationValue(this AllocationLine line, bool allowNegative, bool allowZero)
     {
+        const string name = "Allocation line";
+        var (_, sequence, type, amount, percent) = line;
         sequence.EnsureNonnegative($"{name} sequence");
 
         switch (type)

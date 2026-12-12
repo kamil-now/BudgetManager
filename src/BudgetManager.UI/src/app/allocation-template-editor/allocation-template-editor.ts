@@ -1,0 +1,116 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
+import { translate } from '../i18n/i18n';
+import { TranslatePipe } from '../i18n/t.pipe';
+import { minimumAmount, stepsProblem, toAllocationLines } from '../shared/allocation';
+import {
+  AllocationSteps,
+  StepDraft,
+  firstFundId,
+  stepFunds,
+  stepProblemText,
+  stepsFromLines,
+  withRemainder,
+} from '../shared/allocation-steps/allocation-steps';
+import { httpErrorMessage } from '../shared/http-error';
+import { LedgerService } from '../shared/ledger';
+import { Modal } from '../shared/modal';
+import { AllocationTemplateDTO, BudgetDTO } from '../shared/models';
+import { TemplateExamples } from '../shared/template-examples';
+
+const maxNameLength = 100;
+
+@Component({
+  selector: 'app-allocation-template-editor',
+  imports: [AllocationSteps, FormsModule, Modal, TranslatePipe],
+  templateUrl: './allocation-template-editor.html',
+  styleUrl: './allocation-template-editor.scss',
+})
+export class AllocationTemplateEditor implements OnInit {
+  private readonly ledgers = inject(LedgerService);
+  private readonly examples = inject(TemplateExamples);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** The template to edit; null creates a new one. */
+  readonly template = input<AllocationTemplateDTO | null>(null);
+  readonly budgets = input.required<readonly BudgetDTO[]>();
+  readonly closed = output<void>();
+  readonly saved = output<void>();
+
+  protected readonly maxNameLength = maxNameLength;
+  protected readonly submitting = signal(false);
+  protected readonly error = signal('');
+
+  protected name = '';
+  protected readonly steps = signal<StepDraft[]>([]);
+  protected readonly example = signal<number | null>(null);
+
+  protected readonly funds = computed(() => stepFunds(this.budgets(), this.steps().map((s) => s.fundId)));
+
+  protected readonly sample = computed(
+    () => this.example() ?? 2 * (minimumAmount(toAllocationLines(this.steps())) ?? 0),
+  );
+
+  protected title = '';
+
+  ngOnInit(): void {
+    const template = this.template();
+    this.name = template?.name ?? '';
+    this.title = template
+      ? translate('templates.editNamed', { name: template.name })
+      : translate('templates.newTitle');
+    this.example.set(template ? this.examples.get(template.id) : null);
+    this.steps.set(
+      template
+        ? stepsFromLines(template.lines)
+        : withRemainder([], firstFundId(this.budgets())),
+    );
+  }
+
+  protected setExample(value: number | null): void {
+    this.example.set(value);
+    const id = this.template()?.id;
+    if (id) this.examples.set(id, value);
+  }
+
+  protected save(): void {
+    if (this.submitting()) return;
+    const ledgerId = this.ledgers.currentLedgerId();
+    if (!ledgerId) return;
+    const name = this.name.trim();
+    const problem = name ? stepProblemText(stepsProblem(this.steps())) : translate('templates.nameRequired');
+    if (problem) {
+      this.error.set(problem);
+      return;
+    }
+
+    const body = { name, lines: toAllocationLines(this.steps()) };
+    const id = this.template()?.id;
+    const request: Observable<unknown> = id
+      ? this.ledgers.updateAllocationTemplate(ledgerId, id, body)
+      : this.ledgers.createAllocationTemplate(ledgerId, body);
+    this.error.set('');
+    this.submitting.set(true);
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (created) => {
+        this.submitting.set(false);
+        if (!id) this.examples.set(created as string, this.example());
+        this.saved.emit();
+      },
+      error: (response: HttpErrorResponse) => {
+        this.submitting.set(false);
+        this.error.set(
+          httpErrorMessage(response, {
+            invalid: translate('templates.linesInvalid'),
+            gone: translate('templates.ledgerGone'),
+            conflict: translate('templates.nameTaken'),
+            fallback: translate('templates.saveFallback'),
+          }),
+        );
+      },
+    });
+  }
+}

@@ -72,14 +72,15 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
     }
 
     [Fact]
-    public async Task UpdateBudget_WhenRemovedFundIsUsedByATemplate_422()
+    public async Task UpdateBudget_WhenRemovedFundIsUsedByTemplate_422()
     {
         // Arrange
         await RegisterAndLogin();
-        var budget = await CreateBudgetAsync();
+        var ledger = await CreateLedgerAsync();
+        var budget = ledger.Budgets.Single();
         var food = budget.Funds.Single(x => x.Name == "Food").Id;
         var rent = budget.Funds.Single(x => x.Name == "Rent").Id;
-        var template = await Client.PostAsJsonAsync($"/api/budgets/{budget.Id}/allocationTemplates", new
+        var template = await Client.PostAsJsonAsync($"/api/ledgers/{ledger.Id}/allocationTemplates", new
         {
             name = "Salary",
             lines = new object[] { new { fundId = food, sequence = 0, type = 0, amount = 100 }, new { fundId = rent, sequence = 1, type = 2 } }

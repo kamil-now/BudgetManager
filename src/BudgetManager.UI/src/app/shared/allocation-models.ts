@@ -13,32 +13,9 @@ export interface AllocationLineInput {
   percent?: number | null;
 }
 
-export interface LedgerAllocationInput {
-  templateId: string;
-  budgetTemplateIds: string[];
-}
-
 export interface AllocationInput {
   templateId?: string | null;
   lines?: AllocationLineInput[] | null;
-  ledgerTemplate?: LedgerAllocationInput | null;
-}
-
-export interface AllocationPreviewRequest {
-  amount: number;
-  currency: string;
-  allocation: AllocationInput;
-}
-
-export interface SplitPreviewLine {
-  fundId: string;
-  fundName: string;
-  budgetName?: string | null;
-  amount: number;
-}
-
-export interface SplitPreview {
-  lines: SplitPreviewLine[];
 }
 
 export interface AllocateFundsBody {

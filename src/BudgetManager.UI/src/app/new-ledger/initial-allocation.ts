@@ -1,31 +1,12 @@
-import {
-  AllocationKind,
-  AllocationRuleLine,
-  allocationType,
-  minimumAmount,
-  previewAllocation,
-} from '../shared/allocation';
 import { InitialAllocation } from '../shared/allocation-models';
 
 export interface PlanFund {
   name: string;
 }
 
-export interface PlanStep {
-  fund: number;
-  kind: AllocationKind;
-  value: number | null;
-}
-
-export interface PlanTemplate {
-  name: string;
-  steps: readonly PlanStep[];
-}
-
 export interface PlanBudget {
   name: string;
   funds: readonly PlanFund[];
-  templates: readonly PlanTemplate[];
 }
 
 export interface PlanAccount {
@@ -35,25 +16,10 @@ export interface PlanAccount {
 
 export type FundAmounts = Record<string, number | null>;
 
-export interface PlanSource {
-  budget: number;
-  template: number;
-}
-
 export interface AllocationPlan {
   currency: string;
   total: number;
-  source: PlanSource | null;
-  seed: string;
   amounts: FundAmounts;
-}
-
-export interface TemplateOption {
-  budget: number;
-  template: number;
-  label: string;
-  minimum: number | null;
-  usable: boolean;
 }
 
 export const fundKey = (budget: number, fund: number): string => `${budget}:${fund}`;
@@ -68,61 +34,9 @@ export function accountTotals(accounts: readonly PlanAccount[]): { currency: str
     .map(([currency, total]) => ({ currency, total: total / 100 }));
 }
 
-function linesOf(budget: number, template: PlanTemplate): AllocationRuleLine[] {
-  return template.steps.map((s, i) => ({
-    fundId: fundKey(budget, s.fund),
-    sequence: i,
-    type: allocationType[s.kind],
-    amount: s.kind === 'Fixed' ? s.value : null,
-    percent: s.kind === 'Percent' ? s.value : null,
-  }));
-}
-
-export function templateOptions(budgets: readonly PlanBudget[], total: number): TemplateOption[] {
-  const options: TemplateOption[] = [];
-  budgets.forEach((budget, b) =>
-    budget.templates.forEach((template, t) => {
-      if (template.steps.length === 0) return;
-      const minimum = minimumAmount(linesOf(b, template));
-      options.push({
-        budget: b,
-        template: t,
-        label: `${budget.name.trim()} / ${template.name.trim()}`,
-        minimum,
-        usable: minimum !== null && total > 0 && cents(total) >= cents(minimum),
-      });
-    }),
-  );
-  return options;
-}
-
-export function prefill(
-  total: number,
-  budgets: readonly PlanBudget[],
-  source: PlanSource | null,
-): FundAmounts {
-  const template = source ? budgets[source.budget]?.templates[source.template] : undefined;
-  if (!source || !template || total <= 0) return {};
-  const result = previewAllocation(total, linesOf(source.budget, template));
-  const amounts: FundAmounts = {};
-  for (const line of result?.lines ?? []) {
-    amounts[line.fundId] = (cents(amounts[line.fundId]) + cents(line.amount)) / 100;
-  }
-  return amounts;
-}
-
 export function leftover(total: number, amounts: FundAmounts): number {
   const allocated = Object.values(amounts).reduce((sum: number, a) => sum + cents(a), 0);
   return (cents(total) - allocated) / 100;
-}
-
-export function seedOf(
-  total: number,
-  budgets: readonly PlanBudget[],
-  source: PlanSource | null,
-): string {
-  const steps = source ? (budgets[source.budget]?.templates[source.template]?.steps ?? []) : [];
-  return JSON.stringify({ total, source, steps });
 }
 
 export function planAllocations(
@@ -132,32 +46,8 @@ export function planAllocations(
 ): AllocationPlan[] {
   return accountTotals(accounts).map(({ currency, total }) => {
     const before = previous.find((p) => p.currency === currency);
-    const options = templateOptions(budgets, total);
-    const kept = options.find(
-      (o) => o.usable && o.budget === before?.source?.budget && o.template === before?.source?.template,
-    );
-    const chosen = kept ?? options.find((o) => o.usable);
-    const source = chosen ? { budget: chosen.budget, template: chosen.template } : null;
-    const seed = seedOf(total, budgets, source);
-    const amounts =
-      before && before.seed === seed
-        ? keepExisting(before.amounts, budgets)
-        : prefill(total, budgets, source);
-    return { currency, total, source, seed, amounts };
+    return { currency, total, amounts: before ? keepExisting(before.amounts, budgets) : {} };
   });
-}
-
-export function refill(
-  plan: AllocationPlan,
-  budgets: readonly PlanBudget[],
-  source: PlanSource,
-): AllocationPlan {
-  return {
-    ...plan,
-    source,
-    seed: seedOf(plan.total, budgets, source),
-    amounts: prefill(plan.total, budgets, source),
-  };
 }
 
 export function toInitialAllocations(

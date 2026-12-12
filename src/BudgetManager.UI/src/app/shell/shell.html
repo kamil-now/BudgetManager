@@ -167,7 +167,7 @@
         </button>
       </div>
     </header>
-    <main class="content">
+    <main cdkScrollable class="content">
       @let pageTitle = title();
       <h1 class="sr-only">{{ pageTitle ? (pageTitle | t) : '' }}</h1>
       <router-outlet />
@@ -224,13 +224,13 @@
   (closed)="ui.close()"
   (saved)="ui.close()"
 />
-<app-allocation-editor
-  [budget]="ui.of('templates')?.budget ?? null"
+<app-allocation-templates
+  [budgets]="ui.of('templates')?.budgets ?? null"
   (closed)="ui.close()"
   (saved)="ui.close()"
 />
-<app-ledger-allocation-editor
-  [budgets]="ui.of('ledgerTemplates')?.budgets ?? null"
+<app-confirm-delete-budget
+  [budget]="ui.of('deleteBudget')?.budget ?? null"
   (closed)="ui.close()"
   (saved)="ui.close()"
 />

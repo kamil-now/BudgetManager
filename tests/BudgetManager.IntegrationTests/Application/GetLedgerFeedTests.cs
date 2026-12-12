@@ -659,12 +659,12 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         => await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(-amount, "EUR"), date ?? Today, $"Paid {amount}", FundId: fundId));
 
     /// <summary>
-    /// A template of the budget that splits evenly between <paramref name="funds"/> (up to two), the last one taking the rest; returns the template id.
+    /// A template named after <paramref name="name"/> that splits evenly between <paramref name="funds"/> (up to two), the last one taking the rest; returns the template id.
     /// </summary>
-    private Task<Guid> TemplateAsync(LedgerDTO ledger, string budget, params string[] funds)
+    private Task<Guid> TemplateAsync(LedgerDTO ledger, string name, params string[] funds)
         => CreateTemplateAsync(
-            ledger.Budgets.Single(x => x.Name == budget).Id,
-            "Template",
+            ledger.Id,
+            $"Template {name}",
             [.. funds.Select((x, i) => i == funds.Length - 1
                 ? new AllocationLine(FundId(ledger, x), i, AllocationType.Remainder)
                 : new AllocationLine(FundId(ledger, x), i, AllocationType.Percent, Percent: 100m / funds.Length))]);

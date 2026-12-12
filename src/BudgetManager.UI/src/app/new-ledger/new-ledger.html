@@ -134,7 +134,7 @@
                             [placeholder]="'common.fundName' | t"
                             [maxLength]="maxNameLength"
                             [(ngModel)]="fund.name"
-                            (ngModelChange)="refreshFunds(budget)"
+                            (ngModelChange)="touchBudgets()"
                           />
                         </div>
                         <button
@@ -164,39 +164,6 @@
                     </button>
                   </div>
 
-                  @if (budget.template; as tpl) {
-                    <div class="template" role="group" [attr.aria-label]="'wizard.templateName' | t">
-                      <div class="form-grid">
-                        <div class="field">
-                          <label [for]="'t-name-' + bi">{{ 'wizard.templateName' | t }}</label>
-                          <div class="input">
-                            <input
-                              [id]="'t-name-' + bi"
-                              [name]="'t-name-' + bi"
-                              [(ngModel)]="tpl.name"
-                              [maxLength]="maxNameLength"
-                              autocomplete="off"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                      <app-allocation-steps
-                        [funds]="budget.stepFunds"
-                        [steps]="tpl.steps"
-                        (stepsChange)="setSteps(tpl, $event)"
-                      />
-                      <button type="button" class="btn btn-ghost btn-sm remove-budget" (click)="removeTemplate(budget)">
-                        {{ 'wizard.removeTemplate' | t }}
-                      </button>
-                    </div>
-                  } @else {
-                    <button type="button" class="btn btn-ghost btn-sm btn-dashed add-template" (click)="addTemplate(budget)">
-                      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M12 5v14M5 12h14" />
-                      </svg>
-                      {{ 'wizard.addTemplate' | t }}
-                    </button>
-                  }
                 </section>
               }
             </div>
@@ -297,7 +264,7 @@
             </div>
             <p class="muted small intro">{{ 'wizard.intro4' | t }}</p>
             <app-allocate-step
-              [budgets]="planBudgets()"
+              [budgets]="budgets()"
               [plans]="plans()"
               (changed)="plans.set($event)"
             />

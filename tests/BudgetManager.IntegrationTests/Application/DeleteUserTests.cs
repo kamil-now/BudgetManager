@@ -4,6 +4,7 @@ using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
+using BudgetManager.Domain.Models;
 using BudgetManager.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
@@ -52,7 +53,8 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         (await db.Funds.AsNoTracking().AnyAsync(x => seed.FundIds.Contains(x.Id))).ShouldBeFalse();
         (await db.FundTransactions.AsNoTracking().AnyAsync(x => seed.FundIds.Contains(x.FundId))).ShouldBeFalse();
         (await db.Allocations.AsNoTracking().AnyAsync(x => x.LedgerId == seed.LedgerId)).ShouldBeFalse();
-        (await db.AllocationTemplates.AsNoTracking().AnyAsync(x => x.Budget.LedgerId == seed.LedgerId)).ShouldBeFalse();
+        (await db.LedgerAllocationTemplates.AsNoTracking().AnyAsync(x => x.LedgerId == seed.LedgerId)).ShouldBeFalse();
+        (await db.LedgerAllocationTemplateLines.AsNoTracking().AnyAsync(x => seed.FundIds.Contains(x.FundId))).ShouldBeFalse();
     }
 
     [Fact]
@@ -155,8 +157,7 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     {
         var ledgerId = await Mediator.Send(new CreateLedgerCommand(
             $"Ledger {Guid.NewGuid()}",
-            [new CreateBudgetDTO("Budget", [new CreateFundDTO("Food"), new CreateFundDTO("Rent")],
-                [new CreateAllocationTemplateDTO("Template",[new("Food", 0, AllocationType.Fixed, Amount: 10), new("Food", 1, AllocationType.Remainder)])])],
+            [new CreateBudgetDTO("Budget", [new CreateFundDTO("Food"), new CreateFundDTO("Rent")])],
             [new CreateAccountDTO(new(100, "EUR"), "Cash"), new CreateAccountDTO(new(0, "EUR"), "Bank")],
             [new InitialAllocationDTO("Budget", "Food", new(100, "EUR"))]));
         var ledger = await Mediator.Send(new GetLedgerQuery(ledgerId));
@@ -166,6 +167,7 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         var rent = FundId(ledger, "Rent");
         var date = DateTimeOffset.UtcNow.AddDays(-1);
 
+        await CreateTemplateAsync(ledgerId, "Template", new AllocationLine(food, 0, AllocationType.Fixed, Amount: 10), new AllocationLine(food, 1, AllocationType.Remainder));
         await Mediator.Send(new CreateAccountTransferCommand(cash, bank, new(20, "EUR"), date, "Transfer"));
         await Mediator.Send(new CreateCurrencyExchangeCommand(cash, bank, new(11, "USD"), new(10, "EUR"), date, "Exchange"));
         await Mediator.Send(new CreateAccountTransactionCommand(cash, new(100, "EUR"), date, "Salary",

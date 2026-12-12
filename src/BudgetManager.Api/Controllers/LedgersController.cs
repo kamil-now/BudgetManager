@@ -51,13 +51,6 @@ public class LedgersController(IMediator mediator) : BaseController
         return Ok();
     }
 
-    [HttpPost("{id}/allocation-preview")]
-    public async Task<ActionResult> GetAllocationPreview([FromRoute] Guid id, [FromBody] GetLedgerAllocationPreviewQuery request)
-    {
-        var preview = await mediator.Send(request with { LedgerId = id });
-        return Ok(preview);
-    }
-
     [HttpDelete("{id}/allocations/{allocationId}")]
     public async Task<ActionResult> DeleteAllocation([FromRoute] Guid id, [FromRoute] Guid allocationId)
     {

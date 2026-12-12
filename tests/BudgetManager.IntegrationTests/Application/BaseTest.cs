@@ -66,8 +66,8 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
     protected async Task<decimal> FundBalanceAsync(Guid ledgerId, Guid fundId, string currency = "EUR")
         => (await Mediator.Send(new GetLedgerQuery(ledgerId))).Budgets.SelectMany(x => x.Funds).Single(x => x.Id == fundId).Balance.GetValueOrDefault(currency);
 
-    protected Task<Guid> CreateTemplateAsync(Guid budgetId, string name, params AllocationLine[] lines)
-        => Mediator.Send(new CreateAllocationTemplateCommand(budgetId, name, lines));
+    protected Task<Guid> CreateTemplateAsync(Guid ledgerId, string name, params AllocationLine[] lines)
+        => Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledgerId, name, lines));
 
     protected static Guid FundId(LedgerDTO ledger, string name)
         => ledger.Budgets.SelectMany(x => x.Funds).Single(x => x.Name == name).Id;

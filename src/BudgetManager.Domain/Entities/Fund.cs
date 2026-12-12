@@ -16,7 +16,7 @@ public class Fund : Entity, IAccessControlled<Fund>
 
     public virtual ICollection<FundTransaction> Transactions { get; set; } = [];
 
-    public virtual ICollection<AllocationTemplateLine> AllocationTemplateLines { get; set; } = [];
+    public virtual ICollection<LedgerAllocationTemplateLine> AllocationTemplateLines { get; set; } = [];
 
     public static Expression<Func<Fund, Guid>> OwnerId => x => x.Budget.Ledger.OwnerId;
 }

@@ -230,78 +230,6 @@ public class ValidatorsTests
         }
     }
 
-    public sealed class InvalidAllocationTemplates : TheoryData<CreateAllocationTemplateDTO[], string>
-    {
-        public InvalidAllocationTemplates()
-        {
-            const string name = "Allocation template Salary";
-            var fixedLine = new CreateAllocationLineDTO("Food", 0, AllocationType.Fixed, Amount: 100);
-            var percentLine = new CreateAllocationLineDTO("Food", 0, AllocationType.Percent, Percent: 10);
-            var rest = new CreateAllocationLineDTO("Food", 9, AllocationType.Remainder);
-            const string lastTakesRest = "The last step, and only the last step, is the remainder.";
-            var template = new CreateAllocationTemplateDTO("Salary", [fixedLine, rest]);
-
-            Add([null!], "Allocation template cannot be empty.");
-            Add([template with { Name = string.Empty }], "Allocation template name cannot be empty.");
-            Add([template with { Name = new string('a', Constants.MaxNameLength + 1) }], $"Allocation template name value is too long. Max length is {Constants.MaxNameLength}.");
-            Add([template, template], "Allocation template names in a budget must be unique.");
-            Add([template with { Lines = [] }], "Allocation lines cannot be empty.");
-            Add([template with { Lines = [null!] }], "Allocation line cannot be empty.");
-            Add([template with { Lines = [fixedLine with { Fund = "Rent" }, rest] }], $"{name} allocates to unknown fund Rent.");
-            Add([template with { Lines = [fixedLine, percentLine, rest] }], "Allocation lines must have unique sequences.");
-            Add([template with { Lines = [fixedLine with { Sequence = -1 }, rest] }], $"{name} sequence must be greater than or equal zero.");
-            Add([template with { Lines = [fixedLine with { Amount = 0 }, rest] }], $"{name} amount must be greater than zero.");
-            Add([template with { Lines = [percentLine with { Percent = 0 }, rest] }], $"{name} percent must be greater than zero.");
-            Add([template with { Lines = [percentLine with { Percent = 100.01m }, rest] }], $"{name} percent must be less than or equal {Constants.MaxAllocationPercent}.");
-            Add([template with { Lines = [fixedLine] }], lastTakesRest);
-            Add([template with { Lines = [rest with { Sequence = 0 }, fixedLine with { Sequence = 1 }] }], lastTakesRest);
-            Add([template with { Lines = [rest with { Sequence = 0 }, rest with { Sequence = 1 }] }], lastTakesRest);
-            Add([template with { Lines = [fixedLine, rest with { Amount = 10 }] }], $"{name} of the remainder step cannot have an amount or a percent.");
-            Add([template with { Lines = [fixedLine, rest with { Percent = 10 }] }], $"{name} of the remainder step cannot have an amount or a percent.");
-            Add([template with { Lines = [percentLine with { Percent = 50 }, fixedLine with { Sequence = 1, Amount = Constants.MaxMoneyAmount }, rest] }], "The steps need more than the maximum amount to fund every fixed step.");
-            Add([template with { Lines = [percentLine with { Percent = 80 }, percentLine with { Sequence = 1, Percent = 80 }, rest with { Sequence = 2 }] }], "Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
-        }
-    }
-
-    [Theory]
-    [ClassData(typeof(InvalidAllocationTemplates))]
-    public void EnsureValidAllocationTemplates_WhenTemplatesAreInvalid_ShouldThrowValidationException(CreateAllocationTemplateDTO[] templates, string expectedException)
-    {
-        // Arrange
-        CreateFundDTO[] funds = [new("Food")];
-
-        // Act & Assert
-        var ex = Should.Throw<ValidationException>(() => templates.EnsureValidAllocationTemplates(funds));
-        ex.Message.ShouldBeEquivalentTo(expectedException);
-    }
-
-    public sealed class ValidAllocationTemplates : TheoryData<CreateAllocationTemplateDTO[]?>
-    {
-        public ValidAllocationTemplates()
-        {
-            Add(null);
-            Add([]);
-            Add([new("Salary", [new("Food", 0, AllocationType.Remainder)])]);
-            Add([new("Salary", [new("Food", 0, AllocationType.Fixed, Amount: 100), new("Food", 1, AllocationType.Remainder)])]);
-            Add([new("Salary", [new("Food", 0, AllocationType.Percent, Percent: 100), new("Food", 1, AllocationType.Remainder)])]);
-            Add([new("Salary", [new("Food", 0, AllocationType.Percent, Percent: 50), new("Food", 1, AllocationType.Percent, Percent: 50), new("Food", 2, AllocationType.Remainder)])]);
-            Add([new("Salary", [new("Food", 0, AllocationType.Percent, Percent: 60), new("Food", 1, AllocationType.Fixed, Amount: 10), new("Food", 2, AllocationType.Percent, Percent: 60), new("Food", 3, AllocationType.Remainder)])]);
-            Add([new("Salary", [new("Food", 0, AllocationType.Fixed, Amount: 100), new("Food", 3, AllocationType.Percent, Percent: 100), new("Food", 4, AllocationType.Remainder)])]);
-            Add([new("Salary", [new("Food", 0, AllocationType.Percent, Percent: 10), new("Food", 1, AllocationType.Remainder)]), new("Bonus", [new("Food", 0, AllocationType.Percent, Percent: 10), new("Food", 1, AllocationType.Remainder)])]);
-        }
-    }
-
-    [Theory]
-    [ClassData(typeof(ValidAllocationTemplates))]
-    public void EnsureValidAllocationTemplates_WhenTemplatesAreValid_ShouldNotThrow(CreateAllocationTemplateDTO[]? templates)
-    {
-        // Arrange
-        CreateFundDTO[] funds = [new("Food")];
-
-        // Act & Assert
-        Should.NotThrow(() => templates.EnsureValidAllocationTemplates(funds));
-    }
-
     [Theory]
     [ClassData(typeof(ValidFunds))]
     public void EnsureValidFunds_WhenFundsAreValid_ShouldReturnInput(CreateFundDTO[] funds)
@@ -458,17 +386,10 @@ public class ValidatorsTests
 
             Add(template, -100, false, "Only an income can be allocated to funds.");
             Add(template, -100, true, "Only an income can be allocated to funds.");
-            const string exactlyOne = "Allocation must have exactly one of a template, lines or a ledger template.";
-            var ledgerTemplate = new LedgerAllocationInput(Guid.NewGuid(), [Guid.NewGuid()]);
+            const string exactlyOne = "Allocation must have exactly one of a template or lines.";
 
             Add(new AllocationInput(), 100, false, exactlyOne);
             Add(template with { Lines = [line] }, 100, false, exactlyOne);
-            Add(template with { LedgerTemplate = ledgerTemplate }, 100, false, exactlyOne);
-            Add(new AllocationInput(Lines: [line], LedgerTemplate: ledgerTemplate), 100, false, exactlyOne);
-            Add(new AllocationInput(LedgerTemplate: ledgerTemplate), -100, false, "Only an income can be allocated to funds.");
-            Add(new AllocationInput(LedgerTemplate: ledgerTemplate with { TemplateId = Guid.Empty }), 100, false, "Ledger allocation template cannot be empty.");
-            Add(new AllocationInput(LedgerTemplate: ledgerTemplate with { BudgetTemplateIds = [Guid.Empty] }), 100, false, "Budget allocation template cannot be empty.");
-            Add(new AllocationInput(LedgerTemplate: ledgerTemplate with { BudgetTemplateIds = [FundA, FundA] }), 100, false, "Budget allocation templates must be unique.");
             Add(new AllocationInput(TemplateId: Guid.Empty), 100, false, "Allocation template cannot be empty.");
             Add(new AllocationInput(Lines: []), 100, false, "Allocation lines cannot be empty.");
             Add(new AllocationInput(Lines: [null!]), 100, false, "Allocation line cannot be empty.");
@@ -512,58 +433,7 @@ public class ValidatorsTests
             Add(new AllocationInput(Lines: [new(FundA, 0, AllocationType.Fixed, Amount: 0), new(FundA, 1, AllocationType.Percent, Percent: 0), new(FundB, 2, AllocationType.Remainder)]), 100, false);
             Add(new AllocationInput(Lines: []), 100, true);
             Add(new AllocationInput(Lines: []), -100, true);
-            Add(new AllocationInput(LedgerTemplate: new(Guid.NewGuid(), [Guid.NewGuid(), Guid.NewGuid()])), 100, false);
         }
-    }
-
-    public sealed class InvalidLedgerAllocationLines : TheoryData<LedgerAllocationLine[], string>
-    {
-        public InvalidLedgerAllocationLines()
-        {
-            var fixedLine = new LedgerAllocationLine(FundA, 0, AllocationType.Fixed, Amount: 100);
-            var percentLine = new LedgerAllocationLine(FundB, 1, AllocationType.Percent, Percent: 10);
-
-            Add([], "Allocation lines cannot be empty.");
-            Add([null!], "Allocation line cannot be empty.");
-            Add([fixedLine with { BudgetId = Guid.Empty }], "Allocation line budget cannot be empty.");
-            Add([fixedLine, percentLine with { Sequence = 0 }], "Allocation lines must have unique sequences.");
-            Add([fixedLine with { Amount = null }], "Allocation line amount is required.");
-            Add([percentLine with { Percent = 0 }], "Allocation line percent must be greater than zero.");
-            const string lastTakesRest = "The last step, and only the last step, is the remainder.";
-            var rest = new LedgerAllocationLine(FundB, 9, AllocationType.Remainder);
-            Add([fixedLine], lastTakesRest);
-            Add([rest with { Sequence = 0 }, fixedLine with { Sequence = 1 }], lastTakesRest);
-            Add([rest with { Sequence = 0 }, rest with { Sequence = 1 }], lastTakesRest);
-            Add([fixedLine, rest with { Amount = 10 }], "Allocation line of the remainder step cannot have an amount or a percent.");
-            Add([percentLine with { Sequence = 0, Percent = 60 }, percentLine with { Percent = 60 }, rest with { Sequence = 2 }], "Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
-        }
-    }
-
-    [Theory]
-    [ClassData(typeof(InvalidLedgerAllocationLines))]
-    public void EnsureValidLedgerAllocationLines_WhenLinesAreInvalid_ShouldThrowValidationException(LedgerAllocationLine[] lines, string expectedException)
-    {
-        // Act & Assert
-        var ex = Should.Throw<ValidationException>(() => lines.EnsureValidLedgerAllocationLines());
-        ex.Message.ShouldBeEquivalentTo(expectedException);
-    }
-
-    [Fact]
-    public void EnsureValidLedgerAllocationLines_WhenLinesAreValid_ShouldReturnThem()
-    {
-        // Arrange
-        LedgerAllocationLine[] lines =
-        [
-            new(FundA, 0, AllocationType.Fixed, Amount: 100),
-            new(FundB, 1, AllocationType.Percent, Percent: 60),
-            new(FundA, 2, AllocationType.Remainder)
-        ];
-
-        // Act
-        var result = lines.EnsureValidLedgerAllocationLines();
-
-        // Assert
-        result.ShouldBe(lines);
     }
 
     [Theory]

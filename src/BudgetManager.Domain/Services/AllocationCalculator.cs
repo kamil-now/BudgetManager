@@ -38,15 +38,9 @@ public static class AllocationCalculator
             : Math.Min(decimal.Floor((need - 1) * Whole / (Whole - run)) + 1, CentsCap);
 
     /// <summary>
-    /// What each step of a budget's allocation template gives its fund.
+    /// What each step gives its fund, in sequence order.
     /// </summary>
     public static IReadOnlyList<FundAmount> Allocate(decimal income, IEnumerable<AllocationRule> rules)
-        => [.. Split(income, rules).Select(x => new FundAmount(x.TargetId, x.Amount))];
-
-    /// <summary>
-    /// What each step gives its target, in sequence order.
-    /// </summary>
-    public static IReadOnlyList<AllocationShare> Split(decimal income, IEnumerable<AllocationRule> rules)
     {
         if (income <= 0)
         {
@@ -61,7 +55,7 @@ public static class AllocationCalculator
 
         var remaining = income;
         var runBase = income;
-        var shares = new List<AllocationShare>(ordered.Length);
+        var shares = new List<FundAmount>(ordered.Length);
         foreach (var rule in ordered)
         {
             var amount = rule.Type switch
@@ -78,7 +72,7 @@ public static class AllocationCalculator
 
             if (amount > 0)
             {
-                shares.Add(new AllocationShare(rule.TargetId, amount));
+                shares.Add(new FundAmount(rule.FundId, amount));
             }
         }
 

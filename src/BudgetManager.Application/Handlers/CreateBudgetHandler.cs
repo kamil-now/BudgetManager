@@ -17,7 +17,7 @@ public sealed class CreateBudgetHandler(IEntityStore store) : IRequestHandler<Cr
             LedgerId = command.LedgerId,
             Name = command.Name
         };
-        budget.AddFundsAndTemplates(command.Funds, command.AllocationTemplates);
+        budget.AddFunds(command.Funds);
 
         var entity = await store.CreateAsync(budget, cancellationToken) ?? throw new InvalidOperationException("Failed to create budget.");
 
@@ -35,7 +35,6 @@ public sealed class CreateBudgetHandler(IEntityStore store) : IRequestHandler<Cr
         command.LedgerId.EnsureNotEmpty();
         command.Name.EnsureNotEmpty("Budget name").EnsureNotLongerThan(Constants.MaxNameLength, "Budget name");
         command.Funds.EnsureNotEmpty().EnsureValidFunds();
-        command.AllocationTemplates.EnsureValidAllocationTemplates(command.Funds);
 
         if (await store.ExistsAsync<Budget>(x => x.Name == command.Name && x.LedgerId == command.LedgerId, cancellationToken))
         {

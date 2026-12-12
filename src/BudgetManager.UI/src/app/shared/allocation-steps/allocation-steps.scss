@@ -16,7 +16,7 @@
   --n-size: 22px;
   --pick-gap: 8px;
   --input-pad: 11px;
-  --rows: 8;
+  --rows: var(--steps-rows, 8);
   --row-h: 36px;
   padding-left: 3px;
   gap: 2px;

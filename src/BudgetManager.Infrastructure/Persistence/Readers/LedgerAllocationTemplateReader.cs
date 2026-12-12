@@ -17,8 +17,8 @@ public sealed class LedgerAllocationTemplateReader(ApplicationDbContext dbContex
                 x.Id,
                 x.Name,
                 Lines = x.Lines.Select(line => new LedgerAllocationTemplateDetails.Line(
-                    line.BudgetId,
-                    line.Budget.Name,
+                    line.FundId,
+                    line.Fund.Name,
                     line.Sequence,
                     line.Type,
                     line.Amount,

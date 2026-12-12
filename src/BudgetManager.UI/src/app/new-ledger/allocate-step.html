@@ -15,31 +15,7 @@
               | t: { currency: plan.currency, total: formatMoney(plan.total, plan.currency) }
           }}
         </h2>
-        @let opts = options(plan);
-        @if (opts.length > 0) {
-          <div class="field inline fill-from">
-            <label [for]="'ia-from-' + plan.currency">{{ 'wizard.fillFrom' | t }}</label>
-            <div class="input">
-              <select
-                [id]="'ia-from-' + plan.currency"
-                [name]="'ia-from-' + plan.currency"
-                [ngModel]="plan.source ? optionId(plan.source) : ''"
-                (ngModelChange)="fillFrom(plan, $event)"
-              >
-                <option value="" disabled>{{ 'wizard.fillManual' | t }}</option>
-                @for (o of opts; track optionId(o)) {
-                  <option [value]="optionId(o)" [disabled]="!o.usable">
-                    {{ optionLabel(o, plan) }}
-                  </option>
-                }
-              </select>
-            </div>
-          </div>
-        }
       </div>
-      @if (plan.source === null) {
-        <p class="hint">{{ 'step.noTemplate' | t: { currency: plan.currency } }}</p>
-      }
 
       @for (budget of budgets(); track $index; let b = $index) {
         <h3 class="budget-name">{{ budget.name }}</h3>

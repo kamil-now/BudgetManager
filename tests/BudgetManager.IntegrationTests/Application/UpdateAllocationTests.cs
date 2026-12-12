@@ -152,7 +152,7 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
         await IncomeAsync(ledger, 300);
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary",
+        var templateId = await CreateTemplateAsync(ledger.Id,"Salary",
             new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100),
             new AllocationLine(FundId(ledger, "Rent"), 1, AllocationType.Percent, Percent: 50),
             new AllocationLine(FundId(ledger, "Rent"), 2, AllocationType.Remainder));
@@ -175,7 +175,7 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         await IncomeAsync(ledger, 300);
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary",
+        var templateId = await CreateTemplateAsync(ledger.Id,"Salary",
             new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100),
             new AllocationLine(FundId(ledger, "Food"), 1, AllocationType.Remainder));
         var id = await AllocateAsync(ledger, 50, ("Food", 50));

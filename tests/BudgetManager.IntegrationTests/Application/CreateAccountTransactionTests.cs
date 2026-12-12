@@ -84,7 +84,7 @@ public class CreateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary",
+        var templateId = await CreateTemplateAsync(ledger.Id,"Salary",
             new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100),
             new AllocationLine(FundId(ledger, "Rent"), 1, AllocationType.Percent, Percent: 50),
             new AllocationLine(FundId(ledger, "Rent"), 2, AllocationType.Remainder));
@@ -151,7 +151,7 @@ public class CreateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary",
+        var templateId = await CreateTemplateAsync(ledger.Id,"Salary",
             new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100),
             new AllocationLine(FundId(ledger, "Food"), 1, AllocationType.Remainder));
         var command = new CreateAccountTransactionCommand(
@@ -194,7 +194,7 @@ public class CreateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe("Allocated funds must belong to a budget in the account's ledger.");
+        ex.Message.ShouldBe("Allocated funds must belong to a budget in the ledger.");
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public class CreateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var otherLedger = await SeedLedgerAsync("Rent");
-        var templateId = await CreateTemplateAsync(otherLedger.Budgets.Single().Id, "Other", new AllocationLine(FundId(otherLedger, "Rent"), 0, AllocationType.Percent, Percent: 10), new AllocationLine(FundId(otherLedger, "Rent"), 1, AllocationType.Remainder));
+        var templateId = await CreateTemplateAsync(otherLedger.Id,"Other", new AllocationLine(FundId(otherLedger, "Rent"), 0, AllocationType.Percent, Percent: 10), new AllocationLine(FundId(otherLedger, "Rent"), 1, AllocationType.Remainder));
         var command = new CreateAccountTransactionCommand(
             ledger.Accounts.Single().Id, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
             Allocation: new AllocationInput(TemplateId: templateId));
@@ -220,7 +220,7 @@ public class CreateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         // Arrange
         await MockAuthenticatedUserAsync();
         var otherUsersLedger = await SeedLedgerAsync("Rent");
-        var templateId = await CreateTemplateAsync(otherUsersLedger.Budgets.Single().Id, "Other", new AllocationLine(FundId(otherUsersLedger, "Rent"), 0, AllocationType.Percent, Percent: 10), new AllocationLine(FundId(otherUsersLedger, "Rent"), 1, AllocationType.Remainder));
+        var templateId = await CreateTemplateAsync(otherUsersLedger.Id,"Other", new AllocationLine(FundId(otherUsersLedger, "Rent"), 0, AllocationType.Percent, Percent: 10), new AllocationLine(FundId(otherUsersLedger, "Rent"), 1, AllocationType.Remainder));
 
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
@@ -270,7 +270,7 @@ public class CreateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary",
+        var templateId = await CreateTemplateAsync(ledger.Id,"Salary",
             new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100),
             new AllocationLine(FundId(ledger, "Food"), 1, AllocationType.Remainder));
 

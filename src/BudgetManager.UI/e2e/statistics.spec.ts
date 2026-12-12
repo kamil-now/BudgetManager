@@ -23,7 +23,7 @@ test.describe('statistics', () => {
     const templates = await api<{ id: string }[]>(
       page,
       'GET',
-      `/api/budgets/${budget?.id}/allocationTemplates`,
+      `/api/ledgers/${ledgerId}/allocationTemplates`,
     );
     const date = `${day(0)}T00:00:00.000Z`;
 

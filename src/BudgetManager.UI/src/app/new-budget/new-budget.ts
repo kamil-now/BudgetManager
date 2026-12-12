@@ -187,9 +187,10 @@ export class NewBudget {
     this.name = budget?.name ?? '';
     this.funds.set(budget?.funds.length ? budget.funds.map(existingFund) : [newFund()]);
     this.usedFundIds.set(new Set());
-    if (!budget) return;
-    this.budgets
-      .getAllocationTemplates(budget.id)
+    const ledgerId = this.ledgers.currentLedgerId();
+    if (!budget || !ledgerId) return;
+    this.ledgers
+      .getAllocationTemplates(ledgerId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (templates) =>

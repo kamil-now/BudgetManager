@@ -1,0 +1,48 @@
+<app-modal
+  size="xl"
+  [title]="title"
+  [submitting]="submitting()"
+  [submitLabel]="'templates.save' | t"
+  [busyLabel]="'common.saving' | t"
+  [error]="error()"
+  (closed)="closed.emit()"
+  (submitted)="save()"
+>
+  <div class="tpl-top">
+    <div class="input name">
+      <input
+        id="ate-name"
+        name="ate-name"
+        type="text"
+        autocomplete="off"
+        [attr.aria-label]="'templates.name' | t"
+        [placeholder]="'templates.name' | t"
+        [maxLength]="maxNameLength"
+        [(ngModel)]="name"
+        (keydown.enter)="$event.preventDefault()"
+      />
+    </div>
+    <div class="input example">
+      <input
+        id="ate-example"
+        name="ate-example"
+        class="num-in"
+        type="number"
+        step="0.01"
+        min="0"
+        inputmode="decimal"
+        [attr.aria-label]="'templates.example' | t"
+        [placeholder]="'templates.example' | t"
+        [ngModel]="sample()"
+        (ngModelChange)="setExample($event)"
+        (keydown.enter)="$event.preventDefault()"
+      />
+    </div>
+  </div>
+
+  <app-allocation-steps
+    [funds]="funds()"
+    [(steps)]="steps"
+    [sample]="sample()"
+  />
+</app-modal>

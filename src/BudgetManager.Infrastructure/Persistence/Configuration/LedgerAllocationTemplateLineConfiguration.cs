@@ -18,10 +18,5 @@ public class LedgerAllocationTemplateLineConfiguration : IEntityTypeConfiguratio
 
         builder.Property(x => x.Percent)
             .HasPrecision(Constants.PercentPrecision, Constants.PercentDecimalPlaces);
-
-        builder.HasOne(x => x.Budget)
-            .WithMany()
-            .HasForeignKey(x => x.BudgetId)
-            .OnDelete(DeleteBehavior.Cascade);
     }
 }

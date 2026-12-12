@@ -247,14 +247,14 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task UpdateBudget_WhenRemovedFundIsUsedByATemplate_ShouldThrowValidationException()
+    public async Task UpdateBudget_WhenRemovedFundIsUsedByTemplate_ShouldThrowValidationException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var budgetId = ledger.Budgets.Single().Id;
         var rent = FundId(ledger, "Rent");
-        await CreateTemplateAsync(budgetId, "Salary",
+        await CreateTemplateAsync(ledger.Id, "Salary",
             new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 40),
             new AllocationLine(rent, 1, AllocationType.Remainder));
 
@@ -271,7 +271,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var budgetId = ledger.Budgets.Single().Id;
         var food = FundId(ledger, "Food");
         var rent = FundId(ledger, "Rent");
-        var template = await CreateTemplateAsync(budgetId, "Salary",
+        var template = await CreateTemplateAsync(ledger.Id, "Salary",
             new AllocationLine(food, 0, AllocationType.Percent, Percent: 40),
             new AllocationLine(rent, 1, AllocationType.Remainder));
 
@@ -280,7 +280,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
 
         // Assert
         (await EntityStore.ExistsAsync<Fund>(x => x.Id == food)).ShouldBeTrue();
-        (await EntityStore.ExistsAsync<AllocationTemplate>(x => x.Id == template)).ShouldBeTrue();
+        (await EntityStore.ExistsAsync<LedgerAllocationTemplate>(x => x.Id == template)).ShouldBeTrue();
     }
 
     [Fact]

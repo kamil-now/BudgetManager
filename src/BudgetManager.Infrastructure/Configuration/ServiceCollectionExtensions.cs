@@ -80,9 +80,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBudgetReader, BudgetReader>();
         services.AddScoped<IAccountTransactionReader, AccountTransactionReader>();
         services.AddScoped<IAccountTransferReader, AccountTransferReader>();
-        services.AddScoped<IAllocationTemplateReader, AllocationTemplateReader>();
         services.AddScoped<ILedgerAllocationTemplateReader, LedgerAllocationTemplateReader>();
-        services.AddScoped<IFundLabelReader, FundLabelReader>();
         services.AddScoped<IUnallocatedReader, UnallocatedReader>();
         services.AddScoped<IUserPreferencesReader, UserPreferencesReader>();
         services.AddScoped<IResourceOwnerReader, ResourceOwnerReader>();

@@ -6,9 +6,8 @@ using BudgetManager.Domain.Services;
 namespace BudgetManager.Domain.Entities;
 
 /// <summary>
-/// A named pipeline that splits an income between the ledger's budgets by the same rules as a budget's
-/// <see cref="AllocationTemplate"/>. Each budget's share is then split between its funds by one of the budget's
-/// templates, which is picked when the income is allocated.
+/// A named pipeline that splits an income between funds of any of the ledger's budgets: the lines run in sequence
+/// order, each on what the lines before it left.
 /// </summary>
 public class LedgerAllocationTemplate : Entity, IAccessControlled<LedgerAllocationTemplate>
 {
@@ -21,7 +20,7 @@ public class LedgerAllocationTemplate : Entity, IAccessControlled<LedgerAllocati
 
     public static Expression<Func<LedgerAllocationTemplate, Guid>> OwnerId => x => x.Ledger.OwnerId;
 
-    public static LedgerAllocationTemplate Create(Guid ledgerId, string name, IEnumerable<LedgerAllocationLine> lines)
+    public static LedgerAllocationTemplate Create(Guid ledgerId, string name, IEnumerable<AllocationLine> lines)
     {
         var template = new LedgerAllocationTemplate { LedgerId = ledgerId, Name = name };
         foreach (var line in lines)
@@ -38,7 +37,7 @@ public class LedgerAllocationTemplate : Entity, IAccessControlled<LedgerAllocati
     /// The lines added. Their ids are set already, so a tracked template's new lines have to be added to the store
     /// explicitly; found only through <see cref="Lines"/> they would be taken for existing rows.
     /// </returns>
-    public IReadOnlyList<LedgerAllocationTemplateLine> ReplaceLines(IEnumerable<LedgerAllocationLine> lines)
+    public IReadOnlyList<LedgerAllocationTemplateLine> ReplaceLines(IEnumerable<AllocationLine> lines)
     {
         var added = lines.Select(x => LedgerAllocationTemplateLine.Create(Id, x)).ToArray();
 
@@ -56,8 +55,7 @@ public class LedgerAllocationTemplate : Entity, IAccessControlled<LedgerAllocati
     public IReadOnlyList<AllocationRule> ToRules() => [.. Lines.Select(x => x.ToRule()).OrderBy(x => x.Sequence)];
 
     /// <summary>
-    /// The smallest amount that funds every fixed line of the template fully. The minimums of the budget templates
-    /// picked for its budgets come on top, when the income is allocated.
+    /// The smallest amount that funds every fixed line of the template fully.
     /// </summary>
     public decimal MinimumAmount() => AllocationCalculator.Minimum(ToRules());
 }

@@ -27,11 +27,11 @@
             <select
               [id]="id + '-' + step.key + '-fund'"
               [name]="id + 'fund' + step.key"
-              [attr.aria-label]="(target() === 'budget' ? 'split.budgetN' : 'split.fundN') | t: { n: n }"
+              [attr.aria-label]="'split.fundN' | t: { n: n }"
               [ngModel]="step.fundId"
               (ngModelChange)="patch(step.key, { fundId: $event })"
             >
-              <option value="" disabled>{{ (target() === 'budget' ? 'split.chooseBudget' : 'split.chooseFund') | t }}</option>
+              <option value="" disabled>{{ 'split.chooseFund' | t }}</option>
               @for (g of groups(); track g.label) {
                 @if (g.label !== null) {
                   <optgroup [label]="g.label">

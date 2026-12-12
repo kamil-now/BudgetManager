@@ -1,6 +1,8 @@
+import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition, Overlay } from '@angular/cdk/overlay';
 import {
   Component,
   ElementRef,
+  computed,
   Injector,
   afterNextRender,
   inject,
@@ -17,8 +19,14 @@ export type MenuEntry =
 
 let menuSeq = 0;
 
+const below = { originY: 'bottom', overlayY: 'top', offsetY: 6 } as const;
+const above = { originY: 'top', overlayY: 'bottom', offsetY: -6 } as const;
+const start = { originX: 'start', overlayX: 'start' } as const;
+const end = { originX: 'end', overlayX: 'end' } as const;
+
 @Component({
   selector: 'app-menu-button',
+  imports: [CdkConnectedOverlay, CdkOverlayOrigin],
   templateUrl: './menu-button.html',
   host: {
     'class': 'menu-host',
@@ -41,6 +49,15 @@ export class MenuButton {
   protected readonly id = `menu-${++menuSeq}`;
   protected readonly isOpen = signal(false);
 
+  protected readonly positions = computed<ConnectedPosition[]>(() =>
+    this.align() === 'end'
+      ? [{ ...end, ...below }, { ...end, ...above }, { ...start, ...below }, { ...start, ...above }]
+      : [{ ...start, ...below }, { ...start, ...above }, { ...end, ...below }, { ...end, ...above }],
+  );
+  protected readonly scrollStrategy = inject(Overlay).scrollStrategies.reposition({ autoClose: true });
+  protected readonly width = signal<number | null>(null);
+
+  private readonly menuEl = viewChild<ElementRef<HTMLElement>>('menu');
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
   private readonly itemEls = viewChildren<ElementRef<HTMLButtonElement>>('item');
 
@@ -95,13 +112,19 @@ export class MenuButton {
   }
 
   protected onDocumentPointer(event: Event): void {
-    if (this.isOpen() && !this.host.nativeElement.contains(event.target as Node)) {
+    const target = event.target as Node;
+    if (
+      this.isOpen() &&
+      !this.host.nativeElement.contains(target) &&
+      !this.menuEl()?.nativeElement.contains(target)
+    ) {
       this.close(false);
     }
   }
 
   private openAt(at: 'first' | 'last'): void {
     if (this.disabled()) return;
+    this.width.set(this.block() ? this.trigger().nativeElement.offsetWidth : null);
     this.isOpen.set(true);
     afterNextRender(
       () => {
@@ -112,7 +135,7 @@ export class MenuButton {
     );
   }
 
-  private close(refocus: boolean): void {
+  protected close(refocus: boolean): void {
     this.isOpen.set(false);
     if (refocus) this.trigger().nativeElement.focus();
   }

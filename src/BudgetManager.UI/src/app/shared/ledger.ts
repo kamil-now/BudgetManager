@@ -3,14 +3,14 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, Subscription, finalize, map, shareReplay } from 'rxjs';
 import { FeedFilters, LedgerFeedPageDTO } from './feed-models';
 import {
-  CreateLedgerAllocationTemplateBody,
+  AllocationTemplateDTO,
+  CreateAllocationTemplateBody,
   CreateLedgerCommand,
-  LedgerAllocationTemplateDTO,
   LedgerDTO,
   LedgerListItem,
   LedgerStatisticsDTO,
   StatisticsFilters,
-  UpdateLedgerAllocationTemplateBody,
+  UpdateAllocationTemplateBody,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -120,18 +120,18 @@ export class LedgerService {
     return this.http.post<string>('/api/ledgers', command);
   }
 
-  getAllocationTemplates(ledgerId: string): Observable<LedgerAllocationTemplateDTO[]> {
-    return this.http.get<LedgerAllocationTemplateDTO[]>(`/api/ledgers/${ledgerId}/allocationTemplates`);
+  getAllocationTemplates(ledgerId: string): Observable<AllocationTemplateDTO[]> {
+    return this.http.get<AllocationTemplateDTO[]>(`/api/ledgers/${ledgerId}/allocationTemplates`);
   }
 
-  createAllocationTemplate(ledgerId: string, body: CreateLedgerAllocationTemplateBody): Observable<string> {
+  createAllocationTemplate(ledgerId: string, body: CreateAllocationTemplateBody): Observable<string> {
     return this.http.post<string>(`/api/ledgers/${ledgerId}/allocationTemplates`, { ledgerId, ...body });
   }
 
   updateAllocationTemplate(
     ledgerId: string,
     templateId: string,
-    body: UpdateLedgerAllocationTemplateBody,
+    body: UpdateAllocationTemplateBody,
   ): Observable<void> {
     return this.http.put<void>(`/api/ledgers/${ledgerId}/allocationTemplates/${templateId}`, {
       ledgerId,

@@ -62,14 +62,7 @@ public class CompleteWorkflowTest(ITestOutputHelper testOutputHelper, ApiFixture
               new("Utilities"),
               new("Entertainment"),
               new("Savings")
-              ],
-              [new("Default", [
-                new("Food", 0, AllocationType.Fixed, Amount: 600),
-                new("Rent", 1, AllocationType.Fixed, Amount: 800),
-                new("Utilities", 2, AllocationType.Fixed, Amount: 200),
-                new("Entertainment", 3, AllocationType.Percent, Percent: 20),
-                new("Savings", 4, AllocationType.Remainder)
-              ])])],
+              ])],
               [
                 new(new(256, "EUR"), "Cash"),
                 new(new(2048, "EUR"), "Main Account"),
@@ -376,13 +369,7 @@ public class CompleteWorkflowTest(ITestOutputHelper testOutputHelper, ApiFixture
                 new("Flights"),
                 new("Hotels"),
                 new("Spending money")
-            ],
-            AllocationTemplates: [new("Trip", [
-                new("Flights", 0, AllocationType.Fixed, Amount: 500),
-                new("Hotels", 1, AllocationType.Fixed, Amount: 700),
-                new("Spending money", 2, AllocationType.Percent, Percent: 50),
-                new("Spending money", 3, AllocationType.Remainder)
-            ])]);
+            ]);
 
         var response = await Client.PostAsJsonAsync("/api/budgets", command);
 
@@ -408,6 +395,18 @@ public class CompleteWorkflowTest(ITestOutputHelper testOutputHelper, ApiFixture
                 x => x.Funds.Count().ShouldBe(command.Funds.Count()),
                 x => x.Funds.Select(f => f.Name).ShouldBe(command.Funds.Select(f => f.Name), ignoreOrder: true),
                 x => x.Balance.Keys.ShouldBeEmpty());
+
+        var funds = budget.Funds.ToDictionary(x => x.Name, x => x.Id);
+        var templateResponse = await Client.PostAsJsonAsync($"/api/ledgers/{_testState.LedgerId}/allocationTemplates", new CreateLedgerAllocationTemplateCommand(
+            _testState.LedgerId.Value,
+            "Trip",
+            [
+                new(funds["Flights"], 0, AllocationType.Fixed, Amount: 500),
+                new(funds["Hotels"], 1, AllocationType.Fixed, Amount: 700),
+                new(funds["Spending money"], 2, AllocationType.Percent, Percent: 50),
+                new(funds["Spending money"], 3, AllocationType.Remainder)
+            ]));
+        templateResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await templateResponse.Content.ReadAsStringAsync());
 
         _testState.BudgetId = id;
         _testState.CreatedBudget = command;

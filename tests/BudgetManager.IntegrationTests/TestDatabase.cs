@@ -1,5 +1,7 @@
 using BudgetManager.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -10,10 +12,17 @@ public static class TestDatabase
     private static readonly SemaphoreSlim ContainerGate = new(1, 1);
     private static PostgreSqlContainer? _container;
 
-    public static string CreateMigratedDatabase()
-        => Task.Run(CreateMigratedDatabaseAsync).GetAwaiter().GetResult();
+    public static string CreateMigratedDatabase(string? targetMigration = null)
+        => Task.Run(() => CreateMigratedDatabaseAsync(targetMigration)).GetAwaiter().GetResult();
 
-    private static async Task<string> CreateMigratedDatabaseAsync()
+    public static async Task MigrateAsync(string connectionString)
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(connectionString).Options;
+        await using var context = new ApplicationDbContext(options);
+        await context.Database.MigrateAsync();
+    }
+
+    private static async Task<string> CreateMigratedDatabaseAsync(string? targetMigration)
     {
         var container = await StartContainerAsync();
         var connectionString = new NpgsqlConnectionStringBuilder(container.GetConnectionString())
@@ -24,7 +33,7 @@ public static class TestDatabase
 
         var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(connectionString).Options;
         await using var context = new ApplicationDbContext(options);
-        await context.Database.MigrateAsync();
+        await context.GetService<IMigrator>().MigrateAsync(targetMigration);
 
         return connectionString;
     }

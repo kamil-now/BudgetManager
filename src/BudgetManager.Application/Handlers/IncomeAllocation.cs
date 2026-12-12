@@ -19,7 +19,6 @@ internal static class IncomeAllocation
         var amounts = allocation switch
         {
             { TemplateId: { } templateId } => await FromTemplateAsync(store, templateId, income, ledgerId, cancellationToken),
-            { LedgerTemplate: { } ledgerTemplate } => await FromLedgerTemplateAsync(store, ledgerTemplate, income, ledgerId, cancellationToken),
             _ => await FromLinesAsync(store, allocation.Lines ?? [], income, ledgerId, cancellationToken)
         };
 
@@ -37,90 +36,14 @@ internal static class IncomeAllocation
 
     private static async Task<IReadOnlyList<FundAmount>> FromTemplateAsync(IEntityStore store, Guid templateId, Money income, Guid ledgerId, CancellationToken cancellationToken)
     {
-        if (!await store.ExistsAsync<AllocationTemplate>(x => x.Id == templateId && x.Budget.LedgerId == ledgerId, cancellationToken))
+        if (!await store.ExistsAsync<LedgerAllocationTemplate>(x => x.Id == templateId && x.LedgerId == ledgerId, cancellationToken))
         {
             throw new ValidationException("Allocation template must belong to the account's ledger.");
         }
 
-        var template = await store.GetAsync<AllocationTemplate>(templateId, [x => x.Lines], cancellationToken);
+        var template = await store.GetAsync<LedgerAllocationTemplate>(templateId, [x => x.Lines], cancellationToken);
 
         return Split(income, template.ToRules());
-    }
-
-    /// <summary>
-    /// Splits <paramref name="income"/> between budgets by the ledger template, then each budget's share between its funds
-    /// by the one picked budget template of that budget. A budget with several lines gets one share, their sum.
-    /// </summary>
-    private static async Task<IReadOnlyList<FundAmount>> FromLedgerTemplateAsync(
-        IEntityStore store,
-        LedgerAllocationInput input,
-        Money income,
-        Guid ledgerId,
-        CancellationToken cancellationToken)
-    {
-        if (!await store.ExistsAsync<LedgerAllocationTemplate>(x => x.Id == input.TemplateId && x.LedgerId == ledgerId, cancellationToken))
-        {
-            throw new ValidationException("Ledger allocation template must belong to the account's ledger.");
-        }
-
-        var ledgerTemplate = await store.GetAsync<LedgerAllocationTemplate>(input.TemplateId, [x => x.Lines], cancellationToken);
-
-        var budgetTemplates = await PickBudgetTemplatesAsync(store, input.BudgetTemplateIds ?? [], ledgerTemplate, cancellationToken);
-
-        EnsureReachesMinimum(income, ledgerTemplate.ToRules());
-        var budgetShares = AllocationCalculator.Split(income.Amount, ledgerTemplate.ToRules())
-            .GroupBy(x => x.TargetId)
-            .Select(g => (BudgetId: g.Key, Amount: g.Sum(x => x.Amount)));
-
-        var amounts = new List<FundAmount>();
-        foreach (var (budgetId, amount) in budgetShares)
-        {
-            var template = budgetTemplates[budgetId];
-            var rules = template.ToRules();
-            var minimum = AllocationCalculator.Minimum(rules);
-            if (amount < minimum)
-            {
-                throw new ValidationException(FormattableString.Invariant(
-                    $"Share {amount:0.##} {income.Currency} of allocation template {template.Name} is below its minimum of {minimum:0.##} {income.Currency}."));
-            }
-
-            amounts.AddRange(AllocationCalculator.Allocate(amount, rules));
-        }
-
-        return amounts;
-    }
-
-    /// <summary>
-    /// The picked budget template of every budget of <paramref name="ledgerTemplate"/>, by budget: exactly one per budget,
-    /// none for any other budget.
-    /// </summary>
-    private static async Task<Dictionary<Guid, AllocationTemplate>> PickBudgetTemplatesAsync(
-        IEntityStore store,
-        IEnumerable<Guid> budgetTemplateIds,
-        LedgerAllocationTemplate ledgerTemplate,
-        CancellationToken cancellationToken)
-    {
-        var templates = new List<AllocationTemplate>();
-        foreach (var id in budgetTemplateIds.Distinct())
-        {
-            templates.Add(await store.GetAsync<AllocationTemplate>(id, [x => x.Lines], cancellationToken));
-        }
-
-        var budgetIds = ledgerTemplate.Lines.Select(x => x.BudgetId).ToHashSet();
-        if (templates.Any(x => !budgetIds.Contains(x.BudgetId)))
-        {
-            throw new ValidationException("Budget allocation templates must belong to budgets of the ledger allocation template.");
-        }
-        if (templates.GroupBy(x => x.BudgetId).Any(g => g.Count() > 1))
-        {
-            throw new ValidationException("Only one allocation template can be picked per budget.");
-        }
-        if (templates.Count != budgetIds.Count)
-        {
-            throw new ValidationException("Every budget of the ledger allocation template needs an allocation template.");
-        }
-
-        return templates.ToDictionary(x => x.BudgetId);
     }
 
     private static void EnsureReachesMinimum(Money income, IReadOnlyList<AllocationRule> rules)
@@ -148,17 +71,10 @@ internal static class IncomeAllocation
         CancellationToken cancellationToken)
     {
         var rules = lines.Select(x => x.ToRule()).ToArray();
-        var fundIds = rules.Select(x => x.TargetId).Distinct().ToArray();
-
-        var funds = await store.GetAsync<Fund>(x => fundIds.Contains(x.Id) && x.Budget.LedgerId == ledgerId, cancellationToken);
-        if (funds.Count() != fundIds.Length)
-        {
-            throw new ValidationException("Allocated funds must belong to a budget in the account's ledger.");
-        }
-
+        await store.EnsureFundsOfLedgerAsync(rules.Select(x => x.FundId), ledgerId, cancellationToken);
 
         IReadOnlyList<FundAmount> amounts = rules.Any(x => x.Value < 0)
-            ? [.. rules.Where(x => x.Value != 0).Select(x => new FundAmount(x.TargetId, x.Value))]
+            ? [.. rules.Where(x => x.Value != 0).Select(x => new FundAmount(x.FundId, x.Value))]
             : Split(income, rules);
         if (amounts.Count == 0)
         {

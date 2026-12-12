@@ -58,8 +58,7 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
         await RegisterAndLogin();
         var ledger = await CreateLedgerAsync();
         var accountId = ledger.Accounts.Single().Id;
-        var budgetId = ledger.Budgets.Single().Id;
-        var post = await Client.PostAsJsonAsync($"/api/budgets/{budgetId}/allocationTemplates", new
+        var post = await Client.PostAsJsonAsync($"/api/ledgers/{ledger.Id}/allocationTemplates", new
         {
             name = "Salary",
             lines = new object[]

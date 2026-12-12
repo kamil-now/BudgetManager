@@ -1,4 +1,5 @@
 using BudgetManager.Domain.Entities;
+using BudgetManager.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
@@ -35,44 +36,18 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
     }
 
     [Fact]
-    public async Task Delete_WhenBudgetHasAllocationTemplates_DeletesTemplatesAndLines()
+    public async Task Delete_WhenFundHasLedgerAllocationTemplateLines_DeletesLines()
     {
         // Arrange
         var (user, ledger, budget) = NewBudget();
-        var (fund, template, line) = NewAllocation(budget);
+        var (fund, template, line) = NewAllocation(ledger, budget);
         var dbContext = GetContext();
         dbContext.Users.Add(user);
         dbContext.Ledgers.Add(ledger);
         dbContext.Budgets.Add(budget);
         dbContext.Funds.Add(fund);
-        dbContext.AllocationTemplates.Add(template);
-        dbContext.AllocationTemplateLines.Add(line);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        // Act
-        var other = GetContext();
-        other.Budgets.Remove(await other.Budgets.SingleAsync(x => x.Id == budget.Id));
-        await other.SaveChangesAsync(CancellationToken.None);
-
-        // Assert
-        var result = GetContext();
-        (await result.AllocationTemplates.AnyAsync(x => x.Id == template.Id)).ShouldBeFalse();
-        (await result.AllocationTemplateLines.AnyAsync(x => x.Id == line.Id)).ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task Delete_WhenFundHasAllocationTemplateLines_DeletesLines()
-    {
-        // Arrange
-        var (user, ledger, budget) = NewBudget();
-        var (fund, template, line) = NewAllocation(budget);
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Budgets.Add(budget);
-        dbContext.Funds.Add(fund);
-        dbContext.AllocationTemplates.Add(template);
-        dbContext.AllocationTemplateLines.Add(line);
+        dbContext.LedgerAllocationTemplates.Add(template);
+        dbContext.LedgerAllocationTemplateLines.Add(line);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act
@@ -82,173 +57,33 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
 
         // Assert
         var result = GetContext();
-        (await result.AllocationTemplateLines.AnyAsync(x => x.Id == line.Id)).ShouldBeFalse();
+        (await result.LedgerAllocationTemplateLines.AnyAsync(x => x.Id == line.Id)).ShouldBeFalse();
+        (await result.LedgerAllocationTemplates.AnyAsync(x => x.Id == template.Id)).ShouldBeTrue();
     }
 
     [Fact]
-    public async Task Delete_WhenAllocationTemplateHasLines_DeletesLines()
+    public async Task Delete_WhenBudgetFundHasLedgerAllocationTemplateLines_DeletesLines()
     {
         // Arrange
         var (user, ledger, budget) = NewBudget();
-        var (fund, template, line) = NewAllocation(budget);
+        var (fund, template, line) = NewAllocation(ledger, budget);
         var dbContext = GetContext();
         dbContext.Users.Add(user);
         dbContext.Ledgers.Add(ledger);
         dbContext.Budgets.Add(budget);
         dbContext.Funds.Add(fund);
-        dbContext.AllocationTemplates.Add(template);
-        dbContext.AllocationTemplateLines.Add(line);
+        dbContext.LedgerAllocationTemplates.Add(template);
+        dbContext.LedgerAllocationTemplateLines.Add(line);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act
         var other = GetContext();
-        other.AllocationTemplates.Remove(await other.AllocationTemplates.SingleAsync(x => x.Id == template.Id));
+        other.Budgets.Remove(await other.Budgets.SingleAsync(x => x.Id == budget.Id));
         await other.SaveChangesAsync(CancellationToken.None);
 
         // Assert
         var result = GetContext();
-        (await result.AllocationTemplateLines.AnyAsync(x => x.Id == line.Id)).ShouldBeFalse();
-        (await result.Funds.AnyAsync(x => x.Id == fund.Id)).ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task Remove_WhenLineIsRemovedFromTemplateLines_DeletesLine()
-    {
-        // Arrange
-        var (user, ledger, budget) = NewBudget();
-        var (fund, template, line) = NewAllocation(budget);
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Budgets.Add(budget);
-        dbContext.Funds.Add(fund);
-        dbContext.AllocationTemplates.Add(template);
-        dbContext.AllocationTemplateLines.Add(line);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        // Act
-        var other = GetContext();
-        var loaded = await other.AllocationTemplates.Include(x => x.Lines).SingleAsync(x => x.Id == template.Id);
-        loaded.Lines.Remove(loaded.Lines.Single());
-        await other.SaveChangesAsync(CancellationToken.None);
-
-        // Assert
-        var result = GetContext();
-        (await result.AllocationTemplateLines.AnyAsync(x => x.Id == line.Id)).ShouldBeFalse();
-        (await result.AllocationTemplates.AnyAsync(x => x.Id == template.Id)).ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task Add_SavesAllocationTemplateLinesByType()
-    {
-        // Arrange
-        var (user, ledger, budget) = NewBudget();
-        var fixedFund = new Fund { BudgetId = budget.Id, Name = $"Fund {Guid.NewGuid()}" };
-        var percentFund = new Fund { BudgetId = budget.Id, Name = $"Fund {Guid.NewGuid()}" };
-        var template = new AllocationTemplate { BudgetId = budget.Id, Name = "Template" };
-        var fixedLine = new FixedAllocationTemplateLine { AllocationTemplateId = template.Id, FundId = fixedFund.Id, Sequence = 0, Amount = 123.45m };
-        var percentLine = new PercentAllocationTemplateLine { AllocationTemplateId = template.Id, FundId = percentFund.Id, Sequence = 1, Percent = 12.34m };
-        var remainderLine = new RemainderAllocationTemplateLine { AllocationTemplateId = template.Id, FundId = percentFund.Id, Sequence = 2 };
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Budgets.Add(budget);
-        dbContext.Funds.AddRange(fixedFund, percentFund);
-        dbContext.AllocationTemplates.Add(template);
-
-        // Act
-        dbContext.AllocationTemplateLines.AddRange(fixedLine, percentLine, remainderLine);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        // Assert
-        var result = GetContext();
-        (await result.AllocationTemplateLines.SingleAsync(x => x.Id == fixedLine.Id))
-            .ShouldBeOfType<FixedAllocationTemplateLine>().Amount.ShouldBe(123.45m);
-        (await result.AllocationTemplateLines.SingleAsync(x => x.Id == percentLine.Id))
-            .ShouldBeOfType<PercentAllocationTemplateLine>().Percent.ShouldBe(12.34m);
-        (await result.AllocationTemplateLines.SingleAsync(x => x.Id == remainderLine.Id))
-            .ShouldBeOfType<RemainderAllocationTemplateLine>().Sequence.ShouldBe(2);
-    }
-
-    [Fact]
-    public async Task Add_WhenBudgetAlreadyHasAllocationTemplateWithName_ThrowsException()
-    {
-        // Arrange
-        var (user, ledger, budget) = NewBudget();
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Budgets.Add(budget);
-        dbContext.AllocationTemplates.Add(new AllocationTemplate { BudgetId = budget.Id, Name = "Salary" });
-        await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        // Act & Assert
-        var other = GetContext();
-        other.AllocationTemplates.Add(new AllocationTemplate { BudgetId = budget.Id, Name = "Salary" });
-        await Should.ThrowAsync<DbUpdateException>(() => other.SaveChangesAsync(CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task Add_WhenBudgetAlreadyHasAllocationTemplateWithAnotherName_SavesIt()
-    {
-        // Arrange
-        var (user, ledger, budget) = NewBudget();
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Budgets.Add(budget);
-        dbContext.AllocationTemplates.Add(new AllocationTemplate { BudgetId = budget.Id, Name = "Salary" });
-        await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        // Act
-        var other = GetContext();
-        other.AllocationTemplates.Add(new AllocationTemplate { BudgetId = budget.Id, Name = "Bonus" });
-        await other.SaveChangesAsync(CancellationToken.None);
-
-        // Assert
-        (await GetContext().AllocationTemplates.CountAsync(x => x.BudgetId == budget.Id)).ShouldBe(2);
-    }
-
-    [Fact]
-    public async Task Add_WhenTwoBudgetsHaveTemplateWithSameName_SavesBoth()
-    {
-        // Arrange
-        var (user, ledger, budget) = NewBudget();
-        var second = new Budget { LedgerId = ledger.Id, Name = $"Budget {Guid.NewGuid()}" };
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Budgets.AddRange(budget, second);
-        dbContext.AllocationTemplates.AddRange(
-            new AllocationTemplate { BudgetId = budget.Id, Name = "Salary" },
-            new AllocationTemplate { BudgetId = second.Id, Name = "Salary" });
-
-        // Act & Assert
-        await Should.NotThrowAsync(() => dbContext.SaveChangesAsync(CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task Add_WhenFundAlreadyHasLineInAllocationTemplate_SavesSecondLine()
-    {
-        // Arrange
-        var (user, ledger, budget) = NewBudget();
-        var (fund, template, line) = NewAllocation(budget);
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Budgets.Add(budget);
-        dbContext.Funds.Add(fund);
-        dbContext.AllocationTemplates.Add(template);
-        dbContext.AllocationTemplateLines.Add(line);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        // Act
-        var other = GetContext();
-        other.AllocationTemplateLines.Add(new PercentAllocationTemplateLine { AllocationTemplateId = template.Id, FundId = fund.Id, Sequence = 1, Percent = 10 });
-        await other.SaveChangesAsync(CancellationToken.None);
-
-        // Assert
-        (await GetContext().AllocationTemplateLines.CountAsync(x => x.AllocationTemplateId == template.Id && x.FundId == fund.Id)).ShouldBe(2);
+        (await result.LedgerAllocationTemplateLines.AnyAsync(x => x.Id == line.Id)).ShouldBeFalse();
     }
 
     private static (User User, Ledger Ledger, Budget Budget) NewBudget()
@@ -264,11 +99,18 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
         return (user, ledger, budget);
     }
 
-    private static (Fund Fund, AllocationTemplate Template, AllocationTemplateLine Line) NewAllocation(Budget budget)
+    private static (Fund Fund, LedgerAllocationTemplate Template, LedgerAllocationTemplateLine Line) NewAllocation(Ledger ledger, Budget budget)
     {
         var fund = new Fund { BudgetId = budget.Id, Name = $"Fund {Guid.NewGuid()}" };
-        var template = new AllocationTemplate { BudgetId = budget.Id, Name = "Template" };
-        var line = new FixedAllocationTemplateLine { AllocationTemplateId = template.Id, FundId = fund.Id, Sequence = 0, Amount = 100 };
+        var template = new LedgerAllocationTemplate { LedgerId = ledger.Id, Name = "Template" };
+        var line = new LedgerAllocationTemplateLine
+        {
+            LedgerAllocationTemplateId = template.Id,
+            FundId = fund.Id,
+            Sequence = 0,
+            Type = AllocationType.Fixed,
+            Amount = 100
+        };
         return (fund, template, line);
     }
 }

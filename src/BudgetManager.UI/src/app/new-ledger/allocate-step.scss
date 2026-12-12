@@ -15,10 +15,6 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-
-  .hint {
-    margin: 0;
-  }
 }
 
 .plan-head {
@@ -30,11 +26,6 @@
 
   .section-title {
     margin: 0;
-  }
-
-  .fill-from {
-    min-width: 0;
-    max-width: 100%;
   }
 }
 

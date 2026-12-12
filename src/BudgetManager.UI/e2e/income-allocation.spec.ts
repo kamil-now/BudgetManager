@@ -61,7 +61,7 @@ test.describe('income allocation', () => {
     await page.close();
   });
 
-  test('allocates an income with the budget template', async () => {
+  test('allocates an income with the ledger template', async () => {
     await page.goto('/dashboard');
     await startIncome('3000', 'Salary Template E2E');
     await expect(mode('Don\'t allocate')).toHaveAttribute('aria-pressed', 'true');

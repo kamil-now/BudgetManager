@@ -33,21 +33,6 @@ test.describe('new-ledger wizard', () => {
     await expect(page.locator('.budget-card')).toHaveCount(1);
   });
 
-  test('offers a named, removable allocation template per budget', async () => {
-    await page.goto('/new-ledger');
-    await page.getByRole('button', { name: 'Continue' }).click();
-
-    const card = page.locator('.budget-card').first();
-    const templateName = card.getByRole('textbox', { name: 'Template name', exact: true });
-    await expect(templateName).toHaveValue('Default');
-    await expect(card.getByRole('list', { name: 'Steps' }).getByRole('listitem')).toHaveCount(5);
-
-    await card.getByRole('button', { name: 'Remove template' }).click();
-    await expect(templateName).toHaveCount(0);
-    await card.getByRole('button', { name: 'Add allocation template' }).click();
-    await expect(templateName).toBeVisible();
-  });
-
   test('creates a ledger with multiple budgets and shows them on the dashboard', async () => {
     await page.goto('/new-ledger');
 
@@ -66,6 +51,9 @@ test.describe('new-ledger wizard', () => {
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(page.getByRole('heading', { name: 'Allocate your balances' })).toBeVisible();
+    await page
+      .getByRole('button', { name: '+ rest into EUR: Main budget / Savings', exact: true })
+      .click();
     await page.getByRole('button', { name: 'Create ledger' }).click();
 
     await page.waitForURL('**/dashboard');
@@ -98,18 +86,18 @@ test.describe('new-ledger wizard', () => {
 
   const fundAmount = (label: string) => page.getByLabel(label, { exact: true });
 
-  test('pre-fills the allocation from the template and blocks Create until all is allocated', async () => {
+  test('starts with nothing allocated and blocks Create until all is allocated', async () => {
     await toAllocateStep('Allocate Step E2E');
 
     const eur = page.getByRole('region', { name: /EUR · 6,400\.00\s?EUR to allocate/ });
     await expect(eur).toBeVisible();
-    await expect(fundAmount('EUR: Main budget / Food')).toHaveValue('600');
-    await expect(fundAmount('EUR: Main budget / Rent')).toHaveValue('800');
-    await expect(fundAmount('EUR: Main budget / Utilities')).toHaveValue('200');
-    await expect(fundAmount('EUR: Main budget / Entertainment')).toHaveValue('960');
-    await expect(fundAmount('EUR: Main budget / Savings')).toHaveValue('3840');
-    await expect(eur.locator('.plan-totals')).toContainText(/Left\s*0\.00\s?EUR/);
+    await expect(fundAmount('EUR: Main budget / Food')).toHaveValue('');
+    await expect(eur.locator('.plan-totals')).toContainText(/Left\s*6,400\.00\s?EUR/);
 
+    await fundAmount('EUR: Main budget / Food').fill('600');
+    await fundAmount('EUR: Main budget / Rent').fill('800');
+    await fundAmount('EUR: Main budget / Utilities').fill('200');
+    await fundAmount('EUR: Main budget / Entertainment').fill('960');
     await fundAmount('EUR: Main budget / Savings').fill('3000');
     await expect(eur.locator('.plan-totals')).toContainText(/Left\s*840\.00\s?EUR/);
     await page.getByRole('button', { name: 'Create ledger' }).click();
@@ -135,8 +123,8 @@ test.describe('new-ledger wizard', () => {
     await expect(page.getByRole('group', { name: 'Unallocated', exact: true })).toHaveCount(0);
   });
 
-  test('starts a currency without a template at zero and skips non-positive totals', async () => {
-    await toAllocateStep('No Template E2E', async () => {
+  test('starts a currency at zero and skips non-positive totals', async () => {
+    await toAllocateStep('Zero Start E2E', async () => {
       const first = page.getByRole('list', { name: 'Accounts' }).getByRole('listitem')
         .first();
       await first.getByLabel('Currency').selectOption('USD');
@@ -147,7 +135,6 @@ test.describe('new-ledger wizard', () => {
 
     await expect(page.getByText(/Nothing to allocate in EUR \(total 0\.00\s?EUR\)\./)).toBeVisible();
     const usd = page.getByRole('region', { name: /USD · 100\.00\s?USD to allocate/ });
-    await expect(usd).toContainText('No template fits this USD total');
     await expect(fundAmount('USD: Main budget / Food')).toHaveValue('');
     await expect(usd.locator('.plan-totals')).toContainText(/Left\s*100\.00\s?USD/);
 

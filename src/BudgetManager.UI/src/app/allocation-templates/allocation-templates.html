@@ -1,0 +1,95 @@
+@if (budgets(); as list) {
+  @if (editing(); as target) {
+    <app-allocation-template-editor
+      [template]="target === 'new' ? null : target"
+      [budgets]="list"
+      (closed)="editing.set(null)"
+      (saved)="onSaved()"
+    />
+  } @else {
+    <app-modal
+      size="md"
+      [title]="'templates.title' | t"
+      [submitLabel]="'templates.new' | t"
+      [error]="error()"
+      (closed)="closed.emit()"
+      (submitted)="add(list)"
+    >
+      @switch (loadState()) {
+        @case ('loading') {
+          <p class="muted small" role="status">{{ 'templates.loading' | t }}</p>
+        }
+        @case ('error') {
+          <div class="load-error">
+            <p class="error" role="alert">{{ loadError() }}</p>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="load()">
+              {{ 'common.tryAgain' | t }}
+            </button>
+          </div>
+        }
+        @default {
+          @if (!hasFunds(list)) {
+            <p class="muted small">{{ 'templates.noFunds' | t }}</p>
+          }
+          @if (templates().length === 0) {
+            <p class="muted small">{{ 'templates.none' | t }}</p>
+          } @else {
+            <ul class="flat-list" [attr.aria-label]="'templates.list' | t">
+              @for (t of templates(); track t.id) {
+                <li class="tpl-row">
+                  <span class="tpl-name">{{ t.name }}</span>
+                  <span class="tpl-min">
+                    @if (t.minimumAmount > 0) {
+                      {{ 'templates.minimum' | t: { amount: formatAmount(t.minimumAmount) } }}
+                    } @else {
+                      {{ 'templates.noMinimum' | t }}
+                    }
+                  </span>
+                  @if (confirmingId() === t.id) {
+                    <span class="confirm-actions" role="group" [attr.aria-label]="'templates.confirmRemove' | t: { name: t.name }">
+                      <button
+                        type="button"
+                        class="btn btn-danger btn-sm"
+                        [disabled]="removing()"
+                        (click)="remove(t)"
+                      >
+                        {{ (removing() ? 'templates.removing' : 'templates.yesRemove') | t }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        [disabled]="removing()"
+                        (click)="confirmingId.set(null)"
+                      >
+                        {{ 'templates.keep' | t }}
+                      </button>
+                    </span>
+                  } @else {
+                    <span class="confirm-actions">
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        [attr.aria-label]="'templates.editNamed' | t: { name: t.name }"
+                        (click)="editing.set(t)"
+                      >
+                        {{ 'templates.edit' | t }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-danger btn-sm"
+                        [attr.aria-label]="'templates.removeNamed' | t: { name: t.name }"
+                        (click)="askRemove(t.id)"
+                      >
+                        {{ 'templates.remove' | t }}
+                      </button>
+                    </span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      }
+    </app-modal>
+  }
+}

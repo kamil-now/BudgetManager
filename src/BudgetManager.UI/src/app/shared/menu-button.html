@@ -1,5 +1,7 @@
 <button
   #trigger
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
   type="button"
   aria-haspopup="menu"
   [class]="triggerClass()"
@@ -14,11 +16,23 @@
 >
   <ng-content />
 </button>
-@if (isOpen()) {
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="isOpen()"
+  [cdkConnectedOverlayPositions]="positions()"
+  [cdkConnectedOverlayPush]="true"
+  [cdkConnectedOverlayViewportMargin]="8"
+  [cdkConnectedOverlayFlexibleDimensions]="true"
+  [cdkConnectedOverlayScrollStrategy]="scrollStrategy"
+  [cdkConnectedOverlayWidth]="width() ?? ''"
+  (detach)="close(false)"
+>
   <div
+    #menu
     class="menu"
     role="menu"
-    [class.menu--end]="align() === 'end'"
+    [class.menu--block]="width() !== null"
     [id]="id"
     [attr.aria-labelledby]="id + '-trigger'"
   >
@@ -48,4 +62,4 @@
       }
     }
   </div>
-}
+</ng-template>

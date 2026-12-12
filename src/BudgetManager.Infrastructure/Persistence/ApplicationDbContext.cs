@@ -12,8 +12,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<AccountTransfer> AccountTransfers { get; set; }
     public DbSet<Budget> Budgets { get; set; }
     public DbSet<Fund> Funds { get; set; }
-    public DbSet<AllocationTemplate> AllocationTemplates { get; set; }
-    public DbSet<AllocationTemplateLine> AllocationTemplateLines { get; set; }
     public DbSet<LedgerAllocationTemplate> LedgerAllocationTemplates { get; set; }
     public DbSet<LedgerAllocationTemplateLine> LedgerAllocationTemplateLines { get; set; }
     public DbSet<FundTransaction> FundTransactions { get; set; }

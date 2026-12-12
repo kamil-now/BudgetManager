@@ -24,7 +24,7 @@ public sealed class CreateLedgerHandler(ICurrentUserService currentUser, IEntity
                 LedgerId = ledgerId,
                 Name = b.Name
             };
-            budget.AddFundsAndTemplates(b.Funds, b.AllocationTemplates);
+            budget.AddFunds(b.Funds);
             return budget;
         }).ToList();
 
@@ -98,7 +98,6 @@ public sealed class CreateLedgerHandler(ICurrentUserService currentUser, IEntity
         {
             budget.Name.EnsureNotEmpty("Budget name").EnsureNotLongerThan(Constants.MaxNameLength, "Budget name");
             budget.Funds.EnsureNotEmpty().EnsureValidFunds();
-            budget.AllocationTemplates.EnsureValidAllocationTemplates(budget.Funds);
         }
 
         if (command.Budgets.GroupBy(x => x.Name).Any(g => g.Count() > 1))

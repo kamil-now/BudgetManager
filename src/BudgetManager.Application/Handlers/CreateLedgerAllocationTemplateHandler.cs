@@ -12,9 +12,9 @@ public sealed class CreateLedgerAllocationTemplateHandler(IEntityStore store) : 
     {
         command.LedgerId.EnsureNotEmpty();
         command.Name.EnsureNotEmpty("Allocation template name").EnsureNotLongerThan(Constants.MaxNameLength, "Allocation template name");
-        var lines = command.Lines.EnsureValidLedgerAllocationLines();
+        var lines = command.Lines.EnsureValidAllocationLines();
 
-        await LedgerAllocationTemplates.EnsureBudgetsOfLedgerAsync(store, lines, command.LedgerId, cancellationToken);
+        await store.EnsureFundsOfLedgerAsync(lines.Select(x => x.FundId), command.LedgerId, cancellationToken);
 
         if (await store.ExistsAsync<LedgerAllocationTemplate>(x => x.LedgerId == command.LedgerId && x.Name == command.Name, cancellationToken))
         {

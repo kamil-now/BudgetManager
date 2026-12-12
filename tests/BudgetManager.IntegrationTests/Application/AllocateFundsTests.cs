@@ -563,7 +563,7 @@ public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApplicationF
     /// Food: fixed 100, then Rent: 50 % of the rest, then the rest to Rent (or only the rest to <paramref name="fund"/>).
     /// </summary>
     private Task<Guid> SetTemplateAsync(LedgerDTO ledger, string? fund = null)
-        => CreateTemplateAsync(ledger.Budgets.Single().Id, "Template", fund is null
+        => CreateTemplateAsync(ledger.Id, "Template", fund is null
             ? [
                 new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100),
                 new AllocationLine(FundId(ledger, "Rent"), 1, AllocationType.Percent, Percent: 50),

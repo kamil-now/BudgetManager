@@ -11,7 +11,7 @@ public record UpdateLedgerAllocationTemplateCommand(
   Guid LedgerId,
   Guid TemplateId,
   string Name,
-  IEnumerable<LedgerAllocationLine> Lines
+  IEnumerable<AllocationLine> Lines
 ) : IRequest, IRequiresAccess
 {
     IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Ledger>(LedgerId)];

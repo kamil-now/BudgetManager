@@ -1,17 +1,8 @@
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { formatMoney } from '../shared/money';
-import {
-  AllocationPlan,
-  PlanBudget,
-  TemplateOption,
-  fundKey,
-  leftover,
-  refill,
-  templateOptions,
-} from './initial-allocation';
+import { AllocationPlan, PlanBudget, fundKey, leftover } from './initial-allocation';
 
 @Component({
   selector: 'app-allocate-step',
@@ -26,20 +17,6 @@ export class AllocateStep {
 
   protected readonly formatMoney = formatMoney;
   protected readonly key = fundKey;
-
-  protected options(plan: AllocationPlan): TemplateOption[] {
-    return templateOptions(this.budgets(), plan.total);
-  }
-
-  protected optionId(option: { budget: number; template: number }): string {
-    return `${option.budget}:${option.template}`;
-  }
-
-  protected optionLabel(option: TemplateOption, plan: AllocationPlan): string {
-    if (option.usable) return option.label;
-    const amount = formatMoney(option.minimum ?? 0, plan.currency);
-    return translate('split.needsAtLeast', { name: option.label, amount });
-  }
 
   protected left(plan: AllocationPlan): number {
     return leftover(plan.total, plan.amounts);
@@ -64,12 +41,6 @@ export class AllocateStep {
     const left = Math.round(this.left(plan) * 100);
     plan.amounts[key] = Math.max(0, current + left) / 100;
     this.emit();
-  }
-
-  protected fillFrom(plan: AllocationPlan, id: string): void {
-    const [budget, template] = id.split(':').map(Number);
-    const next = refill(plan, this.budgets(), { budget, template });
-    this.changed.emit(this.plans().map((p) => (p === plan ? next : p)));
   }
 
   private emit(): void {

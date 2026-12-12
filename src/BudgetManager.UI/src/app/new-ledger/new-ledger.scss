@@ -202,28 +202,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.template {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-
-  > * {
-    align-self: stretch;
-  }
-
-  .remove-budget {
-    align-self: flex-start;
-  }
-}
-
-.add-template {
-  margin-top: 10px;
-}
-
 .account {
   grid-template-columns: minmax(0, 1fr) minmax(0, 210px) 28px;
 }

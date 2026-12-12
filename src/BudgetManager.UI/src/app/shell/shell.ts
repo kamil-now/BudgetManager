@@ -1,3 +1,4 @@
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -12,14 +13,14 @@ import { filter, map, startWith } from 'rxjs';
 import { AccountOrder } from '../account-order/account-order';
 import { AddAccount } from '../add-account/add-account';
 import { AllocateFunds } from '../allocate-funds/allocate-funds';
-import { AllocationEditor } from '../allocation-editor/allocation-editor';
+import { AllocationTemplates } from '../allocation-templates/allocation-templates';
 import { AuthService } from '../auth/auth';
 import { SessionService } from '../auth/session';
 import { ConfirmDelete } from '../dashboard/confirm-delete/confirm-delete';
+import { ConfirmDeleteBudget } from '../dashboard/confirm-delete-budget/confirm-delete-budget';
 import { Exchange } from '../exchange/exchange';
 import { TranslationKey, currentLocale, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
-import { LedgerAllocationEditor } from '../ledger-allocation-editor/ledger-allocation-editor';
 import { NewBudget } from '../new-budget/new-budget';
 import { NewTransaction } from '../new-transaction/new-transaction';
 import { LedgerService } from '../shared/ledger';
@@ -48,11 +49,12 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
     AccountOrder,
     AddAccount,
     AllocateFunds,
-    AllocationEditor,
+    AllocationTemplates,
     BalanceCard,
+    CdkScrollable,
     ConfirmDelete,
+    ConfirmDeleteBudget,
     Exchange,
-    LedgerAllocationEditor,
     MenuButton,
     NewBudget,
     NewTransaction,

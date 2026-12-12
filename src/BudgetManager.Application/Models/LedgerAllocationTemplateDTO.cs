@@ -4,5 +4,5 @@ namespace BudgetManager.Application.Models;
 
 public record LedgerAllocationTemplateDTO(Guid Id, string Name, decimal MinimumAmount, IEnumerable<LedgerAllocationTemplateDTO.Line> Lines)
 {
-    public record Line(Guid BudgetId, string BudgetName, int Sequence, AllocationType Type, decimal? Amount, decimal? Percent);
+    public record Line(Guid FundId, string FundName, int Sequence, AllocationType Type, decimal? Amount, decimal? Percent);
 }

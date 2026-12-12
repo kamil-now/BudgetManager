@@ -62,12 +62,13 @@ export class BudgetCard {
 
   protected readonly menu = computed((): MenuEntry[] => [
     { type: 'item', id: 'edit', label: translate('budget.edit') },
-    { type: 'item', id: 'templates', label: translate('budgets.templates') },
+    { type: 'separator' },
+    { type: 'item', id: 'delete', label: translate('budgetDelete.action') },
   ]);
 
   protected onAction(action: string): void {
     const budget = this.budget();
     if (action === 'edit') this.ui.open({ kind: 'budget', budget });
-    if (action === 'templates') this.ui.open({ kind: 'templates', budget });
+    if (action === 'delete') this.ui.open({ kind: 'deleteBudget', budget });
   }
 }
