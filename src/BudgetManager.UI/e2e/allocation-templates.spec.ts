@@ -20,6 +20,9 @@ test.describe('allocation templates', () => {
   const percent = (line: number): Locator =>
     dialog().getByLabel(`Fund ${line} percent`, { exact: true });
   const takes = (line: number): Locator => dialog().locator('.takes').nth(line - 1);
+  const remainder = (line: number): Locator =>
+    dialog().getByLabel(`Fund ${line} remainder`, { exact: true });
+  const example = (): Locator => dialog().getByLabel('Example', { exact: true });
   const addStep = (): Promise<void> =>
     dialog().getByRole('button', { name: 'Add step', exact: true }).click();
   const save = (): Promise<void> =>
@@ -61,37 +64,39 @@ test.describe('allocation templates', () => {
     await expect(percent(4)).toHaveValue('20');
     await expect(percent(5)).toHaveCount(0);
     await expect(fundOf(5).locator('option:checked')).toHaveText('Savings');
-    await expect(dialog().locator('.steps-min')).toContainText(/Minimum 1,600\.00/);
+    await expect(dialog().locator('.tpl-min')).toContainText(/Minimum 1,600\.00/);
     await cancel();
   });
 
   test('previews how a sample amount runs through the steps', async () => {
     await openEditor();
-    await dialog().getByLabel('Try an amount', { exact: true }).fill('3000');
+    await example().fill('3000');
 
-    await expect(takes(1)).toContainText('800.00');
-    await expect(takes(4)).toContainText('280.00');
-    await expect(takes(5)).toContainText('1,120.00');
+    await expect(takes(1)).toContainText('3,000.00 − 800.00 = 2,200.00');
+    await expect(takes(4)).toContainText('1,400.00 × 20% = 280.00');
+    await expect(remainder(5)).toHaveValue('1,120.00');
+    await expect(dialog().locator('.takes')).toHaveCount(4);
 
     await dialog().getByRole('button', { name: 'Remove line 2', exact: true }).click();
     await expect(dialog().getByLabel('Fund 5 amount')).toHaveCount(0);
-    await expect(takes(3)).toContainText('320.00');
-    await expect(takes(4)).toContainText('1,280.00');
+    await expect(takes(3)).toContainText('1,600.00 × 20% = 320.00');
+    await expect(remainder(4)).toHaveValue('1,280.00');
     await cancel();
   });
 
   test('saves an edited template', async () => {
     await openEditor();
     await percent(4).fill('50');
-    await dialog().getByLabel('Try an amount', { exact: true }).fill('3000');
-    await expect(takes(4)).toContainText('700.00');
-    await expect(takes(5)).toContainText('700.00');
+    await example().fill('3000');
+    await expect(takes(4)).toContainText('1,400.00 × 50% = 700.00');
+    await expect(remainder(5)).toHaveValue('700.00');
 
     await save();
     await expect(dialog()).toBeHidden();
 
     await openEditor();
     await expect(percent(4)).toHaveValue('50');
+    await expect(example()).toHaveValue('3000');
     await cancel();
   });
 
@@ -135,9 +140,9 @@ test.describe('allocation templates', () => {
     await lineType(2, 'Percent').click();
     await percent(2).fill('10');
     await fundOf(3).selectOption({ label: 'Food' });
-    await dialog().getByLabel('Try an amount', { exact: true }).fill('300');
-    await expect(takes(2)).toContainText('20.00');
-    await expect(takes(3)).toContainText('180.00');
+    await example().fill('300');
+    await expect(takes(2)).toContainText('200.00 × 10% = 20.00');
+    await expect(remainder(3)).toHaveValue('180.00');
     await save();
     await expect(dialog()).toBeHidden();
 
@@ -146,6 +151,7 @@ test.describe('allocation templates', () => {
     await template('Dollar plan').click();
     await expect(amount(1)).toHaveValue('100');
     await expect(percent(2)).toHaveValue('10');
+    await expect(example()).toHaveValue('300');
     await cancel();
   });
 

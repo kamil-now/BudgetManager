@@ -22,8 +22,6 @@
         </div>
       }
       @default {
-        <p class="hint">{{ 'templates.help' | t }}</p>
-
         <div class="tpl-bar">
           <ul class="tpl-list" [attr.aria-label]="'templates.list' | t">
             @for (d of drafts(); track d.key) {
@@ -56,34 +54,29 @@
         @if (b.funds.length === 0) {
           <p class="muted small">{{ 'templates.noFunds' | t }}</p>
         } @else if (selected(); as draft) {
-          <div class="form-grid">
-            <div class="field">
-              <label for="ae-name">{{ 'templates.name' | t }}</label>
-              <div class="input">
-                <input
-                  id="ae-name"
-                  name="ae-name"
-                  type="text"
-                  autocomplete="off"
-                  [maxLength]="maxNameLength"
-                  [ngModel]="draft.name"
-                  (ngModelChange)="patch(draft.key, { name: $event })"
-                  (keydown.enter)="$event.preventDefault()"
-                />
-              </div>
+          <div class="tpl-top">
+            <div class="input name">
+              <input
+                id="ae-name"
+                name="ae-name"
+                type="text"
+                autocomplete="off"
+                [attr.aria-label]="'templates.name' | t"
+                [placeholder]="'templates.name' | t"
+                [maxLength]="maxNameLength"
+                [ngModel]="draft.name"
+                (ngModelChange)="patch(draft.key, { name: $event })"
+                (keydown.enter)="$event.preventDefault()"
+              />
             </div>
-          </div>
-
-          <app-allocation-steps
-            [funds]="funds()"
-            [steps]="draft.steps"
-            (stepsChange)="patch(draft.key, { steps: $event })"
-            [sample]="sampleIncome()"
-          />
-
-          <div class="field">
-            <label for="ae-sample">{{ 'templates.tryAmount' | t }}</label>
-            <div class="input">
+            <p class="tpl-min" aria-live="polite">
+              @if (minimumOf(draft); as min) {
+                {{ 'templates.minimum' | t: { amount: formatAmount(min) } }}
+              } @else {
+                {{ 'templates.noMinimum' | t }}
+              }
+            </p>
+            <div class="input example">
               <input
                 id="ae-sample"
                 name="ae-sample"
@@ -92,13 +85,21 @@
                 step="0.01"
                 min="0"
                 inputmode="decimal"
-                placeholder="0.00"
-                [ngModel]="sampleIncome()"
-                (ngModelChange)="sampleIncome.set($event)"
+                [attr.aria-label]="'templates.tryAmount' | t"
+                [placeholder]="'templates.tryAmount' | t"
+                [ngModel]="draft.example"
+                (ngModelChange)="setExample(draft, $event)"
                 (keydown.enter)="$event.preventDefault()"
               />
             </div>
           </div>
+
+          <app-allocation-steps
+            [funds]="funds()"
+            [steps]="draft.steps"
+            (stepsChange)="patch(draft.key, { steps: $event })"
+            [sample]="draft.example"
+          />
         } @else {
           <p class="muted small">{{ 'templates.none' | t }}</p>
         }

@@ -19,6 +19,13 @@
   flex-direction: column;
   gap: 4px;
 }
+:root {
+  --steps-cols: 28px minmax(12rem, 1fr) 148px 9rem 32px;
+}
+// Rows are flex items of a scrolling .flat-rows: without this they shrink below their content and overlap.
+.flat-rows > .flat-row {
+  flex-shrink: 0;
+}
 .flat-row {
   display: grid;
   align-items: center;

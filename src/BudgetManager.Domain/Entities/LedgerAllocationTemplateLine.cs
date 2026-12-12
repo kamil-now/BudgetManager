@@ -5,7 +5,7 @@ namespace BudgetManager.Domain.Entities;
 
 /// <summary>
 /// One step of a ledger's allocation template: a fixed <see cref="Amount"/>, a <see cref="Percent"/> of what is left,
-/// or the rest of it, for a budget.
+/// or the remainder of it, for a budget.
 /// </summary>
 public sealed class LedgerAllocationTemplateLine : Entity
 {

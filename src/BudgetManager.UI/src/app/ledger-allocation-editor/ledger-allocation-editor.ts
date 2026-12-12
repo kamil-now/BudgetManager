@@ -31,6 +31,7 @@ import { LedgerService } from '../shared/ledger';
 import { Modal } from '../shared/modal';
 import { BudgetDTO, LedgerAllocationLineInput, LedgerAllocationTemplateDTO } from '../shared/models';
 import { formatAmount } from '../shared/money';
+import { TemplateExamples } from '../shared/template-examples';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -41,6 +42,7 @@ interface Draft {
   id: string | null;
   name: string;
   steps: StepDraft[];
+  example: number | null;
   saved: string | null;
 }
 
@@ -58,6 +60,7 @@ let draftSeq = 0;
 })
 export class LedgerAllocationEditor {
   private readonly ledgers = inject(LedgerService);
+  private readonly examples = inject(TemplateExamples);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -77,7 +80,6 @@ export class LedgerAllocationEditor {
 
   protected readonly drafts = signal<Draft[]>([]);
   protected readonly selectedKey = signal<string | null>(null);
-  protected readonly sampleIncome = signal<number | null>(null);
 
   protected readonly selected = computed(
     () => this.drafts().find((d) => d.key === this.selectedKey()) ?? null,
@@ -107,7 +109,6 @@ export class LedgerAllocationEditor {
 
   protected select(key: string): void {
     this.selectedKey.set(key);
-    this.sampleIncome.set(null);
     this.confirmingRemove.set(false);
     this.error.set('');
   }
@@ -118,6 +119,7 @@ export class LedgerAllocationEditor {
       id: null,
       name: '',
       steps: withRemainder([], this.targets()[0]?.id),
+      example: null,
       saved: null,
     };
     this.drafts.update((list) => [...list, draft]);
@@ -127,6 +129,11 @@ export class LedgerAllocationEditor {
 
   protected patch(key: string, patch: Partial<Draft>): void {
     this.drafts.update((list) => list.map((d) => (d.key === key ? { ...d, ...patch } : d)));
+  }
+
+  protected setExample(draft: Draft, example: number | null): void {
+    this.patch(draft.key, { example });
+    if (draft.id) this.examples.set(draft.id, example);
   }
 
   protected problem(draft: Draft): string {
@@ -160,6 +167,7 @@ export class LedgerAllocationEditor {
     this.request = this.ledgers.deleteAllocationTemplate(ledgerId, draft.id).subscribe({
       next: () => {
         this.removing.set(false);
+        this.examples.set(draft.id!, null);
         this.dropDraft(draft.key);
       },
       error: (response: HttpErrorResponse) => {
@@ -200,9 +208,12 @@ export class LedgerAllocationEditor {
           current = draft;
           const name = draft.name.trim();
           const lines = toLedgerLines(draft.steps);
-          const create = this.ledgers
-            .createAllocationTemplate(ledgerId, { name, lines })
-            .pipe(tap((id) => this.patch(draft.key, { id })));
+          const create = this.ledgers.createAllocationTemplate(ledgerId, { name, lines }).pipe(
+            tap((id) => {
+              this.patch(draft.key, { id });
+              this.examples.set(id, draft.example);
+            }),
+          );
           const request: Observable<unknown> = draft.id
             ? this.ledgers.updateAllocationTemplate(ledgerId, draft.id, { name, lines })
             : create;
@@ -236,7 +247,6 @@ export class LedgerAllocationEditor {
     this.error.set('');
     this.drafts.set([]);
     this.selectedKey.set(null);
-    this.sampleIncome.set(null);
     if (budgets) this.load();
   }
 
@@ -248,7 +258,7 @@ export class LedgerAllocationEditor {
     this.loadError.set('');
     this.request = this.ledgers.getAllocationTemplates(ledgerId).subscribe({
       next: (templates) => {
-        const drafts = templates.map(draftFrom);
+        const drafts = templates.map((t) => draftFrom(t, this.examples.get(t.id)));
         this.drafts.set(drafts);
         this.selectedKey.set(drafts[0]?.key ?? null);
         this.loadState.set('ready');
@@ -269,7 +279,6 @@ export class LedgerAllocationEditor {
   private dropDraft(key: string): void {
     this.drafts.update((list) => list.filter((d) => d.key !== key));
     this.selectedKey.set(this.drafts()[0]?.key ?? null);
-    this.sampleIncome.set(null);
     this.confirmingRemove.set(false);
     this.focusAfterRender('.tpl-list button, #lae-new');
   }
@@ -286,12 +295,13 @@ function toLedgerLines(steps: readonly StepDraft[]): LedgerAllocationLineInput[]
   return toAllocationLines(steps).map(({ fundId, ...line }) => ({ budgetId: fundId, ...line }));
 }
 
-function draftFrom(template: LedgerAllocationTemplateDTO): Draft {
+function draftFrom(template: LedgerAllocationTemplateDTO, example: number | null): Draft {
   const draft: Draft = {
     key: template.id,
     id: template.id,
     name: template.name,
     steps: stepsFromLines(template.lines.map((l) => ({ ...l, fundId: l.budgetId }))),
+    example,
     saved: null,
   };
   draft.saved = snapshot(draft);

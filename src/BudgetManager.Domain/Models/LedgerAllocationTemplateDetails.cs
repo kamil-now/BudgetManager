@@ -3,7 +3,7 @@ using BudgetManager.Domain.Services;
 
 namespace BudgetManager.Domain.Models;
 
-public record LedgerAllocationTemplateDetails(Guid Id, string Name,IEnumerable<LedgerAllocationTemplateDetails.Line> Lines)
+public record LedgerAllocationTemplateDetails(Guid Id, string Name, IEnumerable<LedgerAllocationTemplateDetails.Line> Lines)
 {
     public record Line(Guid BudgetId, string BudgetName, int Sequence, AllocationType Type, decimal? Amount, decimal? Percent);
 

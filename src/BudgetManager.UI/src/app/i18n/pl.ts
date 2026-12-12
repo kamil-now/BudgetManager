@@ -14,6 +14,7 @@ export const pl: Record<TranslationKey, string> = {
   'common.amount': 'Kwota',
   'common.fixed': 'Stała',
   'common.percent': 'Procent',
+  'common.remainder': 'Reszta',
   'common.date': 'Data',
   'common.title': 'Tytuł',
   'common.account': 'Konto',
@@ -289,8 +290,6 @@ export const pl: Record<TranslationKey, string> = {
 
   'ledgerTemplates.open': 'Szablony dzielące pieniądze między budżety',
   'ledgerTemplates.title': 'Podział między budżety',
-  'ledgerTemplates.help':
-    'Te szablony dzielą przychód między budżety, tymi samymi krokami co szablony budżetu. Gdy przydzielasz nimi przychód, wybierasz też szablon każdego budżetu, który dzieli część tego budżetu między jego fundusze.',
   'ledgerTemplates.none': 'Księga nie ma jeszcze szablonów dzielących pieniądze między budżety. Utwórz go przyciskiem Nowy szablon.',
   'ledgerTemplates.noBudgets': 'Księga nie ma budżetów, między które można dzielić pieniądze.',
   'ledgerTemplates.nameTaken': 'Księga ma już szablon o tej nazwie.',
@@ -299,10 +298,8 @@ export const pl: Record<TranslationKey, string> = {
 
   'steps.list': 'Kroki',
   'steps.add': 'Dodaj krok',
-  'steps.takes': 'bierze {amount}',
-  'steps.left': 'zostaje {amount}',
   'steps.short': 'brakuje {amount}',
-  'steps.rest': 'Reszta',
+  'steps.remainderOf': 'Reszta funduszu {n}',
   'steps.belowMinimum': 'Kwota jest poniżej minimum {amount}.',
   'steps.percentRange': 'Procent musi być większy od 0 i co najwyżej 100.',
   'steps.percentRun':
@@ -322,11 +319,9 @@ export const pl: Record<TranslationKey, string> = {
   'templates.nameTaken': 'Ten budżet ma już szablon o tej nazwie.',
   'templates.minimum': 'Minimum {amount}',
   'templates.noMinimum': 'Bez minimum',
-  'templates.tryAmount': 'Wypróbuj kwotę',
+  'templates.tryAmount': 'Przykład',
   'templates.noFunds': 'Ten budżet nie ma funduszy, do których można przydzielać.',
   'templates.none': 'Ten budżet nie ma jeszcze szablonów przydziału. Utwórz go przyciskiem Nowy szablon.',
-  'templates.help':
-    'Każdy krok bierze kwotę stałą lub procent. Kolejne kroki procentowe biorą swoje procenty z tej samej kwoty, czyli z tego, co zostało przed pierwszym z nich. Ostatni krok bierze resztę. Każdy krok stały musi być w pełni zasilony, dlatego szablon ma kwotę minimalną.',
   'templates.confirmRemove': 'Usunąć szablon „{name}”?',
   'templates.removeTemplate': 'Usuń szablon',
   'templates.yesRemove': 'Tak, usuń',

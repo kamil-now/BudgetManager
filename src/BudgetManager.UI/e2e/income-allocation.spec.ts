@@ -28,6 +28,7 @@ test.describe('income allocation', () => {
       .getByRole('button', { name: type, exact: true });
   const removeButtons = (): Locator => dialog.getByRole('button', { name: /^Remove line/ });
   const takes = (line: number): Locator => dialog.locator('.takes').nth(line - 1);
+  const remainder = (line: number): Locator => dialog.getByLabel(`Fund ${line} remainder`, { exact: true });
 
   async function startIncome(amount: string, title: string): Promise<void> {
     await openNew(page, 'Income');
@@ -104,7 +105,7 @@ test.describe('income allocation', () => {
     await dialog.getByLabel('Fund 3', { exact: true }).selectOption({ label: 'Rent' });
     await expect(takes(1)).toContainText('100.00');
     await expect(takes(2)).toContainText('200.00');
-    await expect(takes(3)).toContainText('200.00');
+    await expect(remainder(3)).toHaveValue('200.00');
     await save();
 
     await expect(fund('Food')).toContainText('700.00');
@@ -151,14 +152,14 @@ test.describe('income allocation', () => {
 
     await expect(takes(1)).toContainText('100.00');
     await expect(takes(2)).toContainText('90.00');
-    await expect(takes(3)).toContainText('810.00');
+    await expect(remainder(3)).toHaveValue('810.00');
 
     const rows = dialog.getByRole('list', { name: 'Steps', exact: true }).getByRole('listitem');
     await rows.nth(1).locator('.drag-handle').dragTo(rows.nth(0), { steps: 10 });
     await expect(lineType(1, 'Percent')).toHaveAttribute('aria-pressed', 'true');
     await expect(takes(1)).toContainText('100.00');
     await expect(takes(2)).toContainText('100.00');
-    await expect(takes(3)).toContainText('800.00');
+    await expect(remainder(3)).toHaveValue('800.00');
     await save();
 
     await expect(fund('Food')).toContainText('800.00');
@@ -176,7 +177,7 @@ test.describe('income allocation', () => {
     await expect(removeButtons()).toHaveCount(4);
     await expect(dialog.getByLabel('Fund 1 amount', { exact: true })).toHaveValue('800');
     await expect(dialog.getByLabel('Fund 4 percent', { exact: true })).toHaveValue('20');
-    await expect(takes(5)).toContainText('320.00');
+    await expect(remainder(5)).toHaveValue('320.00');
     await cancel();
   });
 

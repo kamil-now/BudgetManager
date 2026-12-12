@@ -238,7 +238,7 @@ public class ValidatorsTests
             var fixedLine = new CreateAllocationLineDTO("Food", 0, AllocationType.Fixed, Amount: 100);
             var percentLine = new CreateAllocationLineDTO("Food", 0, AllocationType.Percent, Percent: 10);
             var rest = new CreateAllocationLineDTO("Food", 9, AllocationType.Remainder);
-            const string lastTakesRest = "The last step, and only the last step, takes the rest.";
+            const string lastTakesRest = "The last step, and only the last step, is the remainder.";
             var template = new CreateAllocationTemplateDTO("Salary", [fixedLine, rest]);
 
             Add([null!], "Allocation template cannot be empty.");
@@ -256,8 +256,8 @@ public class ValidatorsTests
             Add([template with { Lines = [fixedLine] }], lastTakesRest);
             Add([template with { Lines = [rest with { Sequence = 0 }, fixedLine with { Sequence = 1 }] }], lastTakesRest);
             Add([template with { Lines = [rest with { Sequence = 0 }, rest with { Sequence = 1 }] }], lastTakesRest);
-            Add([template with { Lines = [fixedLine, rest with { Amount = 10 }] }], $"{name} that takes the rest cannot have an amount or a percent.");
-            Add([template with { Lines = [fixedLine, rest with { Percent = 10 }] }], $"{name} that takes the rest cannot have an amount or a percent.");
+            Add([template with { Lines = [fixedLine, rest with { Amount = 10 }] }], $"{name} of the remainder step cannot have an amount or a percent.");
+            Add([template with { Lines = [fixedLine, rest with { Percent = 10 }] }], $"{name} of the remainder step cannot have an amount or a percent.");
             Add([template with { Lines = [percentLine with { Percent = 50 }, fixedLine with { Sequence = 1, Amount = Constants.MaxMoneyAmount }, rest] }], "The steps need more than the maximum amount to fund every fixed step.");
             Add([template with { Lines = [percentLine with { Percent = 80 }, percentLine with { Sequence = 1, Percent = 80 }, rest with { Sequence = 2 }] }], "Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
         }
@@ -388,7 +388,7 @@ public class ValidatorsTests
             var percentLine = new AllocationLine(FundB, 1, AllocationType.Percent, Percent: 10);
             const string name = "Allocation line";
             var rest = new AllocationLine(FundB, 9, AllocationType.Remainder);
-            const string lastTakesRest = "The last step, and only the last step, takes the rest.";
+            const string lastTakesRest = "The last step, and only the last step, is the remainder.";
 
             Add([], "Allocation lines cannot be empty.");
             Add([null!], "Allocation line cannot be empty.");
@@ -406,8 +406,8 @@ public class ValidatorsTests
             Add([fixedLine], lastTakesRest);
             Add([rest with { Sequence = 0 }, fixedLine with { Sequence = 1 }], lastTakesRest);
             Add([rest with { Sequence = 0 }, rest with { Sequence = 1 }], lastTakesRest);
-            Add([fixedLine, rest with { Amount = 10 }], $"{name} that takes the rest cannot have an amount or a percent.");
-            Add([fixedLine, rest with { Percent = 10 }], $"{name} that takes the rest cannot have an amount or a percent.");
+            Add([fixedLine, rest with { Amount = 10 }], $"{name} of the remainder step cannot have an amount or a percent.");
+            Add([fixedLine, rest with { Percent = 10 }], $"{name} of the remainder step cannot have an amount or a percent.");
             Add([percentLine with { Percent = 50, Sequence = 0 }, fixedLine with { Sequence = 1, Amount = Constants.MaxMoneyAmount }, rest], "The steps need more than the maximum amount to fund every fixed step.");
             Add([percentLine with { Percent = 60, Sequence = 0 }, percentLine with { Percent = 60, Sequence = 1 }, rest with { Sequence = 2 }], "Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
         }
@@ -485,11 +485,11 @@ public class ValidatorsTests
             Add(new AllocationInput(Lines: [line, percentLine with { Sequence = 0 }]), 100, false, "Allocation lines must have unique sequences.");
             Add(new AllocationInput(Lines: [percentLine with { Sequence = 0, Percent = 60 }, percentLine with { Percent = 60 }, new AllocationLineInput(FundB, 2, AllocationType.Remainder)]), 100, false, "Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
             var rest = new AllocationLineInput(FundB, 9, AllocationType.Remainder);
-            const string lastTakesRest = "The last step, and only the last step, takes the rest.";
+            const string lastTakesRest = "The last step, and only the last step, is the remainder.";
             Add(new AllocationInput(Lines: [line]), 100, false, lastTakesRest);
             Add(new AllocationInput(Lines: [rest with { Sequence = 0 }, line with { Sequence = 1 }]), 100, false, lastTakesRest);
             Add(new AllocationInput(Lines: [rest with { Sequence = 0 }, rest with { Sequence = 1 }]), 100, false, lastTakesRest);
-            Add(new AllocationInput(Lines: [line, rest with { Amount = 10 }]), 100, false, $"{name} that takes the rest cannot have an amount or a percent.");
+            Add(new AllocationInput(Lines: [line, rest with { Amount = 10 }]), 100, false, $"{name} of the remainder step cannot have an amount or a percent.");
         }
     }
 
@@ -530,12 +530,12 @@ public class ValidatorsTests
             Add([fixedLine, percentLine with { Sequence = 0 }], "Allocation lines must have unique sequences.");
             Add([fixedLine with { Amount = null }], "Allocation line amount is required.");
             Add([percentLine with { Percent = 0 }], "Allocation line percent must be greater than zero.");
-            const string lastTakesRest = "The last step, and only the last step, takes the rest.";
+            const string lastTakesRest = "The last step, and only the last step, is the remainder.";
             var rest = new LedgerAllocationLine(FundB, 9, AllocationType.Remainder);
             Add([fixedLine], lastTakesRest);
             Add([rest with { Sequence = 0 }, fixedLine with { Sequence = 1 }], lastTakesRest);
             Add([rest with { Sequence = 0 }, rest with { Sequence = 1 }], lastTakesRest);
-            Add([fixedLine, rest with { Amount = 10 }], "Allocation line that takes the rest cannot have an amount or a percent.");
+            Add([fixedLine, rest with { Amount = 10 }], "Allocation line of the remainder step cannot have an amount or a percent.");
             Add([percentLine with { Sequence = 0, Percent = 60 }, percentLine with { Percent = 60 }, rest with { Sequence = 2 }], "Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
         }
     }

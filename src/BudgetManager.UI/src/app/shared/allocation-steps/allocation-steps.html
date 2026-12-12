@@ -1,13 +1,5 @@
 @let ccy = currency();
 <div class="steps">
-  <p class="steps-min" aria-live="polite">
-    @if (!minimum()) {
-      {{ 'templates.noMinimum' | t }}
-    } @else {
-      {{ 'templates.minimum' | t: { amount: money(minimum() ?? 0) } }}
-    }
-  </p>
-
   <ol
     class="flat-rows steps-list"
     [attr.aria-label]="'steps.list' | t"
@@ -20,6 +12,15 @@
       @let row = run()?.rows[i];
       @let rest = step.kind === 'Remainder';
       <li class="flat-row step" cdkDrag [cdkDragDisabled]="rest">
+        <span class="drag-handle" cdkDragHandle aria-hidden="true">
+          @if (!rest) {
+            <svg class="icon icon-sm" viewBox="0 0 24 24">
+              <circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" />
+              <circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" />
+              <circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" />
+            </svg>
+          }
+        </span>
         <div class="pick">
           <span class="n" aria-hidden="true">{{ n }}</span>
           <div class="input">
@@ -48,56 +49,77 @@
           </div>
         </div>
         @if (rest) {
-          <span class="rest">{{ 'steps.rest' | t }}</span>
+          <div class="segment type" role="group" [attr.aria-label]="'split.lineType' | t: { n: n }">
+            <button type="button" class="active" aria-pressed="true" disabled>{{ 'common.remainder' | t }}</button>
+          </div>
+          <div class="valcell">
+            <div class="input val">
+              <input
+                class="num-in"
+                type="text"
+                readonly
+                tabindex="-1"
+                [attr.aria-label]="'steps.remainderOf' | t: { n: n }"
+                [value]="row ? money(row.amount) : ''"
+              />
+            </div>
+          </div>
         } @else {
-        <div class="segment" role="group" [attr.aria-label]="'split.lineType' | t: { n: n }">
-          <button
-            type="button"
-            [class.active]="step.kind === 'Fixed'"
-            [attr.aria-pressed]="step.kind === 'Fixed'"
-            (click)="setKind(step, 'Fixed')"
-          >
-            {{ 'common.fixed' | t }}
-          </button>
-          <button
-            type="button"
-            [class.active]="step.kind === 'Percent'"
-            [attr.aria-pressed]="step.kind === 'Percent'"
-            (click)="setKind(step, 'Percent')"
-          >
-            {{ 'common.percent' | t }}
-          </button>
-        </div>
-        <div class="input val">
-          <input
-            class="num-in"
-            type="number"
-            inputmode="decimal"
-            step="0.01"
-            placeholder="0.00"
-            [attr.min]="allowNegative() && step.kind === 'Fixed' ? null : 0"
-            [name]="id + 'value' + step.key"
-            [attr.aria-label]="(step.kind === 'Fixed' ? 'split.fundAmount' : 'split.fundPercent') | t: { n: n }"
-            [ngModel]="step.value"
-            (ngModelChange)="patch(step.key, { value: $event })"
-            (keydown.enter)="$event.preventDefault()"
-          />
-          @if (step.kind === 'Percent') {
-            <span class="suffix" aria-hidden="true">%</span>
-          } @else if (ccy) {
-            <span class="suffix" aria-hidden="true">{{ ccy }}</span>
-          }
-        </div>
+          <div class="segment type" role="group" [attr.aria-label]="'split.lineType' | t: { n: n }">
+            <button
+              type="button"
+              [class.active]="step.kind === 'Fixed'"
+              [attr.aria-pressed]="step.kind === 'Fixed'"
+              (click)="setKind(step, 'Fixed')"
+            >
+              {{ 'common.fixed' | t }}
+            </button>
+            <button
+              type="button"
+              [class.active]="step.kind === 'Percent'"
+              [attr.aria-pressed]="step.kind === 'Percent'"
+              (click)="setKind(step, 'Percent')"
+            >
+              {{ 'common.percent' | t }}
+            </button>
+          </div>
+          <div class="valcell">
+          <div class="input val">
+            <input
+              class="num-in"
+              type="number"
+              inputmode="decimal"
+              step="0.01"
+              placeholder="0.00"
+              [attr.min]="allowNegative() && step.kind === 'Fixed' ? null : 0"
+              [name]="id + 'value' + step.key"
+              [attr.aria-label]="(step.kind === 'Fixed' ? 'split.fundAmount' : 'split.fundPercent') | t: { n: n }"
+              [ngModel]="step.value"
+              (ngModelChange)="patch(step.key, { value: $event })"
+              (keydown.enter)="$event.preventDefault()"
+            />
+            @if (step.kind === 'Percent') {
+              <span class="suffix" aria-hidden="true">%</span>
+            } @else if (ccy) {
+              <span class="suffix" aria-hidden="true">{{ ccy }}</span>
+            }
+          </div>
+          </div>
         }
-        @if (!rest) {
-          <div class="step-actions">
-            <span class="drag-handle" cdkDragHandle aria-hidden="true">
-              <svg class="icon icon-sm" viewBox="0 0 24 24">
-                <circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" />
-                <circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" />
-                <circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" />
-              </svg>
-            </span>
+        @if (row && !rest) {
+          <p class="takes" aria-live="off">
+            @if (row.kind === 'Percent') {
+              <span>{{ money(row.base) }} × {{ formatNumber(row.percent ?? 0) }}% = {{ money(row.amount) }}</span>
+            } @else {
+              <span>{{ money(row.base) }} − {{ money(row.amount) }} = {{ money(row.left) }}</span>
+            }
+            @if (row.short > 0) {
+              <span class="short">{{ 'steps.short' | t: { amount: money(row.short) } }}</span>
+            }
+          </p>
+        }
+        <div class="step-actions">
+          @if (!rest) {
             <button
               type="button"
               class="btn-icon btn-icon-sm remove"
@@ -108,18 +130,8 @@
                 <path d="M18 6 6 18M6 6l12 12" />
               </svg>
             </button>
-          </div>
-        }
-        @if (row) {
-          <p class="takes" aria-live="off">
-            <span>{{ 'steps.takes' | t: { amount: money(row.amount) } }}</span>
-            <span aria-hidden="true">·</span>
-            <span>{{ 'steps.left' | t: { amount: money(row.left) } }}</span>
-            @if (row.short > 0) {
-              <span class="short">{{ 'steps.short' | t: { amount: money(row.short) } }}</span>
-            }
-          </p>
-        }
+          }
+        </div>
       </li>
     } @empty {
       <li class="hint">{{ 'split.noLines' | t }}</li>

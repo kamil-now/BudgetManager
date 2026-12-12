@@ -261,7 +261,7 @@ public static class ValidationExtensions
         var takesBack = steps.Any(x => x.Amount < 0);
         if (!takesBack && (ordered[^1].Type != AllocationType.Remainder || ordered[..^1].Any(x => x.Type == AllocationType.Remainder)))
         {
-            throw new ValidationException("The last step, and only the last step, takes the rest.");
+            throw new ValidationException("The last step, and only the last step, is the remainder.");
         }
 
         var run = 0m;
@@ -433,7 +433,7 @@ public static class ValidationExtensions
             case AllocationType.Remainder:
                 if (amount != null || percent != null)
                 {
-                    throw new ValidationException($"{name} that takes the rest cannot have an amount or a percent.");
+                    throw new ValidationException($"{name} of the remainder step cannot have an amount or a percent.");
                 }
                 break;
 

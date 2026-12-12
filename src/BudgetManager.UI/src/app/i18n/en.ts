@@ -12,6 +12,7 @@ export const en = {
   'common.amount': 'Amount',
   'common.fixed': 'Fixed',
   'common.percent': 'Percent',
+  'common.remainder': 'Remainder',
   'common.date': 'Date',
   'common.title': 'Title',
   'common.account': 'Account',
@@ -287,8 +288,6 @@ export const en = {
 
   'ledgerTemplates.open': 'Templates that split money between budgets',
   'ledgerTemplates.title': 'Split between budgets',
-  'ledgerTemplates.help':
-    'These templates split an income between budgets, with the same steps as a budget\'s templates. When you allocate an income with one, you also pick a template for each budget, which splits that budget\'s share between its funds.',
   'ledgerTemplates.none': 'The ledger has no templates that split money between budgets yet. Create one with New template.',
   'ledgerTemplates.noBudgets': 'The ledger has no budgets to split money between.',
   'ledgerTemplates.nameTaken': 'The ledger already has a template with that name.',
@@ -297,10 +296,8 @@ export const en = {
 
   'steps.list': 'Steps',
   'steps.add': 'Add step',
-  'steps.takes': 'takes {amount}',
-  'steps.left': '{amount} left',
   'steps.short': 'short by {amount}',
-  'steps.rest': 'The rest',
+  'steps.remainderOf': 'Fund {n} remainder',
   'steps.belowMinimum': 'The amount is below the minimum of {amount}.',
   'steps.percentRange': 'A percent must be above 0 and at most 100.',
   'steps.percentRun':
@@ -320,11 +317,9 @@ export const en = {
   'templates.nameTaken': 'This budget already has a template with that name.',
   'templates.minimum': 'Minimum {amount}',
   'templates.noMinimum': 'No minimum',
-  'templates.tryAmount': 'Try an amount',
+  'templates.tryAmount': 'Example',
   'templates.noFunds': 'This budget has no funds to allocate to.',
   'templates.none': 'This budget has no allocation templates yet. Create one with New template.',
-  'templates.help':
-    'Each step takes a fixed amount or a percent. Percent steps in a row take their percents of the same amount, what was left before the first of them. The last step takes the rest. Every fixed step must be fully funded, so a template has a minimum amount.',
   'templates.confirmRemove': 'Remove the template "{name}"?',
   'templates.removeTemplate': 'Remove template',
   'templates.yesRemove': 'Yes, remove',
@@ -396,7 +391,7 @@ export const en = {
   'step.toAllocate': '{currency} · {total} to allocate',
   'step.fillFrom': 'Fill from',
   'step.noTemplate': 'No template fits this {currency} total, so every fund starts at 0. Enter the amounts.',
-  'step.rest': '+ rest',
+  'step.rest': '+ remainder',
   'step.restInto': ' into {label}',
   'step.allocated': 'Allocated',
   'step.left': 'Left',

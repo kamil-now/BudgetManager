@@ -24,7 +24,7 @@ import {
   toAllocationLines,
 } from '../allocation';
 import { FundAmount } from '../allocation-models';
-import { formatAmount, formatMoney } from '../money';
+import { formatAmount, formatMoney, formatNumber } from '../money';
 
 export interface StepFund {
   id: string;
@@ -121,6 +121,7 @@ export class AllocationSteps {
   readonly allowNegative = input(false);
 
   protected readonly id = `steps-${++hostSeq}`;
+  protected readonly formatNumber = formatNumber;
 
   protected readonly groups = computed(() => {
     const groups: { label: string | null; funds: StepFund[] }[] = [];

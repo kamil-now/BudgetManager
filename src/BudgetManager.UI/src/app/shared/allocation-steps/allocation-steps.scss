@@ -12,27 +12,56 @@
   }
 }
 
-.steps-min {
-  color: var(--muted);
-  font-size: 0.84rem;
-  font-weight: 600;
-}
-
 .steps-list {
-  --rows: 6;
+  --n-size: 22px;
+  --pick-gap: 8px;
+  --input-pad: 11px;
+  --rows: 8;
+  --row-h: 36px;
   padding-left: 3px;
+  gap: 2px;
 }
 
 .step {
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 150px) auto;
-  row-gap: 2px;
-  padding-bottom: 4px;
+  display: grid;
+  grid-template-columns: var(--steps-cols);
+  grid-template-areas:
+    'drag pick type val act'
+    '. calc calc calc .';
+  align-items: center;
+  gap: 0 8px;
+  min-height: 36px;
+
+  .drag-handle {
+    grid-area: drag;
+  }
+
+  .pick {
+    grid-area: pick;
+  }
+
+  .type {
+    grid-area: type;
+  }
+
+  .valcell {
+    grid-area: val;
+  }
+
+  .takes {
+    grid-area: calc;
+    margin-left: calc(var(--n-size) + var(--pick-gap) + var(--input-pad));
+  }
+
+  .step-actions {
+    grid-area: act;
+  }
 }
 
 .pick {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pick-gap);
   min-width: 0;
 
   .input {
@@ -45,8 +74,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: var(--n-size);
+  height: var(--n-size);
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent);
@@ -54,7 +83,12 @@
   font-weight: 700;
 }
 
+.valcell {
+  min-width: 0;
+}
+
 .val {
+  width: 9rem;
   min-height: 32px;
   padding: 0 8px;
 
@@ -63,27 +97,20 @@
   }
 }
 
-.rest {
-  grid-column: span 2;
-  color: var(--muted);
-  font-size: 0.84rem;
-  font-weight: 600;
-}
-
-.step-actions {
-  display: flex;
-  gap: 2px;
+.type button:disabled {
+  opacity: 1;
+  cursor: default;
 }
 
 .takes {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 6px;
-  padding-left: 40px;
+  min-width: 0;
+  padding-bottom: 2px;
   color: var(--muted);
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
 }
 
 .short {
@@ -91,30 +118,15 @@
   font-weight: 600;
 }
 
-@media (max-width: 519.98px) {
+@media (max-width: 719.98px) {
   .step {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: 6px 6px 8px;
+    grid-template-columns: 28px minmax(0, 1fr) max-content 32px;
+    grid-template-areas:
+      'drag pick pick act'
+      '. type val val'
+      '. calc calc calc';
+    padding: 4px 3px 6px;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
-
-    .segment,
-    .val,
-    .rest {
-      grid-column: 1 / -1;
-    }
-
-    .segment {
-      justify-self: start;
-    }
-
-    .step-actions {
-      grid-column: 2;
-      grid-row: 1;
-    }
-  }
-
-  .takes {
-    padding-left: 0;
   }
 }

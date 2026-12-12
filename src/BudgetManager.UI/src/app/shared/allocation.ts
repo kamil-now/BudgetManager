@@ -79,6 +79,10 @@ export function minimumAmount(lines: readonly AllocationRuleLine[]): number | nu
 export interface PipelineRow {
   index: number;
   fundId: string;
+  kind: AllocationKind;
+  /** What was left before a fixed or remainder step, or before the first step of a run of percent steps. */
+  base: number;
+  percent: number | null;
   amount: number;
   left: number;
   short: number;
@@ -107,10 +111,15 @@ export function runPipeline(income: number, lines: readonly AllocationRuleLine[]
           ? (base * hundredths(line.percent)) / WHOLE
           : remaining;
     const take = want < remaining ? want : remaining;
+    const before = remaining;
     remaining -= take;
+    const percent = line.type === allocationType.Percent;
     return {
       index: i,
       fundId: line.fundId,
+      kind: percent ? 'Percent' : line.type === allocationType.Fixed ? 'Fixed' : 'Remainder',
+      base: toAmount(percent ? base : before),
+      percent: percent ? (line.percent ?? 0) : null,
       amount: toAmount(take),
       left: toAmount(remaining),
       short: toAmount(want - take),

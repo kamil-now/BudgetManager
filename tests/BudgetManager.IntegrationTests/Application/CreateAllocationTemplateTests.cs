@@ -95,7 +95,7 @@ public class CreateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
             "Salary",
             new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Remainder),
             new AllocationLine(FundId(ledger, "Rent"), 1, AllocationType.Fixed, Amount: 10)));
-        ex.Message.ShouldBe("The last step, and only the last step, takes the rest.");
+        ex.Message.ShouldBe("The last step, and only the last step, is the remainder.");
     }
 
     [Fact]
