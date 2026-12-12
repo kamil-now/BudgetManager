@@ -30,7 +30,7 @@ public class AllocationCalculatorTests
     }
 
     [Fact]
-    public void Allocate_WhenStepsMixFixedAndPercents_ShouldTakePercentOfWhatTheStepsBeforeLeft()
+    public void Allocate_WhenStepsMixFixedAndPercents_ShouldTakeEveryPercentOfTheSameBase()
     {
         // Arrange
         AllocationRule[] rules =
@@ -44,7 +44,64 @@ public class AllocationCalculatorTests
         var result = AllocationCalculator.Allocate(1000, rules);
 
         // Assert
-        result.ShouldBe([new FundAmount(FundA, 200), new FundAmount(FundB, 80), new FundAmount(FundC, 180)]);
+        result.ShouldBe([new FundAmount(FundA, 200), new FundAmount(FundB, 80), new FundAmount(FundC, 200)]);
+    }
+
+    [Fact]
+    public void Allocate_WhenPercentStepsFollowEachOther_ShouldTakeEachFromTheSameBase()
+    {
+        // Arrange
+        AllocationRule[] rules =
+        [
+            new(FundA, 0, AllocationType.Fixed, 1000),
+            new(FundB, 1, AllocationType.Percent, 50),
+            new(FundC, 2, AllocationType.Percent, 25),
+            new(FundA, 3, AllocationType.Fixed, 250),
+            new(FundB, 4, AllocationType.Remainder, 0),
+        ];
+
+        // Act
+        var result = AllocationCalculator.Allocate(4000, rules);
+
+        // Assert
+        result.Select(x => x.Amount).ShouldBe([1000m, 1500m, 750m, 250m, 500m]);
+    }
+
+    [Fact]
+    public void Allocate_WhenFixedStepSeparatesPercentSteps_ShouldStartANewBase()
+    {
+        // Arrange
+        AllocationRule[] rules =
+        [
+            new(FundA, 0, AllocationType.Percent, 10),
+            new(FundB, 1, AllocationType.Fixed, 100),
+            new(FundC, 2, AllocationType.Percent, 10),
+            new(FundA, 3, AllocationType.Remainder, 0),
+        ];
+
+        // Act
+        var result = AllocationCalculator.Allocate(1000, rules);
+
+        // Assert
+        result.Select(x => x.Amount).ShouldBe([100m, 100m, 80m, 720m]);
+    }
+
+    [Fact]
+    public void Allocate_WhenPercentRunTakesMoreThanIsLeft_ShouldStopAtWhatIsLeft()
+    {
+        // Arrange
+        AllocationRule[] rules =
+        [
+            new(FundA, 0, AllocationType.Percent, 60),
+            new(FundB, 1, AllocationType.Percent, 60),
+            new(FundC, 2, AllocationType.Remainder, 0),
+        ];
+
+        // Act
+        var result = AllocationCalculator.Allocate(1000, rules);
+
+        // Assert
+        result.Select(x => x.Amount).ShouldBe([600m, 400m]);
     }
 
     [Fact]
@@ -65,7 +122,7 @@ public class AllocationCalculatorTests
     }
 
     [Fact]
-    public void Allocate_WhenPercentsRoundDown_ShouldRoundEachStepTowardsZeroAndLetTheRemainderTakeRest()
+    public void Allocate_WhenPercentsRoundDown_ShouldRoundEachShareTowardsZero()
     {
         // Arrange
         AllocationRule[] rules =
@@ -79,7 +136,7 @@ public class AllocationCalculatorTests
         var result = AllocationCalculator.Allocate(10, rules);
 
         // Assert
-        result.ShouldBe([new FundAmount(FundA, 3.33m), new FundAmount(FundB, 2.22m), new FundAmount(FundC, 4.45m)]);
+        result.ShouldBe([new FundAmount(FundA, 3.33m), new FundAmount(FundB, 3.33m), new FundAmount(FundC, 3.34m)]);
     }
 
     [Fact]
@@ -114,7 +171,7 @@ public class AllocationCalculatorTests
         var result = AllocationCalculator.Allocate(100.01m, rules);
 
         // Assert
-        result.ShouldBe([new FundAmount(FundA, 50), new FundAmount(FundB, 15), new FundAmount(FundC, 35.01m)]);
+        result.ShouldBe([new FundAmount(FundA, 50), new FundAmount(FundB, 30), new FundAmount(FundC, 20.01m)]);
     }
 
     [Fact]
@@ -317,6 +374,68 @@ public class AllocationCalculatorTests
 
         // Assert
         result.ShouldBeGreaterThan(Constants.MaxMoneyAmount);
+    }
+
+    [Fact]
+    public void Minimum_WhenFixedStepFollowsPercentRun_ShouldCoverTheirSum()
+    {
+        // Arrange
+        AllocationRule[] rules =
+        [
+            new(FundA, 0, AllocationType.Percent, 50),
+            new(FundB, 1, AllocationType.Percent, 25),
+            new(FundC, 2, AllocationType.Fixed, 100),
+        ];
+
+        // Act
+        var result = AllocationCalculator.Minimum(rules);
+
+        // Assert
+        result.ShouldBe(399.97m);
+    }
+
+    [Fact]
+    public void Minimum_WhenPercentRunTakesEverythingBeforeFixedStep_ShouldExceedMaxMoneyAmount()
+    {
+        // Arrange
+        AllocationRule[] rules =
+        [
+            new(FundA, 0, AllocationType.Percent, 50),
+            new(FundB, 1, AllocationType.Percent, 50),
+            new(FundC, 2, AllocationType.Fixed, 1),
+        ];
+
+        // Act
+        var result = AllocationCalculator.Minimum(rules);
+
+        // Assert
+        result.ShouldBeGreaterThan(Constants.MaxMoneyAmount);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.01)]
+    [InlineData(0.05)]
+    [InlineData(0.10)]
+    public void Allocate_WhenIncomeIsAtOrAboveMinimumOfPercentRun_ShouldFundEveryFixedStep(double extra)
+    {
+        // Arrange
+        AllocationRule[][] cases =
+        [
+            [new(FundA, 0, AllocationType.Percent, 33.33m), new(FundB, 1, AllocationType.Percent, 33.33m), new(FundC, 2, AllocationType.Fixed, 1)],
+            [new(FundA, 0, AllocationType.Percent, 50), new(FundB, 1, AllocationType.Percent, 25), new(FundC, 2, AllocationType.Fixed, 100)],
+        ];
+
+        foreach (var rules in cases)
+        {
+            var income = AllocationCalculator.Minimum(rules) + (decimal)extra;
+
+            // Act
+            var result = AllocationCalculator.Allocate(income, rules);
+
+            // Assert
+            result.Single(x => x.FundId == FundC).Amount.ShouldBe(rules[2].Value);
+        }
     }
 
     [Theory]

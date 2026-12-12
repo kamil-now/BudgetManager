@@ -264,6 +264,16 @@ public static class ValidationExtensions
             throw new ValidationException("The last step, and only the last step, takes the rest.");
         }
 
+        var run = 0m;
+        foreach (var step in ordered)
+        {
+            run = step.Type == AllocationType.Percent ? run + (step.Percent ?? 0) : 0;
+            if (run > Constants.MaxAllocationPercent)
+            {
+                throw new ValidationException("Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
+            }
+        }
+
         var minimum = AllocationCalculator.Minimum(ordered.Select(x => new AllocationRule(
             Guid.Empty,
             x.Sequence,

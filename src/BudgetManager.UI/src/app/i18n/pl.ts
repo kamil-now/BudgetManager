@@ -305,6 +305,8 @@ export const pl: Record<TranslationKey, string> = {
   'steps.rest': 'Reszta',
   'steps.belowMinimum': 'Kwota jest poniżej minimum {amount}.',
   'steps.percentRange': 'Procent musi być większy od 0 i co najwyżej 100.',
+  'steps.percentRun':
+    'Kolejne kroki procentowe dzielą to, co zostało przed nimi, więc razem nie mogą przekroczyć 100%.',
   'steps.tooLarge': 'Kroki wymagają więcej niż maksymalna kwota, aby w pełni zasilić każdy krok stały.',
   'steps.takesBackWithPercent': 'Kroki, które zabierają pieniądze z funduszu, można łączyć tylko z kwotami stałymi.',
 
@@ -324,7 +326,7 @@ export const pl: Record<TranslationKey, string> = {
   'templates.noFunds': 'Ten budżet nie ma funduszy, do których można przydzielać.',
   'templates.none': 'Ten budżet nie ma jeszcze szablonów przydziału. Utwórz go przyciskiem Nowy szablon.',
   'templates.help':
-    'Szablon to lista kroków stosowanych po kolei. Każdy krok bierze kwotę stałą lub procent z tego, co zostawiły poprzednie kroki. Następny krok działa na tym, co zostało. Każdy krok stały musi być w pełni zasilony, dlatego szablon ma kwotę minimalną.',
+    'Każdy krok bierze kwotę stałą lub procent. Kolejne kroki procentowe biorą swoje procenty z tej samej kwoty, czyli z tego, co zostało przed pierwszym z nich. Ostatni krok bierze resztę. Każdy krok stały musi być w pełni zasilony, dlatego szablon ma kwotę minimalną.',
   'templates.confirmRemove': 'Usunąć szablon „{name}”?',
   'templates.removeTemplate': 'Usuń szablon',
   'templates.yesRemove': 'Tak, usuń',

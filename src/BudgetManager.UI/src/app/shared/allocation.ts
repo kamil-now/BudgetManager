@@ -48,23 +48,28 @@ export function pipelineOrder(lines: readonly AllocationRuleLine[]): number[] {
 
 function minimumCents(lines: readonly AllocationRuleLine[]): bigint | null {
   let need = 0n;
+  let run = 0n;
+  const beforeRun = (): bigint | null =>
+    need === 0n || run === 0n ? need : run >= WHOLE ? null : ((need - 1n) * WHOLE) / (WHOLE - run) + 1n;
   for (const i of pipelineOrder(lines).reverse()) {
     const line = lines[i];
-    if (line.type === allocationType.Fixed) {
-      need += cents(line.amount);
-    } else if (line.type === allocationType.Percent && need > 0n) {
-      const p = hundredths(line.percent);
-      if (p >= WHOLE) return null;
-      need = ((need - 1n) * WHOLE) / (WHOLE - p) + 1n;
+    if (line.type === allocationType.Percent) {
+      run += hundredths(line.percent);
+      continue;
     }
+    const before = beforeRun();
+    if (before === null) return null;
+    need = before;
+    run = 0n;
+    if (line.type === allocationType.Fixed) need += cents(line.amount);
   }
-  return need;
+  return beforeRun();
 }
 
 /**
  * Client mirror of the server's minimum (Domain `AllocationCalculator.Minimum`): an income below it
  * is refused. `null` when the steps cannot be funded at all. Exact in integer cents: 50% then Fixed
- * 100 gives 199.99, 33.33% then Fixed 100 gives 149.98.
+ * 100 gives 199.99, 33.33% then Fixed 100 gives 149.98, 50%, 25% then Fixed 100 gives 399.97.
  */
 export function minimumAmount(lines: readonly AllocationRuleLine[]): number | null {
   const need = minimumCents(lines);
@@ -89,13 +94,17 @@ export function runPipeline(income: number, lines: readonly AllocationRuleLine[]
   const need = minimumCents(lines);
   let remaining = BigInt(Math.max(0, Math.round((Number.isFinite(income) ? income : 0) * 100)));
   const enough = need !== null && remaining >= need;
+  let base = remaining;
+  let previous: number | null = null;
   const rows = pipelineOrder(lines).map((i): PipelineRow => {
     const line = lines[i];
+    if (line.type === allocationType.Percent && previous !== allocationType.Percent) base = remaining;
+    previous = line.type;
     const want =
       line.type === allocationType.Fixed
         ? cents(line.amount)
         : line.type === allocationType.Percent
-          ? (remaining * hundredths(line.percent)) / WHOLE
+          ? (base * hundredths(line.percent)) / WHOLE
           : remaining;
     const take = want < remaining ? want : remaining;
     remaining -= take;
@@ -132,6 +141,7 @@ export type StepProblem =
   | 'value'
   | 'decimals'
   | 'percentRange'
+  | 'percentRun'
   | 'tooLarge'
   | 'takesBackWithPercent';
 
@@ -152,6 +162,11 @@ export function stepsProblem(rules: readonly AllocationRule[], allowNegative = f
   }
   if (takesBack(rules)) {
     return rules.some((r) => r.kind === 'Percent') ? 'takesBackWithPercent' : '';
+  }
+  let run = 0n;
+  for (const r of rules) {
+    run = r.kind === 'Percent' ? run + hundredths(r.value) : 0n;
+    if (run > WHOLE) return 'percentRun';
   }
   const need = minimumCents(toAllocationLines(rules));
   return need === null || need > MAX_CENTS ? 'tooLarge' : '';

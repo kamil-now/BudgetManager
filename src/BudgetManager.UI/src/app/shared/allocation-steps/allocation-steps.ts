@@ -91,6 +91,8 @@ export function stepProblemText(problem: StepProblem, target: StepTarget = 'fund
       return translate('error.twoDecimalPlaces');
     case 'percentRange':
       return translate('steps.percentRange');
+    case 'percentRun':
+      return translate('steps.percentRun');
     case 'tooLarge':
       return translate('steps.tooLarge');
     case 'takesBackWithPercent':

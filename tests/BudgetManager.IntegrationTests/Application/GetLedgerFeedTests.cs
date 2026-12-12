@@ -667,5 +667,5 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
             "Template",
             [.. funds.Select((x, i) => i == funds.Length - 1
                 ? new AllocationLine(FundId(ledger, x), i, AllocationType.Remainder)
-                : new AllocationLine(FundId(ledger, x), i, AllocationType.Percent, Percent: 100m / (funds.Length - i)))]);
+                : new AllocationLine(FundId(ledger, x), i, AllocationType.Percent, Percent: 100m / funds.Length))]);
 }

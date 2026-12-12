@@ -54,8 +54,8 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         result.Lines.ShouldBe([
             new AllocationPreviewDTO.Line(food, "Food", "Budget", 30),
             new AllocationPreviewDTO.Line(FundId(ledger, "Travel"), "Travel", "Other", 50),
-            new AllocationPreviewDTO.Line(food, "Food", "Budget", 12.5m),
-            new AllocationPreviewDTO.Line(food, "Food", "Budget", 37.5m)]);
+            new AllocationPreviewDTO.Line(food, "Food", "Budget", 25),
+            new AllocationPreviewDTO.Line(food, "Food", "Budget", 25)]);
     }
 
     [Fact]

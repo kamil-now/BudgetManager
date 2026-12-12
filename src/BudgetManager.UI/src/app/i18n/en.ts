@@ -303,6 +303,8 @@ export const en = {
   'steps.rest': 'The rest',
   'steps.belowMinimum': 'The amount is below the minimum of {amount}.',
   'steps.percentRange': 'A percent must be above 0 and at most 100.',
+  'steps.percentRun':
+    'Percent steps in a row share what was left before them, so together they cannot take more than 100%.',
   'steps.tooLarge': 'The steps need more than the maximum amount to fund every fixed step.',
   'steps.takesBackWithPercent': 'Steps that take money out of a fund can only be combined with fixed amounts.',
 
@@ -322,7 +324,7 @@ export const en = {
   'templates.noFunds': 'This budget has no funds to allocate to.',
   'templates.none': 'This budget has no allocation templates yet. Create one with New template.',
   'templates.help':
-    'A template is a list of steps applied in order. Each step takes a fixed amount or a percent of what the steps before it left. The next step works on what is left. Every fixed step must be fully funded, so a template has a minimum amount.',
+    'Each step takes a fixed amount or a percent. Percent steps in a row take their percents of the same amount, what was left before the first of them. The last step takes the rest. Every fixed step must be fully funded, so a template has a minimum amount.',
   'templates.confirmRemove': 'Remove the template "{name}"?',
   'templates.removeTemplate': 'Remove template',
   'templates.yesRemove': 'Yes, remove',
