@@ -41,7 +41,7 @@ import { LedgerService } from '../ledger';
 import { AllocationTemplateDTO, BudgetDTO, LedgerAllocationTemplateDTO, pickable } from '../models';
 import { formatMoney, hasAtMostTwoDecimals } from '../money';
 
-export type SplitMode = 'none' | 'template' | 'ledger' | 'custom';
+export type SplitMode = 'none' | 'steps' | 'ledger';
 
 export interface SplitPrefill {
   mode: SplitMode | 'auto';
@@ -140,15 +140,16 @@ export class AllocationSplit {
 
   private readonly preview = signal<PreviewState | null>(null);
   private pending: SplitPrefill | null = null;
+  private prefilled = false;
+  private stepsEdited = false;
   private templateRequest?: Subscription;
   private ledgerTemplateRequest?: Subscription;
 
   protected readonly modes = computed(() => {
     const all: { value: SplitMode; label: TranslationKey }[] = [
       { value: 'none', label: 'split.none' },
-      { value: 'template', label: 'split.template' },
+      { value: 'steps', label: 'split.steps' },
       { value: 'ledger', label: 'split.ledger' },
-      { value: 'custom', label: 'split.custom' },
     ];
     return all.filter(
       (m) =>
@@ -250,10 +251,10 @@ export class AllocationSplit {
     );
   });
 
-  private readonly takesBack = computed(() => this._mode() === 'custom' && takesBack(this.steps()));
+  private readonly takesBack = computed(() => this._mode() === 'steps' && takesBack(this.steps()));
 
-  protected readonly customProblem = computed(() => {
-    const problem = stepProblemText(stepsProblem(this.steps(), this.allowNegative()));
+  private readonly stepsError = computed(() => {
+    const problem = stepProblemText(stepsProblem(this.steps(), this.allowNegative(), true));
     if (problem || this.takesBack()) return problem;
     const minimum = minimumAmount(toAllocationLines(this.steps()));
     const amount = this.amount();
@@ -265,14 +266,10 @@ export class AllocationSplit {
 
   private readonly allocation = computed<AllocationInput | null>(() => {
     switch (this._mode()) {
-      case 'template': {
-        const template = this.selectedTemplate();
-        return template ? { templateId: template.id } : null;
-      }
       case 'ledger':
         return this.ledgerAllocation();
-      case 'custom':
-        return this.customProblem() ? null : { lines: toAllocationLines(this.steps()) };
+      case 'steps':
+        return this.stepsError() ? null : { lines: toAllocationLines(this.steps()) };
       default:
         return null;
     }
@@ -344,13 +341,6 @@ export class AllocationSplit {
     switch (this._mode()) {
       case 'none':
         return {};
-      case 'template': {
-        const template = this.selectedTemplate();
-        if (!template) {
-          return { error: translate('split.chooseTemplate') };
-        }
-        return { allocation: { templateId: template.id } };
-      }
       case 'ledger': {
         if (!this.selectedLedgerTemplate()) {
           return { error: translate('split.chooseLedgerTemplate') };
@@ -364,8 +354,8 @@ export class AllocationSplit {
         const allocation = this.ledgerAllocation();
         return allocation ? { allocation } : { error: translate('split.invalid') };
       }
-      case 'custom': {
-        const problem = this.customProblem();
+      case 'steps': {
+        const problem = this.stepsError();
         if (problem) return { error: problem };
         return { allocation: { lines: toAllocationLines(this.steps()) } };
       }
@@ -373,16 +363,17 @@ export class AllocationSplit {
   }
 
   protected setMode(mode: SplitMode): void {
-    this.touch();
     this._mode.set(mode);
-    if (mode === 'template') this.pickTemplate();
+    if (mode === 'steps') this.pickTemplate();
     if (mode === 'ledger') this.pickLedgerTemplate();
-    if (mode === 'custom' && this.steps().length === 0) this.steps.set([this.firstStep()]);
+    this.touch();
   }
 
   protected pickOption(templateId: string): void {
     this.touch();
     this.templateId.set(templateId);
+    const template = this.selectedTemplate();
+    if (template) this.steps.set(stepsFromLines(template.lines));
   }
 
   protected pickLedgerOption(templateId: string): void {
@@ -397,15 +388,8 @@ export class AllocationSplit {
 
   protected setSteps(steps: StepDraft[]): void {
     this.touch();
+    this.stepsEdited = true;
     this.steps.set(steps);
-  }
-
-  protected customize(): void {
-    const template = this.selectedTemplate();
-    if (!template) return;
-    this.steps.set(stepsFromLines(template.lines));
-    this.touch();
-    this._mode.set('custom');
   }
 
   private touch(): void {
@@ -424,30 +408,35 @@ export class AllocationSplit {
   private apply(prefill: SplitPrefill | null): void {
     this._touched.set(prefill?.touched ?? false);
     const lines = prefill?.lines ?? [];
-    this.steps.set(lines.length > 0 ? stepsFromAmounts(lines, this.firstFundId()) : []);
+    this.prefilled = lines.length > 0;
+    this.stepsEdited = false;
+    this.steps.set(this.prefilled ? stepsFromAmounts(lines, this.firstFundId()) : []);
     const mode = prefill?.mode ?? (this.allowNone() ? 'none' : 'auto');
     this.pending = null;
     if (mode === 'auto') {
       if (this.templates() === null) {
         this.pending = { ...prefill, mode };
-        this._mode.set('template');
+        this._mode.set('steps');
         return;
       }
-      this._mode.set(this.options().length > 0 ? 'template' : 'custom');
+      this._mode.set('steps');
     } else {
       this._mode.set(mode);
-    }
-    if (this._mode() === 'custom' && this.steps().length === 0) {
-      this.steps.set([this.firstStep()]);
     }
     this.pickTemplate();
   }
 
   private pickTemplate(): void {
-    if (this._mode() !== 'template') return;
+    if (this._mode() !== 'steps') return;
     const options = this.options();
-    if (options.some((o) => o.template.id === this.templateId())) return;
-    this.templateId.set(options.find((o) => o.usable)?.template.id ?? '');
+    if (!options.some((o) => o.template.id === this.templateId())) {
+      this.templateId.set(options.find((o) => o.usable)?.template.id ?? '');
+      const template = this.selectedTemplate();
+      if (template && !this.prefilled && !this.stepsEdited) {
+        this.steps.set(stepsFromLines(template.lines));
+      }
+    }
+    if (this.steps().length === 0) this.steps.set([this.firstStep()]);
   }
 
   private pickLedgerTemplate(): void {

@@ -119,6 +119,7 @@ export class AllocationSteps {
   /** What the steps allocate to: the funds of a budget's template or the budgets of a ledger's template. */
   readonly target = input<StepTarget>('fund');
   readonly allowNegative = input(false);
+  readonly allowZero = input(false);
 
   protected readonly id = `steps-${++hostSeq}`;
   protected readonly formatNumber = formatNumber;
@@ -137,7 +138,7 @@ export class AllocationSteps {
   private readonly lines = computed(() => toAllocationLines(this.steps()));
   protected readonly minimum = computed(() => (takesBack(this.steps()) ? 0 : minimumAmount(this.lines())));
   protected readonly problem = computed(() =>
-    stepProblemText(stepsProblem(this.steps(), this.allowNegative()), this.target()),
+    stepProblemText(stepsProblem(this.steps(), this.allowNegative(), this.allowZero()), this.target()),
   );
 
   protected readonly run = computed(() => {

@@ -149,7 +149,7 @@ export class AllocateFunds {
     this.amount.set(source ? Math.max(source.amount, 0) : this.defaultAmount(chosen));
     this.date = dialog.allocation ? calendarDate(dialog.allocation.date) : today();
     this.title = source?.title ?? '';
-    this.prefill.set(source ? { mode: 'custom', lines: source.lines } : autoPrefill);
+    this.prefill.set(source ? { mode: 'steps', lines: source.lines } : autoPrefill);
     this.error.set('');
     this.submitting.set(false);
   }

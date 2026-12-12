@@ -16,7 +16,7 @@
     </div>
   </div>
 
-  @if (mode() === 'template') {
+  @if (mode() === 'steps') {
     @if (templates() === null) {
       <p class="hint" role="status">{{ 'split.checking' | t }}</p>
     } @else if (options().length === 0) {
@@ -43,14 +43,6 @@
             </select>
           </div>
         </div>
-        <button
-          type="button"
-          class="btn btn-secondary"
-          [disabled]="!selectedTemplate()"
-          (click)="customize()"
-        >
-          {{ 'split.customize' | t }}
-        </button>
       </div>
     }
   }
@@ -105,7 +97,7 @@
     }
   }
 
-  @if (mode() === 'custom') {
+  @if (mode() === 'steps') {
     <app-allocation-steps
       [funds]="funds()"
       [currency]="currency()"
@@ -113,6 +105,7 @@
       (stepsChange)="setSteps($event)"
       [sample]="amountReady() ? amount() : null"
       [allowNegative]="allowNegative()"
+      [allowZero]="true"
     />
     @if (funds().length === 0) {
       <p class="hint">{{ 'split.noFunds' | t }}</p>
@@ -123,11 +116,11 @@
     <div aria-live="polite">
       @if (previewView(); as view) {
         @if (view.loading) {
-          <p class="hint">{{ 'split.calculating' | t }}</p>
+          <!-- TODO -->
         } @else if (view.error) {
           <p class="error">{{ view.error }}</p>
         } @else if (view.result; as result) {
-          @if (mode() === 'template' || mode() === 'ledger') {
+          @if (mode() === 'ledger') {
             <ul class="split-grid" [attr.aria-label]="'split.preview' | t">
               @for (line of result.lines; track $index) {
                 <li>
@@ -143,7 +136,7 @@
             </ul>
           }
         }
-      } @else if ((mode() === 'template' && selectedTemplate()) || (mode() === 'ledger' && selectedLedgerTemplate())) {
+      } @else if (mode() === 'ledger' && selectedLedgerTemplate()) {
         <p class="hint">{{ 'split.enterAmount' | t }}</p>
       }
     </div>

@@ -475,8 +475,6 @@ public class ValidatorsTests
             Add(new AllocationInput(Lines: [line with { FundId = Guid.Empty }]), 100, false, "Allocation line fund cannot be empty.");
             Add(new AllocationInput(Lines: [line with { Amount = null }]), 100, false, $"{name} amount is required.");
             Add(new AllocationInput(Lines: [line with { Amount = -1 }]), 100, false, $"{name} amount must be greater than zero.");
-            Add(new AllocationInput(Lines: [line with { Amount = 0 }]), 100, false, $"{name} amount must be greater than zero.");
-            Add(new AllocationInput(Lines: [percentLine with { Percent = 0 }]), 100, false, $"{name} percent must be greater than zero.");
             Add(new AllocationInput(Lines: [line with { Amount = 1.234m }]), 100, false, $"{name} amount value '{1.234m}' cannot have more than {Constants.MoneyDecimalPlaces} decimal places.");
             Add(new AllocationInput(Lines: [line with { Percent = 10 }]), 100, false, $"{name} cannot have a percent.");
             Add(new AllocationInput(Lines: [percentLine with { Percent = null }]), 100, false, $"{name} percent is required.");
@@ -511,6 +509,7 @@ public class ValidatorsTests
             Add(new AllocationInput(Lines: [new(FundA, 0, AllocationType.Fixed, Amount: 0.01m), new(FundB, 1, AllocationType.Remainder)]), 100, false);
             Add(new AllocationInput(Lines: [new(FundA, 0, AllocationType.Fixed, Amount: 500), new(FundB, 1, AllocationType.Remainder)]), 100, false);
             Add(new AllocationInput(Lines: [new(FundA, 0, AllocationType.Fixed, Amount: 10), new(FundA, 1, AllocationType.Percent, Percent: 50), new(FundB, 2, AllocationType.Remainder)]), 100, false);
+            Add(new AllocationInput(Lines: [new(FundA, 0, AllocationType.Fixed, Amount: 0), new(FundA, 1, AllocationType.Percent, Percent: 0), new(FundB, 2, AllocationType.Remainder)]), 100, false);
             Add(new AllocationInput(Lines: []), 100, true);
             Add(new AllocationInput(Lines: []), -100, true);
             Add(new AllocationInput(LedgerTemplate: new(Guid.NewGuid(), [Guid.NewGuid(), Guid.NewGuid()])), 100, false);
@@ -586,7 +585,6 @@ public class ValidatorsTests
             var take = new AllocationLineInput(FundB, 1, AllocationType.Fixed, Amount: -40);
 
             Add(new AllocationInput(Lines: [give]), -1, "Amount cannot be negative.");
-            Add(new AllocationInput(Lines: [give with { Amount = 0 }]), null, "Allocation line amount cannot be zero.");
             Add(
                 new AllocationInput(Lines: [take, new AllocationLineInput(FundA, 2, AllocationType.Percent, Percent: 50)]),
                 null,
@@ -622,6 +620,7 @@ public class ValidatorsTests
             Add(new AllocationInput(Lines: [give, rest]), 40);
             Add(new AllocationInput(Lines: [give, rest]), 0);
             Add(new AllocationInput(Lines: [take, give with { Sequence = 2 }]), 0);
+            Add(new AllocationInput(Lines: [take, give with { Sequence = 2, Amount = 0 }]), 0);
             Add(new AllocationInput(Lines: [take]), null);
             Add(new AllocationInput(TemplateId: Guid.NewGuid()), 100);
         }

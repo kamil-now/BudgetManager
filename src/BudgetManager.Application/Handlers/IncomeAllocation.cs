@@ -158,7 +158,7 @@ internal static class IncomeAllocation
 
 
         IReadOnlyList<FundAmount> amounts = rules.Any(x => x.Value < 0)
-            ? [.. rules.Select(x => new FundAmount(x.TargetId, x.Value))]
+            ? [.. rules.Where(x => x.Value != 0).Select(x => new FundAmount(x.TargetId, x.Value))]
             : Split(income, rules);
         if (amounts.Count == 0)
         {

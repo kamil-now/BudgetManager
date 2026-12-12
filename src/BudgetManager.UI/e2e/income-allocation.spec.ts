@@ -17,11 +17,6 @@ test.describe('income allocation', () => {
     dialog
       .getByRole('group', { name: 'Allocation', exact: true })
       .getByRole('button', { name, exact: true });
-  const previewLine = (name: string): Locator =>
-    dialog
-      .getByRole('list', { name: 'Allocation preview' })
-      .getByRole('listitem')
-      .filter({ hasText: name });
   const lineType = (line: number, type: 'Fixed' | 'Percent'): Locator =>
     dialog
       .getByRole('group', { name: `Line ${line} type` })
@@ -40,7 +35,7 @@ test.describe('income allocation', () => {
   }
 
   async function useTemplate(): Promise<void> {
-    await mode('Use a template').click();
+    await mode('Split by funds').click();
     await expect(dialog.getByLabel('Template', { exact: true })).not.toHaveValue('');
   }
 
@@ -72,12 +67,11 @@ test.describe('income allocation', () => {
     await expect(mode('Don\'t allocate')).toHaveAttribute('aria-pressed', 'true');
     await useTemplate();
 
-    await expect(previewLine('Food')).toContainText('600.00');
-    await expect(previewLine('Rent')).toContainText('800.00');
-    await expect(previewLine('Utilities')).toContainText('200.00');
-    await expect(previewLine('Entertainment')).toContainText('280.00');
-    await expect(previewLine('Savings')).toContainText('1,120.00');
-    await expect(previewLine('Unallocated')).toHaveCount(0);
+    await expect(takes(1)).toContainText('3,000.00 − 800.00 = 2,200.00');
+    await expect(takes(2)).toContainText('2,200.00 − 200.00 = 2,000.00');
+    await expect(takes(3)).toContainText('2,000.00 − 600.00 = 1,400.00');
+    await expect(takes(4)).toContainText('1,400.00 × 20% = 280.00');
+    await expect(remainder(5)).toHaveValue('1,120.00');
     await save();
 
     await expect(fund('Food')).toContainText('600.00');
@@ -90,7 +84,7 @@ test.describe('income allocation', () => {
   test('allocates an income with custom steps', async () => {
     await page.goto('/dashboard');
     await startIncome('500', 'Bonus Custom E2E');
-    await mode('Custom').click();
+    await mode('Split by funds').click();
 
     await dialog.getByRole('button', { name: 'Add step' }).click();
     await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Food' });
@@ -118,7 +112,7 @@ test.describe('income allocation', () => {
     await transactions.getByRole('button', { name: 'Edit transaction: Bonus Custom E2E' }).click();
     await expect(dialog).toBeVisible();
 
-    await expect(mode('Custom')).toHaveAttribute('aria-pressed', 'true');
+    await expect(mode('Split by funds')).toHaveAttribute('aria-pressed', 'true');
     await expect(removeButtons()).toHaveCount(3);
     await expect(lineType(1, 'Fixed')).toHaveAttribute('aria-pressed', 'true');
     await expect(lineType(2, 'Fixed')).toHaveAttribute('aria-pressed', 'true');
@@ -139,7 +133,7 @@ test.describe('income allocation', () => {
   test('repeats a fund on several steps and the order matters', async () => {
     await page.goto('/dashboard');
     await startIncome('1000', 'Repeat Fund E2E');
-    await mode('Custom').click();
+    await mode('Split by funds').click();
 
     await dialog.getByRole('button', { name: 'Add step' }).click();
     await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Food' });
@@ -165,33 +159,46 @@ test.describe('income allocation', () => {
     await expect(fund('Food')).toContainText('800.00');
   });
 
-  test('copies the template into custom steps', async () => {
+  test('fills the steps from the template', async () => {
     await page.goto('/dashboard');
     await startIncome('2000', 'Customize E2E');
     await useTemplate();
 
-    await expect(previewLine('Savings')).toContainText('320.00');
-    await dialog.getByRole('button', { name: 'Customize' }).click();
-
-    await expect(mode('Custom')).toHaveAttribute('aria-pressed', 'true');
+    await expect(mode('Split by funds')).toHaveAttribute('aria-pressed', 'true');
     await expect(removeButtons()).toHaveCount(4);
     await expect(dialog.getByLabel('Fund 1 amount', { exact: true })).toHaveValue('800');
     await expect(dialog.getByLabel('Fund 4 percent', { exact: true })).toHaveValue('20');
     await expect(remainder(5)).toHaveValue('320.00');
+
+    await dialog.getByLabel('Fund 1 amount', { exact: true }).fill('900');
+    await expect(remainder(5)).toHaveValue('240.00');
+    await cancel();
+  });
+
+  test('accepts a step of zero', async () => {
+    await page.goto('/dashboard');
+    await startIncome('1000', 'Zero Step E2E');
+    await mode('Split by funds').click();
+
+    await dialog.getByRole('button', { name: 'Add step' }).click();
+    await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Food' });
+    await dialog.getByLabel('Fund 1 amount', { exact: true }).fill('0');
+    await expect(dialog.getByText(/greater than zero/)).toHaveCount(0);
+    await expect(takes(1)).toContainText('1,000.00 − 0.00 = 1,000.00');
     await cancel();
   });
 
   test('disables templates the amount does not reach', async () => {
     await page.goto('/dashboard');
     await startIncome('100', 'Too Small E2E');
-    await mode('Use a template').click();
+    await mode('Split by funds').click();
 
     const option = dialog.locator('option', { hasText: /needs at least/ });
     await expect(option).toBeDisabled();
 
     await dialog.getByLabel('Amount', { exact: true }).fill('2000');
     await expect(dialog.getByLabel('Template', { exact: true })).not.toHaveValue('');
-    await expect(previewLine('Food')).toBeVisible();
+    await expect(takes(1)).toBeVisible();
     await cancel();
   });
 

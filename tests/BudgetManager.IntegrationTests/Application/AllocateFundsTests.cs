@@ -459,17 +459,23 @@ public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApplicationF
     }
 
     [Fact]
-    public async Task AllocateFunds_WhenLineIsZero_ShouldThrowValidationException()
+    public async Task AllocateFunds_WhenStepsAreZero_ShouldSkipThemAndGiveTheRestToTheRemainder()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
+        var ledger = await SeedLedgerAsync("Food", "Rent");
         await IncomeAsync(ledger, 100);
-        var command = new AllocateFundsCommand(ledger.Id, "EUR", new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 0)]));
+        var allocation = new AllocationInput(Lines: [
+            new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 0),
+            new(FundId(ledger, "Food"), 1, AllocationType.Percent, null, 0),
+            new(FundId(ledger, "Rent"), 2, AllocationType.Remainder)]);
 
-        // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe("Allocation line amount cannot be zero.");
+        // Act
+        var id = await Mediator.Send(new AllocateFundsCommand(ledger.Id, "EUR", allocation));
+
+        // Assert
+        (await FundTransactionsAsync(id)).Select(x => (x.FundId, x.Value)).ShouldBe([
+            (FundId(ledger, "Rent"), new Money(100, "EUR"))]);
     }
 
     [Fact]

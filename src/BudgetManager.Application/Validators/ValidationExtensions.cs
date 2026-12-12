@@ -224,7 +224,7 @@ public static class ValidationExtensions
         return array;
     }
 
-    private static void EnsureValidRules(AllocationLine[] lines, bool allowNegative = false)
+    private static void EnsureValidRules(AllocationLine[] lines, bool allowNegative = false, bool allowZero = false)
     {
         foreach (var line in lines)
         {
@@ -235,12 +235,12 @@ public static class ValidationExtensions
             line.FundId.EnsureNotEmpty("Allocation line fund");
         }
 
-        EnsureValidSteps([.. lines.Select(x => new Step(x.Sequence, x.Type, x.Amount, x.Percent))], "Allocation line", allowNegative);
+        EnsureValidSteps([.. lines.Select(x => new Step(x.Sequence, x.Type, x.Amount, x.Percent))], "Allocation line", allowNegative, allowZero);
     }
 
     private readonly record struct Step(int Sequence, AllocationType Type, decimal? Amount, decimal? Percent);
 
-    private static void EnsureValidSteps(Step[] steps, string name, bool allowNegative = false)
+    private static void EnsureValidSteps(Step[] steps, string name, bool allowNegative = false, bool allowZero = false)
     {
         if (steps.Length == 0)
         {
@@ -254,7 +254,7 @@ public static class ValidationExtensions
 
         foreach (var step in steps)
         {
-            EnsureValidAllocationValue(step.Sequence, step.Type, step.Amount, step.Percent, name, allowNegative);
+            EnsureValidAllocationValue(step.Sequence, step.Type, step.Amount, step.Percent, name, allowNegative, allowZero);
         }
 
         var ordered = steps.OrderBy(x => x.Sequence).ToArray();
@@ -347,7 +347,7 @@ public static class ValidationExtensions
             return allocation;
         }
 
-        EnsureValidRules([.. allocation.Lines!.Select(x => x?.ToLine()!)], allowNegative);
+        EnsureValidRules([.. allocation.Lines!.Select(x => x?.ToLine()!)], allowNegative, allowZero: true);
 
         return allocation;
     }
@@ -386,7 +386,7 @@ public static class ValidationExtensions
         }
     }
 
-    private static void EnsureValidAllocationValue(int sequence, AllocationType type, decimal? amount, decimal? percent, string name, bool allowNegative)
+    private static void EnsureValidAllocationValue(int sequence, AllocationType type, decimal? amount, decimal? percent, string name, bool allowNegative, bool allowZero)
     {
         sequence.EnsureNonnegative($"{name} sequence");
 
@@ -397,11 +397,11 @@ public static class ValidationExtensions
                 {
                     throw new ValidationException($"{name} amount is required.");
                 }
-                if (allowNegative && amount.Value == 0)
+                if (!allowZero && allowNegative && amount.Value == 0)
                 {
                     throw new ValidationException($"{name} amount cannot be zero.");
                 }
-                if (!allowNegative && amount.Value <= 0)
+                if (!allowNegative && (amount.Value < 0 || (!allowZero && amount.Value == 0)))
                 {
                     throw new ValidationException($"{name} amount must be greater than zero.");
                 }
@@ -417,7 +417,7 @@ public static class ValidationExtensions
                 {
                     throw new ValidationException($"{name} percent is required.");
                 }
-                if (percent.Value <= 0)
+                if (percent.Value < 0 || (!allowZero && percent.Value == 0))
                 {
                     throw new ValidationException($"{name} percent must be greater than zero.");
                 }

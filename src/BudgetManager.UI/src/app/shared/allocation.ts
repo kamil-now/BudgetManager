@@ -159,14 +159,20 @@ const hasTwoDecimals = (value: number): boolean => Math.abs(value * 100 - Math.r
 export const takesBack = (rules: readonly AllocationRule[]): boolean =>
   rules.some((r) => r.kind === 'Fixed' && r.value !== null && r.value < 0);
 
-export function stepsProblem(rules: readonly AllocationRule[], allowNegative = false): StepProblem {
+export function stepsProblem(
+  rules: readonly AllocationRule[],
+  allowNegative = false,
+  allowZero = false,
+): StepProblem {
   if (rules.length === 0) return 'empty';
   if (rules.some((r) => !r.fundId)) return 'fund';
   for (const r of rules) {
     if (r.kind === 'Remainder') continue;
     if (r.value === null || !Number.isFinite(r.value)) return 'value';
-    if (r.kind === 'Fixed' && (allowNegative ? r.value === 0 : r.value <= 0)) return 'value';
-    if (r.kind === 'Percent' && (r.value <= 0 || r.value > 100)) return 'percentRange';
+    if (r.kind === 'Fixed' && ((r.value === 0 && !allowZero) || (r.value < 0 && !allowNegative))) return 'value';
+    if (r.kind === 'Percent' && (r.value < 0 || (r.value === 0 && !allowZero) || r.value > 100)) {
+      return 'percentRange';
+    }
     if (!hasTwoDecimals(r.value)) return 'decimals';
   }
   if (takesBack(rules)) {

@@ -17,11 +17,8 @@ test.describe('allocate later', () => {
     });
   const mode = (name: string): Locator =>
     dialog.getByRole('group', { name: 'Split' }).getByRole('button', { name, exact: true });
-  const previewLine = (name: string): Locator =>
-    dialog
-      .getByRole('list', { name: 'Allocation preview' })
-      .getByRole('listitem')
-      .filter({ hasText: name });
+  const takes = (line: number): Locator => dialog.locator('.takes').nth(line - 1);
+  const remainder = (line: number): Locator => dialog.getByLabel(`Fund ${line} remainder`, { exact: true });
   const editButton = (title: string): Locator =>
     transactions.getByRole('button', { name: `Edit transaction: ${title}`, exact: true });
 
@@ -69,12 +66,12 @@ test.describe('allocate later', () => {
     await expect(dialog.getByRole('heading', { name: 'Allocation', exact: true })).toBeVisible();
     await expect(dialog.locator('.af-left')).toContainText('2,000.00');
     await expect(dialog.getByLabel('Amount', { exact: true })).toHaveValue('2000');
-    await expect(mode('Use a template')).toHaveAttribute('aria-pressed', 'true');
+    await expect(mode('Split by funds')).toHaveAttribute('aria-pressed', 'true');
 
-    await expect(previewLine('Rent')).toContainText('800.00');
-    await expect(previewLine('Food')).toContainText('600.00');
-    await expect(previewLine('Entertainment')).toContainText('80.00');
-    await expect(previewLine('Savings')).toContainText('320.00');
+    await expect(takes(1)).toContainText('2,000.00 − 800.00 = 1,200.00');
+    await expect(takes(3)).toContainText('1,000.00 − 600.00 = 400.00');
+    await expect(takes(4)).toContainText('400.00 × 20% = 80.00');
+    await expect(remainder(5)).toHaveValue('320.00');
     await allocate();
 
     await expect(fund('Rent')).toContainText('800.00');
@@ -92,7 +89,7 @@ test.describe('allocate later', () => {
     await expect(dialog.locator('.af-left')).toContainText('500.00');
 
     await dialog.getByLabel('Amount', { exact: true }).fill('200');
-    await mode('Custom').click();
+    await mode('Split by funds').click();
     await dialog.getByRole('button', { name: 'Add step', exact: true }).click();
     await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Savings' });
     await dialog
@@ -122,7 +119,7 @@ test.describe('allocate later', () => {
       'aria-pressed',
       'true',
     );
-    await allocation.getByRole('button', { name: 'Custom', exact: true }).click();
+    await allocation.getByRole('button', { name: 'Split by funds', exact: true }).click();
     await dialog.getByRole('button', { name: 'Add step', exact: true }).click();
     await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Food' });
     await dialog.getByLabel('Fund 1 amount', { exact: true }).fill('300');
@@ -180,7 +177,10 @@ test.describe('allocate later', () => {
     await page.goto('/dashboard');
     await openNew(page, 'Allocation');
     await dialog.getByLabel('Amount', { exact: true }).fill('0');
-    await mode('Custom').click();
+    await mode('Split by funds').click();
+    for (let i = 0; i < 4; i++) {
+      await dialog.getByRole('button', { name: 'Remove line 1', exact: true }).click();
+    }
     await dialog.getByRole('button', { name: 'Add step', exact: true }).click();
     await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Food' });
     await dialog.getByLabel('Fund 1 amount', { exact: true }).fill('-100');

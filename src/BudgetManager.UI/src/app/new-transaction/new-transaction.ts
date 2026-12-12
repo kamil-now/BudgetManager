@@ -196,7 +196,7 @@ export class NewTransaction {
     this.allocError.set('');
     const copied = copy && copy.value.amount > 0 ? (copy.allocations ?? []) : [];
     if (tx && this.startAllocating()) this.prefill.set({ mode: 'auto', touched: true });
-    else if (copied.length > 0) this.prefill.set({ mode: 'custom', lines: copied });
+    else if (copied.length > 0) this.prefill.set({ mode: 'steps', lines: copied });
     else this.prefill.set(null);
     this.detailRequest?.unsubscribe();
     if (tx && tx.value.amount > 0 && !this.initialBalance()) {
@@ -211,7 +211,7 @@ export class NewTransaction {
     if (this.startAllocating()) {
       this.prefill.set({ mode: 'auto', lines: allocations, touched: true });
     } else if (allocations.length > 0) {
-      this.prefill.set({ mode: 'custom', lines: allocations });
+      this.prefill.set({ mode: 'steps', lines: allocations });
     }
   }
 
