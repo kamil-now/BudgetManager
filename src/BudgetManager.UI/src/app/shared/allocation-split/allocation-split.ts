@@ -140,8 +140,8 @@ export class AllocationSplit {
 
   private readonly preview = signal<PreviewState | null>(null);
   private pending: SplitPrefill | null = null;
-  private prefilled = false;
-  private stepsEdited = false;
+  /** Prefilled or edited steps, which a template picked automatically does not replace. */
+  private keepSteps = false;
   private templateRequest?: Subscription;
   private ledgerTemplateRequest?: Subscription;
 
@@ -388,7 +388,7 @@ export class AllocationSplit {
 
   protected setSteps(steps: StepDraft[]): void {
     this.touch();
-    this.stepsEdited = true;
+    this.keepSteps = true;
     this.steps.set(steps);
   }
 
@@ -408,22 +408,12 @@ export class AllocationSplit {
   private apply(prefill: SplitPrefill | null): void {
     this._touched.set(prefill?.touched ?? false);
     const lines = prefill?.lines ?? [];
-    this.prefilled = lines.length > 0;
-    this.stepsEdited = false;
-    this.steps.set(this.prefilled ? stepsFromAmounts(lines, this.firstFundId()) : []);
+    this.keepSteps = lines.length > 0;
+    this.steps.set(this.keepSteps ? stepsFromAmounts(lines, this.firstFundId()) : []);
     const mode = prefill?.mode ?? (this.allowNone() ? 'none' : 'auto');
-    this.pending = null;
-    if (mode === 'auto') {
-      if (this.templates() === null) {
-        this.pending = { ...prefill, mode };
-        this._mode.set('steps');
-        return;
-      }
-      this._mode.set('steps');
-    } else {
-      this._mode.set(mode);
-    }
-    this.pickTemplate();
+    this._mode.set(mode === 'auto' ? 'steps' : mode);
+    this.pending = mode === 'auto' && this.templates() === null ? { ...prefill, mode } : null;
+    if (!this.pending) this.pickTemplate();
   }
 
   private pickTemplate(): void {
@@ -432,7 +422,7 @@ export class AllocationSplit {
     if (!options.some((o) => o.template.id === this.templateId())) {
       this.templateId.set(options.find((o) => o.usable)?.template.id ?? '');
       const template = this.selectedTemplate();
-      if (template && !this.prefilled && !this.stepsEdited) {
+      if (template && !this.keepSteps) {
         this.steps.set(stepsFromLines(template.lines));
       }
     }

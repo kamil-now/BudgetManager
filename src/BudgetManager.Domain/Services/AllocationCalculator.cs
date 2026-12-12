@@ -61,16 +61,9 @@ public static class AllocationCalculator
 
         var remaining = income;
         var runBase = income;
-        AllocationType? previous = null;
         var shares = new List<AllocationShare>(ordered.Length);
         foreach (var rule in ordered)
         {
-            if (rule.Type == AllocationType.Percent && previous != AllocationType.Percent)
-            {
-                runBase = remaining;
-            }
-            previous = rule.Type;
-
             var amount = rule.Type switch
             {
                 AllocationType.Fixed => rule.Value,
@@ -78,6 +71,10 @@ public static class AllocationCalculator
                 _ => remaining
             };
             remaining -= amount;
+            if (rule.Type != AllocationType.Percent)
+            {
+                runBase = remaining;
+            }
 
             if (amount > 0)
             {

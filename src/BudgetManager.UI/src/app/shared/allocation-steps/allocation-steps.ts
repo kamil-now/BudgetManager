@@ -16,7 +16,7 @@ import {
   AllocationKind,
   AllocationRule,
   StepProblem,
-  allocationType,
+  kindOf,
   minimumAmount,
   runPipeline,
   stepsProblem,
@@ -59,9 +59,8 @@ export function stepsFromLines(
   return [...lines]
     .sort((a, b) => a.sequence - b.sequence)
     .map((l) => {
-      if (l.type === allocationType.Remainder) return newStep(l.fundId, 'Remainder');
-      const percent = l.type === allocationType.Percent;
-      return newStep(l.fundId, percent ? 'Percent' : 'Fixed', (percent ? l.percent : l.amount) ?? null);
+      const kind = kindOf(l.type);
+      return newStep(l.fundId, kind, (kind === 'Percent' ? l.percent : kind === 'Fixed' ? l.amount : null) ?? null);
     });
 }
 

@@ -8,6 +8,9 @@ export type AllocationKind = 'Fixed' | 'Percent' | 'Remainder';
  */
 export const allocationType: Record<AllocationKind, number> = { Fixed: 0, Percent: 1, Remainder: 2 };
 
+export const kindOf = (type: number): AllocationKind =>
+  type === allocationType.Percent ? 'Percent' : type === allocationType.Remainder ? 'Remainder' : 'Fixed';
+
 export interface AllocationRule {
   fundId: string;
   kind: AllocationKind;
@@ -99,31 +102,26 @@ export function runPipeline(income: number, lines: readonly AllocationRuleLine[]
   let remaining = BigInt(Math.max(0, Math.round((Number.isFinite(income) ? income : 0) * 100)));
   const enough = need !== null && remaining >= need;
   let base = remaining;
-  let previous: number | null = null;
   const rows = pipelineOrder(lines).map((i): PipelineRow => {
     const line = lines[i];
-    if (line.type === allocationType.Percent && previous !== allocationType.Percent) base = remaining;
-    previous = line.type;
-    const want =
-      line.type === allocationType.Fixed
-        ? cents(line.amount)
-        : line.type === allocationType.Percent
-          ? (base * hundredths(line.percent)) / WHOLE
-          : remaining;
+    const kind = kindOf(line.type);
+    const percent = kind === 'Percent';
+    const want = kind === 'Fixed' ? cents(line.amount) : percent ? (base * hundredths(line.percent)) / WHOLE : remaining;
     const take = want < remaining ? want : remaining;
     const before = remaining;
     remaining -= take;
-    const percent = line.type === allocationType.Percent;
-    return {
+    const row: PipelineRow = {
       index: i,
       fundId: line.fundId,
-      kind: percent ? 'Percent' : line.type === allocationType.Fixed ? 'Fixed' : 'Remainder',
+      kind,
       base: toAmount(percent ? base : before),
       percent: percent ? (line.percent ?? 0) : null,
       amount: toAmount(take),
       left: toAmount(remaining),
       short: toAmount(want - take),
     };
+    if (!percent) base = remaining;
+    return row;
   });
   return {
     minimum: need === null ? null : toAmount(need),
