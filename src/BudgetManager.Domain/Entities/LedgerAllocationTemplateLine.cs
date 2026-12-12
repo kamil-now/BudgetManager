@@ -4,8 +4,8 @@ using BudgetManager.Domain.Models;
 namespace BudgetManager.Domain.Entities;
 
 /// <summary>
-/// One step of a ledger's allocation template: a fixed <see cref="Amount"/> or a <see cref="Percent"/> of what is left,
-/// for a budget.
+/// One step of a ledger's allocation template: a fixed <see cref="Amount"/>, a <see cref="Percent"/> of what is left,
+/// or the rest of it, for a budget.
 /// </summary>
 public sealed class LedgerAllocationTemplateLine : Entity
 {
@@ -36,6 +36,13 @@ public sealed class LedgerAllocationTemplateLine : Entity
             Sequence = line.Sequence,
             Type = AllocationType.Percent,
             Percent = line.Percent ?? throw new ArgumentNullException(nameof(line), "A percent allocation line needs a percent.")
+        },
+        AllocationType.Remainder => new LedgerAllocationTemplateLine
+        {
+            LedgerAllocationTemplateId = templateId,
+            BudgetId = line.BudgetId,
+            Sequence = line.Sequence,
+            Type = AllocationType.Remainder
         },
         _ => throw new NotSupportedException($"Unsupported allocation type '{line.Type}'.")
     };

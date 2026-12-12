@@ -24,6 +24,7 @@ import {
   StepFund,
   stepProblemText,
   stepsFromLines,
+  withRemainder,
 } from '../shared/allocation-steps/allocation-steps';
 import { BudgetService } from '../shared/budget';
 import { httpErrorMessage } from '../shared/http-error';
@@ -117,7 +118,7 @@ export class AllocationEditor {
       key: `new-${++draftSeq}`,
       id: null,
       name: '',
-      steps: [],
+      steps: withRemainder([], pickable(this.budget()?.funds ?? [])[0]?.id),
       saved: null,
     };
     this.drafts.update((list) => [...list, draft]);

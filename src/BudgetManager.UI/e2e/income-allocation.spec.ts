@@ -28,7 +28,6 @@ test.describe('income allocation', () => {
       .getByRole('button', { name: type, exact: true });
   const removeButtons = (): Locator => dialog.getByRole('button', { name: /^Remove line/ });
   const takes = (line: number): Locator => dialog.locator('.takes').nth(line - 1);
-  const leftOver = (): Locator => dialog.locator('.steps-left');
 
   async function startIncome(amount: string, title: string): Promise<void> {
     await openNew(page, 'Income');
@@ -77,7 +76,6 @@ test.describe('income allocation', () => {
     await expect(previewLine('Utilities')).toContainText('200.00');
     await expect(previewLine('Entertainment')).toContainText('280.00');
     await expect(previewLine('Savings')).toContainText('1,120.00');
-    await expect(dialog.locator('.split-left')).toHaveCount(0);
     await expect(previewLine('Unallocated')).toHaveCount(0);
     await save();
 
@@ -93,6 +91,7 @@ test.describe('income allocation', () => {
     await startIncome('500', 'Bonus Custom E2E');
     await mode('Custom').click();
 
+    await dialog.getByRole('button', { name: 'Add step' }).click();
     await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Food' });
     await dialog.getByLabel('Fund 1 amount', { exact: true }).fill('600');
     await expect(dialog.getByText(/below the minimum of 600\.00\s?EUR/)).toBeVisible();
@@ -102,14 +101,15 @@ test.describe('income allocation', () => {
     await dialog.getByLabel('Fund 2', { exact: true }).selectOption({ label: 'Savings' });
     await lineType(2, 'Percent').click();
     await dialog.getByLabel('Fund 2 percent', { exact: true }).fill('50');
+    await dialog.getByLabel('Fund 3', { exact: true }).selectOption({ label: 'Rent' });
     await expect(takes(1)).toContainText('100.00');
     await expect(takes(2)).toContainText('200.00');
-    await expect(leftOver()).toContainText('200.00');
+    await expect(takes(3)).toContainText('200.00');
     await save();
 
     await expect(fund('Food')).toContainText('700.00');
     await expect(fund('Savings')).toContainText('1,320.00');
-    await expect(fund('Rent')).toContainText('800.00');
+    await expect(fund('Rent')).toContainText('1,000.00');
   });
 
   test('pre-fills the allocations when editing and clears them with Don\'t allocate', async () => {
@@ -118,21 +118,21 @@ test.describe('income allocation', () => {
     await expect(dialog).toBeVisible();
 
     await expect(mode('Custom')).toHaveAttribute('aria-pressed', 'true');
-    await expect(removeButtons()).toHaveCount(2);
+    await expect(removeButtons()).toHaveCount(3);
     await expect(lineType(1, 'Fixed')).toHaveAttribute('aria-pressed', 'true');
     await expect(lineType(2, 'Fixed')).toHaveAttribute('aria-pressed', 'true');
     const values = dialog.locator('input[aria-label$=" amount"]');
-    await expect(values).toHaveCount(2);
+    await expect(values).toHaveCount(3);
     expect(
       (await values.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value))).sort(),
-    ).toEqual(['100', '200']);
-    await expect(leftOver()).toContainText('200.00');
+    ).toEqual(['100', '200', '200']);
 
     await mode('Don\'t allocate').click();
     await save('Save changes');
 
     await expect(fund('Food')).toContainText('600.00');
     await expect(fund('Savings')).toContainText('1,120.00');
+    await expect(fund('Rent')).toContainText('800.00');
   });
 
   test('repeats a fund on several steps and the order matters', async () => {
@@ -140,23 +140,25 @@ test.describe('income allocation', () => {
     await startIncome('1000', 'Repeat Fund E2E');
     await mode('Custom').click();
 
+    await dialog.getByRole('button', { name: 'Add step' }).click();
     await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Food' });
     await dialog.getByLabel('Fund 1 amount', { exact: true }).fill('100');
     await dialog.getByRole('button', { name: 'Add step' }).click();
     await dialog.getByLabel('Fund 2', { exact: true }).selectOption({ label: 'Food' });
     await lineType(2, 'Percent').click();
     await dialog.getByLabel('Fund 2 percent', { exact: true }).fill('10');
+    await dialog.getByLabel('Fund 3', { exact: true }).selectOption({ label: 'Savings' });
 
     await expect(takes(1)).toContainText('100.00');
     await expect(takes(2)).toContainText('90.00');
-    await expect(leftOver()).toContainText('810.00');
+    await expect(takes(3)).toContainText('810.00');
 
     const rows = dialog.getByRole('list', { name: 'Steps', exact: true }).getByRole('listitem');
     await rows.nth(1).locator('.drag-handle').dragTo(rows.nth(0), { steps: 10 });
     await expect(lineType(1, 'Percent')).toHaveAttribute('aria-pressed', 'true');
     await expect(takes(1)).toContainText('100.00');
     await expect(takes(2)).toContainText('100.00');
-    await expect(leftOver()).toContainText('800.00');
+    await expect(takes(3)).toContainText('800.00');
     await save();
 
     await expect(fund('Food')).toContainText('800.00');
@@ -171,11 +173,10 @@ test.describe('income allocation', () => {
     await dialog.getByRole('button', { name: 'Customize' }).click();
 
     await expect(mode('Custom')).toHaveAttribute('aria-pressed', 'true');
-    await expect(removeButtons()).toHaveCount(5);
+    await expect(removeButtons()).toHaveCount(4);
     await expect(dialog.getByLabel('Fund 1 amount', { exact: true })).toHaveValue('800');
     await expect(dialog.getByLabel('Fund 4 percent', { exact: true })).toHaveValue('20');
     await expect(takes(5)).toContainText('320.00');
-    await expect(leftOver()).toContainText('0.00');
     await cancel();
   });
 

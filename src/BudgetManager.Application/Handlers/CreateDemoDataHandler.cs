@@ -8,7 +8,7 @@ namespace BudgetManager.Application.Handlers;
 
 /// <summary>
 /// Creates a "Personal" and a "Business" ledger for the current user, three budgets in each,
-/// and about five months of EUR history ending today: monthly incomes split by allocation templates (the latest one left unallocated),
+/// and about five months of EUR history ending today: monthly incomes split by allocation templates (the latest salary or invoice and the freelance income are left unallocated by design),
 /// recurring and occasional expenses paid from their funds, transfers and one-off purchases.
 /// Everything is done with the application's commands; the caller wraps it in a transaction.
 /// </summary>
@@ -66,29 +66,26 @@ public sealed class CreateDemoDataHandler(IMediator mediator) : IRequestHandler<
         var funds = ledger.Budgets.SelectMany(x => x.Funds).ToDictionary(x => x.Name, x => x.Id);
 
         var householdTemplate = await CreateTemplateAsync(household.Id, "Salary: household", funds,
-            [("Rent", AllocationType.Fixed, 1250), ("Utilities", AllocationType.Fixed, 180), ("Groceries", AllocationType.Fixed, 450), ("Transport", AllocationType.Fixed, 120), ("Health", AllocationType.Fixed, 60)], ct);
+            [("Rent", AllocationType.Fixed, 1250), ("Utilities", AllocationType.Fixed, 180), ("Groceries", AllocationType.Fixed, 450), ("Transport", AllocationType.Fixed, 120), ("Health", AllocationType.Remainder, 0)], ct);
         var lifestyleTemplate = await CreateTemplateAsync(lifestyle.Id, "Salary: lifestyle", funds,
-            [("Dining out", AllocationType.Fixed, 220), ("Entertainment", AllocationType.Fixed, 90), ("Clothing", AllocationType.Fixed, 120), ("Subscriptions", AllocationType.Fixed, 60)], ct);
+            [("Dining out", AllocationType.Fixed, 220), ("Entertainment", AllocationType.Fixed, 90), ("Clothing", AllocationType.Fixed, 120), ("Subscriptions", AllocationType.Remainder, 0)], ct);
         var goalsTemplate = await CreateTemplateAsync(goals.Id, "Salary: goals", funds,
-            [("Vacation", AllocationType.Fixed, 250), ("New laptop", AllocationType.Fixed, 150), ("Emergency fund", AllocationType.Percent, 100)], ct);
+            [("Vacation", AllocationType.Fixed, 250), ("New laptop", AllocationType.Fixed, 150), ("Emergency fund", AllocationType.Remainder, 0)], ct);
+        var salaryTemplate = await CreateLedgerTemplateAsync(ledgerId, "Salary",
+            [(household.Id, AllocationType.Fixed, 2060), (lifestyle.Id, AllocationType.Fixed, 490), (goals.Id, AllocationType.Remainder, 0)], ct);
 
         var checking = accounts["Checking"];
         var cash = accounts["Cash"];
 
-        // incomes: the latest salary and the freelance job are left for the user to allocate
+        // incomes: the latest salary and the freelance job are left unallocated by design
         for (var month = 0; month < Months; month++)
         {
             var payday = start.AddDays(5 + 30 * month);
             var allocated = month < Months - 1;
 
             await mediator.Send(new CreateAccountTransactionCommand(
-                checking, new(3600, Eur), payday, "Salary", allocated ? new AllocationInput(TemplateId: householdTemplate) : null), ct);
-
-            if (allocated)
-            {
-                await mediator.Send(new AllocateFundsCommand(ledgerId, Eur, new AllocationInput(TemplateId: lifestyleTemplate), Amount: 490, Date: payday), ct);
-                await mediator.Send(new AllocateFundsCommand(ledgerId, Eur, new AllocationInput(TemplateId: goalsTemplate), Amount: 1050, Date: payday), ct);
-            }
+                checking, new(3600, Eur), payday, "Salary",
+                allocated ? new AllocationInput(LedgerTemplate: new(salaryTemplate, [householdTemplate, lifestyleTemplate, goalsTemplate])) : null), ct);
 
             await mediator.Send(new CreateAccountTransferCommand(checking, accounts["Savings"], new(400, Eur), payday.AddDays(2), "Monthly savings"), ct);
             await mediator.Send(new CreateAccountTransferCommand(checking, cash, new(100, Eur), payday.AddDays(3), "Cash withdrawal"), ct);
@@ -163,29 +160,26 @@ public sealed class CreateDemoDataHandler(IMediator mediator) : IRequestHandler<
         var funds = ledger.Budgets.SelectMany(x => x.Funds).ToDictionary(x => x.Name, x => x.Id);
 
         var operationsTemplate = await CreateTemplateAsync(operations.Id, "Invoice: operations", funds,
-            [("Software", AllocationType.Fixed, 180), ("Office", AllocationType.Fixed, 120), ("Accounting", AllocationType.Fixed, 150)], ct);
+            [("Software", AllocationType.Fixed, 180), ("Office", AllocationType.Fixed, 120), ("Accounting", AllocationType.Remainder, 0)], ct);
         var taxesTemplate = await CreateTemplateAsync(taxes.Id, "Invoice: taxes", funds,
-            [("VAT", AllocationType.Fixed, 800), ("Income tax", AllocationType.Fixed, 900)], ct);
+            [("VAT", AllocationType.Fixed, 800), ("Income tax", AllocationType.Remainder, 0)], ct);
         var growthTemplate = await CreateTemplateAsync(growth.Id, "Invoice: growth", funds,
-            [("Marketing", AllocationType.Fixed, 300), ("Training", AllocationType.Fixed, 150), ("Reserve", AllocationType.Percent, 100)], ct);
+            [("Marketing", AllocationType.Fixed, 300), ("Training", AllocationType.Fixed, 150), ("Reserve", AllocationType.Remainder, 0)], ct);
+        var invoiceTemplate = await CreateLedgerTemplateAsync(ledgerId, "Invoice",
+            [(operations.Id, AllocationType.Fixed, 450), (taxes.Id, AllocationType.Fixed, 1700), (growth.Id, AllocationType.Remainder, 0)], ct);
 
         var business = accounts["Business account"];
         var taxAccount = accounts["Tax account"];
 
-        // one invoice is left for the user to allocate
+        // the latest invoice is left unallocated by design
         for (var month = 0; month < Months; month++)
         {
             var date = start.AddDays(10 + 30 * month);
             var allocated = month < Months - 1;
 
             await mediator.Send(new CreateAccountTransactionCommand(
-                business, new(5000, Eur), date, $"Invoice #{2031 + month}", allocated ? new AllocationInput(TemplateId: operationsTemplate) : null), ct);
-
-            if (allocated)
-            {
-                await mediator.Send(new AllocateFundsCommand(ledgerId, Eur, new AllocationInput(TemplateId: taxesTemplate), Amount: 1700, Date: date), ct);
-                await mediator.Send(new AllocateFundsCommand(ledgerId, Eur, new AllocationInput(TemplateId: growthTemplate), Amount: 2850, Date: date), ct);
-            }
+                business, new(5000, Eur), date, $"Invoice #{2031 + month}",
+                allocated ? new AllocationInput(LedgerTemplate: new(invoiceTemplate, [operationsTemplate, taxesTemplate, growthTemplate])) : null), ct);
 
             await mediator.Send(new CreateAccountTransferCommand(business, taxAccount, new(1700, Eur), date.AddDays(1), "Tax reserve"), ct);
         }
@@ -221,6 +215,22 @@ public sealed class CreateDemoDataHandler(IMediator mediator) : IRequestHandler<
             name,
             steps.Select((x, i) => new AllocationLine(
                 funds[x.Fund],
+                i,
+                x.Type,
+                Amount: x.Type == AllocationType.Fixed ? x.Value : null,
+                Percent: x.Type == AllocationType.Percent ? x.Value : null))
+                .ToList()), ct);
+
+    private async Task<Guid> CreateLedgerTemplateAsync(
+        Guid ledgerId,
+        string name,
+        IEnumerable<(Guid Budget, AllocationType Type, decimal Value)> steps,
+        CancellationToken ct)
+        => await mediator.Send(new CreateLedgerAllocationTemplateCommand(
+            ledgerId,
+            name,
+            steps.Select((x, i) => new LedgerAllocationLine(
+                x.Budget,
                 i,
                 x.Type,
                 Amount: x.Type == AllocationType.Fixed ? x.Value : null,

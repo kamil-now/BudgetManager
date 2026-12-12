@@ -28,6 +28,12 @@ public abstract class AllocationTemplateLine : Entity
             Sequence = sequence,
             Percent = percent ?? throw new ArgumentNullException(nameof(percent), "A percent allocation line needs a percent.")
         },
+        AllocationType.Remainder => new RemainderAllocationTemplateLine
+        {
+            AllocationTemplateId = allocationTemplateId,
+            FundId = fundId,
+            Sequence = sequence
+        },
         _ => throw new NotSupportedException($"Unsupported allocation type '{type}'.")
     };
 

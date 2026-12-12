@@ -95,16 +95,16 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var accountId = ledger.Accounts.Single().Id;
-        var id = await CreateAllocatedIncomeAsync(accountId, 100, FundId(ledger, "Food"), 100);
+        var id = await CreateAllocatedIncomeAsync(accountId, 100, FundId(ledger, "Food"));
 
         // Act
         await Mediator.Send(new UpdateAccountTransactionCommand(id, accountId, new(200, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(Lines: [new(FundId(ledger, "Rent"), 0, AllocationType.Fixed, 150)])));
+            Allocation: new AllocationInput(Lines: [new(FundId(ledger, "Rent"), 0, AllocationType.Remainder)])));
 
         // Assert
         (await AllocationsOfAsync(id)).ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             x => x.FundId.ShouldBe(FundId(ledger, "Rent")),
-            x => x.Value.ShouldBe(new Money(150, "EUR")));
+            x => x.Value.ShouldBe(new Money(200, "EUR")));
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var accountId = ledger.Accounts.Single().Id;
-        var id = await CreateAllocatedIncomeAsync(accountId, 100, FundId(ledger, "Food"), 100);
+        var id = await CreateAllocatedIncomeAsync(accountId, 100, FundId(ledger, "Food"));
 
         // Act
         await Mediator.Send(new UpdateAccountTransactionCommand(id, accountId, new(-30, "EUR"), DateTimeOffset.UtcNow, "Refund",
@@ -131,7 +131,7 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var accountId = ledger.Accounts.Single().Id;
-        var id = await CreateAllocatedIncomeAsync(accountId, 100, FundId(ledger, "Food"), 80);
+        var id = await CreateAllocatedIncomeAsync(accountId, 100, FundId(ledger, "Food"));
         var command = new UpdateAccountTransactionCommand(id, accountId, new(79.99m, "EUR"), DateTimeOffset.UtcNow, "Salary");
 
         // Act & Assert
@@ -146,7 +146,7 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var accountId = ledger.Accounts.Single().Id;
-        var id = await CreateAllocatedIncomeAsync(accountId, 100, FundId(ledger, "Food"), 80);
+        var id = await CreateAllocatedIncomeAsync(accountId, 100, FundId(ledger, "Food"));
         var command = new UpdateAccountTransactionCommand(id, accountId, new(100, "USD"), DateTimeOffset.UtcNow, "Salary");
 
         // Act & Assert
@@ -160,15 +160,15 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var accountId = ledger.Accounts.Single().Id;
-        var id = await CreateAllocatedIncomeAsync(accountId, 100, FundId(ledger, "Food"), 80);
+        var id = await CreateAllocatedIncomeAsync(accountId, 100, FundId(ledger, "Food"));
         var date = new DateTimeOffset(2026, 3, 15, 0, 0, 0, TimeSpan.Zero);
 
         // Act
-        await Mediator.Send(new UpdateAccountTransactionCommand(id, accountId, new(90, "EUR"), date, "Bonus"));
+        await Mediator.Send(new UpdateAccountTransactionCommand(id, accountId, new(120, "EUR"), date, "Bonus"));
 
         // Assert
         (await AllocationsOfAsync(id)).ShouldHaveSingleItem().ShouldSatisfyAllConditions(
-            x => x.Value.ShouldBe(new Money(80, "EUR")),
+            x => x.Value.ShouldBe(new Money(100, "EUR")),
             x => x.Date.ShouldBe(date),
             x => x.Title.ShouldBe("Bonus"));
     }
@@ -182,7 +182,7 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         var accountId = ledger.Accounts.Single().Id;
         var initialBalance = (await EntityStore.GetAsync<AccountTransaction>(x => x.AccountId == accountId, default)).Single();
         var command = new UpdateAccountTransactionCommand(initialBalance.Id, accountId, new(100, "EUR"), default, "Initial balance",
-            Allocation: new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 50)]));
+            Allocation: new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 50), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)]));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
@@ -358,9 +358,9 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     private async Task<Guid> CreateExpenseAsync(Guid accountId, decimal amount, Guid? fundId)
         => await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(-amount, "EUR"), DateTimeOffset.UtcNow, "Groceries", FundId: fundId));
 
-    private async Task<Guid> CreateAllocatedIncomeAsync(Guid accountId, decimal amount, Guid fundId, decimal allocated)
+    private async Task<Guid> CreateAllocatedIncomeAsync(Guid accountId, decimal amount, Guid fundId)
         => await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(amount, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(Lines: [new(fundId, 0, AllocationType.Fixed, allocated)])));
+            Allocation: new AllocationInput(Lines: [new(fundId, 0, AllocationType.Remainder)])));
 
     private async Task<FundTransaction[]> AllocationsOfAsync(Guid accountTransactionId)
         => [.. await EntityStore.GetAsync<FundTransaction>(x => x.AccountTransactionId == accountTransactionId, default)];

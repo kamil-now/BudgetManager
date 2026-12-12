@@ -141,11 +141,6 @@
                 </li>
               }
             </ul>
-            @if (result.unallocated > 0) {
-              <p class="split-left">
-                {{ 'split.left' | t: { amount: formatMoney(result.unallocated, currency()) } }}
-              </p>
-            }
           }
         }
       } @else if ((mode() === 'template' && selectedTemplate()) || (mode() === 'ledger' && selectedLedgerTemplate())) {

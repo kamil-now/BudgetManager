@@ -102,7 +102,7 @@ public class GetAccountTransactionTests(ITestOutputHelper testOutputHelper, Appl
         var accountId = ledger.Accounts.Single().Id;
         var id = await Mediator.Send(new CreateAccountTransactionCommand(
             accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new BudgetManager.Application.Models.AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, BudgetManager.Domain.Enums.AllocationType.Fixed, 60)])));
+            Allocation: new BudgetManager.Application.Models.AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, BudgetManager.Domain.Enums.AllocationType.Fixed, 60), new(FundId(ledger, "Food"), 1, BudgetManager.Domain.Enums.AllocationType.Remainder)])));
 
         // Act
         var result = await Mediator.Send(new GetAccountTransactionQuery(accountId, id));
@@ -110,7 +110,7 @@ public class GetAccountTransactionTests(ITestOutputHelper testOutputHelper, Appl
         // Assert
         result.ShouldSatisfyAllConditions(
             x => x.FundId.ShouldBeNull(),
-            x => x.Allocations.ShouldHaveSingleItem().Amount.ShouldBe(60));
+            x => x.Allocations.Select(a => a.Amount).ShouldBe([60m, 40m], ignoreOrder: true));
     }
 
     [Fact]

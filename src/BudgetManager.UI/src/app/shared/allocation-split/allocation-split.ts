@@ -32,6 +32,7 @@ import {
   StepFund,
   newStep,
   stepProblemText,
+  stepsFromAmounts,
   stepsFromLines,
 } from '../allocation-steps/allocation-steps';
 import { BudgetService } from '../budget';
@@ -413,12 +414,17 @@ export class AllocationSplit {
   }
 
   private firstStep(): StepDraft {
-    return newStep(pickable(this.budgets().flatMap((b) => b.funds))[0]?.id ?? '');
+    return newStep(this.firstFundId(), 'Remainder');
+  }
+
+  private firstFundId(): string {
+    return pickable(this.budgets().flatMap((b) => b.funds))[0]?.id ?? '';
   }
 
   private apply(prefill: SplitPrefill | null): void {
     this._touched.set(prefill?.touched ?? false);
-    this.steps.set((prefill?.lines ?? []).map((a) => newStep(a.fundId, 'Fixed', a.amount)));
+    const lines = prefill?.lines ?? [];
+    this.steps.set(lines.length > 0 ? stepsFromAmounts(lines, this.firstFundId()) : []);
     const mode = prefill?.mode ?? (this.allowNone() ? 'none' : 'auto');
     this.pending = null;
     if (mode === 'auto') {

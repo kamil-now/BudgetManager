@@ -15,6 +15,7 @@ public class AllocationTemplateLineConfiguration : IEntityTypeConfiguration<Allo
 
         builder.HasDiscriminator<AllocationType>("Type")
             .HasValue<FixedAllocationTemplateLine>(AllocationType.Fixed)
-            .HasValue<PercentAllocationTemplateLine>(AllocationType.Percent);
+            .HasValue<PercentAllocationTemplateLine>(AllocationType.Percent)
+            .HasValue<RemainderAllocationTemplateLine>(AllocationType.Remainder);
     }
 }

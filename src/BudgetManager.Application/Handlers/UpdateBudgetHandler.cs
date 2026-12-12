@@ -68,14 +68,19 @@ public sealed class UpdateBudgetHandler(IEntityStore store) : IRequestHandler<Up
     }
 
     /// <summary>
-    /// Deletes the funds with their rows, which deallocates what they hold, then the allocations and allocation templates
-    /// that had rows or lines only in those funds.
+    /// Deletes the funds with their rows, which deallocates what they hold, then the allocations that had rows only in
+    /// those funds. A fund that a template step uses cannot be deleted.
     /// </summary>
     private async Task RemoveFundsAsync(Budget budget, Guid[] fundIds, CancellationToken cancellationToken)
     {
         if (fundIds.Length == 0)
         {
             return;
+        }
+
+        if (await store.ExistsAsync<AllocationTemplateLine>(x => fundIds.Contains(x.FundId), cancellationToken))
+        {
+            throw new ValidationException("A fund used by an allocation template cannot be removed, archive it instead.");
         }
 
         var allocations = await store.GetAsync<Allocation>(
@@ -86,16 +91,6 @@ public sealed class UpdateBudgetHandler(IEntityStore store) : IRequestHandler<Up
         foreach (var allocation in allocations)
         {
             await store.DeleteAsync<Allocation>(allocation.Id, cancellationToken);
-        }
-
-        var templates = await store.GetAsync<AllocationTemplate>(
-            x => x.BudgetId == budget.Id
-                && x.Lines.Any(l => fundIds.Contains(l.FundId))
-                && x.Lines.All(l => fundIds.Contains(l.FundId)),
-            cancellationToken);
-        foreach (var template in templates)
-        {
-            await store.DeleteAsync<AllocationTemplate>(template.Id, cancellationToken);
         }
 
         foreach (var fundId in fundIds)

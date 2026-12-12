@@ -375,7 +375,7 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         var ledger = await SeedLedgerAsync("Food");
         await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(100, "EUR"), Today, "Salary"));
         await Mediator.Send(new AllocateFundsCommand(ledger.Id, "EUR",
-            new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10)]), Date: Today, Title: "initial"));
+            new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)]), Date: Today, Title: "initial"));
 
         // Act
         var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new() { Types = [FeedItemType.Allocation] }));
@@ -659,11 +659,13 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         => await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(-amount, "EUR"), date ?? Today, $"Paid {amount}", FundId: fundId));
 
     /// <summary>
-    /// A template of the budget that splits evenly between <paramref name="funds"/> (up to two); returns the template id.
+    /// A template of the budget that splits evenly between <paramref name="funds"/> (up to two), the last one taking the rest; returns the template id.
     /// </summary>
     private Task<Guid> TemplateAsync(LedgerDTO ledger, string budget, params string[] funds)
         => CreateTemplateAsync(
             ledger.Budgets.Single(x => x.Name == budget).Id,
             "Template",
-            [.. funds.Select((x, i) => new AllocationLine(FundId(ledger, x), i, AllocationType.Percent, Percent: i == funds.Length - 1 ? 100 : 100m / (funds.Length - i)))]);
+            [.. funds.Select((x, i) => i == funds.Length - 1
+                ? new AllocationLine(FundId(ledger, x), i, AllocationType.Remainder)
+                : new AllocationLine(FundId(ledger, x), i, AllocationType.Percent, Percent: 100m / (funds.Length - i)))]);
 }

@@ -23,6 +23,7 @@ public sealed class AllocationTemplateReader(ApplicationDbContext dbContext) : I
                     line.FundId,
                     FundName = line.Fund.Name,
                     line.Sequence,
+                    Type = EF.Property<AllocationType>(line, "Type"),
                     Amount = line is FixedAllocationTemplateLine ? (decimal?)((FixedAllocationTemplateLine)line).Amount : null,
                     Percent = line is PercentAllocationTemplateLine ? (decimal?)((PercentAllocationTemplateLine)line).Percent : null
                 }).ToList()
@@ -38,7 +39,7 @@ public sealed class AllocationTemplateReader(ApplicationDbContext dbContext) : I
                     x.FundId,
                     x.FundName,
                     x.Sequence,
-                    x.Percent is null ? AllocationType.Fixed : AllocationType.Percent,
+                    x.Type,
                     x.Amount,
                     x.Percent))]))];
     }

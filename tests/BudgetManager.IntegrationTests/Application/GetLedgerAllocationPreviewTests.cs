@@ -19,7 +19,8 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary",
             new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100),
-            new AllocationLine(FundId(ledger, "Rent"), 1, AllocationType.Percent, Percent: 50));
+            new AllocationLine(FundId(ledger, "Rent"), 1, AllocationType.Percent, Percent: 50),
+            new AllocationLine(FundId(ledger, "Rent"), 2, AllocationType.Remainder));
 
         // Act
         var result = await Mediator.Send(new GetLedgerAllocationPreviewQuery(ledger.Id, 123.45m, "EUR", new AllocationInput(TemplateId: templateId)));
@@ -27,8 +28,8 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         // Assert
         result.Lines.ShouldBe([
             new AllocationPreviewDTO.Line(FundId(ledger, "Food"), "Food", "Budget", 100),
-            new AllocationPreviewDTO.Line(FundId(ledger, "Rent"), "Rent", "Budget", 11.72m)]);
-        result.Unallocated.ShouldBe(11.73m);
+            new AllocationPreviewDTO.Line(FundId(ledger, "Rent"), "Rent", "Budget", 11.72m),
+            new AllocationPreviewDTO.Line(FundId(ledger, "Rent"), "Rent", "Budget", 11.73m)]);
     }
 
     [Fact]
@@ -43,7 +44,8 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         var allocation = new AllocationInput(Lines: [
             new(food, 0, AllocationType.Fixed, 30),
             new(FundId(ledger, "Travel"), 1, AllocationType.Percent, Percent: 50),
-            new(food, 2, AllocationType.Percent, Percent: 25)]);
+            new(food, 2, AllocationType.Percent, Percent: 25),
+            new(food, 3, AllocationType.Remainder)]);
 
         // Act
         var result = await Mediator.Send(new GetLedgerAllocationPreviewQuery(ledger.Id, 130, "EUR", allocation));
@@ -52,8 +54,8 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         result.Lines.ShouldBe([
             new AllocationPreviewDTO.Line(food, "Food", "Budget", 30),
             new AllocationPreviewDTO.Line(FundId(ledger, "Travel"), "Travel", "Other", 50),
-            new AllocationPreviewDTO.Line(food, "Food", "Budget", 12.5m)]);
-        result.Unallocated.ShouldBe(37.5m);
+            new AllocationPreviewDTO.Line(food, "Food", "Budget", 12.5m),
+            new AllocationPreviewDTO.Line(food, "Food", "Budget", 37.5m)]);
     }
 
     [Fact]
@@ -62,7 +64,9 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100));
+        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Salary",
+            new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100),
+            new AllocationLine(FundId(ledger, "Food"), 1, AllocationType.Remainder));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new GetLedgerAllocationPreviewQuery(ledger.Id, 99.99m, "EUR", new AllocationInput(TemplateId: templateId))));
@@ -76,7 +80,7 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var otherLedger = await SeedLedgerAsync("Rent");
-        var templateId = await CreateTemplateAsync(otherLedger.Budgets.Single().Id, "Other", new AllocationLine(FundId(otherLedger, "Rent"), 0, AllocationType.Percent, Percent: 10));
+        var templateId = await CreateTemplateAsync(otherLedger.Budgets.Single().Id, "Other", new AllocationLine(FundId(otherLedger, "Rent"), 0, AllocationType.Remainder));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new GetLedgerAllocationPreviewQuery(ledger.Id, 100, "EUR", new AllocationInput(TemplateId: templateId))));
@@ -101,7 +105,7 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var otherLedger = await SeedLedgerAsync("Rent");
-        var allocation = new AllocationInput(Lines: [new(FundId(otherLedger, "Rent"), 0, AllocationType.Fixed, 10)]);
+        var allocation = new AllocationInput(Lines: [new(FundId(otherLedger, "Rent"), 0, AllocationType.Fixed, 10), new(FundId(otherLedger, "Rent"), 1, AllocationType.Remainder)]);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new GetLedgerAllocationPreviewQuery(ledger.Id, 100, "EUR", allocation)));
@@ -116,7 +120,7 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        var allocation = new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10)]);
+        var allocation = new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)]);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new GetLedgerAllocationPreviewQuery(ledger.Id, amount, currency, allocation)));
@@ -129,7 +133,7 @@ public class GetLedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper,
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        var allocation = new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10)]);
+        var allocation = new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)]);
 
         await MockAuthenticatedUserAsync();
 

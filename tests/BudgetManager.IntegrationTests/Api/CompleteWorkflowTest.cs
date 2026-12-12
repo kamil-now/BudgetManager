@@ -68,7 +68,7 @@ public class CompleteWorkflowTest(ITestOutputHelper testOutputHelper, ApiFixture
                 new("Rent", 1, AllocationType.Fixed, Amount: 800),
                 new("Utilities", 2, AllocationType.Fixed, Amount: 200),
                 new("Entertainment", 3, AllocationType.Percent, Percent: 20),
-                new("Savings", 4, AllocationType.Percent, Percent: 100)
+                new("Savings", 4, AllocationType.Remainder)
               ])])],
               [
                 new(new(256, "EUR"), "Cash"),
@@ -380,7 +380,8 @@ public class CompleteWorkflowTest(ITestOutputHelper testOutputHelper, ApiFixture
             AllocationTemplates: [new("Trip", [
                 new("Flights", 0, AllocationType.Fixed, Amount: 500),
                 new("Hotels", 1, AllocationType.Fixed, Amount: 700),
-                new("Spending money", 2, AllocationType.Percent, Percent: 50)
+                new("Spending money", 2, AllocationType.Percent, Percent: 50),
+                new("Spending money", 3, AllocationType.Remainder)
             ])]);
 
         var response = await Client.PostAsJsonAsync("/api/budgets", command);

@@ -148,6 +148,7 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
         var template = new AllocationTemplate { BudgetId = budget.Id, Name = "Template" };
         var fixedLine = new FixedAllocationTemplateLine { AllocationTemplateId = template.Id, FundId = fixedFund.Id, Sequence = 0, Amount = 123.45m };
         var percentLine = new PercentAllocationTemplateLine { AllocationTemplateId = template.Id, FundId = percentFund.Id, Sequence = 1, Percent = 12.34m };
+        var remainderLine = new RemainderAllocationTemplateLine { AllocationTemplateId = template.Id, FundId = percentFund.Id, Sequence = 2 };
         var dbContext = GetContext();
         dbContext.Users.Add(user);
         dbContext.Ledgers.Add(ledger);
@@ -156,7 +157,7 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
         dbContext.AllocationTemplates.Add(template);
 
         // Act
-        dbContext.AllocationTemplateLines.AddRange(fixedLine, percentLine);
+        dbContext.AllocationTemplateLines.AddRange(fixedLine, percentLine, remainderLine);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Assert
@@ -165,6 +166,8 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
             .ShouldBeOfType<FixedAllocationTemplateLine>().Amount.ShouldBe(123.45m);
         (await result.AllocationTemplateLines.SingleAsync(x => x.Id == percentLine.Id))
             .ShouldBeOfType<PercentAllocationTemplateLine>().Percent.ShouldBe(12.34m);
+        (await result.AllocationTemplateLines.SingleAsync(x => x.Id == remainderLine.Id))
+            .ShouldBeOfType<RemainderAllocationTemplateLine>().Sequence.ShouldBe(2);
     }
 
     [Fact]

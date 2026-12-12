@@ -80,6 +80,8 @@ export class NewBudget {
 
   protected name = '';
   protected readonly funds = signal<FundForm[]>([newFund()]);
+  /** Saved funds that a template step uses; the server refuses to remove them. */
+  private readonly usedFundIds = signal<ReadonlySet<string>>(new Set());
   protected readonly showArchived = inject(UiState).persisted('budgets.showArchived', false);
   /** Funds archived before the form opened are hidden unless shown; they are sent either way. */
   protected readonly archivedCount = computed(() => this.funds().filter(isHidden).length);
@@ -114,6 +116,10 @@ export class NewBudget {
     fund.archived = archived;
     const rest = this.funds().filter((f) => f !== fund);
     this.funds.set(archived ? [...rest, fund] : [fund, ...rest]);
+  }
+
+  protected isUsed(fund: FundForm): boolean {
+    return !!fund.fundId && this.usedFundIds().has(fund.fundId);
   }
 
   protected removeFund(fund: FundForm): void {
@@ -180,6 +186,16 @@ export class NewBudget {
     const budget = this.budget();
     this.name = budget?.name ?? '';
     this.funds.set(budget?.funds.length ? budget.funds.map(existingFund) : [newFund()]);
+    this.usedFundIds.set(new Set());
+    if (!budget) return;
+    this.budgets
+      .getAllocationTemplates(budget.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (templates) =>
+          this.usedFundIds.set(new Set(templates.flatMap((t) => t.lines.map((l) => l.fundId)))),
+        error: () => undefined,
+      });
   }
 
   private focusFund(index: number): void {

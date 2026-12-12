@@ -19,7 +19,7 @@ public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApiFixture f
     private static object Body(Guid fundId, decimal? amount = null) => new
     {
         currency = "EUR",
-        allocation = new { lines = new[] { new { fundId, sequence = 0, type = 0, amount = 25m } } },
+        allocation = new { lines = new object[] { new { fundId, sequence = 0, type = 0, amount = 25m }, new { fundId, sequence = 1, type = 2 } } },
         amount
     };
 

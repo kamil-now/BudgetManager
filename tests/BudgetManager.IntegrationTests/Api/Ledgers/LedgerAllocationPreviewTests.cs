@@ -20,7 +20,7 @@ public class LedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper, Ap
     {
         amount,
         currency = "EUR",
-        allocation = new { lines = new object[] { new { fundId, sequence = 0, type = 0, amount = 30m }, new { fundId, sequence = 1, type = 1, percent = 50m } } }
+        allocation = new { lines = new object[] { new { fundId, sequence = 0, type = 0, amount = 30m }, new { fundId, sequence = 1, type = 1, percent = 50m }, new { fundId, sequence = 2, type = 2 } } }
     };
 
     [Fact]
@@ -43,8 +43,7 @@ public class LedgerAllocationPreviewTests(ITestOutputHelper testOutputHelper, Ap
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var lines = json.RootElement.GetProperty("lines").EnumerateArray().ToArray();
         lines.Select(x => (x.GetProperty("fundId").GetGuid(), x.GetProperty("fundName").GetString(), x.GetProperty("budgetName").GetString(), x.GetProperty("amount").GetDecimal()))
-            .ShouldBe([(food, "Food", "[budget name]", 30m), (food, "Food", "[budget name]", 35m)]);
-        json.RootElement.GetProperty("unallocated").GetDecimal().ShouldBe(35);
+            .ShouldBe([(food, "Food", "[budget name]", 30m), (food, "Food", "[budget name]", 35m), (food, "Food", "[budget name]", 35m)]);
     }
 
     [Fact]

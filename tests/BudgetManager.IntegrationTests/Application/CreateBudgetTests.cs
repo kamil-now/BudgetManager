@@ -99,7 +99,7 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var ledger = await CreateLedgerAsync(userId);
 
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", _funds, AllocationTemplates: [
-            new("Salary", [new("Test Fund", -1, AllocationType.Fixed, Amount: 100)])]);
+            new("Salary", [new("Test Fund", -1, AllocationType.Fixed, Amount: 100), new("Test Fund", 0, AllocationType.Remainder)])]);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
@@ -116,7 +116,8 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", _funds, AllocationTemplates: [
             new("Salary", [
                 new("Test Fund", 0, AllocationType.Fixed, Amount: 100),
-                new("Test Fund", 0, AllocationType.Percent, Percent: 10)])]);
+                new("Test Fund", 0, AllocationType.Percent, Percent: 10),
+                new("Test Fund", 1, AllocationType.Remainder)])]);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
@@ -129,7 +130,7 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         // Arrange
         var userId = await MockAuthenticatedUserAsync();
         var ledger = await CreateLedgerAsync(userId);
-        CreateAllocationLineDTO[] lines = [new("Test Fund", 0, AllocationType.Percent, Percent: 10)];
+        CreateAllocationLineDTO[] lines = [new("Test Fund", 0, AllocationType.Remainder)];
 
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", _funds, AllocationTemplates: [
             new("Salary", lines),
@@ -148,7 +149,7 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var ledger = await CreateLedgerAsync(userId);
 
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", _funds, AllocationTemplates: [
-            new("Salary", [new("Missing", 0, AllocationType.Percent, Percent: 10)])]);
+            new("Salary", [new("Missing", 0, AllocationType.Remainder)])]);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
@@ -231,7 +232,7 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         // Arrange
         var userId = await MockAuthenticatedUserAsync();
         var ledger = await CreateLedgerAsync(userId);
-        CreateAllocationLineDTO[] lines = [new("Fund A", 0, AllocationType.Percent, Percent: 10)];
+        CreateAllocationLineDTO[] lines = [new("Fund A", 0, AllocationType.Remainder)];
 
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", [new("Fund A"), new("Fund B")], AllocationTemplates: [
             new("Salary", lines),
@@ -253,10 +254,11 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var userId = await MockAuthenticatedUserAsync();
         var ledger = await CreateLedgerAsync(userId);
 
-        var command = new CreateBudgetCommand(ledger.Id, "Test Budget", [new("Fund A"), new("Fund B")], AllocationTemplates: [
+        var command = new CreateBudgetCommand(ledger.Id, "Test Budget", [new("Fund A"), new("Fund B"), new("Fund C")], AllocationTemplates: [
             new("Salary", [
                 new("Fund A", 0, AllocationType.Fixed, Amount: 100.50m),
-                new("Fund B", 1, AllocationType.Percent, Percent: 12.34m)])]);
+                new("Fund B", 1, AllocationType.Percent, Percent: 12.34m),
+                new("Fund C", 2, AllocationType.Remainder)])]);
 
         // Act
         var budgetId = await Mediator.Send(command);
@@ -266,13 +268,14 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var template = (await EntityStore.GetAsync<AllocationTemplate>(x => x.BudgetId == budgetId)).ShouldHaveSingleItem();
         var lines = (await EntityStore.GetAsync<AllocationTemplateLine>(x => x.AllocationTemplateId == template.Id)).ToDictionary(x => x.FundId);
 
-        lines.Count.ShouldBe(2);
+        lines.Count.ShouldBe(3);
         lines[funds["Fund A"]].ShouldBeOfType<FixedAllocationTemplateLine>().ShouldSatisfyAllConditions(
             line => line.Sequence.ShouldBe(0),
             line => line.Amount.ShouldBe(100.50m));
         lines[funds["Fund B"]].ShouldBeOfType<PercentAllocationTemplateLine>().ShouldSatisfyAllConditions(
             line => line.Sequence.ShouldBe(1),
             line => line.Percent.ShouldBe(12.34m));
+        lines[funds["Fund C"]].ShouldBeOfType<RemainderAllocationTemplateLine>().Sequence.ShouldBe(2);
     }
 
     [Fact]

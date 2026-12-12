@@ -1,12 +1,12 @@
 import { AllocationLineInput, FundAmount } from './allocation-models';
 
-export type AllocationKind = 'Fixed' | 'Percent';
+export type AllocationKind = 'Fixed' | 'Percent' | 'Remainder';
 
 /**
  * How the API serializes `AllocationType` (no `JsonStringEnumConverter` is configured), so the forms
- * send the numeric value: Fixed = 0, Percent = 1.
+ * send the numeric value: Fixed = 0, Percent = 1, Remainder = 2.
  */
-export const allocationType: Record<AllocationKind, number> = { Fixed: 0, Percent: 1 };
+export const allocationType: Record<AllocationKind, number> = { Fixed: 0, Percent: 1, Remainder: 2 };
 
 export interface AllocationRule {
   fundId: string;
@@ -33,7 +33,7 @@ const hundredths = (percent: number | null | undefined): bigint => cents(percent
 const toAmount = (value: bigint): number => Number(value) / 100;
 
 export function toAllocationLines(rules: readonly AllocationRule[]): AllocationLineInput[] {
-  return rules.map((r, i) => ({
+  return (takesBack(rules) ? rules.filter((r) => r.kind !== 'Remainder') : rules).map((r, i) => ({
     fundId: r.fundId,
     sequence: i,
     type: allocationType[r.kind],
@@ -52,7 +52,7 @@ function minimumCents(lines: readonly AllocationRuleLine[]): bigint | null {
     const line = lines[i];
     if (line.type === allocationType.Fixed) {
       need += cents(line.amount);
-    } else if (need > 0n) {
+    } else if (line.type === allocationType.Percent && need > 0n) {
       const p = hundredths(line.percent);
       if (p >= WHOLE) return null;
       need = ((need - 1n) * WHOLE) / (WHOLE - p) + 1n;
@@ -83,7 +83,6 @@ export interface PipelineRun {
   minimum: number | null;
   enough: boolean;
   rows: PipelineRow[];
-  unallocated: number;
 }
 
 export function runPipeline(income: number, lines: readonly AllocationRuleLine[]): PipelineRun {
@@ -95,7 +94,9 @@ export function runPipeline(income: number, lines: readonly AllocationRuleLine[]
     const want =
       line.type === allocationType.Fixed
         ? cents(line.amount)
-        : (remaining * hundredths(line.percent)) / WHOLE;
+        : line.type === allocationType.Percent
+          ? (remaining * hundredths(line.percent)) / WHOLE
+          : remaining;
     const take = want < remaining ? want : remaining;
     remaining -= take;
     return {
@@ -110,19 +111,17 @@ export function runPipeline(income: number, lines: readonly AllocationRuleLine[]
     minimum: need === null ? null : toAmount(need),
     enough,
     rows,
-    unallocated: toAmount(remaining),
   };
 }
 
 export function previewAllocation(
   income: number,
   lines: readonly AllocationRuleLine[],
-): { lines: FundAmount[]; unallocated: number } | null {
+): { lines: FundAmount[] } | null {
   const run = runPipeline(income, lines);
   if (!run.enough || !(income > 0)) return null;
   return {
     lines: run.rows.filter((r) => r.amount > 0).map((r) => ({ fundId: r.fundId, amount: r.amount })),
-    unallocated: run.unallocated,
   };
 }
 
@@ -133,7 +132,6 @@ export type StepProblem =
   | 'value'
   | 'decimals'
   | 'percentRange'
-  | 'hundredNotLast'
   | 'tooLarge'
   | 'takesBackWithPercent';
 
@@ -146,6 +144,7 @@ export function stepsProblem(rules: readonly AllocationRule[], allowNegative = f
   if (rules.length === 0) return 'empty';
   if (rules.some((r) => !r.fundId)) return 'fund';
   for (const r of rules) {
+    if (r.kind === 'Remainder') continue;
     if (r.value === null || !Number.isFinite(r.value)) return 'value';
     if (r.kind === 'Fixed' && (allowNegative ? r.value === 0 : r.value <= 0)) return 'value';
     if (r.kind === 'Percent' && (r.value <= 0 || r.value > 100)) return 'percentRange';
@@ -153,9 +152,6 @@ export function stepsProblem(rules: readonly AllocationRule[], allowNegative = f
   }
   if (takesBack(rules)) {
     return rules.some((r) => r.kind === 'Percent') ? 'takesBackWithPercent' : '';
-  }
-  if (rules.slice(0, -1).some((r) => r.kind === 'Percent' && r.value === 100)) {
-    return 'hundredNotLast';
   }
   const need = minimumCents(toAllocationLines(rules));
   return need === null || need > MAX_CENTS ? 'tooLarge' : '';

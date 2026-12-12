@@ -600,6 +600,13 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.HasDiscriminator().HasValue(1);
                 });
 
+            modelBuilder.Entity("BudgetManager.Domain.Entities.RemainderAllocationTemplateLine", b =>
+                {
+                    b.HasBaseType("BudgetManager.Domain.Entities.AllocationTemplateLine");
+
+                    b.HasDiscriminator().HasValue(2);
+                });
+
             modelBuilder.Entity("BudgetManager.Domain.Entities.Account", b =>
                 {
                     b.HasOne("BudgetManager.Domain.Entities.Ledger", "Ledger")

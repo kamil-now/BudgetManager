@@ -30,7 +30,6 @@ public sealed class GetLedgerAllocationPreviewHandler(IEntityStore store, IFundL
         var labels = await fundLabelReader.ReadAsync(amounts.Select(x => x.FundId), cancellationToken);
 
         return new AllocationPreviewDTO(
-            [.. amounts.Select(x => new AllocationPreviewDTO.Line(x.FundId, labels[x.FundId].FundName, labels[x.FundId].BudgetName, x.Amount))],
-            query.Amount - amounts.Sum(x => x.Amount));
+            [.. amounts.Select(x => new AllocationPreviewDTO.Line(x.FundId, labels[x.FundId].FundName, labels[x.FundId].BudgetName, x.Amount))]);
     }
 }

@@ -24,6 +24,7 @@ import {
   StepFund,
   stepProblemText,
   stepsFromLines,
+  withRemainder,
 } from '../shared/allocation-steps/allocation-steps';
 import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
@@ -116,7 +117,7 @@ export class LedgerAllocationEditor {
       key: `new-${++draftSeq}`,
       id: null,
       name: '',
-      steps: [],
+      steps: withRemainder([], this.targets()[0]?.id),
       saved: null,
     };
     this.drafts.update((list) => [...list, draft]);

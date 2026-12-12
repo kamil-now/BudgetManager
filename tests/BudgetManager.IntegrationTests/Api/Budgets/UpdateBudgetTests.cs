@@ -72,6 +72,28 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
     }
 
     [Fact]
+    public async Task UpdateBudget_WhenRemovedFundIsUsedByATemplate_422()
+    {
+        // Arrange
+        await RegisterAndLogin();
+        var budget = await CreateBudgetAsync();
+        var food = budget.Funds.Single(x => x.Name == "Food").Id;
+        var rent = budget.Funds.Single(x => x.Name == "Rent").Id;
+        var template = await Client.PostAsJsonAsync($"/api/budgets/{budget.Id}/allocationTemplates", new
+        {
+            name = "Salary",
+            lines = new object[] { new { fundId = food, sequence = 0, type = 0, amount = 100 }, new { fundId = rent, sequence = 1, type = 2 } }
+        });
+        template.StatusCode.ShouldBe(HttpStatusCode.Created, await template.Content.ReadAsStringAsync());
+
+        // Act
+        var response = await Client.PutAsJsonAsync($"/api/budgets/{budget.Id}", new { name = "Home", funds = new[] { new { id = rent, name = "Rent" } } });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
     public async Task UpdateBudget_WhenFundsAreEmpty_422()
     {
         // Arrange

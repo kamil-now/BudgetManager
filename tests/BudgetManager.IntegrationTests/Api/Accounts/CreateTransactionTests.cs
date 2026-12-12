@@ -36,7 +36,7 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
             value = new { amount = 100, currency = "EUR" },
             date = DateTimeOffset.UtcNow,
             title = "Salary",
-            allocation = new { lines = new[] { new { fundId = food, sequence = 0, type = 0, amount = 40 } } }
+            allocation = new { lines = new[] { new { fundId = food, sequence = 0, type = 2 } } }
         });
 
         // Assert
@@ -48,7 +48,7 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
         using var json = JsonDocument.Parse(await get.Content.ReadAsStringAsync());
         var allocation = json.RootElement.GetProperty("allocations").EnumerateArray().ShouldHaveSingleItem();
         allocation.GetProperty("fundId").GetGuid().ShouldBe(food);
-        allocation.GetProperty("amount").GetDecimal().ShouldBe(40);
+        allocation.GetProperty("amount").GetDecimal().ShouldBe(100);
     }
 
     [Fact]
@@ -62,8 +62,11 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
         var post = await Client.PostAsJsonAsync($"/api/budgets/{budgetId}/allocationTemplates", new
         {
             name = "Salary",
-            currency = "EUR",
-            lines = new[] { new { fundId = FundId(ledger, "Food"), sequence = 0, type = 1, percent = 10 } }
+            lines = new object[]
+            {
+                new { fundId = FundId(ledger, "Food"), sequence = 0, type = 1, percent = 10 },
+                new { fundId = FundId(ledger, "Food"), sequence = 1, type = 2 }
+            }
         });
         post.StatusCode.ShouldBe(HttpStatusCode.Created, await post.Content.ReadAsStringAsync());
         var templateId = await post.Content.ReadFromJsonAsync<Guid>();
@@ -89,7 +92,8 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
             new CreateAccountTransactionCommand(accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
                 Allocation: new AllocationInput(Lines: [
                     new(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 60),
-                    new(FundId(ledger, "Food"), 1, AllocationType.Percent, Percent: 100.01m)])));
+                    new(FundId(ledger, "Food"), 1, AllocationType.Percent, Percent: 100.01m),
+                    new(FundId(ledger, "Food"), 2, AllocationType.Remainder)])));
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
@@ -109,7 +113,7 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
         // Act
         var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
             new CreateAccountTransactionCommand(accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
-                Allocation: new AllocationInput(Lines: [new(FundId(otherUsersLedger, "Food"), 0, AllocationType.Fixed, 10)])));
+                Allocation: new AllocationInput(Lines: [new(FundId(otherUsersLedger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(otherUsersLedger, "Food"), 1, AllocationType.Remainder)])));
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -124,7 +128,7 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
         var accountId = ledger.Accounts.Single().Id;
         var create = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
             new CreateAccountTransactionCommand(accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
-                Allocation: new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10)])));
+                Allocation: new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)])));
         create.StatusCode.ShouldBe(HttpStatusCode.Created, await create.Content.ReadAsStringAsync());
         var id = await create.Content.ReadFromJsonAsync<Guid>();
 

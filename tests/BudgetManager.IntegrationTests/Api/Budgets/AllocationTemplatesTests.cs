@@ -98,6 +98,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
             {
                 new { fundId = rent, sequence = 0, type = 1, percent = 50 },
                 new { fundId = food, sequence = 1, type = 0, amount = 100 },
+                new { fundId = food, sequence = 2, type = 2 },
             }
         });
         var id = await post.Content.ReadFromJsonAsync<Guid>();
@@ -105,7 +106,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
         var put = await Client.PutAsJsonAsync($"/api/budgets/{budget.Id}/allocationTemplates/{id}", new
         {
             name = "Renamed",
-            lines = new object[] { new { fundId = food, sequence = 0, type = 1, percent = 100 } }
+            lines = new object[] { new { fundId = food, sequence = 0, type = 2 } }
         });
         var getAfterUpdate = await Client.GetFromJsonAsync<AllocationTemplateDTO[]>($"/api/budgets/{budget.Id}/allocationTemplates");
         var delete = await Client.DeleteAsync($"/api/budgets/{budget.Id}/allocationTemplates/{id}");
@@ -120,7 +121,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
         template.GetProperty("name").GetString().ShouldBe("Salary");
         template.GetProperty("minimumAmount").GetDecimal().ShouldBe(199.99m);
         var lines = template.GetProperty("lines").EnumerateArray().ToArray();
-        lines.Length.ShouldBe(2);
+        lines.Length.ShouldBe(3);
         lines[0].GetProperty("fundId").GetGuid().ShouldBe(rent);
         lines[0].GetProperty("fundName").GetString().ShouldBe("Rent");
         lines[0].GetProperty("sequence").GetInt32().ShouldBe(0);
@@ -129,6 +130,9 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
         lines[0].GetProperty("amount").ValueKind.ShouldBe(JsonValueKind.Null);
         lines[1].GetProperty("type").GetInt32().ShouldBe(0);
         lines[1].GetProperty("amount").GetDecimal().ShouldBe(100);
+        lines[2].GetProperty("type").GetInt32().ShouldBe(2);
+        lines[2].GetProperty("amount").ValueKind.ShouldBe(JsonValueKind.Null);
+        lines[2].GetProperty("percent").ValueKind.ShouldBe(JsonValueKind.Null);
 
         put.StatusCode.ShouldBe(HttpStatusCode.NoContent, await put.Content.ReadAsStringAsync());
         var updated = getAfterUpdate.ShouldNotBeNull().ShouldHaveSingleItem();
@@ -149,7 +153,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
 
         // Act
         var post = await Client.PostAsJsonAsync($"/api/budgets/{budget.Id}/allocationTemplates",
-            new CreateAllocationTemplateCommand(Guid.NewGuid(), "Salary", [new(food, 0, BudgetManager.Domain.Enums.AllocationType.Fixed, Amount: 10)]));
+            new CreateAllocationTemplateCommand(Guid.NewGuid(), "Salary", [new(food, 0, BudgetManager.Domain.Enums.AllocationType.Fixed, Amount: 10), new(food, 1, BudgetManager.Domain.Enums.AllocationType.Remainder)]));
 
         // Assert
         post.StatusCode.ShouldBe(HttpStatusCode.Created, await post.Content.ReadAsStringAsync());
@@ -169,7 +173,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
 
         // Act
         var response = await Client.PostAsJsonAsync($"/api/budgets/{budget.Id}/allocationTemplates",
-            new { name = "Salary", lines = new[] { new { fundId = food, sequence = 0, type = 0, amount = 100 } } });
+            new { name = "Salary", lines = new[] { new { fundId = food, sequence = 0, type = 2 } } });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -208,7 +212,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
     }
 
     [Fact]
-    public async Task CreateAllocationTemplate_WhenHundredPercentStepIsNotLast_422()
+    public async Task CreateAllocationTemplate_WhenLastStepDoesNotTakeTheRest_422()
     {
         // Arrange
         await RegisterAndLogin();
@@ -222,7 +226,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
             name = "Salary",
             lines = new[]
             {
-                new { fundId = food, sequence = 0, type = 1, percent = 100 },
+                new { fundId = food, sequence = 0, type = 1, percent = 50 },
                 new { fundId = rent, sequence = 1, type = 1, percent = 10 },
             }
         });
@@ -238,7 +242,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
         await RegisterAndLogin();
         var budget = await CreateBudgetAsync();
         var food = budget.Funds.Single(x => x.Name == "Food").Id;
-        var body = new { name = "Salary", lines = new[] { new { fundId = food, sequence = 0, type = 1, percent = 10 } } };
+        var body = new { name = "Salary", lines = new object[] { new { fundId = food, sequence = 0, type = 1, percent = 10 }, new { fundId = food, sequence = 1, type = 2 } } };
         await Client.PostAsJsonAsync($"/api/budgets/{budget.Id}/allocationTemplates", body);
 
         // Act
@@ -258,7 +262,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/budgets/{budget.Id}/allocationTemplates/{Guid.NewGuid()}",
-            new { name = "Salary", lines = new[] { new { fundId = food, sequence = 0, type = 1, percent = 10 } } });
+            new { name = "Salary", lines = new object[] { new { fundId = food, sequence = 0, type = 1, percent = 10 }, new { fundId = food, sequence = 1, type = 2 } } });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -271,7 +275,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
         await RegisterAndLogin();
         var budget = await CreateBudgetAsync();
         var food = budget.Funds.Single(x => x.Name == "Food").Id;
-        object[] lines = [new { fundId = food, sequence = 0, type = 1, percent = 10 }];
+        object[] lines = [new { fundId = food, sequence = 0, type = 1, percent = 10 }, new { fundId = food, sequence = 1, type = 2 }];
         await Client.PostAsJsonAsync($"/api/budgets/{budget.Id}/allocationTemplates", new { name = "Taken", lines });
         var post = await Client.PostAsJsonAsync($"/api/budgets/{budget.Id}/allocationTemplates", new { name = "Other", lines });
         var id = await post.Content.ReadFromJsonAsync<Guid>();
@@ -291,12 +295,12 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
         var budget = await CreateBudgetAsync();
         var food = budget.Funds.Single(x => x.Name == "Food").Id;
         var post = await Client.PostAsJsonAsync($"/api/budgets/{budget.Id}/allocationTemplates",
-            new { name = "Salary", lines = new[] { new { fundId = food, sequence = 0, type = 1, percent = 10 } } });
+            new { name = "Salary", lines = new object[] { new { fundId = food, sequence = 0, type = 1, percent = 10 }, new { fundId = food, sequence = 1, type = 2 } } });
         var id = await post.Content.ReadFromJsonAsync<Guid>();
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/budgets/{budget.Id}/allocationTemplates/{id}",
-            new { name = "Salary", lines = new[] { new { fundId = food, sequence = 0, type = 1, percent = 100.01 } } });
+            new { name = "Salary", lines = new object[] { new { fundId = food, sequence = 0, type = 1, percent = 100.01 }, new { fundId = food, sequence = 1, type = 2 } } });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
@@ -309,7 +313,7 @@ public class AllocationTemplatesTests(ITestOutputHelper testOutputHelper, ApiFix
         await RegisterAndLogin();
         var budget = await CreateBudgetAsync();
         var food = budget.Funds.Single(x => x.Name == "Food").Id;
-        object[] lines = [new { fundId = food, sequence = 0, type = 1, percent = 10 }];
+        object[] lines = [new { fundId = food, sequence = 0, type = 1, percent = 10 }, new { fundId = food, sequence = 1, type = 2 }];
         var post = await Client.PostAsJsonAsync($"/api/budgets/{budget.Id}/allocationTemplates", new { name = "Salary", lines });
         var id = await post.Content.ReadFromJsonAsync<Guid>();
 

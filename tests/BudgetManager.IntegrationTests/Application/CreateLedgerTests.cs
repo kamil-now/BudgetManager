@@ -48,7 +48,7 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
                 new("Rent", 1, AllocationType.Fixed, Amount: 800),
                 new("Utilities", 2, AllocationType.Fixed, Amount: 200),
                 new("Entertainment", 3, AllocationType.Percent, Percent: 20),
-                new("Savings", 4, AllocationType.Percent, Percent: 100),
+                new("Savings", 4, AllocationType.Remainder),
               ]),
             ]),
           ],
@@ -83,9 +83,9 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var command = new CreateLedgerCommand(
           "Multi-budget ledger",
           [
-            new("Household", [new("Groceries")], [new("Salary", [new("Groceries", 0, AllocationType.Percent, Percent: 100)])]),
-            new("Business", [new("Taxes")], [new("Invoices", [new("Taxes", 0, AllocationType.Fixed, Amount: 500)])]),
-            new("Travel", [new("Flights")], [new("Salary", [new("Flights", 0, AllocationType.Percent, Percent: 60)])]),
+            new("Household", [new("Groceries")], [new("Salary", [new("Groceries", 0, AllocationType.Remainder)])]),
+            new("Business", [new("Taxes")], [new("Invoices", [new("Taxes", 0, AllocationType.Fixed, Amount: 500), new("Taxes", 1, AllocationType.Remainder)])]),
+            new("Travel", [new("Flights")], [new("Salary", [new("Flights", 0, AllocationType.Percent, Percent: 60), new("Flights", 1, AllocationType.Remainder)])]),
           ],
           [new(new(1000, "EUR"), "Account")],
           [new("Household", "Groceries", new(1000, "EUR"))]);
@@ -108,7 +108,7 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
 
         var command = new CreateLedgerCommand(
           "[ledger name]",
-          [new("[budget name]", [new("[fund name]")], [new("[template name]", [new("[fund name]", 42, AllocationType.Percent, Percent: 20)])])],
+          [new("[budget name]", [new("[fund name]")], [new("[template name]", [new("[fund name]", 42, AllocationType.Percent, Percent: 20), new("[fund name]", 43, AllocationType.Remainder)])])],
           [
             new(new(123, "EUR"), "[account name 1]"),
             new(new(0, "EUR"), "[account name 2]"),
@@ -144,10 +144,11 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var template = (await EntityStore.GetAsync<AllocationTemplate>(x => x.BudgetId == budget.Id, default)).ShouldHaveSingleItem();
         template.Name.ShouldBe("[template name]");
 
-        var line = (await EntityStore.GetAsync<AllocationTemplateLine>(x => x.AllocationTemplateId == template.Id, default)).ShouldHaveSingleItem();
-        line.FundId.ShouldBe(fund.Id);
-        line.Sequence.ShouldBe(42);
-        line.ShouldBeOfType<PercentAllocationTemplateLine>().Percent.ShouldBe(20);
+        var lines = (await EntityStore.GetAsync<AllocationTemplateLine>(x => x.AllocationTemplateId == template.Id, default)).OrderBy(x => x.Sequence).ToArray();
+        lines.ShouldAllBe(x => x.FundId == fund.Id);
+        lines.Select(x => x.Sequence).ShouldBe([42, 43]);
+        lines[0].ShouldBeOfType<PercentAllocationTemplateLine>().Percent.ShouldBe(20);
+        lines[1].ShouldBeOfType<RemainderAllocationTemplateLine>();
 
         var accounts = (await EntityStore.GetAsync<Account>(x => x.LedgerId == id, default)).OrderBy(x => x.Name).ToArray();
         accounts.Length.ShouldBe(3);
@@ -175,7 +176,7 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         await MockAuthenticatedUserAsync();
         var command = new CreateLedgerCommand(
             "Ledger",
-            [new("Budget", [new("Food")], [new("Salary", [new("Missing", 0, AllocationType.Percent, Percent: 10)])])],
+            [new("Budget", [new("Food")], [new("Salary", [new("Missing", 0, AllocationType.Remainder)])])],
             [new(new(0, "EUR"), "Cash")]);
 
         // Act & Assert
@@ -188,7 +189,7 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        CreateAllocationLineDTO[] lines = [new("Food", 0, AllocationType.Percent, Percent: 10)];
+        CreateAllocationLineDTO[] lines = [new("Food", 0, AllocationType.Remainder)];
         var command = new CreateLedgerCommand(
             "Ledger",
             [new("Budget", [new("Food")], [new("Salary", lines),new("Salary", lines)])],
@@ -204,7 +205,7 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        CreateAllocationLineDTO[] lines = [new("Food", 0, AllocationType.Percent, Percent: 10)];
+        CreateAllocationLineDTO[] lines = [new("Food", 0, AllocationType.Remainder)];
         var command = new CreateLedgerCommand(
             "Ledger",
             [

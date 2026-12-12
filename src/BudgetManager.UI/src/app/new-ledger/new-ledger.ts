@@ -13,6 +13,7 @@ import {
   StepFund,
   newStep,
   stepProblemText,
+  withRemainder,
 } from '../shared/allocation-steps/allocation-steps';
 import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
@@ -116,7 +117,7 @@ const defaultBudgets = (): BudgetForm[] => {
         newStep(id(utilities), 'Fixed', 200),
         newStep(id(food), 'Fixed', 600),
         newStep(id(entertainment), 'Percent', 20),
-        newStep(id(savings), 'Percent', 100),
+        newStep(id(savings), 'Remainder'),
       ]),
     },
   ];
@@ -236,7 +237,10 @@ export class NewLedger {
     budget.funds = budget.funds.filter((_, i) => i !== index);
     if (budget.template && removed) {
       const id = String(removed.id);
-      budget.template.steps = budget.template.steps.filter((s) => s.fundId !== id);
+      budget.template.steps = withRemainder(
+        budget.template.steps.filter((s) => s.fundId !== id),
+        budget.funds[0] ? String(budget.funds[0].id) : '',
+      );
     }
     this.refreshFunds(budget);
   }
@@ -247,7 +251,9 @@ export class NewLedger {
   }
 
   protected addTemplate(budget: BudgetForm): void {
-    budget.template = blankTemplate([newStep(budget.funds[0] ? String(budget.funds[0].id) : '')]);
+    budget.template = blankTemplate([
+      newStep(budget.funds[0] ? String(budget.funds[0].id) : '', 'Remainder'),
+    ]);
     this.touchBudgets();
   }
 

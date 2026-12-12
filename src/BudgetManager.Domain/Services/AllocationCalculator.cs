@@ -6,8 +6,8 @@ namespace BudgetManager.Domain.Services;
 /// <summary>
 /// Splits an income between funds by the steps of an allocation template, a pipeline: the steps run in
 /// <see cref="AllocationRule.Sequence"/> order on what the steps before them left. A fixed step takes its amount,
-/// a percent step takes its percent of what is left, rounded towards zero to cents. Whatever is left after the last step
-/// stays unallocated, and steps that take nothing are left out. An income below <see cref="Minimum"/> cannot fund
+/// a percent step takes its percent of what is left, rounded towards zero to cents. Whatever is left after the steps before
+/// it goes to the last step, which takes the rest, and steps that take nothing are left out. An income below <see cref="Minimum"/> cannot fund
 /// every fixed step and is refused.
 /// </summary>
 public static class AllocationCalculator
@@ -30,7 +30,7 @@ public static class AllocationCalculator
             {
                 need += rule.Value * 100;
             }
-            else if (need > 0)
+            else if (rule.Type == AllocationType.Percent && need > 0)
             {
                 var percent = rule.Value * 100;
                 need = percent >= Whole ? CentsCap : decimal.Floor((need - 1) * Whole / (Whole - percent)) + 1;
@@ -68,9 +68,12 @@ public static class AllocationCalculator
         var shares = new List<AllocationShare>(ordered.Length);
         foreach (var rule in ordered)
         {
-            var amount = rule.Type == AllocationType.Fixed
-                ? rule.Value
-                : decimal.Round(remaining * rule.Value / 100, Constants.MoneyDecimalPlaces, MidpointRounding.ToZero);
+            var amount = rule.Type switch
+            {
+                AllocationType.Fixed => rule.Value,
+                AllocationType.Percent => decimal.Round(remaining * rule.Value / 100, Constants.MoneyDecimalPlaces, MidpointRounding.ToZero),
+                _ => remaining
+            };
             remaining -= amount;
 
             if (amount > 0)

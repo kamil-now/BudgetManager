@@ -25,7 +25,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         // Act
         var id = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledger.Id, "Salary", [
             new(home, 0, AllocationType.Fixed, Amount: 500),
-            new(travel, 1, AllocationType.Percent, Percent: 100)]));
+            new(travel, 1, AllocationType.Remainder)]));
 
         // Assert
         var template = (await Mediator.Send(new GetLedgerAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
@@ -34,7 +34,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         template.MinimumAmount.ShouldBe(500);
         template.Lines.Select(x => (x.BudgetId, x.BudgetName, x.Sequence, x.Type, x.Amount, x.Percent)).ShouldBe([
             (home, "Budget", 0, AllocationType.Fixed, (decimal?)500, (decimal?)null),
-            (travel, "Travel", 1, AllocationType.Percent, null, 100)]);
+            (travel, "Travel", 1, AllocationType.Remainder, null, null)]);
     }
 
     [Fact]
@@ -43,11 +43,11 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         // Arrange
         await MockAuthenticatedUserAsync();
         var (ledger, home, _) = await SeedTwoBudgetsAsync();
-        await CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Percent, Percent: 10));
+        await CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Remainder));
 
         // Act & Assert
         await Should.ThrowAsync<ConflictException>(() =>
-            CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Percent, Percent: 20)));
+            CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Remainder)));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => CreateLedgerTemplateAsync(
-            ledger.Id, "Salary", new LedgerAllocationLine(otherLedger.Budgets.Single().Id, 0, AllocationType.Percent, Percent: 10)));
+            ledger.Id, "Salary", new LedgerAllocationLine(otherLedger.Budgets.Single().Id, 0, AllocationType.Remainder)));
         ex.Message.ShouldBe("Allocation lines must allocate to budgets of the ledger.");
     }
 
@@ -86,7 +86,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() =>
-            CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Percent, Percent: 10)));
+            CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Remainder)));
     }
 
     [Fact]
@@ -95,11 +95,11 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         // Arrange
         await MockAuthenticatedUserAsync();
         var (ledger, home, travel) = await SeedTwoBudgetsAsync();
-        var id = await CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Percent, Percent: 10));
+        var id = await CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Remainder));
 
         // Act
         await Mediator.Send(new UpdateLedgerAllocationTemplateCommand(ledger.Id, id, "Bonus", [
-            new(travel, 0, AllocationType.Fixed, Amount: 50)]));
+            new(travel, 0, AllocationType.Remainder)]));
 
         // Assert
         var template = (await Mediator.Send(new GetLedgerAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
@@ -114,11 +114,11 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var (ledger, home, _) = await SeedTwoBudgetsAsync();
         var otherLedger = await SeedLedgerAsync();
-        var id = await CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Percent, Percent: 10));
+        var id = await CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Remainder));
 
         // Act & Assert
         await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new UpdateLedgerAllocationTemplateCommand(
-            otherLedger.Id, id, "Salary", [new(otherLedger.Budgets.Single().Id, 0, AllocationType.Percent, Percent: 10)])));
+            otherLedger.Id, id, "Salary", [new(otherLedger.Budgets.Single().Id, 0, AllocationType.Remainder)])));
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         // Arrange
         await MockAuthenticatedUserAsync();
         var (ledger, home, _) = await SeedTwoBudgetsAsync();
-        var id = await CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Percent, Percent: 10));
+        var id = await CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Remainder));
 
         // Act
         await Mediator.Send(new DeleteLedgerAllocationTemplateCommand(ledger.Id, id));
@@ -143,7 +143,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var (ledger, home, _) = await SeedTwoBudgetsAsync();
         var otherLedger = await SeedLedgerAsync();
-        var id = await CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Percent, Percent: 10));
+        var id = await CreateLedgerTemplateAsync(ledger.Id, "Salary", new LedgerAllocationLine(home, 0, AllocationType.Remainder));
 
         // Act & Assert
         await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new DeleteLedgerAllocationTemplateCommand(otherLedger.Id, id)));
@@ -170,7 +170,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var (ledger, home, travel) = await SeedTwoBudgetsAsync();
         var id = await CreateLedgerTemplateAsync(ledger.Id, "Salary",
             new LedgerAllocationLine(home, 0, AllocationType.Fixed, Amount: 10),
-            new LedgerAllocationLine(travel, 1, AllocationType.Percent, Percent: 10));
+            new LedgerAllocationLine(travel, 1, AllocationType.Remainder));
 
         // Act
         await EntityStore.DeleteAsync<Budget>(travel);

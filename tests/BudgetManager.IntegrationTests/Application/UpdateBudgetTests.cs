@@ -247,23 +247,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task UpdateBudget_WhenTemplateHadOnlyTheRemovedFund_ShouldDeleteTheTemplate()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var budgetId = ledger.Budgets.Single().Id;
-        var template = await CreateTemplateAsync(budgetId, "Salary", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 100));
-
-        // Act
-        await Mediator.Send(new UpdateBudgetCommand(budgetId, "Budget", [new(FundId(ledger, "Rent"), "Rent")]));
-
-        // Assert
-        (await EntityStore.ExistsAsync<AllocationTemplate>(x => x.Id == template)).ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task UpdateBudget_WhenTemplateHadAnotherFundToo_ShouldKeepTheTemplateWithoutTheRemovedFund()
+    public async Task UpdateBudget_WhenRemovedFundIsUsedByATemplate_ShouldThrowValidationException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -272,14 +256,31 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var rent = FundId(ledger, "Rent");
         await CreateTemplateAsync(budgetId, "Salary",
             new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 40),
-            new AllocationLine(rent, 1, AllocationType.Percent, Percent: 100));
+            new AllocationLine(rent, 1, AllocationType.Remainder));
+
+        // Act & Assert
+        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new UpdateBudgetCommand(budgetId, "Budget", [new(rent, "Rent")])));
+    }
+
+    [Fact]
+    public async Task UpdateBudget_WhenRemovedFundIsUsedByATemplate_ShouldKeepTheFundAndTheTemplate()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        var budgetId = ledger.Budgets.Single().Id;
+        var food = FundId(ledger, "Food");
+        var rent = FundId(ledger, "Rent");
+        var template = await CreateTemplateAsync(budgetId, "Salary",
+            new AllocationLine(food, 0, AllocationType.Percent, Percent: 40),
+            new AllocationLine(rent, 1, AllocationType.Remainder));
 
         // Act
-        await Mediator.Send(new UpdateBudgetCommand(budgetId, "Budget", [new(rent, "Rent")]));
+        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new UpdateBudgetCommand(budgetId, "Budget", [new(rent, "Rent")])));
 
         // Assert
-        var template = (await Mediator.Send(new GetAllocationTemplatesQuery(budgetId))).ShouldHaveSingleItem();
-        template.Lines.ShouldHaveSingleItem().FundId.ShouldBe(rent);
+        (await EntityStore.ExistsAsync<Fund>(x => x.Id == food)).ShouldBeTrue();
+        (await EntityStore.ExistsAsync<AllocationTemplate>(x => x.Id == template)).ShouldBeTrue();
     }
 
     [Fact]

@@ -71,7 +71,7 @@ public class BudgetTests
         var fund = budget.AddFund("Fund");
 
         // Act & Assert
-        Should.Throw<NotSupportedException>(() => budget.AddAllocationTemplate("A", [new AllocationLine(fund.Id, 0, (AllocationType)2)]));
+        Should.Throw<NotSupportedException>(() => budget.AddAllocationTemplate("A", [new AllocationLine(fund.Id, 0, (AllocationType)3)]));
     }
 
     private static Budget NewBudget() => new() { LedgerId = Guid.NewGuid(), Name = "Budget" };

@@ -17,8 +17,9 @@
   >
     @for (step of steps(); track step.key; let i = $index) {
       @let n = i + 1;
-      @let row = run().rows[i];
-      <li class="flat-row step" cdkDrag>
+      @let row = run()?.rows[i];
+      @let rest = step.kind === 'Remainder';
+      <li class="flat-row step" cdkDrag [cdkDragDisabled]="rest">
         <div class="pick">
           <span class="n" aria-hidden="true">{{ n }}</span>
           <div class="input">
@@ -46,6 +47,9 @@
             </select>
           </div>
         </div>
+        @if (rest) {
+          <span class="rest">{{ 'steps.rest' | t }}</span>
+        } @else {
         <div class="segment" role="group" [attr.aria-label]="'split.lineType' | t: { n: n }">
           <button
             type="button"
@@ -84,25 +88,28 @@
             <span class="suffix" aria-hidden="true">{{ ccy }}</span>
           }
         </div>
-        <div class="step-actions">
-          <span class="drag-handle" cdkDragHandle aria-hidden="true">
-            <svg class="icon icon-sm" viewBox="0 0 24 24">
-              <circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" />
-              <circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" />
-              <circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" />
-            </svg>
-          </span>
-          <button
-            type="button"
-            class="btn-icon btn-icon-sm remove"
-            [attr.aria-label]="'split.remove' | t: { n: n }"
-            (click)="remove(step.key)"
-          >
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+        }
+        @if (!rest) {
+          <div class="step-actions">
+            <span class="drag-handle" cdkDragHandle aria-hidden="true">
+              <svg class="icon icon-sm" viewBox="0 0 24 24">
+                <circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" />
+                <circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" />
+                <circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" />
+              </svg>
+            </span>
+            <button
+              type="button"
+              class="btn-icon btn-icon-sm remove"
+              [attr.aria-label]="'split.remove' | t: { n: n }"
+              (click)="remove(step.key)"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        }
         @if (row) {
           <p class="takes" aria-live="off">
             <span>{{ 'steps.takes' | t: { amount: money(row.amount) } }}</span>
@@ -133,10 +140,6 @@
       <p class="error">{{ problem() }}</p>
     } @else if (belowMinimum()) {
       <p class="error">{{ 'steps.belowMinimum' | t: { amount: money(minimum() ?? 0) } }}</p>
-    } @else if (steps().length > 0) {
-      <p class="steps-left">
-        {{ 'steps.leftOver' | t: { amount: money(run().unallocated) } }}
-      </p>
     }
   </div>
 </div>

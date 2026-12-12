@@ -38,6 +38,20 @@ public class AllocationTemplateLineTests
     }
 
     [Fact]
+    public void Create_WhenTypeIsRemainder_ShouldCreateRemainderLine()
+    {
+        // Act
+        var line = AllocationTemplateLine.Create(TemplateId, FundId, 4, AllocationType.Remainder, 10, 10);
+
+        // Assert
+        line.ShouldBeOfType<RemainderAllocationTemplateLine>().ShouldSatisfyAllConditions(
+            x => x.AllocationTemplateId.ShouldBe(TemplateId),
+            x => x.FundId.ShouldBe(FundId),
+            x => x.Sequence.ShouldBe(4),
+            x => x.ToRule().Type.ShouldBe(AllocationType.Remainder));
+    }
+
+    [Fact]
     public void Create_WhenFixedLineHasNoAmount_ShouldThrowArgumentNullException()
     {
         // Act & Assert
@@ -55,6 +69,6 @@ public class AllocationTemplateLineTests
     public void Create_WhenTypeIsUnknown_ShouldThrowNotSupportedException()
     {
         // Act & Assert
-        Should.Throw<NotSupportedException>(() => AllocationTemplateLine.Create(TemplateId, FundId, 0, (AllocationType)2, 10, 10));
+        Should.Throw<NotSupportedException>(() => AllocationTemplateLine.Create(TemplateId, FundId, 0, (AllocationType)3, 10, 10));
     }
 }

@@ -78,6 +78,8 @@
                   type="button"
                   class="btn-icon btn-icon-sm remove"
                   [attr.aria-label]="'common.removeFund' | t"
+                  [disabled]="isUsed(fund)"
+                  [attr.title]="isUsed(fund) ? ('budget.fundUsed' | t) : null"
                   (click)="removeFund(fund)"
                 >
                   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">

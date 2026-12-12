@@ -258,9 +258,10 @@ public static class ValidationExtensions
         }
 
         var ordered = steps.OrderBy(x => x.Sequence).ToArray();
-        if (ordered[..^1].Any(x => x.Type == AllocationType.Percent && x.Percent == Constants.MaxAllocationPercent))
+        var takesBack = steps.Any(x => x.Amount < 0);
+        if (!takesBack && (ordered[^1].Type != AllocationType.Remainder || ordered[..^1].Any(x => x.Type == AllocationType.Remainder)))
         {
-            throw new ValidationException("A 100% step takes everything that is left, so it must be the last step.");
+            throw new ValidationException("The last step, and only the last step, takes the rest.");
         }
 
         var minimum = AllocationCalculator.Minimum(ordered.Select(x => new AllocationRule(
@@ -416,6 +417,13 @@ public static class ValidationExtensions
                 if (amount != null)
                 {
                     throw new ValidationException($"{name} cannot have an amount.");
+                }
+                break;
+
+            case AllocationType.Remainder:
+                if (amount != null || percent != null)
+                {
+                    throw new ValidationException($"{name} that takes the rest cannot have an amount or a percent.");
                 }
                 break;
 

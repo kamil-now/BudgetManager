@@ -59,7 +59,8 @@ test.describe('allocation templates', () => {
     await expect(amount(2)).toHaveValue('200');
     await expect(amount(3)).toHaveValue('600');
     await expect(percent(4)).toHaveValue('20');
-    await expect(percent(5)).toHaveValue('100');
+    await expect(percent(5)).toHaveCount(0);
+    await expect(fundOf(5).locator('option:checked')).toHaveText('Savings');
     await expect(dialog().locator('.steps-min')).toContainText(/Minimum 1,600\.00/);
     await cancel();
   });
@@ -71,7 +72,6 @@ test.describe('allocation templates', () => {
     await expect(takes(1)).toContainText('800.00');
     await expect(takes(4)).toContainText('280.00');
     await expect(takes(5)).toContainText('1,120.00');
-    await expect(dialog().locator('.steps-left')).toContainText('0.00');
 
     await dialog().getByRole('button', { name: 'Remove line 2', exact: true }).click();
     await expect(dialog().getByLabel('Fund 5 amount')).toHaveCount(0);
@@ -82,16 +82,16 @@ test.describe('allocation templates', () => {
 
   test('saves an edited template', async () => {
     await openEditor();
-    await percent(5).fill('50');
+    await percent(4).fill('50');
     await dialog().getByLabel('Try an amount', { exact: true }).fill('3000');
-    await expect(takes(5)).toContainText('560.00');
-    await expect(dialog().locator('.steps-left')).toContainText('560.00');
+    await expect(takes(4)).toContainText('700.00');
+    await expect(takes(5)).toContainText('700.00');
 
     await save();
     await expect(dialog()).toBeHidden();
 
     await openEditor();
-    await expect(percent(5)).toHaveValue('50');
+    await expect(percent(4)).toHaveValue('50');
     await cancel();
   });
 
@@ -127,19 +127,17 @@ test.describe('allocation templates', () => {
     await dialog().getByRole('button', { name: 'New template', exact: true }).click();
     await dialog().getByLabel('Name', { exact: true }).fill('Dollar plan');
 
-    await save();
-    await expect(dialog().getByRole('alert')).toContainText('Add at least one line.');
-
-    if ((await dialog().getByLabel('Fund 1', { exact: true }).count()) === 0) await addStep();
+    await addStep();
     await fundOf(1).selectOption({ label: 'Food' });
     await amount(1).fill('100');
     await addStep();
     await fundOf(2).selectOption({ label: 'Food' });
     await lineType(2, 'Percent').click();
     await percent(2).fill('10');
+    await fundOf(3).selectOption({ label: 'Food' });
     await dialog().getByLabel('Try an amount', { exact: true }).fill('300');
     await expect(takes(2)).toContainText('20.00');
-    await expect(dialog().locator('.steps-left')).toContainText('180.00');
+    await expect(takes(3)).toContainText('180.00');
     await save();
     await expect(dialog()).toBeHidden();
 

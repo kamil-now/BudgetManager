@@ -81,7 +81,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
             lines = new object[]
             {
                 new { budgetId = home, sequence = 0, type = 0, amount = 500 },
-                new { budgetId = travel, sequence = 1, type = 1, percent = 100 },
+                new { budgetId = travel, sequence = 1, type = 2 },
             }
         });
         var id = await post.Content.ReadFromJsonAsync<Guid>();
@@ -89,7 +89,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
         var put = await Client.PutAsJsonAsync($"/api/ledgers/{ledger.Id}/allocationTemplates/{id}", new
         {
             name = "Renamed",
-            lines = new object[] { new { budgetId = travel, sequence = 0, type = 1, percent = 100 } }
+            lines = new object[] { new { budgetId = travel, sequence = 0, type = 2 } }
         });
         var getAfterUpdate = await Client.GetFromJsonAsync<LedgerAllocationTemplateDTO[]>($"/api/ledgers/{ledger.Id}/allocationTemplates");
         var delete = await Client.DeleteAsync($"/api/ledgers/{ledger.Id}/allocationTemplates/{id}");
@@ -110,7 +110,8 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
         lines[0].GetProperty("type").GetInt32().ShouldBe(0);
         lines[0].GetProperty("amount").GetDecimal().ShouldBe(500);
         lines[0].GetProperty("percent").ValueKind.ShouldBe(JsonValueKind.Null);
-        lines[1].GetProperty("percent").GetDecimal().ShouldBe(100);
+        lines[1].GetProperty("type").GetInt32().ShouldBe(2);
+        lines[1].GetProperty("percent").ValueKind.ShouldBe(JsonValueKind.Null);
 
         put.StatusCode.ShouldBe(HttpStatusCode.NoContent, await put.Content.ReadAsStringAsync());
         var updated = getAfterUpdate.ShouldNotBeNull().ShouldHaveSingleItem();
@@ -143,7 +144,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
         // Arrange
         await RegisterAndLogin();
         var ledger = await CreateLedgerAsync();
-        var body = new { name = "Salary", lines = new[] { new { budgetId = ledger.Budgets[0].Id, sequence = 0, type = 1, percent = 10 } } };
+        var body = new { name = "Salary", lines = new object[] { new { budgetId = ledger.Budgets[0].Id, sequence = 0, type = 1, percent = 10 }, new { budgetId = ledger.Budgets[0].Id, sequence = 1, type = 2 } } };
         await Client.PostAsJsonAsync($"/api/ledgers/{ledger.Id}/allocationTemplates", body);
 
         // Act
@@ -164,7 +165,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
 
         // Act
         var response = await Client.PostAsJsonAsync($"/api/ledgers/{ledger.Id}/allocationTemplates",
-            new { name = "Salary", lines = new[] { new { budgetId = ledger.Budgets[0].Id, sequence = 0, type = 1, percent = 10 } } });
+            new { name = "Salary", lines = new object[] { new { budgetId = ledger.Budgets[0].Id, sequence = 0, type = 1, percent = 10 }, new { budgetId = ledger.Budgets[0].Id, sequence = 1, type = 2 } } });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -195,7 +196,7 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/ledgers/{ledger.Id}/allocationTemplates/{Guid.NewGuid()}",
-            new { name = "Salary", lines = new[] { new { budgetId = ledger.Budgets[0].Id, sequence = 0, type = 1, percent = 10 } } });
+            new { name = "Salary", lines = new object[] { new { budgetId = ledger.Budgets[0].Id, sequence = 0, type = 1, percent = 10 }, new { budgetId = ledger.Budgets[0].Id, sequence = 1, type = 2 } } });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);

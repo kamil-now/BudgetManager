@@ -23,6 +23,7 @@ import {
   takesBack,
   toAllocationLines,
 } from '../allocation';
+import { FundAmount } from '../allocation-models';
 import { formatAmount, formatMoney } from '../money';
 
 export interface StepFund {
@@ -58,9 +59,22 @@ export function stepsFromLines(
   return [...lines]
     .sort((a, b) => a.sequence - b.sequence)
     .map((l) => {
+      if (l.type === allocationType.Remainder) return newStep(l.fundId, 'Remainder');
       const percent = l.type === allocationType.Percent;
       return newStep(l.fundId, percent ? 'Percent' : 'Fixed', (percent ? l.percent : l.amount) ?? null);
     });
+}
+
+/** The steps with the one that takes the rest at the end, which every pipeline needs. */
+export function withRemainder(steps: StepDraft[], fallbackFundId = ''): StepDraft[] {
+  return steps.at(-1)?.kind === 'Remainder' ? steps : [...steps, newStep(fallbackFundId, 'Remainder')];
+}
+
+export function stepsFromAmounts(lines: readonly FundAmount[], fallbackFundId: string): StepDraft[] {
+  return withRemainder(
+    lines.map((a) => newStep(a.fundId, 'Fixed', a.amount)),
+    fallbackFundId,
+  );
 }
 
 export type StepTarget = 'fund' | 'budget';
@@ -77,8 +91,6 @@ export function stepProblemText(problem: StepProblem, target: StepTarget = 'fund
       return translate('error.twoDecimalPlaces');
     case 'percentRange':
       return translate('steps.percentRange');
-    case 'hundredNotLast':
-      return translate('steps.hundredNotLast');
     case 'tooLarge':
       return translate('steps.tooLarge');
     case 'takesBackWithPercent':
@@ -126,6 +138,7 @@ export class AllocationSteps {
   );
 
   protected readonly run = computed(() => {
+    if (takesBack(this.steps())) return null;
     const sample = this.sample();
     return runPipeline(sample !== null && sample > 0 ? sample : (this.minimum() ?? 0), this.lines());
   });
@@ -145,7 +158,11 @@ export class AllocationSteps {
     const used = new Set(this.steps().map((s) => s.fundId));
     const funds = this.funds();
     const fund = funds.find((f) => !used.has(f.id)) ?? funds[0];
-    this.steps.update((steps) => [...steps, newStep(fund?.id ?? '')]);
+    this.steps.update((steps) => {
+      const step = newStep(fund?.id ?? '');
+      const last = steps.at(-1);
+      return last?.kind === 'Remainder' ? [...steps.slice(0, -1), step, last] : [...steps, step];
+    });
     this.focusAfterRender(`#${this.id}-${draftSeq}-fund`);
   }
 
@@ -165,7 +182,8 @@ export class AllocationSteps {
   protected drop(event: CdkDragDrop<unknown>): void {
     if (event.previousIndex === event.currentIndex) return;
     const steps = [...this.steps()];
-    moveItemInArray(steps, event.previousIndex, event.currentIndex);
+    const last = steps.length - (steps.at(-1)?.kind === 'Remainder' ? 2 : 1);
+    moveItemInArray(steps, event.previousIndex, Math.min(event.currentIndex, last));
     this.steps.set(steps);
   }
 

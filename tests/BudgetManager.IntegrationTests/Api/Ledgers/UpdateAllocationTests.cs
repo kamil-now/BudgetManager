@@ -21,7 +21,7 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, ApiFixtur
     {
         currency = "EUR",
         amount,
-        allocation = new { lines = new[] { new { fundId, sequence = 0, type = 0, amount } } },
+        allocation = new { lines = new object[] { new { fundId, sequence = 0, type = 0, amount }, new { fundId, sequence = 1, type = 2 } } },
         date = new DateTimeOffset(2026, 4, 2, 0, 0, 0, TimeSpan.Zero)
     };
 
@@ -128,7 +128,7 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, ApiFixtur
         var response = await Client.PostAsJsonAsync($"/api/ledgers/{ledger.Id}/allocations", new
         {
             currency = "EUR",
-            allocation = new { lines = new[] { new { fundId = Food(ledger), sequence = 0, type = 0, amount } } }
+            allocation = new { lines = new object[] { new { fundId = Food(ledger), sequence = 0, type = 0, amount }, new { fundId = Food(ledger), sequence = 1, type = 2 } } }
         });
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return await response.Content.ReadFromJsonAsync<Guid>();

@@ -39,7 +39,6 @@ export interface SplitPreviewLine {
 
 export interface SplitPreview {
   lines: SplitPreviewLine[];
-  unallocated: number;
 }
 
 export interface AllocateFundsBody {

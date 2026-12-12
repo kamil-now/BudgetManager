@@ -85,6 +85,23 @@ public class LedgerAllocationTemplateTests
         Should.Throw<ArgumentNullException>(() => LedgerAllocationTemplateLine.Create(Guid.NewGuid(), line));
     }
 
+    [Fact]
+    public void LineCreate_WhenTypeIsRemainder_ShouldCreateLineWithoutAmountOrPercent()
+    {
+        // Arrange
+        var line = new LedgerAllocationLine(BudgetA, 2, AllocationType.Remainder, 10, 10);
+
+        // Act
+        var result = LedgerAllocationTemplateLine.Create(Guid.NewGuid(), line);
+
+        // Assert
+        result.ShouldSatisfyAllConditions(
+            x => x.Type.ShouldBe(AllocationType.Remainder),
+            x => x.Amount.ShouldBeNull(),
+            x => x.Percent.ShouldBeNull(),
+            x => x.ToRule().ShouldBe(new AllocationRule(BudgetA, 2, AllocationType.Remainder, 0)));
+    }
+
     private static LedgerAllocationTemplate NewTemplate(params LedgerAllocationLine[] lines)
         => LedgerAllocationTemplate.Create(Guid.NewGuid(), "Template", lines);
 }

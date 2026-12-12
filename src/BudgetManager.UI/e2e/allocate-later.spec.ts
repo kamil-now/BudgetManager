@@ -75,7 +75,6 @@ test.describe('allocate later', () => {
     await expect(previewLine('Food')).toContainText('600.00');
     await expect(previewLine('Entertainment')).toContainText('80.00');
     await expect(previewLine('Savings')).toContainText('320.00');
-    await expect(dialog.locator('.split-left')).toHaveCount(0);
     await allocate();
 
     await expect(fund('Rent')).toContainText('800.00');
@@ -94,25 +93,26 @@ test.describe('allocate later', () => {
 
     await dialog.getByLabel('Amount', { exact: true }).fill('200');
     await mode('Custom').click();
+    await dialog.getByRole('button', { name: 'Add step', exact: true }).click();
     await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Savings' });
     await dialog
       .getByRole('group', { name: 'Line 1 type' })
       .getByRole('button', { name: 'Percent', exact: true })
       .click();
     await dialog.getByLabel('Fund 1 percent', { exact: true }).fill('50');
+    await dialog.getByLabel('Fund 2', { exact: true }).selectOption({ label: 'Savings' });
     await expect(dialog.locator('.takes').first()).toContainText('100.00');
-    await expect(dialog.locator('.steps-left')).toContainText('100.00');
     await dialog.getByLabel('Title', { exact: true }).fill('Savings top-up E2E');
     await allocate();
 
-    await expect(fund('Savings')).toContainText('420.00');
-    await expect(unallocated()).toContainText('400.00');
+    await expect(fund('Savings')).toContainText('520.00');
+    await expect(unallocated()).toContainText('300.00');
   });
 
   test('allocates an existing income from its row', async () => {
     await page.goto('/dashboard');
     await addIncome('300', 'Row Income E2E');
-    await expect(unallocated()).toContainText('700.00');
+    await expect(unallocated()).toContainText('600.00');
 
     await pick('Row Income E2E', 'Allocate');
 
@@ -123,13 +123,14 @@ test.describe('allocate later', () => {
       'true',
     );
     await allocation.getByRole('button', { name: 'Custom', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Add step', exact: true }).click();
     await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Food' });
     await dialog.getByLabel('Fund 1 amount', { exact: true }).fill('300');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
 
     await expect(fund('Food')).toContainText('900.00');
-    await expect(unallocated()).toContainText('400.00');
+    await expect(unallocated()).toContainText('300.00');
   });
 
   test('shows an allocation in the feed and edits it', async () => {
@@ -138,7 +139,7 @@ test.describe('allocate later', () => {
       .getByRole('row')
       .filter({ has: page.getByRole('button', { name: 'Edit transaction: Savings top-up E2E' }) });
     await expect(row.locator('.sym')).toContainText('↓');
-    await expect(row.locator('.amt .amount')).toHaveText(/^100\.00\s?EUR$/);
+    await expect(row.locator('.amt .amount')).toHaveText(/^200\.00\s?EUR$/);
     await expect(row.locator('.meta')).toHaveText('Main budget / Savings');
 
     await pick('Savings top-up E2E', 'Edit');
@@ -150,7 +151,7 @@ test.describe('allocate later', () => {
 
     await expect(editButton('Savings edited E2E')).toBeVisible();
     await expect(editButton('Savings top-up E2E')).toHaveCount(0);
-    await expect(fund('Savings')).toContainText('420.00');
+    await expect(fund('Savings')).toContainText('520.00');
   });
 
   test('copies an allocation, dated today, then deletes the copy', async () => {
@@ -163,7 +164,7 @@ test.describe('allocate later', () => {
     await allocate();
 
     await expect(editButton('Savings copy E2E')).toBeVisible();
-    await expect(fund('Savings')).toContainText('520.00');
+    await expect(fund('Savings')).toContainText('720.00');
 
     await pick('Savings copy E2E', 'Delete');
     const confirm = page.getByRole('dialog', { name: 'Delete transaction?' });
@@ -172,7 +173,7 @@ test.describe('allocate later', () => {
     await expect(confirm).toBeHidden();
 
     await expect(editButton('Savings copy E2E')).toHaveCount(0);
-    await expect(fund('Savings')).toContainText('420.00');
+    await expect(fund('Savings')).toContainText('520.00');
   });
 
   test('moves money between funds with a negative line', async () => {
@@ -180,6 +181,7 @@ test.describe('allocate later', () => {
     await openNew(page, 'Allocation');
     await dialog.getByLabel('Amount', { exact: true }).fill('0');
     await mode('Custom').click();
+    await dialog.getByRole('button', { name: 'Add step', exact: true }).click();
     await dialog.getByLabel('Fund 1', { exact: true }).selectOption({ label: 'Food' });
     await dialog.getByLabel('Fund 1 amount', { exact: true }).fill('-100');
     await dialog.getByRole('button', { name: 'Add step', exact: true }).click();
@@ -189,8 +191,8 @@ test.describe('allocate later', () => {
     await allocate();
 
     await expect(fund('Food')).toContainText('800.00');
-    await expect(fund('Savings')).toContainText('520.00');
-    await expect(unallocated()).toContainText('400.00');
+    await expect(fund('Savings')).toContainText('620.00');
+    await expect(unallocated()).toContainText('300.00');
 
     await pick('Food to savings E2E', 'Edit');
     await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Food to savings E2E');

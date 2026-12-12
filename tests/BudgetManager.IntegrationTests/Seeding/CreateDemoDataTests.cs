@@ -2,6 +2,7 @@ using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Common;
 using BudgetManager.Domain;
+using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
 using BudgetManager.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -90,6 +91,22 @@ public class CreateDemoDataTests(DemoDataFixture fixture) : IClassFixture<DemoDa
         // Assert
         feed.ShouldContain(x => x.Type == FeedItemType.Income && !x.IsInitialBalance && x.Allocations.Any());
         feed.ShouldContain(x => x.Type == FeedItemType.Income && !x.IsInitialBalance && !x.Allocations.Any());
+    }
+
+    [Fact]
+    public async Task CreateDemoData_WhenSeeded_ShouldEndEveryTemplateWithTheRest()
+    {
+        // Arrange
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        // Act
+        var budgetLines = await dbContext.AllocationTemplateLines.ToListAsync();
+        var ledgerLines = await dbContext.LedgerAllocationTemplateLines.ToListAsync();
+
+        // Assert
+        budgetLines.GroupBy(x => x.AllocationTemplateId).ShouldAllBe(x => x.OrderBy(l => l.Sequence).Last() is RemainderAllocationTemplateLine);
+        ledgerLines.GroupBy(x => x.LedgerAllocationTemplateId).ShouldAllBe(x => x.OrderBy(l => l.Sequence).Last().Type == AllocationType.Remainder);
     }
 
     [Fact]

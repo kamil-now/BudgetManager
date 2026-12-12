@@ -19,7 +19,7 @@ public class DeleteAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var ledger = await SeedLedgerAsync("Food");
         var budgetId = ledger.Budgets.Single().Id;
         var foodId = FundId(ledger, "Food");
-        var line = new AllocationLine(foodId, 0, AllocationType.Fixed, Amount: 100);
+        var line = new AllocationLine(foodId, 0, AllocationType.Remainder);
         var first = await CreateTemplateAsync(budgetId, "First", line);
         await CreateTemplateAsync(budgetId, "Second", line);
 
@@ -49,7 +49,7 @@ public class DeleteAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var other = await Mediator.Send(new CreateBudgetCommand(ledger.Id, "Other", [new("Travel")]));
-        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Template", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100));
+        var templateId = await CreateTemplateAsync(ledger.Budgets.Single().Id, "Template", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Remainder));
 
         // Act & Assert
         await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new DeleteAllocationTemplateCommand(other, templateId)));
@@ -62,7 +62,7 @@ public class DeleteAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var budgetId = ledger.Budgets.Single().Id;
-        var templateId = await CreateTemplateAsync(budgetId, "Template", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 100));
+        var templateId = await CreateTemplateAsync(budgetId, "Template", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Remainder));
 
         await MockAuthenticatedUserAsync();
 

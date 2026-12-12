@@ -22,14 +22,14 @@ public class CreateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         // Act
         var id = await CreateTemplateAsync(budgetId, "Salary",
             new AllocationLine(FundId(ledger, "Rent"), 0, AllocationType.Fixed, Amount: 800),
-            new AllocationLine(FundId(ledger, "Food"), 1, AllocationType.Percent, Percent: 100));
+            new AllocationLine(FundId(ledger, "Food"), 1, AllocationType.Remainder));
 
         // Assert
         var template = (await Mediator.Send(new GetAllocationTemplatesQuery(budgetId))).ShouldHaveSingleItem();
         template.Id.ShouldBe(id);
         template.Name.ShouldBe("Salary");
         template.MinimumAmount.ShouldBe(800);
-        template.Lines.Count().ShouldBe(2);
+        template.Lines.Select(x => x.Type).ShouldBe([AllocationType.Fixed, AllocationType.Remainder]);
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class CreateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var budgetId = ledger.Budgets.Single().Id;
-        var line = new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10);
+        var line = new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Remainder);
         await CreateTemplateAsync(budgetId, "Salary", line);
 
         // Act & Assert
@@ -56,7 +56,7 @@ public class CreateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
 
         // Act & Assert
         await Should.ThrowAsync<ValidationException>(() => CreateTemplateAsync(
-            ledger.Budgets.Single().Id, name, new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10)));
+            ledger.Budgets.Single().Id, name, new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Remainder)));
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public class CreateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
 
         // Act & Assert
         await Should.ThrowAsync<ValidationException>(() => CreateTemplateAsync(
-            ledger.Budgets.Single().Id, new string('a', Constants.MaxNameLength + 1), new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10)));
+            ledger.Budgets.Single().Id, new string('a', Constants.MaxNameLength + 1), new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Remainder)));
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class CreateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
     }
 
     [Fact]
-    public async Task CreateAllocationTemplate_WhenHundredPercentStepIsNotLast_ShouldThrowValidationException()
+    public async Task CreateAllocationTemplate_WhenLastStepDoesNotTakeTheRest_ShouldThrowValidationException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -93,9 +93,9 @@ public class CreateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var ex = await Should.ThrowAsync<ValidationException>(() => CreateTemplateAsync(
             ledger.Budgets.Single().Id,
             "Salary",
-            new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 100),
+            new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Remainder),
             new AllocationLine(FundId(ledger, "Rent"), 1, AllocationType.Fixed, Amount: 10)));
-        ex.Message.ShouldBe("A 100% step takes everything that is left, so it must be the last step.");
+        ex.Message.ShouldBe("The last step, and only the last step, takes the rest.");
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class CreateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
 
         // Act & Assert
         await Should.ThrowAsync<ValidationException>(() => CreateTemplateAsync(
-            ledger.Budgets.Single(x => x.Id != otherBudgetId).Id, "Salary", new AllocationLine(travelId, 0, AllocationType.Percent, Percent: 10)));
+            ledger.Budgets.Single(x => x.Id != otherBudgetId).Id, "Salary", new AllocationLine(travelId, 0, AllocationType.Remainder)));
     }
 
     [Fact]
@@ -124,6 +124,6 @@ public class CreateAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => CreateTemplateAsync(
-            ledger.Budgets.Single().Id, "Salary", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 10)));
+            ledger.Budgets.Single().Id, "Salary", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Remainder)));
     }
 }

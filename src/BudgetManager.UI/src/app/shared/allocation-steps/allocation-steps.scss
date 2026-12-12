@@ -12,8 +12,7 @@
   }
 }
 
-.steps-min,
-.steps-left {
+.steps-min {
   color: var(--muted);
   font-size: 0.84rem;
   font-weight: 600;
@@ -64,6 +63,13 @@
   }
 }
 
+.rest {
+  grid-column: span 2;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
 .step-actions {
   display: flex;
   gap: 2px;
@@ -93,7 +99,8 @@
     border-radius: var(--radius-sm);
 
     .segment,
-    .val {
+    .val,
+    .rest {
       grid-column: 1 / -1;
     }
 

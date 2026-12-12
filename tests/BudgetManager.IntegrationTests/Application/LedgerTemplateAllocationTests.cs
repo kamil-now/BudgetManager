@@ -29,10 +29,10 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
 
         // Assert
         // ledger: Budget gets 70% = 700, Travel 30% = 300
-        // Budget: Rent 400, then Food 50% of the remaining 300 = 150; Travel: Flights 100%
+        // Budget: Rent 400, the remaining 300 to Food; Travel: all 300 to Flights
         (await AllocationsOfAsync(id)).Select(x => (x.FundId, x.Value.Amount)).ShouldBe([
             (seed.Rent, 400m),
-            (seed.Food, 150m),
+            (seed.Food, 300m),
             (seed.Flights, 300m)], ignoreOrder: true);
     }
 
@@ -44,7 +44,8 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         var seed = await SeedAsync();
         var ledgerTemplate = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(seed.LedgerId, "Twice", [
             new(seed.Travel, 0, AllocationType.Fixed, Amount: 100),
-            new(seed.Travel, 1, AllocationType.Percent, Percent: 10)]));
+            new(seed.Travel, 1, AllocationType.Percent, Percent: 10),
+            new(seed.Travel, 2, AllocationType.Remainder)]));
 
         // Act
         var id = await Mediator.Send(new CreateAccountTransactionCommand(
@@ -52,7 +53,7 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
             Allocation: new AllocationInput(LedgerTemplate: new(ledgerTemplate, [seed.TravelTemplate]))));
 
         // Assert
-        (await AllocationsOfAsync(id)).ShouldHaveSingleItem().Value.Amount.ShouldBe(200);
+        (await AllocationsOfAsync(id)).ShouldHaveSingleItem().Value.Amount.ShouldBe(1100);
     }
 
     [Fact]
@@ -77,7 +78,7 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var seed = await SeedAsync();
         var secondTravelTemplate = await CreateTemplateAsync(seed.Travel, "Hotels only",
-            new AllocationLine(seed.Hotels, 0, AllocationType.Percent, Percent: 100));
+            new AllocationLine(seed.Hotels, 0, AllocationType.Remainder));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new CreateAccountTransactionCommand(
@@ -93,7 +94,7 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var seed = await SeedAsync();
         var ledgerTemplate = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(seed.LedgerId, "Travel only", [
-            new(seed.Travel, 0, AllocationType.Percent, Percent: 100)]));
+            new(seed.Travel, 0, AllocationType.Remainder)]));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new CreateAccountTransactionCommand(
@@ -132,7 +133,7 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         // Assert
         (await AllocationsOfAsync(id)).Select(x => (x.FundId, x.Value)).ShouldBe([
             (seed.Rent, new Money(400, "USD")),
-            (seed.Food, new Money(150, "USD")),
+            (seed.Food, new Money(300, "USD")),
             (seed.Flights, new Money(300, "USD"))], ignoreOrder: true);
     }
 
@@ -176,18 +177,18 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         var date = DateTimeOffset.UtcNow;
         var id = await Mediator.Send(new CreateAccountTransactionCommand(
             seed.AccountId, new(100, "EUR"), date, "Salary",
-            Allocation: new AllocationInput(Lines: [new(seed.Food, 0, AllocationType.Fixed, 100)])));
+            Allocation: new AllocationInput(Lines: [new(seed.Food, 0, AllocationType.Fixed, 100), new(seed.Food, 1, AllocationType.Remainder)])));
 
         // Act
         await Mediator.Send(new UpdateAccountTransactionCommand(id, seed.AccountId, new(1000, "EUR"), date, "Salary",
             Allocation: new AllocationInput(LedgerTemplate: new(seed.LedgerTemplate, [seed.HomeTemplate, seed.TravelTemplate]))));
 
         // Assert
-        (await AllocationsOfAsync(id)).Sum(x => x.Value.Amount).ShouldBe(850);
+        (await AllocationsOfAsync(id)).Sum(x => x.Value.Amount).ShouldBe(1000);
     }
 
     [Fact]
-    public async Task GetLedgerAllocationPreview_WhenAllocationUsesLedgerTemplate_ShouldReturnFundAmountsAndUnallocated()
+    public async Task GetLedgerAllocationPreview_WhenAllocationUsesLedgerTemplate_ShouldReturnFundAmounts()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -200,9 +201,8 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         // Assert
         preview.Lines.Select(x => (x.FundId, x.Amount)).ShouldBe([
             (seed.Rent, 400m),
-            (seed.Food, 150m),
+            (seed.Food, 300m),
             (seed.Flights, 300m)], ignoreOrder: true);
-        preview.Unallocated.ShouldBe(150);
     }
 
     private sealed record Seed(
@@ -218,8 +218,8 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         Guid LedgerTemplate);
 
     /// <summary>
-    /// A ledger with "Budget" (Food, Rent; template "Home": Rent 400, then Food 50%) and "Travel" (Flights, Hotels;
-    /// template "Trips": Flights 100%), and the ledger template "Salary": Budget 70%, then Travel 100%.
+    /// A ledger with "Budget" (Food, Rent; template "Home": Rent 400, then the rest to Food) and "Travel" (Flights, Hotels;
+    /// template "Trips": the rest to Flights), and the ledger template "Salary": Budget 70%, then the rest to Travel.
     /// </summary>
     private async Task<Seed> SeedAsync()
     {
@@ -230,12 +230,12 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
 
         var homeTemplate = await CreateTemplateAsync(home, "Home",
             new AllocationLine(FundId(ledger, "Rent"), 0, AllocationType.Fixed, Amount: 400),
-            new AllocationLine(FundId(ledger, "Food"), 1, AllocationType.Percent, Percent: 50));
+            new AllocationLine(FundId(ledger, "Food"), 1, AllocationType.Remainder));
         var travelTemplate = await CreateTemplateAsync(travel, "Trips",
-            new AllocationLine(FundId(ledger, "Flights"), 0, AllocationType.Percent, Percent: 100));
+            new AllocationLine(FundId(ledger, "Flights"), 0, AllocationType.Remainder));
         var ledgerTemplate = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledger.Id, "Salary", [
             new(home, 0, AllocationType.Percent, Percent: 70),
-            new(travel, 1, AllocationType.Percent, Percent: 100)]));
+            new(travel, 1, AllocationType.Remainder)]));
 
         return new Seed(
             ledger.Id,

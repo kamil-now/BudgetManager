@@ -156,7 +156,7 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         var ledgerId = await Mediator.Send(new CreateLedgerCommand(
             $"Ledger {Guid.NewGuid()}",
             [new CreateBudgetDTO("Budget", [new CreateFundDTO("Food"), new CreateFundDTO("Rent")],
-                [new CreateAllocationTemplateDTO("Template",[new("Food", 0, AllocationType.Fixed, Amount: 10)])])],
+                [new CreateAllocationTemplateDTO("Template",[new("Food", 0, AllocationType.Fixed, Amount: 10), new("Food", 1, AllocationType.Remainder)])])],
             [new CreateAccountDTO(new(100, "EUR"), "Cash"), new CreateAccountDTO(new(0, "EUR"), "Bank")],
             [new InitialAllocationDTO("Budget", "Food", new(100, "EUR"))]));
         var ledger = await Mediator.Send(new GetLedgerQuery(ledgerId));
@@ -169,8 +169,8 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         await Mediator.Send(new CreateAccountTransferCommand(cash, bank, new(20, "EUR"), date, "Transfer"));
         await Mediator.Send(new CreateCurrencyExchangeCommand(cash, bank, new(11, "USD"), new(10, "EUR"), date, "Exchange"));
         await Mediator.Send(new CreateAccountTransactionCommand(cash, new(100, "EUR"), date, "Salary",
-            Allocation: new(Lines: [new(food, 0, AllocationType.Fixed, 30)])));
-        await Mediator.Send(new AllocateFundsCommand(ledgerId, "EUR", new(Lines: [new(rent, 0, AllocationType.Fixed, 20)]), Amount: 20));
+            Allocation: new(Lines: [new(food, 0, AllocationType.Fixed, 30), new(food, 1, AllocationType.Remainder)])));
+        await Mediator.Send(new AllocateFundsCommand(ledgerId, "EUR", new(Lines: [new(rent, 0, AllocationType.Fixed, 20), new(rent, 1, AllocationType.Remainder)]), Amount: 20));
         await Mediator.Send(new CreateAccountTransactionCommand(cash, new(-10, "EUR"), date, "Lunch", FundId: food));
 
         return new RichLedger(ledgerId, [cash, bank], [food, rent]);

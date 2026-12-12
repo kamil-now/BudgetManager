@@ -65,14 +65,14 @@ public class AllocationCalculatorTests
     }
 
     [Fact]
-    public void Allocate_WhenPercentsRoundDown_ShouldRoundEachStepTowardsZeroAndLetLastHundredPercentTakeRest()
+    public void Allocate_WhenPercentsRoundDown_ShouldRoundEachStepTowardsZeroAndLetTheRemainderTakeRest()
     {
         // Arrange
         AllocationRule[] rules =
         [
             new(FundA, 0, AllocationType.Percent, 33.33m),
             new(FundB, 1, AllocationType.Percent, 33.33m),
-            new(FundC, 2, AllocationType.Percent, 100),
+            new(FundC, 2, AllocationType.Remainder, 0),
         ];
 
         // Act
@@ -83,13 +83,13 @@ public class AllocationCalculatorTests
     }
 
     [Fact]
-    public void Allocate_WhenLastStepIsHundredPercent_ShouldAllocateEverything()
+    public void Allocate_WhenFixedStepIsFollowedByTheRest_ShouldAllocateEverything()
     {
         // Arrange
         AllocationRule[] rules =
         [
             new(FundA, 0, AllocationType.Fixed, 30),
-            new(FundB, 1, AllocationType.Percent, 100),
+            new(FundB, 1, AllocationType.Remainder, 0),
         ];
 
         // Act
@@ -100,20 +100,38 @@ public class AllocationCalculatorTests
     }
 
     [Fact]
-    public void Allocate_WhenStepsDoNotTakeEverything_ShouldLeaveLeftoverUnallocated()
+    public void Allocate_WhenLastStepTakesTheRest_ShouldGiveItEverythingLeft()
     {
         // Arrange
         AllocationRule[] rules =
         [
             new(FundA, 0, AllocationType.Percent, 50),
             new(FundB, 1, AllocationType.Percent, 30),
+            new(FundC, 2, AllocationType.Remainder, 0),
         ];
 
         // Act
         var result = AllocationCalculator.Allocate(100.01m, rules);
 
         // Assert
-        result.ShouldBe([new FundAmount(FundA, 50), new FundAmount(FundB, 15)]);
+        result.ShouldBe([new FundAmount(FundA, 50), new FundAmount(FundB, 15), new FundAmount(FundC, 35.01m)]);
+    }
+
+    [Fact]
+    public void Allocate_WhenNothingIsLeftForTheRest_ShouldLeaveItOut()
+    {
+        // Arrange
+        AllocationRule[] rules =
+        [
+            new(FundA, 0, AllocationType.Fixed, 100),
+            new(FundB, 1, AllocationType.Remainder, 0),
+        ];
+
+        // Act
+        var result = AllocationCalculator.Allocate(100, rules);
+
+        // Assert
+        result.ShouldBe([new FundAmount(FundA, 100)]);
     }
 
     [Fact]
@@ -123,7 +141,7 @@ public class AllocationCalculatorTests
         AllocationRule[] rules =
         [
             new(FundA, 0, AllocationType.Percent, 50),
-            new(FundB, 1, AllocationType.Percent, 100),
+            new(FundB, 1, AllocationType.Remainder, 0),
         ];
 
         // Act
@@ -141,7 +159,7 @@ public class AllocationCalculatorTests
         [
             new(FundA, 0, AllocationType.Fixed, 100),
             new(FundB, 1, AllocationType.Percent, 50),
-            new(FundA, 2, AllocationType.Percent, 100),
+            new(FundA, 2, AllocationType.Remainder, 0),
         ];
 
         // Act
@@ -204,7 +222,7 @@ public class AllocationCalculatorTests
         AllocationRule[] rules =
         [
             new(FundA, 0, AllocationType.Percent, 50),
-            new(FundB, 1, AllocationType.Percent, 100),
+            new(FundB, 1, AllocationType.Remainder, 0),
         ];
 
         // Act
@@ -212,6 +230,23 @@ public class AllocationCalculatorTests
 
         // Assert
         result.ShouldBe(0);
+    }
+
+    [Fact]
+    public void Minimum_WhenLastStepTakesTheRest_ShouldNotRaiseIt()
+    {
+        // Arrange
+        AllocationRule[] rules =
+        [
+            new(FundA, 0, AllocationType.Fixed, 100),
+            new(FundB, 1, AllocationType.Remainder, 0),
+        ];
+
+        // Act
+        var result = AllocationCalculator.Minimum(rules);
+
+        // Assert
+        result.ShouldBe(100);
     }
 
     [Fact]

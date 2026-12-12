@@ -114,7 +114,7 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, ApiFixtur
 
     private static Guid Food(LedgerShape ledger) => ledger.Budgets.Single().Funds.Single(x => x.Name == "Food").Id;
 
-    private static object Lines(Guid fundId) => new { lines = new[] { new { fundId, sequence = 0, type = 0, amount = 25m } } };
+    private static object Lines(Guid fundId) => new { lines = new object[] { new { fundId, sequence = 0, type = 0, amount = 25m }, new { fundId, sequence = 1, type = 2 } } };
 
     private async Task<Guid> AllocateAsync(LedgerShape ledger)
     {
@@ -124,7 +124,7 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, ApiFixtur
     }
 
     /// <summary>
-    /// A ledger whose only account got an income of 100 EUR, of which 25 are allocated to Food when <paramref name="allocate"/>.
+    /// A ledger whose only account got an income of 100 EUR, which is allocated to Food when <paramref name="allocate"/>.
     /// </summary>
     private async Task<LedgerShape> CreateLedgerWithIncomeAsync(bool allocate)
     {
@@ -143,7 +143,7 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, ApiFixtur
             value = new { amount = 100m, currency = "EUR" },
             date = DateTimeOffset.UtcNow,
             title = "Salary",
-            allocation = allocate ? Lines(Food(ledger)) : null
+            allocation = allocate ? new { lines = new[] { new { fundId = Food(ledger), sequence = 0, type = 2 } } } : null
         });
         income.StatusCode.ShouldBe(HttpStatusCode.Created, await income.Content.ReadAsStringAsync());
 
