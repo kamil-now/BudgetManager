@@ -71,19 +71,6 @@ public class RegisterTests(ITestOutputHelper testOutputHelper, ApiFixture fixtur
     }
 
     [Fact]
-    public async Task Register_WhenPreferencesAreInvalid_ShouldReturnUnprocessableEntity()
-    {
-        // Arrange
-        var command = new CreateUserCommand($"test{Guid.NewGuid()}@email.com", "password", null, new("neon", "dd.MM.yyyy", "PLN", ["PLN"], "pl", DashboardLayout.Default));
-
-        // Act
-        var response = await Client.PostAsJsonAsync(_url, command);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-    }
-
-    [Fact]
     public async Task Register_WhenEmailHasUpperCaseAndWhitespace_ShouldStoreItNormalized()
     {
         // Arrange

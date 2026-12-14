@@ -146,6 +146,7 @@ _NCrunch*
 !.vscode/launch.json
 
 /coveragereport
+/tests/BudgetManager.E2E/coverage
 
 # terraform
 .terraform/

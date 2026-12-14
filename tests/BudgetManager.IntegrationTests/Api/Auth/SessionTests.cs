@@ -34,16 +34,6 @@ public class SessionTests(ITestOutputHelper testOutputHelper, ApiFixture fixture
     }
 
     [Fact]
-    public async Task Login_WhenCredentialsAreValid_ShouldReturnNameAndEmail()
-    {
-        // Act
-        var (response, user) = await RegisterAndSignInAsync();
-
-        // Assert
-        (await response.Content.ReadFromJsonAsync<CurrentUserDTO>()).ShouldBe(new CurrentUserDTO(user.Name!, user.Email));
-    }
-
-    [Fact]
     public async Task Login_WhenCredentialsAreValid_ShouldSetReadableAntiforgeryCookie()
     {
         // Act

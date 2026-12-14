@@ -9,32 +9,6 @@ namespace BudgetManager.IntegrationTests.Api.Accounts;
 public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     private readonly string _url = "/api/accounts";
-    [Fact]
-    public async Task CreateAccount_WhenUserIsUnauthorized_Fails()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.PostAsJsonAsync(_url, new { });
-
-        // Assert
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task CreateAccount_WhenSessionIsInvalid_Fails()
-    {
-        // Arrange
-        UseInvalidSession();
-
-        // Act
-        var response = await Client.PostAsJsonAsync(_url, new { });
-
-        // Assert
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
 
     [Fact]
     public async Task CreateAccount_WhenSessionIsValid_Succeeds()

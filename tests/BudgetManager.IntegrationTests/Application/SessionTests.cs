@@ -153,16 +153,6 @@ public class SessionTests(ITestOutputHelper testOutputHelper, ApplicationFixture
         current.ShouldBe(new CurrentUserDTO("Test User", email));
     }
 
-    [Fact]
-    public async Task GetCurrentUser_WhenUserIsNotSignedIn_ShouldThrowAuthenticationException()
-    {
-        // Arrange
-        MockUnauthenticatedUser();
-
-        // Act & Assert
-        await Should.ThrowAsync<AuthenticationException>(() => Mediator.Send(new GetCurrentUserQuery()));
-    }
-
     private async Task<SessionDTO> LoginAsync(bool rememberMe = false)
     {
         var email = $"test{Guid.NewGuid()}@email.com";

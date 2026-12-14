@@ -9,19 +9,6 @@ namespace BudgetManager.IntegrationTests.Api.Accounts;
 public class UpdateTransferTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task UpdateTransfer_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/accounts/{Guid.NewGuid()}/transfer/{Guid.NewGuid()}", new { });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task UpdateTransfer_WhenRequestIsValid_OK()
     {
         // Arrange
@@ -53,19 +40,6 @@ public class UpdateTransferTests(ITestOutputHelper testOutputHelper, ApiFixture 
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-    }
-
-    [Fact]
-    public async Task UpdateCurrencyExchange_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/accounts/{Guid.NewGuid()}/currencyExchange/{Guid.NewGuid()}", new { });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

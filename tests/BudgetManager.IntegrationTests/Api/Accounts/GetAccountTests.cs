@@ -11,19 +11,6 @@ public class GetAccountTests(ITestOutputHelper testOutputHelper, ApiFixture fixt
     private sealed record AccountShape(Guid Id);
 
     [Fact]
-    public async Task GetAccount_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.GetAsync($"/api/accounts/{Guid.NewGuid()}");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task GetAccount_WhenAccountBelongsToUser_200()
     {
         // Arrange
@@ -51,19 +38,6 @@ public class GetAccountTests(ITestOutputHelper testOutputHelper, ApiFixture fixt
 
         // Act
         var response = await Client.GetAsync($"/api/accounts/{accountId}");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    }
-
-    [Fact]
-    public async Task GetAccount_WhenResourceDoesNotExist_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.GetAsync($"/api/accounts/{Guid.NewGuid()}");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);

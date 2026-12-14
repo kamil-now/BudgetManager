@@ -13,19 +13,6 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
     private sealed record AccountShape(Guid Id, string Name);
 
     [Fact]
-    public async Task UpdateAccount_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/accounts/{Guid.NewGuid()}", new { name = "Bank" });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task UpdateAccount_WhenValid_204_AndRenamesIt()
     {
         // Arrange
@@ -70,22 +57,6 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-    }
-
-    [Fact]
-    public async Task UpdateAccount_WhenAccountBelongsToAnotherUser_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/accounts/{ledger.Accounts.Single().Id}", new { name = "Bank" });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private async Task<LedgerShape> CreateLedgerAsync()

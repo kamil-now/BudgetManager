@@ -10,37 +10,40 @@ permissions:
   contents: read
 
 jobs:
-  run:
+  tests:
     runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: postgres
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_USER: postgres
-          POSTGRES_DB: testdb
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
+    timeout-minutes: 30
 
     steps:
     - uses: actions/checkout@v4
-    
+
+    - name: Start the app for e2e tests
+      run: docker compose -f tests/BudgetManager.E2E/compose.yaml up -d --build
+
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: '10.0'
 
+    - name: Build
+      run: dotnet build BudgetManager.sln
+
+    - name: Install Playwright browser
+      run: pwsh tests/BudgetManager.E2E/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
+
+    - name: Wait for the app
+      run: |
+        curl --silent --show-error --fail --location --retry 90 --retry-delay 5 --retry-all-errors --output /dev/null http://localhost:5300/
+        curl --silent --show-error --fail --location --retry 90 --retry-delay 5 --retry-all-errors --output /dev/null http://localhost:4300/
+
     - name: Run tests with coverage
-      env:
-          ConnectionStrings__DefaultConnection: "Host=localhost;Port=5432;Database=testdb;Username=postgres;Password=postgres"
-      
-      run: dotnet test --settings coverlet.runsettings
+      run: dotnet test --no-build --settings coverlet.runsettings
+
+    - name: Collect the app's e2e coverage
+      if: ${{ !cancelled() }}
+      run: |
+        docker compose -f tests/BudgetManager.E2E/compose.yaml exec -T budget-manager-api /tools/dotnet-coverage shutdown e2e
+        docker compose -f tests/BudgetManager.E2E/compose.yaml wait budget-manager-api
 
     - name: Generate coverage report
       uses: danielpalme/ReportGenerator-GitHub-Action@5.5.1
@@ -51,3 +54,7 @@ jobs:
 
     - name: Write to Job Summary
       run: cat coveragereport/SummaryGithub.md >> $GITHUB_STEP_SUMMARY
+
+    - name: Show app logs
+      if: failure()
+      run: docker compose -f tests/BudgetManager.E2E/compose.yaml logs

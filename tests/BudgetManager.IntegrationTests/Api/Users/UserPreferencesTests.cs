@@ -10,9 +10,9 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
 {
     private const string Url = "/api/users/me/preferences";
 
-    private static object Body(string theme = "dark") => new
+    private static object Body() => new
     {
-        theme,
+        theme = "dark",
         dateFormat = "dd/MM/yyyy",
         defaultCurrency = "USD",
         favoriteCurrencies = new[] { "USD", "EUR" },
@@ -26,32 +26,6 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
             }
         }
     };
-
-    [Fact]
-    public async Task GetUserPreferences_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.GetAsync(Url);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
-    public async Task UpdateUserPreferences_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.PutAsJsonAsync(Url, Body());
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
 
     [Fact]
     public async Task GetUserPreferences_WhenUserIsNew_200_WithDefaults()
@@ -94,18 +68,5 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
         json.RootElement.GetProperty("dashboard").GetProperty("columns").EnumerateArray()
             .SelectMany(x => x.GetProperty("panels").EnumerateArray())
             .Select(x => x.GetProperty("name").GetString()).ShouldBe(["transactions", "budgets", "accounts"]);
-    }
-
-    [Fact]
-    public async Task UpdateUserPreferences_WhenThemeIsNotAllowed_422()
-    {
-        // Arrange
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.PutAsJsonAsync(Url, Body(theme: "neon"));
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
     }
 }

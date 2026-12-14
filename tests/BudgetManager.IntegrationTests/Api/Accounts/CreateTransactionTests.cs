@@ -17,10 +17,6 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
     private sealed record AccountShape(Guid Id);
 
     [Fact]
-    public async Task CreateTransaction_WhenUserIsUnauthorized_401()
-        => await AssertPostFailsWhenUnauthorized($"/api/accounts/{Guid.NewGuid()}/transaction");
-
-    [Fact]
     public async Task CreateTransaction_WhenIncomeIsAllocatedByLines_201_AndTransactionListsAllocations()
     {
         // Arrange
@@ -49,73 +45,6 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
         var allocation = json.RootElement.GetProperty("allocations").EnumerateArray().ShouldHaveSingleItem();
         allocation.GetProperty("fundId").GetGuid().ShouldBe(food);
         allocation.GetProperty("amount").GetDecimal().ShouldBe(100);
-    }
-
-    [Fact]
-    public async Task CreateTransaction_WhenIncomeIsAllocatedByTemplate_201()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-        var post = await Client.PostAsJsonAsync($"/api/ledgers/{ledger.Id}/allocationTemplates", new
-        {
-            name = "Salary",
-            lines = new object[]
-            {
-                new { fundId = FundId(ledger, "Food"), sequence = 0, type = 1, percent = 10 },
-                new { fundId = FundId(ledger, "Food"), sequence = 1, type = 2 }
-            }
-        });
-        post.StatusCode.ShouldBe(HttpStatusCode.Created, await post.Content.ReadAsStringAsync());
-        var templateId = await post.Content.ReadFromJsonAsync<Guid>();
-
-        // Act
-        var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(250, "EUR"), DateTimeOffset.UtcNow, "Salary", Allocation: new AllocationInput(TemplateId: templateId)));
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
-    }
-
-    [Fact]
-    public async Task CreateTransaction_WhenAllocationPercentExceeds100_422()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-
-        // Act
-        var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
-                Allocation: new AllocationInput(Lines: [
-                    new(FundId(ledger, "Food"), 0, AllocationType.Percent, Percent: 60),
-                    new(FundId(ledger, "Food"), 1, AllocationType.Percent, Percent: 100.01m),
-                    new(FundId(ledger, "Food"), 2, AllocationType.Remainder)])));
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-    }
-
-    [Fact]
-    public async Task CreateTransaction_WhenFundBelongsToAnotherUser_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var otherUsersLedger = await CreateLedgerAsync();
-
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-
-        // Act
-        var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
-                Allocation: new AllocationInput(Lines: [new(FundId(otherUsersLedger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(otherUsersLedger, "Food"), 1, AllocationType.Remainder)])));
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]
@@ -166,41 +95,6 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
         var id = await response.Content.ReadFromJsonAsync<Guid>();
         var transaction = await Client.GetFromJsonAsync<AccountTransactionDTO>($"/api/accounts/{accountId}/transaction/{id}");
         transaction.ShouldNotBeNull().FundId.ShouldBe(food);
-    }
-
-    [Fact]
-    public async Task CreateTransaction_WhenIncomeIsPaidFromFund_422()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-
-        // Act
-        var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(30, "EUR"), DateTimeOffset.UtcNow, "Salary", FundId: FundId(ledger, "Food")));
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-    }
-
-    [Fact]
-    public async Task CreateTransaction_WhenPayingFundBelongsToAnotherUser_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var otherUsersLedger = await CreateLedgerAsync();
-
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-
-        // Act
-        var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(-30, "EUR"), DateTimeOffset.UtcNow, "Groceries", FundId: FundId(otherUsersLedger, "Food")));
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private static Guid FundId(LedgerShape ledger, string name)

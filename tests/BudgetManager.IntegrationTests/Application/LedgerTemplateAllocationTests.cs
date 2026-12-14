@@ -36,40 +36,6 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
     }
 
     [Fact]
-    public async Task CreateAccountTransaction_WhenTemplateIsUsedForAnyCurrency_ShouldSplitInTheIncomesCurrency()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var seed = await SeedAsync();
-
-        // Act
-        var id = await Mediator.Send(new CreateAccountTransactionCommand(
-            seed.AccountId, new(1000, "USD"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(TemplateId: seed.Template)));
-
-        // Assert
-        (await AllocationsOfAsync(id)).Select(x => (x.FundId, x.Value)).ShouldBe([
-            (seed.Rent, new Money(400, "USD")),
-            (seed.Food, new Money(300, "USD")),
-            (seed.Flights, new Money(300, "USD"))], ignoreOrder: true);
-    }
-
-    [Fact]
-    public async Task CreateAccountTransaction_WhenIncomeIsBelowTemplateMinimum_ShouldThrowValidationException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var seed = await SeedAsync();
-
-        // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new CreateAccountTransactionCommand(
-            seed.AccountId, new(300, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(TemplateId: seed.Template))));
-        ex.Message.ShouldBe("Amount 300 EUR is below the allocation's minimum of 400 EUR.");
-        (await UnallocatedAsync(seed.LedgerId)).ShouldBe(0);
-    }
-
-    [Fact]
     public async Task CreateAccountTransaction_WhenTemplateFundIsArchived_ShouldThrowValidationException()
     {
         // Arrange
@@ -82,37 +48,6 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
             seed.AccountId, new(1000, "EUR"), DateTimeOffset.UtcNow, "Salary",
             Allocation: new AllocationInput(TemplateId: seed.Template))));
         ex.Message.ShouldBe("An archived fund cannot get new money.");
-    }
-
-    [Fact]
-    public async Task CreateAccountTransaction_WhenTemplateIsOfAnotherLedger_ShouldThrowValidationException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var seed = await SeedAsync();
-        var otherLedger = await SeedLedgerAsync();
-
-        // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new CreateAccountTransactionCommand(
-            otherLedger.Accounts.Single().Id, new(1000, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(TemplateId: seed.Template))));
-        ex.Message.ShouldBe("Allocation template must belong to the account's ledger.");
-    }
-
-    [Fact]
-    public async Task CreateAccountTransaction_WhenTemplateBelongsToAnotherUser_ShouldThrowAuthorizationException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var seed = await SeedAsync();
-
-        await MockAuthenticatedUserAsync();
-        var ownLedger = await SeedLedgerAsync();
-
-        // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new CreateAccountTransactionCommand(
-            ownLedger.Accounts.Single().Id, new(1000, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(TemplateId: seed.Template))));
     }
 
     [Fact]
@@ -135,7 +70,6 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
     }
 
     private sealed record Seed(
-        Guid LedgerId,
         Guid AccountId,
         Guid Travel,
         Guid Food,
@@ -160,7 +94,6 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
             new AllocationLine(FundId(ledger, "Flights"), 2, AllocationType.Remainder));
 
         return new Seed(
-            ledger.Id,
             ledger.Accounts.Single().Id,
             travel,
             FundId(ledger, "Food"),

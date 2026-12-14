@@ -14,28 +14,6 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     private static readonly CreateFundDTO[] _funds = [new("Test Fund")];
 
     [Fact]
-    public async Task CreateBudget_WhenUserIsNotAuthenticated_ShouldThrowException()
-    {
-        // Arrange
-        MockUnauthenticatedUser();
-        var command = new CreateBudgetCommand(Guid.NewGuid(), "Test Budget", _funds);
-
-        // Act & Assert
-        await Should.ThrowAsync<AuthenticationException>(() => Mediator.Send(command));
-    }
-
-    [Fact]
-    public async Task CreateBudget_WhenLedgerDoesNotExist_ShouldThrowException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var command = new CreateBudgetCommand(Guid.NewGuid(), "Test Budget", _funds);
-
-        // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(command));
-    }
-
-    [Fact]
     public async Task CreateBudget_WhenLedgerBelongsToAnotherUser_ShouldThrowException()
     {
         // Arrange

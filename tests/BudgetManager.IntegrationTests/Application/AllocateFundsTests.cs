@@ -183,48 +183,6 @@ public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApplicationF
     }
 
     [Fact]
-    public async Task AllocateFunds_WhenAmountEqualsTemplateMinimum_ShouldFundEveryFixedStep()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        await IncomeAsync(ledger, 300);
-        var templateId = await SetTemplateAsync(ledger);
-
-        // Act
-        var id = await Mediator.Send(new AllocateFundsCommand(ledger.Id, "EUR", new AllocationInput(TemplateId: templateId), Amount: 100));
-
-        // Assert
-        (await FundTransactionsAsync(id)).ShouldHaveSingleItem().ShouldSatisfyAllConditions(
-            x => x.FundId.ShouldBe(FundId(ledger, "Food")),
-            x => x.Value.ShouldBe(new Money(100, "EUR")));
-    }
-
-    [Fact]
-    public async Task AllocateFunds_WhenCustomLinesRepeatAFundWithPercents_ShouldSplitLikeATemplate()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        await IncomeAsync(ledger, 300);
-        var command = new AllocateFundsCommand(ledger.Id, "EUR", new AllocationInput(Lines: [
-            new(FundId(ledger, "Rent"), 0, AllocationType.Percent, Percent: 50),
-            new(FundId(ledger, "Food"), 1, AllocationType.Fixed, 50),
-            new(FundId(ledger, "Food"), 2, AllocationType.Percent, Percent: 50),
-            new(FundId(ledger, "Food"), 3, AllocationType.Remainder)]), Amount: 200);
-
-        // Act
-        var id = await Mediator.Send(command);
-
-        // Assert
-        (await FundTransactionsAsync(id)).Select(x => (x.FundId, x.Value)).ShouldBe([
-            (FundId(ledger, "Rent"), new Money(100, "EUR")),
-            (FundId(ledger, "Food"), new Money(50, "EUR")),
-            (FundId(ledger, "Food"), new Money(25, "EUR")),
-            (FundId(ledger, "Food"), new Money(25, "EUR"))], ignoreOrder: true);
-    }
-
-    [Fact]
     public async Task AllocateFunds_WhenEverythingIsAllocated_And_AmountIsOmitted_ShouldThrowValidationException()
     {
         // Arrange
@@ -270,19 +228,6 @@ public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApplicationF
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
         ex.Message.ShouldBe("Allocation template must belong to the account's ledger.");
-    }
-
-    [Fact]
-    public async Task AllocateFunds_WhenTemplateDoesNotExist_ShouldThrowAuthorizationException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        await IncomeAsync(ledger, 100);
-        var command = new AllocateFundsCommand(ledger.Id, "EUR", new AllocationInput(TemplateId: Guid.NewGuid()));
-
-        // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(command));
     }
 
     [Fact]

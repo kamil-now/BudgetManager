@@ -1,0 +1,54 @@
+name: budget-manager-e2e
+
+services:
+  budget-manager-api:
+    build:
+      context: ../..
+      dockerfile: src/BudgetManager.Api/Dockerfile.dev
+    # Records which API code the tests reach. Running `dotnet-coverage shutdown e2e` stops the API and saves the result to coverage/coverage.cobertura.xml.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        dotnet tool install --tool-path /tools dotnet-coverage &&
+        dotnet build BudgetManager.Api/BudgetManager.Api.csproj &&
+        cd BudgetManager.Api &&
+        /tools/dotnet-coverage collect --session-id e2e --output-format cobertura --output /coverage/coverage.cobertura.xml
+        "dotnet bin/Debug/net10.0/BudgetManager.Api.dll --urls http://+:8080"
+    volumes:
+      - ./coverage:/coverage
+    ports:
+      - "5300:8080"
+    environment:
+      RunDatabaseMigrationsOnStartup: true
+      ASPNETCORE_ENVIRONMENT: Development
+      AuthRateLimit__PermitLimit: 10000
+      ConnectionStrings__DefaultConnection: Host=budget-manager-db;Database=budgetmanager;Username=postgres;Password=postgres
+    depends_on:
+      budget-manager-db:
+        condition: service_healthy
+
+  budget-manager-ui:
+    build:
+      context: ../../src/BudgetManager.UI
+      dockerfile: Dockerfile.dev
+    environment:
+      API_PROXY_TARGET: http://budget-manager-api:8080
+    ports:
+      - "4300:4200"
+    depends_on:
+      - budget-manager-api
+
+  budget-manager-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: budgetmanager
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d budgetmanager"]
+      interval: 5s
+      timeout: 5s
+      retries: 5

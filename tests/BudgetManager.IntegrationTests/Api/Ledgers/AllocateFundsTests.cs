@@ -16,36 +16,11 @@ public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApiFixture f
 
     private static string Url(Guid ledgerId) => $"/api/ledgers/{ledgerId}/allocations";
 
-    private static object Body(Guid fundId, decimal? amount = null) => new
+    private static object Body(Guid fundId) => new
     {
         currency = "EUR",
-        allocation = new { lines = new object[] { new { fundId, sequence = 0, type = 0, amount = 25m }, new { fundId, sequence = 1, type = 2 } } },
-        amount
+        allocation = new { lines = new object[] { new { fundId, sequence = 0, type = 0, amount = 25m }, new { fundId, sequence = 1, type = 2 } } }
     };
-
-    [Fact]
-    public async Task AllocateFunds_WhenUserIsUnauthorized_401()
-        => await AssertPostFailsWhenUnauthorized(Url(Guid.NewGuid()));
-
-    [Fact]
-    public async Task AllocateFunds_WhenSessionIsInvalid_401()
-        => await AssertUnauthorizedWhenSessionIsInvalid(Url(Guid.NewGuid()));
-
-    [Fact]
-    public async Task AllocateFunds_WhenLedgerBelongsToAnotherUser_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerWithIncomeAsync();
-
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.PostAsJsonAsync(Url(ledger.Id), Body(Food(ledger)));
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    }
 
     [Fact]
     public async Task AllocateFunds_WhenRequestIsValid_200_WithAllocationId()
@@ -60,20 +35,6 @@ public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApiFixture f
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         (await response.Content.ReadFromJsonAsync<Guid>()).ShouldNotBe(Guid.Empty);
-    }
-
-    [Fact]
-    public async Task AllocateFunds_WhenAmountIsNegative_422()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerWithIncomeAsync();
-
-        // Act
-        var response = await Client.PostAsJsonAsync(Url(ledger.Id), Body(Food(ledger), amount: -1m));
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
     }
 
     private static Guid Food(LedgerShape ledger) => ledger.Budgets.Single().Funds.Single(x => x.Name == "Food").Id;

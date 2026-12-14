@@ -33,9 +33,10 @@ Only where it makes sense, no test fixtures, no database, no dependency injectio
 - `ApplicationFixture` (containerised postgres, mediator, limited DI)
   
 ### API integration tests
-- **test all endpoints**
-- authorization and authentication
-- response codes
+- **test all endpoints** - one success test each
+- test only what the Application tests cannot catch: routing, binding, serialization, cookies, antiforgery, rate limiting
+- 401 for every endpoint comes from `AuthTests`, do not add one per endpoint
+- one test per status code mapping (403, 404, 409, 422); the cases behind them belong to the Application tests
 - `ApiFixture` (`Program.cs` setup with the `ApplicationDbContext` pointed at a containerised postgres, full DI),
 - the client signs in through the session cookie: `BrowserCookieHandler` keeps the cookies and sends the antiforgery header as the UI does, `SignOut()` clears them
 
@@ -44,6 +45,10 @@ Only where it makes sense, no test fixtures, no database, no dependency injectio
 - test `ApplicationDbContext` only
 - `PersistenceFixture` (containerised postgres)
 
+### E2E tests
+- Playwright .NET (chromium) through the UI only, against the stack of `tests/BudgetManager.E2E/compose.yaml`, never the dev stack - its database lives in memory and is gone on `down`
+- the tests of a class share one page and build on each other in declaration order; its fixture sets the page up (`LedgerFixture`, `EmptyLedgerFixture`, `UserFixture` or a nested `PageFixture`)
+- a class deriving from `PageTest` gets a fresh page per test
 
 ### Tests coverage report
 To get proper full coverage report delete old report files before running dotnet test `Get-ChildItem -Recurse -Filter "coverage.cobertura.xml" | Remove-Item`.

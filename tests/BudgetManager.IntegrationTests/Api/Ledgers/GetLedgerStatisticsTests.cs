@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using BudgetManager.Application.Commands;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -10,34 +9,6 @@ namespace BudgetManager.IntegrationTests.Api.Ledgers;
 public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     private static string Url(Guid ledgerId, string query = "") => $"/api/ledgers/{ledgerId}/statistics{query}";
-
-    [Fact]
-    public async Task GetLedgerStatistics_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.GetAsync(Url(Guid.NewGuid()));
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
-    public async Task GetLedgerStatistics_WhenLedgerBelongsToAnotherUser_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledgerId = await CreateLedgerAsync();
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.GetAsync(Url(ledgerId));
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    }
 
     [Fact]
     public async Task GetLedgerStatistics_WhenFromIsAfterTo_422()

@@ -81,7 +81,7 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['**/*.spec.ts', 'e2e/**/*.ts'],
+    files: ['**/*.spec.ts'],
     rules: {
       '@typescript-eslint/no-shadow': ['warn', { ignoreTypeValueShadow: true }],
     },

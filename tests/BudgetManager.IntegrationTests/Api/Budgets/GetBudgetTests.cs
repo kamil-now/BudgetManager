@@ -11,19 +11,6 @@ public class GetBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fixtu
     private sealed record BudgetShape(Guid Id, string Name);
 
     [Fact]
-    public async Task GetBudget_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.GetAsync($"/api/budgets/{Guid.NewGuid()}");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task GetBudget_WhenBudgetBelongsToUser_200()
     {
         // Arrange
@@ -38,35 +25,6 @@ public class GetBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fixtu
         var budget = await response.Content.ReadFromJsonAsync<BudgetShape>();
         budget.ShouldNotBeNull();
         budget.Id.ShouldBe(budgetId);
-    }
-
-    [Fact]
-    public async Task GetBudget_WhenBudgetBelongsToAnotherUser_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var budgetId = await CreateLedgerAndGetBudgetId();
-
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.GetAsync($"/api/budgets/{budgetId}");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    }
-
-    [Fact]
-    public async Task GetBudget_WhenResourceDoesNotExist_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.GetAsync($"/api/budgets/{Guid.NewGuid()}");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private async Task<Guid> CreateLedgerAndGetBudgetId()

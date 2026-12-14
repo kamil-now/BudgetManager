@@ -110,24 +110,4 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, Applicatio
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
         ex.Message.ShouldBe(expectedError);
     }
-
-    [Fact]
-    public async Task GetUserPreferences_WhenUserIsNotAuthenticated_ShouldThrowAuthenticationException()
-    {
-        // Arrange
-        MockUnauthenticatedUser();
-
-        // Act & Assert
-        await Should.ThrowAsync<AuthenticationException>(() => Mediator.Send(new GetUserPreferencesQuery()));
-    }
-
-    [Fact]
-    public async Task UpdateUserPreferences_WhenUserIsNotAuthenticated_ShouldThrowAuthenticationException()
-    {
-        // Arrange
-        MockUnauthenticatedUser();
-
-        // Act & Assert
-        await Should.ThrowAsync<AuthenticationException>(() => Mediator.Send(ValidCommand));
-    }
 }

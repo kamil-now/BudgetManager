@@ -14,18 +14,6 @@ namespace BudgetManager.IntegrationTests.Application;
 public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task CreateLedger_WhenUserDoesNotExist_ShouldThrowException()
-    {
-        // Arrange
-        MockUnauthenticatedUser();
-        var command = new CreateLedgerCommand(string.Empty, [new(string.Empty, [])], []);
-
-        // Act & Assert
-        var ex = await Should.ThrowAsync<AuthenticationException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe("User ID '00000000-0000-0000-0000-000000000000' is invalid.");
-    }
-
-    [Fact]
     public async Task CreateLedger_WithWizardDefaults_ShouldCreateBudgetFundsAndAccounts()
     {
         // Arrange — the exact funds/accounts the new-ledger wizard pre-fills and POSTs.
@@ -308,6 +296,56 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         // Arrange
         await MockAuthenticatedUserAsync();
         var command = LedgerWithInitialBalances(allocations, accounts);
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
+        ex.Message.ShouldBe(expectedError);
+    }
+
+    public sealed class InvalidCommands : TheoryData<CreateLedgerCommand, string>
+    {
+        public InvalidCommands()
+        {
+            CreateLedgerCommand valid = new(
+                "[ledger name]",
+                [new("[budget name]", [new("[fund name]")])],
+                [new(new(123, "EUR"), "[account name]")],
+                [new("[budget name]", "[fund name]", new(123, "EUR"))]);
+            var tooLongName = new string('b', Constants.MaxNameLength + 1);
+            var validAccount = valid.Accounts.First();
+            var validBudget = valid.Budgets.First();
+            var validFund = validBudget.Funds.First();
+
+            Add(valid with { Name = string.Empty }, "Ledger name cannot be empty.");
+            Add(valid with { Name = tooLongName }, $"Ledger name value is too long. Max length is {Constants.MaxNameLength}.");
+            Add(valid with { Accounts = [null!] }, "Account cannot be empty.");
+            Add(valid with { Budgets = [null!] }, "Budget cannot be empty.");
+            Add(valid with { Budgets = [validBudget with { Funds = [null!] }] }, "Fund cannot be empty.");
+            Add(valid with { Accounts = [] }, "Accounts cannot be empty.");
+            Add(valid with { Accounts = [validAccount with { Name = string.Empty }] }, "Account name cannot be empty.");
+            Add(valid with { Accounts = [validAccount with { Name = tooLongName }] }, $"Account name value is too long. Max length is {Constants.MaxNameLength}.");
+            Add(valid with { Accounts = [validAccount with { InitialBalance = new(1, "USDD") }] }, $"InitialBalance of {validAccount.Name} currency value 'USDD' is not a valid currency code.");
+            Add(valid with { Accounts = [validAccount with { InitialBalance = new(1, "USD1") }] }, $"InitialBalance of {validAccount.Name} currency value 'USD1' is not a valid currency code.");
+            Add(valid with { Accounts = [validAccount with { InitialBalance = new(1.234m, "USD") }] }, $"InitialBalance of {validAccount.Name} amount value '1.234' cannot have more than {Constants.MoneyDecimalPlaces} decimal places.");
+            Add(valid with { Accounts = [validAccount, validAccount] }, "Account names must be unique.");
+            Add(valid with { Budgets = [] }, "Budgets cannot be empty.");
+            Add(valid with { Budgets = [validBudget, validBudget] }, "Budget names must be unique.");
+            Add(valid with { Budgets = [validBudget, validBudget with { Name = string.Empty }] }, "Budget name cannot be empty.");
+            Add(valid with { Budgets = [validBudget with { Name = string.Empty }] }, "Budget name cannot be empty.");
+            Add(valid with { Budgets = [validBudget with { Name = tooLongName }] }, $"Budget name value is too long. Max length is {Constants.MaxNameLength}.");
+            Add(valid with { Budgets = [validBudget with { Funds = [] }] }, "Funds cannot be empty.");
+            Add(valid with { Budgets = [validBudget with { Funds = [validFund with { Name = string.Empty }] }] }, "Fund name cannot be empty.");
+            Add(valid with { Budgets = [validBudget with { Funds = [validFund with { Name = tooLongName }] }] }, $"Fund name value is too long. Max length is {Constants.MaxNameLength}.");
+            Add(valid with { Budgets = [validBudget with { Funds = [validFund, validFund] }] }, "Fund names in a budget must be unique.");
+        }
+    }
+
+    [Theory]
+    [ClassData(typeof(InvalidCommands))]
+    public async Task CreateLedger_WhenCommandIsInvalid_ShouldThrowValidationException(CreateLedgerCommand command, string expectedError)
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));

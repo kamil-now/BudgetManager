@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using BudgetManager.Api.Controllers;
 using BudgetManager.Api.Services;
 using BudgetManager.Application.Commands;
-using BudgetManager.Application.Models;
 using BudgetManager.Infrastructure.Persistence;
 using Shouldly;
 using Xunit.Abstractions;
@@ -28,35 +27,12 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApiFixture fi
         Browser.Cookies.Add(new Cookie(SessionAuthenticationHandler.CookieName, "invalid_session", AuthController.SessionCookiePath, Client.BaseAddress!.Host));
     }
 
-    protected async Task AssertPostFailsWhenUnauthorized(string endpoint)
-    {
-        SignOut();
-        var response = await Client.PostAsJsonAsync(endpoint, new { });
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    protected async Task AssertUnauthorizedWhenSessionIsInvalid(string endpoint)
-    {
-        UseInvalidSession();
-        var response = await Client.PostAsJsonAsync(endpoint, new { });
-
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
     protected async Task<Guid> RegisterAndLogin()
     {
         var user = new CreateUserCommand($"test{Guid.NewGuid()}@email.com", "password", "Test User");
         var userId = await Register(user);
         await Login(new(user.Email, user.Password));
         return userId;
-    }
-
-    protected async Task<CreateUserCommand> RegisterAndLogin(UserPreferencesDTO? preferences)
-    {
-        var user = new CreateUserCommand($"test{Guid.NewGuid()}@email.com", "password", "Test User", preferences);
-        await Register(user);
-        await Login(new(user.Email, user.Password));
-        return user;
     }
 
     protected async Task<Guid> Register(CreateUserCommand command)

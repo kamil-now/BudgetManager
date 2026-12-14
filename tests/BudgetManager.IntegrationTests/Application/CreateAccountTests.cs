@@ -12,30 +12,6 @@ namespace BudgetManager.IntegrationTests.Application;
 public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task CreateAccount_WhenUserDoesNotExist_ShouldThrowException()
-    {
-        // Arrange
-        MockUnauthenticatedUser();
-        var command = new CreateAccountCommand(Guid.NewGuid(), new(0, "PLN"), "Test Account");
-
-        // Act & Assert
-        var ex = await Should.ThrowAsync<AuthenticationException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe("User ID '00000000-0000-0000-0000-000000000000' is invalid.");
-    }
-
-    [Fact]
-    public async Task CreateAccount_WhenLedgerDoesNotExist_ShouldThrowException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-
-        var command = new CreateAccountCommand(Guid.NewGuid(), new(0, "PLN"), "Test Account");
-
-        // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(command));
-    }
-
-    [Fact]
     public async Task CreateAccount_WhenLedgerBelongsToAnotherUser_ShouldThrowException()
     {
         // Arrange

@@ -13,19 +13,6 @@ public class UpdateAccountOrderTests(ITestOutputHelper testOutputHelper, ApiFixt
     private sealed record AccountShape(Guid Id, string Name);
 
     [Fact]
-    public async Task UpdateAccountOrder_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/ledgers/{Guid.NewGuid()}/accountOrder", new { accountIds = Array.Empty<Guid>() });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task UpdateAccountOrder_WhenValid_204_AndListsAccountsInThatOrder()
     {
         // Arrange
@@ -40,36 +27,6 @@ public class UpdateAccountOrderTests(ITestOutputHelper testOutputHelper, ApiFixt
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
         var updated = await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledger.Id}");
         updated.ShouldNotBeNull().Accounts.Select(x => x.Id).ShouldBe(ids);
-    }
-
-    [Fact]
-    public async Task UpdateAccountOrder_WhenAccountIsLeftOut_422()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/ledgers/{ledger.Id}/accountOrder", new { ledgerId = ledger.Id, accountIds = new[] { ledger.Accounts[0].Id } });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-    }
-
-    [Fact]
-    public async Task UpdateAccountOrder_WhenLedgerBelongsToAnotherUser_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/ledgers/{ledger.Id}/accountOrder", new { ledgerId = ledger.Id, accountIds = ledger.Accounts.Select(x => x.Id) });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private async Task<LedgerShape> CreateLedgerAsync()

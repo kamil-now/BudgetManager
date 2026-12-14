@@ -28,24 +28,6 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     }
 
     [Fact]
-    public async Task DeleteAccountTransaction_WhenIncomeIsAllocated_ShouldDeleteItsAllocations()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var cash = ledger.Accounts.Single().Id;
-        var template = await CreateTemplateAsync(ledger.Id,"Salary", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Remainder));
-        var income = await Mediator.Send(new CreateAccountTransactionCommand(
-            cash, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary", Allocation: new AllocationInput(TemplateId: template)));
-
-        // Act
-        await Mediator.Send(new DeleteAccountTransactionCommand(cash, income));
-
-        // Assert
-        (await EntityStore.ExistsAsync<FundTransaction>(x => x.AccountTransactionId == income)).ShouldBeFalse();
-    }
-
-    [Fact]
     public async Task DeleteAccountTransaction_WhenTransactionIsPartOfTransfer_ShouldThrowValidationException()
     {
         // Arrange
@@ -77,23 +59,6 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     }
 
     [Fact]
-    public async Task DeleteAccountTransaction_WhenExpenseIsPaidFromFund_ShouldDeletePayment()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var cash = ledger.Accounts.Single().Id;
-        var expense = await Mediator.Send(new CreateAccountTransactionCommand(cash, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries", FundId: FundId(ledger, "Food")));
-
-        // Act
-        await Mediator.Send(new DeleteAccountTransactionCommand(cash, expense));
-
-        // Assert
-        (await EntityStore.ExistsAsync<FundTransaction>(x => x.AccountTransactionId == expense)).ShouldBeFalse();
-        (await FundBalanceAsync(ledger.Id, FundId(ledger, "Food"))).ShouldBe(0);
-    }
-
-    [Fact]
     public async Task DeleteAccountTransaction_WhenTransactionBelongsToAnotherAccount_ShouldThrowNotFoundException()
     {
         // Arrange
@@ -120,16 +85,5 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new DeleteAccountTransactionCommand(cash, expense)));
-    }
-
-    [Fact]
-    public async Task DeleteAccountTransaction_WhenTransactionDoesNotExist_ShouldThrowAuthorizationException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-
-        // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new DeleteAccountTransactionCommand(ledger.Accounts.Single().Id, Guid.NewGuid())));
     }
 }

@@ -14,35 +14,6 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApiFixture f
     private sealed record AccountShape(Guid Id);
 
     [Fact]
-    public async Task GetLedgerFeed_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.GetAsync($"/api/ledgers/{Guid.NewGuid()}/feed");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
-    public async Task GetLedgerFeed_WhenLedgerBelongsToAnotherUser_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.GetAsync($"/api/ledgers/{ledger.Id}/feed");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    }
-
-    [Fact]
     public async Task GetLedgerFeed_WhenLedgerHasTransactions_200_WithCamelCasePageAndNumericTypes()
     {
         // Arrange
@@ -88,34 +59,6 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApiFixture f
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         var page = await response.Content.ReadFromJsonAsync<LedgerFeedPageDTO>();
         page.ShouldNotBeNull().Items.ShouldHaveSingleItem().Id.ShouldBe(expenseId);
-    }
-
-    [Fact]
-    public async Task GetLedgerFeed_WhenFromIsLaterThanTo_422()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-
-        // Act
-        var response = await Client.GetAsync($"/api/ledgers/{ledger.Id}/feed?from=2026-02-01T00:00:00Z&to=2026-01-01T00:00:00Z");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-    }
-
-    [Fact]
-    public async Task GetLedgerFeed_WhenLimitIsTooLarge_422()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-
-        // Act
-        var response = await Client.GetAsync($"/api/ledgers/{ledger.Id}/feed?limit=201");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
     }
 
     private async Task<Guid> CreateTransactionAsync(Guid accountId, decimal amount, string title, DateTimeOffset? date = null)

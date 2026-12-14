@@ -15,14 +15,6 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
     private static readonly CreateFundDTO[] _funds = [new("[fund name]")];
 
     [Fact]
-    public async Task CreateBudget_WhenUserIsUnauthorized_401()
-    => await AssertPostFailsWhenUnauthorized(_baseUrl);
-
-    [Fact]
-    public async Task CreateBudget_WhenSessionIsInvalid_401()
-    => await AssertUnauthorizedWhenSessionIsInvalid(_baseUrl);
-
-    [Fact]
     public async Task CreateBudget_WhenRequestIsValid_201()
     {
         // Arrange
@@ -36,52 +28,6 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         var id = await response.Content.ReadFromJsonAsync<Guid>();
         id.ShouldNotBe(Guid.Empty);
-    }
-
-    [Fact]
-    public async Task CreateBudget_WhenFundsAreEmpty_422()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledgerId = await CreateLedgerAsync();
-
-        // Act
-        var response = await Client.PostAsJsonAsync(_baseUrl, new CreateBudgetCommand(ledgerId, "[new budget name]", []));
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-    }
-
-    [Fact]
-    public async Task CreateBudget_WhenBudgetWithSameNameExistsInLedger_409()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledgerId = await CreateLedgerAsync();
-        var command = new CreateBudgetCommand(ledgerId, "[new budget name]", _funds);
-        await Client.PostAsJsonAsync(_baseUrl, command);
-
-        // Act
-        var response = await Client.PostAsJsonAsync(_baseUrl, command);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-    }
-
-    [Fact]
-    public async Task CreateBudget_WhenLedgerBelongsToAnotherUser_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledgerId = await CreateLedgerAsync();
-
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.PostAsJsonAsync(_baseUrl, new CreateBudgetCommand(ledgerId, "[new budget name]", _funds));
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private async Task<Guid> CreateLedgerAsync()

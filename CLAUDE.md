@@ -15,9 +15,14 @@ Build/test target `BudgetManager.sln`
 
 ```powershell
 dotnet build BudgetManager.sln
-dotnet test                                    # all tests
+dotnet test                                    # all tests, E2E included
+dotnet test --filter "FullyQualifiedName!~BudgetManager.E2E"   # all tests but E2E
 dotnet test tests/BudgetManager.UnitTests/BudgetManager.UnitTests.csproj
 dotnet test --filter "FullyQualifiedName~CreateLedgerTests"
+docker compose -f tests/BudgetManager.E2E/compose.yaml up -d --build   # E2E stack: UI :4300, API :5300, throwaway database
+dotnet test tests/BudgetManager.E2E/BudgetManager.E2E.csproj   # E2E, needs the E2E stack
+docker compose -f tests/BudgetManager.E2E/compose.yaml down    # stop the E2E stack, its database goes with it
+pwsh tests/BudgetManager.E2E/bin/Debug/net10.0/playwright.ps1 install chromium   # once, after the first E2E build
 dotnet format                                  # applies .editorconfig; pre-commit hook runs it on staged .cs files
 ```
 

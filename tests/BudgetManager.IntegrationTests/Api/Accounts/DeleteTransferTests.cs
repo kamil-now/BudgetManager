@@ -9,19 +9,6 @@ namespace BudgetManager.IntegrationTests.Api.Accounts;
 public class DeleteTransferTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task DeleteTransfer_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.DeleteAsync($"/api/accounts/{Guid.NewGuid()}/transfer/{Guid.NewGuid()}");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task DeleteTransfer_WhenExchangeBelongsToUser_204()
     {
         // Arrange
@@ -35,37 +22,6 @@ public class DeleteTransferTests(ITestOutputHelper testOutputHelper, ApiFixture 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
         (await Client.GetAsync($"/api/accounts/{accountId}/transfer/{transferId}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    }
-
-    [Fact]
-    public async Task DeleteTransfer_WhenExchangeBelongsToAnotherUser_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var accountId = await CreateLedgerAndGetAccountIdAsync();
-        var transferId = await CreateExchangeAsync(accountId);
-
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.DeleteAsync($"/api/accounts/{accountId}/transfer/{transferId}");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    }
-
-    [Fact]
-    public async Task DeleteTransfer_WhenTransferDoesNotExist_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var accountId = await CreateLedgerAndGetAccountIdAsync();
-
-        // Act
-        var response = await Client.DeleteAsync($"/api/accounts/{accountId}/transfer/{Guid.NewGuid()}");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private async Task<Guid> CreateExchangeAsync(Guid accountId)

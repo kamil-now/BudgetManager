@@ -13,19 +13,6 @@ public class GetTransactionTests(ITestOutputHelper testOutputHelper, ApiFixture 
     private sealed record TransactionShape(Guid Id, Guid AccountId, string? Title);
 
     [Fact]
-    public async Task GetTransaction_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.GetAsync($"/api/accounts/{Guid.NewGuid()}/transaction/{Guid.NewGuid()}");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task GetTransaction_WhenTransactionBelongsToUser_200()
     {
         // Arrange
@@ -46,23 +33,6 @@ public class GetTransactionTests(ITestOutputHelper testOutputHelper, ApiFixture 
     }
 
     [Fact]
-    public async Task GetTransaction_WhenTransactionBelongsToAnotherUser_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var accountId = await CreateLedgerAndGetAccountId();
-        var transactionId = await CreateTransaction(accountId);
-
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.GetAsync($"/api/accounts/{accountId}/transaction/{transactionId}");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    }
-
-    [Fact]
     public async Task GetTransaction_WhenTransactionBelongsToAnotherAccount_404()
     {
         // Arrange
@@ -76,20 +46,6 @@ public class GetTransactionTests(ITestOutputHelper testOutputHelper, ApiFixture 
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-    }
-
-    [Fact]
-    public async Task GetTransaction_WhenResourceDoesNotExist_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var accountId = await CreateLedgerAndGetAccountId();
-
-        // Act
-        var response = await Client.GetAsync($"/api/accounts/{accountId}/transaction/{Guid.NewGuid()}");
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private async Task<Guid> CreateTransaction(Guid accountId)

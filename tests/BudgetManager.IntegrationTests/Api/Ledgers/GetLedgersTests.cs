@@ -12,19 +12,6 @@ public class GetLedgersTests(ITestOutputHelper testOutputHelper, ApiFixture fixt
     private sealed record LedgerItem(Guid Id, string Name,Dictionary<string, decimal> Balance);
 
     [Fact]
-    public async Task GetLedgers_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.GetAsync(_baseUrl);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task GetLedgers_WhenUserHasLedgers_200()
     {
         // Arrange
@@ -46,21 +33,5 @@ public class GetLedgersTests(ITestOutputHelper testOutputHelper, ApiFixture fixt
         ledgers.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             x => x.Id.ShouldBe(ledgerId),
             x => x.Balance.ShouldHaveSingleItem().ShouldBe(new KeyValuePair<string, decimal>("EUR", 123)));
-    }
-
-    [Fact]
-    public async Task GetLedgers_WhenUserHasNoLedgers_200()
-    {
-        // Arrange
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.GetAsync(_baseUrl);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var ledgers = await response.Content.ReadFromJsonAsync<LedgerItem[]>();
-        ledgers.ShouldNotBeNull();
-        ledgers.ShouldBeEmpty();
     }
 }

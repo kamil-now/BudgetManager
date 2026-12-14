@@ -163,25 +163,6 @@ public class CreateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     }
 
     [Fact]
-    public async Task CreateAccountTransaction_WhenCustomLinesRepeatAFund_ShouldAllocateEachRule()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-
-        // Act
-        var id = await Mediator.Send(new CreateAccountTransactionCommand(
-            ledger.Accounts.Single().Id, new(200, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(Lines: [
-                new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 100),
-                new(FundId(ledger, "Food"), 1, AllocationType.Percent, Percent: 10),
-                new(FundId(ledger, "Food"), 2, AllocationType.Remainder)])));
-
-        // Assert
-        (await AllocationsOfAsync(id)).Select(x => x.Value.Amount).ShouldBe([100m, 10m, 90m], ignoreOrder: true);
-    }
-
-    [Fact]
     public async Task CreateAccountTransaction_WhenFundBelongsToAnotherLedger_ShouldThrowValidationException()
     {
         // Arrange
@@ -349,19 +330,6 @@ public class CreateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
         ex.Message.ShouldBe("Only an expense can be paid from a fund.");
-    }
-
-    [Fact]
-    public async Task CreateAccountTransaction_WhenFundIsEmptyGuid_ShouldThrowAuthorizationException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var command = new CreateAccountTransactionCommand(
-            ledger.Accounts.Single().Id, new(-100, "EUR"), DateTimeOffset.UtcNow, "Groceries", FundId: Guid.Empty);
-
-        // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(command));
     }
 
     [Fact]

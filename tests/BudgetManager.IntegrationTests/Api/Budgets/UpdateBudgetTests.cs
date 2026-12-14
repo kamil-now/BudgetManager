@@ -14,19 +14,6 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
     private sealed record FundShape(Guid Id, string Name);
 
     [Fact]
-    public async Task UpdateBudget_WhenUserIsUnauthorized_401()
-    {
-        // Arrange
-        SignOut();
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/budgets/{Guid.NewGuid()}", new { name = "Home", funds = Array.Empty<object>() });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
     public async Task UpdateBudget_WhenFundsAreRenamedAddedAndRemoved_204()
     {
         // Arrange
@@ -47,97 +34,6 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
         updated.ShouldNotBeNull().Name.ShouldBe("Home");
         updated.Funds.Select(x => x.Name).Order().ShouldBe(["Groceries", "Repairs"]);
         updated.Funds.Single(x => x.Name == "Groceries").Id.ShouldBe(food);
-    }
-
-    [Fact]
-    public async Task UpdateBudget_WhenFundsAreReordered_204_AndListsThemInTheNewOrder()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var budget = await CreateBudgetAsync();
-        var food = budget.Funds.Single(x => x.Name == "Food").Id;
-        var rent = budget.Funds.Single(x => x.Name == "Rent").Id;
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/budgets/{budget.Id}", new
-        {
-            name = "Home",
-            funds = new object[] { new { id = rent, name = "Rent" }, new { id = food, name = "Food" } }
-        });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
-        var updated = await Client.GetFromJsonAsync<BudgetShape>($"/api/budgets/{budget.Id}");
-        updated.ShouldNotBeNull().Funds.Select(x => x.Name).ShouldBe(["Rent", "Food"]);
-    }
-
-    [Fact]
-    public async Task UpdateBudget_WhenRemovedFundIsUsedByTemplate_422()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var budget = ledger.Budgets.Single();
-        var food = budget.Funds.Single(x => x.Name == "Food").Id;
-        var rent = budget.Funds.Single(x => x.Name == "Rent").Id;
-        var template = await Client.PostAsJsonAsync($"/api/ledgers/{ledger.Id}/allocationTemplates", new
-        {
-            name = "Salary",
-            lines = new object[] { new { fundId = food, sequence = 0, type = 0, amount = 100 }, new { fundId = rent, sequence = 1, type = 2 } }
-        });
-        template.StatusCode.ShouldBe(HttpStatusCode.Created, await template.Content.ReadAsStringAsync());
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/budgets/{budget.Id}", new { name = "Home", funds = new[] { new { id = rent, name = "Rent" } } });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-    }
-
-    [Fact]
-    public async Task UpdateBudget_WhenFundsAreEmpty_422()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var budget = await CreateBudgetAsync();
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/budgets/{budget.Id}", new { name = "Home", funds = Array.Empty<object>() });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-    }
-
-    [Fact]
-    public async Task UpdateBudget_WhenNameIsTaken_409()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var post = await Client.PostAsJsonAsync("/api/budgets", new CreateBudgetCommand(ledger.Id, "Other", [new("Travel")]));
-        var otherId = await post.Content.ReadFromJsonAsync<Guid>();
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/budgets/{otherId}", new { name = "[budget name]", funds = new[] { new { name = "Travel" } } });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-    }
-
-    [Fact]
-    public async Task UpdateBudget_WhenBudgetBelongsToAnotherUser_403()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var budget = await CreateBudgetAsync();
-
-        await RegisterAndLogin();
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/budgets/{budget.Id}", new { name = "Home", funds = new[] { new { name = "Food" } } });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private async Task<BudgetShape> CreateBudgetAsync() => (await CreateLedgerAsync()).Budgets.Single();
