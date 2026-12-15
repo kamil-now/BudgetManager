@@ -5,28 +5,27 @@ using BudgetManager.Application.Models;
 using Shouldly;
 using Xunit.Abstractions;
 
-namespace BudgetManager.IntegrationTests.Api.Ledgers;
+namespace BudgetManager.IntegrationTests.Api.Accounts;
 
-public class UpdateAccountOrderTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
+public class MoveAccountTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     private sealed record LedgerShape(Guid Id, AccountShape[] Accounts);
     private sealed record AccountShape(Guid Id, string Name);
 
     [Fact]
-    public async Task UpdateAccountOrder_WhenValid_204_AndListsAccountsInThatOrder()
+    public async Task MoveAccount_WhenValid_204()
     {
         // Arrange
         await RegisterAndLogin();
         var ledger = await CreateLedgerAsync();
-        var ids = ledger.Accounts.Select(x => x.Id).Reverse().ToArray();
 
         // Act
-        var response = await Client.PutAsJsonAsync($"/api/ledgers/{ledger.Id}/accountOrder", new { ledgerId = ledger.Id, accountIds = ids });
+        var response = await Client.PutAsJsonAsync($"/api/accounts/{ledger.Accounts.Last().Id}/move", new { sequence = 0 });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
-        var updated = await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledger.Id}");
-        updated.ShouldNotBeNull().Accounts.Select(x => x.Id).ShouldBe(ids);
+        var moved = await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledger.Id}");
+        moved.ShouldNotBeNull().Accounts.Select(x => x.Name).ShouldBe(["Second", "First"]);
     }
 
     private async Task<LedgerShape> CreateLedgerAsync()

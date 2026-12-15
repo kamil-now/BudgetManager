@@ -1,5 +1,6 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
+using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
@@ -97,6 +98,20 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
 
         // Assert
         budgetId.ShouldNotBe(Guid.Empty);
+    }
+
+    [Fact]
+    public async Task CreateBudget_WhenLedgerHasBudgets_ShouldListItLast()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+
+        // Act
+        await Mediator.Send(new CreateBudgetCommand(ledger.Id, "A Budget", _funds));
+
+        // Assert
+        (await Mediator.Send(new GetLedgerQuery(ledger.Id))).Budgets.Select(x => x.Name).ShouldBe(["Budget", "A Budget"]);
     }
 
     [Fact]

@@ -95,9 +95,6 @@ export const en = {
 
   'accounts.title': 'Accounts',
   'accounts.none': 'No accounts yet.',
-  'accounts.edit': 'Edit accounts',
-  'accounts.orderHint': 'Archived accounts stay below the active ones.',
-  'accounts.orderFallback': 'Could not save the order of accounts. Try again.',
   'budgets.title': 'Budgets',
   'budgets.new': 'New budget',
   'budgets.none': 'No budgets yet. Create one to plan with funds.',
@@ -178,6 +175,7 @@ export const en = {
   'account.conflict': 'An account with that name already exists in this ledger.',
   'account.gone': 'That account is no longer available.',
   'account.saveFallback': 'Could not save the account. Try again.',
+  'account.moveFallback': 'Could not move the account. Try again.',
   'account.archivedHint': 'An archived account keeps its history and money but takes no new money.',
 
   'budget.create': 'Create budget',
@@ -192,7 +190,11 @@ export const en = {
   'budget.removeHint': 'Money in a removed fund goes back to unallocated',
   'budget.gone': 'That budget is no longer available.',
   'budget.saveFallback': 'Could not save the budget. Try again.',
+  'budget.moveFallback': 'Could not move the budget. Try again.',
   'budget.archiveFund': 'Archive fund {name}',
+
+  'fund.gone': 'That fund or budget is no longer available.',
+  'fund.moveFallback': 'Could not move the fund. Try again.',
 
   'txd.edit': 'Edit transaction',
   'txd.save': 'Save transaction',

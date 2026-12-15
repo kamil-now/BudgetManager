@@ -1,4 +1,5 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { CdkDrag } from '@angular/cdk/drag-drop';
+import { Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { translate } from '../../i18n/i18n';
 import { TranslatePipe } from '../../i18n/t.pipe';
 import { MenuButton, MenuEntry } from '../../shared/menu-button';
@@ -10,13 +11,17 @@ import { Scope, isScope } from '../dashboard-data';
 
 @Component({
   selector: 'app-budget-card',
-  imports: [MenuButton, TranslatePipe],
+  imports: [CdkDrag, MenuButton, TranslatePipe],
   templateUrl: './budget-card.html',
   styleUrl: './budget-card.scss',
-  host: { class: 'budget' },
+  host: { 'class': 'budget', '[style.min-height.px]': 'lockedHeight()' },
 })
 export class BudgetCard {
   private readonly ui = inject(UiActions);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /* While a tile is dragged out, the card keeps its height so the cards below do not jump. */
+  protected readonly lockedHeight = signal<number | null>(null);
 
   readonly budget = input.required<BudgetDTO>();
   readonly scope = input<Scope | null>(null);
@@ -36,6 +41,14 @@ export class BudgetCard {
 
   protected toggleExpanded(): void {
     this.uiState.toggle(this.collapsed, this.budget().id);
+  }
+
+  protected lockHeight(): void {
+    this.lockedHeight.set(this.host.nativeElement.offsetHeight);
+  }
+
+  protected unlockHeight(): void {
+    this.lockedHeight.set(null);
   }
 
   protected isBudgetScoped(budget: BudgetDTO): boolean {

@@ -23,7 +23,6 @@ export type ActiveDialog =
   | { kind: 'exchange'; transfer?: TransferRef; copy?: TransferCopy }
   | { kind: 'confirmDelete'; item: FeedItemDTO }
   | { kind: 'account'; account?: AccountDTO }
-  | { kind: 'accountOrder' }
   | { kind: 'budget'; budget?: BudgetDTO }
   | { kind: 'templates'; budgets: readonly BudgetDTO[] }
   | { kind: 'deleteBudget'; budget: BudgetDTO }

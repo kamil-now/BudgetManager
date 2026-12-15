@@ -60,7 +60,11 @@
   [hidden]="!expanded()">
 <ul class="tiles">
   @for (fund of funds(); track fund.id) {
-  <li>
+  <li cdkDrag
+    [cdkDragData]="fund"
+    [cdkDragDisabled]="fund.isArchived"
+    (cdkDragStarted)="lockHeight()"
+    (cdkDragEnded)="unlockHeight()">
     <button type="button"
       class="tile"
       [class.archived]="fund.isArchived"

@@ -5,7 +5,8 @@
     [attr.aria-label]="'steps.list' | t"
     cdkDropList
     cdkDropListLockAxis="y"
-    (cdkDropListDropped)="drop($event)"
+    [cdkDropListSortPredicate]="stepSlot"
+    (cdkDropListDropped)="dropStep($event)"
   >
     @for (step of steps(); track step.key; let i = $index) {
       @let n = i + 1;

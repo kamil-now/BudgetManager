@@ -72,7 +72,7 @@
       aria-describedby="pf-favorites-hint"
       cdkDropList
       cdkDropListOrientation="mixed"
-      (cdkDropListDropped)="drop($event)"
+      (cdkDropListDropped)="dropFavorite($event)"
     >
       @for (c of value().favoriteCurrencies; track c) {
         <li class="chip" cdkDrag>

@@ -144,10 +144,6 @@ export class LedgerService {
     return this.http.delete<void>(`/api/ledgers/${ledgerId}/allocationTemplates/${templateId}`);
   }
 
-  updateAccountOrder(ledgerId: string, accountIds: string[]): Observable<void> {
-    return this.http.put<void>(`/api/ledgers/${ledgerId}/accountOrder`, { ledgerId, accountIds });
-  }
-
   private load(): string | null {
     try {
       return localStorage.getItem(this.storageKey);

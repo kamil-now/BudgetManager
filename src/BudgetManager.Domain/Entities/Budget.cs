@@ -7,6 +7,7 @@ public class Budget : Entity, IAccessControlled<Budget>
 {
     public required Guid LedgerId { get; set; }
     public required string Name { get; set; }
+    public int Sequence { get; set; }
 
     public Ledger Ledger { get; set; } = null!;
     public virtual ICollection<Fund> Funds { get; set; } = [];

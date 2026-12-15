@@ -97,9 +97,6 @@ export const pl: Record<TranslationKey, string> = {
 
   'accounts.title': 'Konta',
   'accounts.none': 'Nie masz jeszcze kont.',
-  'accounts.edit': 'Edytuj konta',
-  'accounts.orderHint': 'Zarchiwizowane konta zostają pod aktywnymi.',
-  'accounts.orderFallback': 'Nie udało się zapisać kolejności kont. Spróbuj ponownie.',
   'budgets.title': 'Budżety',
   'budgets.new': 'Nowy budżet',
   'budgets.none': 'Nie masz jeszcze budżetów. Utwórz budżet, aby planować wydatki w funduszach.',
@@ -180,6 +177,7 @@ export const pl: Record<TranslationKey, string> = {
   'account.conflict': 'Konto o tej nazwie już istnieje w tej księdze.',
   'account.gone': 'To konto nie jest już dostępne.',
   'account.saveFallback': 'Nie udało się zapisać konta. Spróbuj ponownie.',
+  'account.moveFallback': 'Nie udało się przenieść konta. Spróbuj ponownie.',
   'account.archivedHint': 'Zarchiwizowane konto zachowuje historię i pieniądze, ale nie przyjmuje nowych środków.',
 
   'budget.create': 'Utwórz budżet',
@@ -194,7 +192,11 @@ export const pl: Record<TranslationKey, string> = {
   'budget.removeHint': 'Pieniądze z usuniętego funduszu wracają do nieprzydzielonych środków',
   'budget.gone': 'Ten budżet nie jest już dostępny.',
   'budget.saveFallback': 'Nie udało się zapisać budżetu. Spróbuj ponownie.',
+  'budget.moveFallback': 'Nie udało się przenieść budżetu. Spróbuj ponownie.',
   'budget.archiveFund': 'Zarchiwizuj fundusz {name}',
+
+  'fund.gone': 'Fundusz lub budżet nie jest już dostępny.',
+  'fund.moveFallback': 'Nie udało się przenieść funduszu. Spróbuj ponownie.',
 
   'txd.edit': 'Edytuj transakcję',
   'txd.save': 'Zapisz transakcję',

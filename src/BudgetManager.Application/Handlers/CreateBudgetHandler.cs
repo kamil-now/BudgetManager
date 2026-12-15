@@ -12,10 +12,12 @@ public sealed class CreateBudgetHandler(IEntityStore store) : IRequestHandler<Cr
     {
         await ValidateCommandAsync(command, cancellationToken);
 
+        var sequences = (await store.GetAsync<Budget>(x => x.LedgerId == command.LedgerId, cancellationToken)).Select(x => x.Sequence);
         var budget = new Budget
         {
             LedgerId = command.LedgerId,
-            Name = command.Name
+            Name = command.Name,
+            Sequence = sequences.DefaultIfEmpty(-1).Max() + 1
         };
         budget.AddFunds(command.Funds);
 

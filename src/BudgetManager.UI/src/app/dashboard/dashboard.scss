@@ -13,17 +13,20 @@
   }
 
   .column {
-    display: contents;
+    flex: none;
+    gap: 16px;
+  }
+
+  .edge {
+    display: none;
   }
 
   .handle {
     display: none;
   }
 
-  .dash-slot,
-  .dash-slot:last-child {
+  .dash-slot {
     flex: none;
-    max-height: none;
   }
 
   .dash-slot.transactions {
@@ -42,29 +45,15 @@
   height: 40px;
 }
 
-// --share is the column's width in percent of what the handles leave, or the most of its column a panel
-// may take: a panel is only as tall as its content, and the last one in the column takes the rest.
+// --share is the column's width in percent of what the handles leave, or the panel's height in percent of its column.
 .column,
 .dash-slot {
   position: relative;
   display: flex;
+  flex: var(--share) 1 0;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-}
-
-.column {
-  flex: var(--share) 1 0;
-}
-
-.dash-slot {
-  flex: 0 1 auto;
-  max-height: calc(var(--share) * 1%);
-
-  &:last-child {
-    flex: 1 1 0;
-    max-height: none;
-  }
 }
 
 .dash-slot > * {
@@ -75,40 +64,54 @@
   min-height: 0;
 }
 
-.dash-slot.moving {
-  opacity: 0.5;
+// A zero-width spot between columns; a panel dropped on its new column list opens a new column.
+.edge {
+  position: relative;
+  flex: 0 0 0;
 }
 
-// Where a dragged panel would land: a line above or below a panel, or beside a column for a new one.
-.dash-slot.drop-before::before,
-.dash-slot.drop-after::after,
-.column.drop-left::before,
-.column.drop-right::after {
+.new-column {
+  position: absolute;
+  inset: 0 auto 0 -64px; // 48px into each neighbouring column across the 16px handle
+  width: 112px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.edge.start .new-column {
+  left: 0;
+  width: 48px;
+}
+
+.edge.end .new-column {
+  left: -48px;
+  width: 48px;
+}
+
+.dash.dragging .new-column {
+  pointer-events: auto;
+}
+
+.new-column > .cdk-drag-placeholder {
+  display: none;
+}
+
+// On the handle between two columns, or just outside the first or the last one.
+.new-column.cdk-drop-list-dragging::after {
   content: '';
   position: absolute;
-  z-index: 1;
+  inset: 0 auto 0 calc(50% - 1px);
+  width: 2px;
   border-radius: 1px;
   background: var(--accent);
 }
 
-.dash-slot.drop-before::before {
-  inset: -9px 0 auto;
-  height: 2px;
+.edge.start .new-column::after {
+  left: -9px;
 }
 
-.dash-slot.drop-after::after {
-  inset: auto 0 -9px;
-  height: 2px;
-}
-
-.column.drop-left::before {
-  inset: 0 auto 0 -9px;
-  width: 2px;
-}
-
-.column.drop-right::after {
-  inset: 0 -9px 0 auto;
-  width: 2px;
+.edge.end .new-column::after {
+  left: calc(100% + 7px);
 }
 
 // Takes the place of the gap between two columns or panels; the line shows while it is hovered, focused or dragged.
@@ -143,6 +146,16 @@
 
 .dash.dragging .handle {
   pointer-events: none;
+  visibility: hidden;
+}
+
+// The gap takes the place of the handles, so the panels stay evenly spaced wherever CDK puts the placeholder.
+.dash.dragging .column {
+  gap: 16px;
+
+  > .handle {
+    display: none;
+  }
 }
 
 // After the rules above so it wins over their `display: flex`.

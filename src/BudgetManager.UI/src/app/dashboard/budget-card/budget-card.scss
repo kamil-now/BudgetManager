@@ -85,6 +85,11 @@
   gap: 8px;
 }
 
+:host(.cdk-drop-list-dragging) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .tile:hover {
   background: var(--card);
 }

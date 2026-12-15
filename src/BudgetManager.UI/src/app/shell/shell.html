@@ -212,12 +212,6 @@
   (closed)="ui.close()"
   (saved)="ui.close()"
 />
-<app-account-order
-  [open]="active?.kind === 'accountOrder'"
-  [accounts]="store.accounts()"
-  (closed)="ui.close()"
-  (saved)="ui.close()"
-/>
 <app-new-budget
   [open]="active?.kind === 'budget'"
   [budget]="ui.of('budget')?.budget ?? null"

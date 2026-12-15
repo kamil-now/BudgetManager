@@ -47,20 +47,6 @@
   color: var(--muted);
   cursor: grab;
 }
-// The row left in the list while it is dragged, as dimmed as a dragged dashboard panel.
-.flat-row.cdk-drag-placeholder {
-  opacity: 0.5;
-}
-// The copy under the pointer is attached to the body, outside the dialog's background.
-.flat-row.cdk-drag-preview {
-  background: var(--card);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow);
-}
-.flat-rows.cdk-drop-list-dragging .flat-row:not(.cdk-drag-placeholder),
-.flat-row.cdk-drag-animating {
-  transition: transform 0.2s;
-}
 
 .pct-bar {
   height: 6px;

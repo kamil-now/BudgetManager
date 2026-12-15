@@ -1,10 +1,11 @@
-import { Component, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
+import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
+import { Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { TranslationKey } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import {
   DashboardLayout,
-  DropTarget,
   MAX_DASHBOARD_COLUMNS,
+  PanelList,
   PanelName,
   movePanel,
   resizeShares,
@@ -27,13 +28,22 @@ const panelLabels: Record<PanelName, TranslationKey> = {
   transactions: 'tx.title',
 };
 
-/* The edge of a column, in pixels, where a dragged panel opens a new column instead of joining this one. */
-const NEW_COLUMN_EDGE = 48;
+const COLUMN_LIST = 'panel-column-';
+const NEW_COLUMN_LIST = 'panel-new-column-';
 const KEY_STEP = 2;
 
 @Component({
   selector: 'app-dashboard',
-  imports: [AccountsPanel, BalanceCard, BudgetsPanel, PageStatus, TransactionsPanel, TranslatePipe],
+  imports: [
+    AccountsPanel,
+    BalanceCard,
+    BudgetsPanel,
+    CdkDrag,
+    CdkDropList,
+    PageStatus,
+    TransactionsPanel,
+    TranslatePipe,
+  ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -54,7 +64,23 @@ export class Dashboard {
 
   protected readonly layout = linkedSignal(() => this.prefs.preferences().dashboard);
   protected readonly dragged = signal<PanelName | null>(null);
-  protected readonly target = signal<DropTarget | null>(null);
+  protected readonly canAddColumn = computed(
+    () => !this.viewport.phone() && this.layout().columns.length < MAX_DASHBOARD_COLUMNS,
+  );
+  protected readonly columnLists = computed((): PanelList[] =>
+    this.layout().columns.map((_, column) => ({ column })),
+  );
+  /* One new column list before every column and one after the last. */
+  protected readonly newColumnLists = computed((): PanelList[] =>
+    [...this.layout().columns, null].map((_, newColumn) => ({ newColumn })),
+  );
+  /* Only the panel lists connect to each other, not the lists inside a panel. */
+  protected readonly panelListIds = computed(() => [
+    ...this.columnLists().map((_, i) => `${COLUMN_LIST}${i}`),
+    ...this.newColumnLists().map((_, i) => `${NEW_COLUMN_LIST}${i}`),
+  ]);
+  protected readonly columnListId = (index: number): string => `${COLUMN_LIST}${index}`;
+  protected readonly newColumnListId = (index: number): string => `${NEW_COLUMN_LIST}${index}`;
 
   private readonly uiState = inject(UiState);
   private restoredFor: string | null = null;
@@ -79,73 +105,15 @@ export class Dashboard {
     });
   }
 
-  /** Lets a panel be dragged only by its head, so lists, buttons and fields inside it keep working. */
-  protected arm(event: PointerEvent): void {
-    const slot = event.currentTarget as HTMLElement;
-    const target = event.target as Element;
-    slot.draggable =
-      !this.viewport.phone() &&
-      !!target.closest('.card-head') &&
-      !target.closest('button, a, input, select, textarea');
-  }
-
-  protected dragStart(event: DragEvent, name: PanelName): void {
-    event.dataTransfer?.setData('text/plain', name);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-    this.dragged.set(name);
-  }
-
-  protected dragEnd(event: DragEvent): void {
-    (event.currentTarget as HTMLElement).draggable = false;
-    this.dragged.set(null);
-    this.target.set(null);
-  }
-
-  protected dragOver(event: DragEvent, column: number): void {
-    if (!this.dragged()) return;
-    const element = event.currentTarget as HTMLElement;
-    const rect = element.getBoundingClientRect();
-    const edge =
-      this.layout().columns.length < MAX_DASHBOARD_COLUMNS ? Math.min(NEW_COLUMN_EDGE, rect.width / 5) : 0;
-    let target: DropTarget;
-    if (event.clientX < rect.left + edge) target = { newColumn: column };
-    else if (event.clientX > rect.right - edge) target = { newColumn: column + 1 };
-    else {
-      const slots = [...element.querySelectorAll<HTMLElement>(':scope > .dash-slot')];
-      const index = slots.findIndex((slot) => {
-        const box = slot.getBoundingClientRect();
-        return event.clientY < box.top + box.height / 2;
-      });
-      target = { column, index: index === -1 ? slots.length : index };
-    }
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-    if (JSON.stringify(target) !== JSON.stringify(this.target())) this.target.set(target);
-  }
-
-  protected dragLeave(event: DragEvent): void {
-    const dash = event.currentTarget as HTMLElement;
-    if (!dash.contains(event.relatedTarget as Node | null)) this.target.set(null);
-  }
-
-  protected drop(event: DragEvent): void {
-    event.preventDefault();
-    const name = this.dragged();
-    const target = this.target();
-    this.dragged.set(null);
-    this.target.set(null);
-    if (!name || !target) return;
-    this.save(movePanel(this.layout(), name, target));
-  }
-
-  protected dropBefore(column: number, index: number): boolean {
-    const target = this.target();
-    return !!target && 'column' in target && target.column === column && target.index === index;
-  }
-
-  protected dropColumn(column: number): boolean {
-    const target = this.target();
-    return !!target && 'newColumn' in target && target.newColumn === column;
+  protected dropPanel(event: CdkDragDrop<PanelList, PanelList, PanelName>): void {
+    const list = event.container.data;
+    this.save(
+      movePanel(
+        this.layout(),
+        event.item.data,
+        'newColumn' in list ? list : { column: list.column, index: event.currentIndex },
+      ),
+    );
   }
 
   /** Resizes by the pointer; the handle's parent is the row of columns or the column of panels it divides. */

@@ -1,6 +1,6 @@
 @let l = store.ledger();
 @if (store.status() === 'ready' && l) {
-  <div class="dash" [class.dragging]="dragged()" (dragleave)="dragLeave($event)">
+  <div class="dash" [class.dragging]="dragged()">
     @if (viewport.phone()) {
       <app-balance-card class="balance" layout="page" [name]="l.name" [totals]="store.totals()" />
       <div class="segment tabs" role="group" [attr.aria-label]="'nav.dashboard' | t">
@@ -34,15 +34,28 @@
           (keydown)="step($event, c - 1)"
         ></div>
       }
+      @if (canAddColumn()) {
+        <div class="edge" [class.start]="c === 0">
+          <div
+            class="new-column"
+            cdkDropList
+            [id]="newColumnListId(c)"
+            [cdkDropListConnectedTo]="panelListIds()"
+            [cdkDropListData]="newColumnLists()[c]"
+            (cdkDropListDropped)="dropPanel($event)"
+          ></div>
+        </div>
+      }
       <div
         class="column"
+        cdkDropList
+        [id]="columnListId(c)"
+        [cdkDropListConnectedTo]="panelListIds()"
+        [cdkDropListData]="columnLists()[c]"
+        (cdkDropListDropped)="dropPanel($event)"
         [style.--share]="column.width"
-        [class.drop-left]="dropColumn(c)"
-        [class.drop-right]="lastColumn && dropColumn(c + 1)"
-        (dragover)="dragOver($event, c)"
-        (drop)="drop($event)"
       >
-        @for (panel of column.panels; track panel.name; let i = $index; let lastPanel = $last) {
+        @for (panel of column.panels; track panel.name; let i = $index) {
           @if (i > 0) {
             <div
               class="handle"
@@ -64,15 +77,14 @@
           }
           <div
             class="dash-slot"
+            cdkDrag
+            [cdkDragData]="panel.name"
+            [cdkDragDisabled]="viewport.phone()"
+            (cdkDragStarted)="dragged.set(panel.name)"
+            (cdkDragEnded)="dragged.set(null)"
             [class]="panel.name"
             [style.--share]="panel.height"
             [class.tab-hidden]="viewport.phone() && tab() !== panel.name"
-            [class.drop-before]="dropBefore(c, i)"
-            [class.drop-after]="lastPanel && dropBefore(c, i + 1)"
-            [class.moving]="dragged() === panel.name"
-            (pointerdown)="arm($event)"
-            (dragstart)="dragStart($event, panel.name)"
-            (dragend)="dragEnd($event)"
           >
             @switch (panel.name) {
               @case ('accounts') {
@@ -96,6 +108,18 @@
           </div>
         }
       </div>
+      @if (lastColumn && canAddColumn()) {
+        <div class="edge end">
+          <div
+            class="new-column"
+            cdkDropList
+            [id]="newColumnListId(c + 1)"
+            [cdkDropListConnectedTo]="panelListIds()"
+            [cdkDropListData]="newColumnLists()[c + 1]"
+            (cdkDropListDropped)="dropPanel($event)"
+          ></div>
+        </div>
+      }
     }
   </div>
 } @else {

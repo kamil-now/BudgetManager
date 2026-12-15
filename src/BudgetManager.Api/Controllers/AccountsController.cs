@@ -29,6 +29,13 @@ public class AccountsController(IMediator mediator) : BaseController
         return NoContent();
     }
 
+    [HttpPut("{accountId}/move")]
+    public async Task<ActionResult> MoveAccount([FromRoute] Guid accountId, [FromBody] MoveAccountCommand request)
+    {
+        await mediator.Send(request with { AccountId = accountId });
+        return NoContent();
+    }
+
     [HttpPost("{accountId}/transaction")]
     public async Task<ActionResult> CreateTransaction([FromRoute] Guid accountId, [FromBody] CreateAccountTransactionCommand request)
     {

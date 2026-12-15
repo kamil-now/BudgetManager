@@ -49,14 +49,6 @@
   cursor: grab;
 }
 
-.chip.cdk-drag-placeholder {
-  opacity: 0.5;
-}
-
-.chip.cdk-drag-preview {
-  box-shadow: var(--shadow);
-}
-
 .chip button {
   border: 0;
   background: transparent;

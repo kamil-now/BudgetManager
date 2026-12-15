@@ -353,7 +353,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
     }
 
     [Fact]
-    public async Task GetLedgerStatistics_WhenLedgerHasSeveralBudgetsAndFunds_ShouldOrderBudgetsByNameAndFundsBySequence()
+    public async Task GetLedgerStatistics_WhenLedgerHasSeveralBudgetsAndFunds_ShouldOrderBudgetsAndFundsBySequence()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -367,8 +367,8 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
 
         // Assert
         statistics.ShouldNotBeNull();
-        statistics.Budgets.Select(x => x.Name).ShouldBe(["Daily", "Home"]);
-        statistics.Budgets.Last().Funds.Select(x => x.Name).ShouldBe(["Rent", "Bills"]);
+        statistics.Budgets.Select(x => x.Name).ShouldBe(["Home", "Daily"]);
+        statistics.Budgets.First().Funds.Select(x => x.Name).ShouldBe(["Rent", "Bills"]);
     }
 
     [Fact]

@@ -1,8 +1,8 @@
 <section class="card panel" aria-labelledby="h-budgets">
-  <div class="card-head">
+  <div class="card-head" cdkDragHandle>
     <h2 class="section-title" id="h-budgets">{{ 'budgets.title' | t }}</h2>
-    <span class="count muted tiny">{{ budgets().length }}</span>
-    @if (budgets().length > 0) {
+    <span class="count muted tiny">{{ items().length }}</span>
+    @if (items().length > 0) {
       <button
         type="button"
         class="btn-icon btn-icon-sm"
@@ -30,7 +30,7 @@
       </svg>
     </button>
   </div>
-  @if (budgets().length === 0) {
+  @if (items().length === 0) {
     <div class="none">
       <p class="muted small">{{ 'budgets.none' | t }}</p>
       <button type="button" class="btn btn-sm btn-secondary" (click)="newBudget()">
@@ -38,10 +38,17 @@
       </button>
     </div>
   } @else {
-    <ul cdkScrollable class="budgets panel-scroll">
-      @for (budget of budgets(); track budget.id) {
-        <li>
+    <ul cdkScrollable cdkDropList class="budgets panel-scroll" [cdkDropListData]="items()" (cdkDropListDropped)="dropBudget($event)">
+      @for (budget of items(); track budget.id) {
+        <li cdkDrag [cdkDragData]="budget">
           <app-budget-card
+            cdkDropList
+            cdkDropListElementContainer=".tiles"
+            [id]="fundListId(budget.id)"
+            [cdkDropListConnectedTo]="fundListIds()"
+            [cdkDropListData]="budget"
+            [cdkDropListSortPredicate]="fundSlot"
+            (cdkDropListDropped)="dropFund($event)"
             [budget]="budget"
             [scope]="scope()"
             [showArchived]="showArchived()"
@@ -50,6 +57,9 @@
         </li>
       }
     </ul>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
     @if (archivedCount() > 0) {
       <label class="check show-archived">
         <input

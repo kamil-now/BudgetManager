@@ -103,13 +103,13 @@ export class NewBudget {
   }
 
   /** Active funds come first in both `funds` and `shownFunds`, so a slot among them is the same index in each. */
-  protected readonly activeSlot = (index: number): boolean => index < this.active().length;
+  protected readonly fundSlot = (index: number): boolean => index < this.active().length;
 
-  protected drop(event: CdkDragDrop<unknown>): void {
+  protected dropFund(event: CdkDragDrop<unknown>): void {
     if (event.previousIndex === event.currentIndex) return;
-    const list = [...this.funds()];
-    moveItemInArray(list, event.previousIndex, event.currentIndex);
-    this.funds.set(list);
+    const funds = [...this.funds()];
+    moveItemInArray(funds, event.previousIndex, event.currentIndex);
+    this.funds.set(funds);
   }
 
   protected setArchived(fund: FundForm, archived: boolean): void {

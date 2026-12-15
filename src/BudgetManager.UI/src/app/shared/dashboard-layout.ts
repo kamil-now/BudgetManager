@@ -34,8 +34,11 @@ export const DEFAULT_DASHBOARD: DashboardLayout = {
   ],
 };
 
-/** Where a dragged panel lands: in a column before the panel at index, or in a new column at index. */
+/** Where a dragged panel lands: at index in a column (its final place, as CDK reports it), or in a new column at index. */
 export type DropTarget = { column: number; index: number } | { newColumn: number };
+
+/** The data of a panel drop list: a column, or a new column list that opens a new column. */
+export type PanelList = { column: number } | { newColumn: number };
 
 export function normalizeDashboard(value: unknown): DashboardLayout {
   const columns = (value as Partial<DashboardLayout> | null)?.columns;
@@ -76,11 +79,10 @@ export function movePanel(layout: DashboardLayout, name: PanelName, target: Drop
     source.panels.splice(at, 1);
     columns.splice(target.newColumn, 0, { width: 0, panels: [{ name, height: 100 }] });
   } else {
-    if (target.column === from && (target.index === at || target.index === at + 1)) return layout;
+    if (target.column === from && target.index === at) return layout;
     const [moved] = source.panels.splice(at, 1);
-    const index = target.column === from && target.index > at ? target.index - 1 : target.index;
     const height = target.column === from ? moved.height : 0;
-    columns[target.column].panels.splice(index, 0, { name, height });
+    columns[target.column].panels.splice(target.index, 0, { name, height });
   }
 
   columns = columns.filter((c) => c.panels.length > 0);

@@ -3,7 +3,7 @@
   aria-labelledby="h-transactions"
   [attr.aria-busy]="status() === 'loading'"
 >
-  <div class="card-head">
+  <div class="card-head" cdkDragHandle>
     <h2 class="section-title" id="h-transactions">{{ 'tx.title' | t }}</h2>
     @if (status() === 'loading' && total() !== null) {
       <span class="muted tiny" role="status">{{ 'tx.updating' | t }}</span>

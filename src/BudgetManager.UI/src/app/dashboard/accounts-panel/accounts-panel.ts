@@ -1,5 +1,13 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { translate } from '../../i18n/i18n';
 import { TranslatePipe } from '../../i18n/t.pipe';
+import { AccountService } from '../../shared/account';
+import { httpErrorMessage } from '../../shared/http-error';
+import { LedgerService } from '../../shared/ledger';
 import { AccountDTO } from '../../shared/models';
 import { balanceLines } from '../../shared/money';
 import { UiActions } from '../../shared/ui-actions';
@@ -8,12 +16,15 @@ import { Scope, isScope } from '../dashboard-data';
 
 @Component({
   selector: 'app-accounts-panel',
-  imports: [TranslatePipe],
+  imports: [CdkDrag, CdkDragHandle, CdkDropList, CdkScrollable, TranslatePipe],
   templateUrl: './accounts-panel.html',
   styleUrl: './accounts-panel.scss',
 })
 export class AccountsPanel {
   private readonly ui = inject(UiActions);
+  private readonly accountService = inject(AccountService);
+  private readonly ledgers = inject(LedgerService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly accounts = input.required<AccountDTO[]>();
   readonly scope = input<Scope | null>(null);
@@ -21,11 +32,16 @@ export class AccountsPanel {
 
   protected readonly balanceLines = balanceLines;
   protected readonly showArchived = inject(UiState).persisted('accounts.showArchived', false);
+  protected readonly error = signal('');
 
-  protected readonly archivedCount = computed(() => this.accounts().filter((a) => a.isArchived).length);
+  protected readonly items = linkedSignal(() => this.accounts());
+  protected readonly archivedCount = computed(() => this.items().filter((a) => a.isArchived).length);
   protected readonly shown = computed(() =>
-    this.showArchived() ? this.accounts() : this.accounts().filter((a) => !a.isArchived),
+    this.showArchived() ? this.items() : this.items().filter((a) => !a.isArchived),
   );
+
+  /* Archived accounts stay last. */
+  protected readonly accountSlot = (index: number): boolean => index < this.items().length - this.archivedCount();
 
   protected isScoped(account: AccountDTO): boolean {
     return isScope(this.scope(), 'account', account.id);
@@ -41,11 +57,32 @@ export class AccountsPanel {
     this.ui.open({ kind: 'account' });
   }
 
-  protected editOrder(): void {
-    this.ui.open({ kind: 'accountOrder' });
-  }
-
   protected edit(account: AccountDTO): void {
     this.ui.open({ kind: 'account', account });
+  }
+
+  protected dropAccount(event: CdkDragDrop<AccountDTO[], AccountDTO[], AccountDTO>): void {
+    if (event.previousIndex === event.currentIndex) return;
+    const accounts = [...this.items()];
+    moveItemInArray(accounts, event.previousIndex, event.currentIndex);
+    this.items.set(accounts);
+    this.error.set('');
+    this.accountService
+      .moveAccount(event.item.data.id, event.currentIndex)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.ledgers.requestReload(),
+        error: (response: HttpErrorResponse) => {
+          this.items.set(this.accounts());
+          this.error.set(
+            httpErrorMessage(response, {
+              invalid: translate('account.moveFallback'),
+              gone: translate('account.gone'),
+              fallback: translate('account.moveFallback'),
+            }),
+          );
+          this.ledgers.requestReload();
+        },
+      });
   }
 }

@@ -45,6 +45,10 @@ export class AccountService {
     return this.http.put<void>(`/api/accounts/${accountId}`, { name, isArchived });
   }
 
+  moveAccount(accountId: string, sequence: number): Observable<void> {
+    return this.http.put<void>(`/api/accounts/${accountId}/move`, { sequence });
+  }
+
   getTransaction(accountId: string, id: string): Observable<AccountTransactionDTO> {
     return this.http.get<AccountTransactionDTO>(`/api/accounts/${accountId}/transaction/${id}`);
   }

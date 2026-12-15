@@ -21,6 +21,8 @@ public sealed class LedgerReader(ApplicationDbContext dbContext) : ILedgerReader
                     .Select(a => new { a.Id, a.Name, a.IsArchived })
                     .ToList(),
                 Budgets = x.Budgets
+                    .OrderBy(b => b.Sequence)
+                    .ThenBy(b => b.Name)
                     .Select(b => new
                     {
                         b.Id,

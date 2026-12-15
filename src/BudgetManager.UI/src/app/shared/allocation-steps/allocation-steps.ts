@@ -201,11 +201,14 @@ export class AllocationSteps {
     if (step.kind !== kind) this.patch(step.key, { kind, value: null });
   }
 
-  protected drop(event: CdkDragDrop<unknown>): void {
+  /* Remainder stays last. */
+  protected readonly stepSlot = (index: number): boolean =>
+    index < this.steps().filter((s) => s.kind !== 'Remainder').length;
+
+  protected dropStep(event: CdkDragDrop<unknown>): void {
     if (event.previousIndex === event.currentIndex) return;
     const steps = [...this.steps()];
-    const last = steps.length - (steps.at(-1)?.kind === 'Remainder' ? 2 : 1);
-    moveItemInArray(steps, event.previousIndex, Math.min(event.currentIndex, last));
+    moveItemInArray(steps, event.previousIndex, event.currentIndex);
     this.steps.set(steps);
   }
 

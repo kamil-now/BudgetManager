@@ -21,7 +21,8 @@ public sealed class LedgerStatisticsReader(ApplicationDbContext dbContext) : ILe
                     .Select(a => new { a.Id, a.Name, a.IsArchived })
                     .ToList(),
                 Budgets = x.Budgets
-                    .OrderBy(b => b.Name)
+                    .OrderBy(b => b.Sequence)
+                    .ThenBy(b => b.Name)
                     .Select(b => new
                     {
                         b.Id,

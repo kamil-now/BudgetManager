@@ -37,8 +37,8 @@
         #fundsList
         cdkDropList
         cdkDropListLockAxis="y"
-        [cdkDropListSortPredicate]="activeSlot"
-        (cdkDropListDropped)="drop($event)"
+        [cdkDropListSortPredicate]="fundSlot"
+        (cdkDropListDropped)="dropFund($event)"
       >
         @for (fund of shownFunds(); track fund.id) {
           <div class="flat-row fund-row" cdkDrag [cdkDragDisabled]="fund.archived">

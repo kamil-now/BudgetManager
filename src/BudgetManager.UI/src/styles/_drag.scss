@@ -1,0 +1,17 @@
+// The item left in the list while it is dragged.
+.cdk-drag-placeholder {
+  opacity: 0.5;
+}
+
+// The copy under the pointer is attached to the body. :where keeps an item's own background and radius (a chip) ahead of these.
+:where(.cdk-drag-preview) {
+  list-style: none;
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+}
+
+.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder),
+.cdk-drag-animating {
+  transition: transform 0.2s;
+}

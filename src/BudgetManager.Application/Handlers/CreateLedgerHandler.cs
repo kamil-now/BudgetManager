@@ -17,12 +17,13 @@ public sealed class CreateLedgerHandler(ICurrentUserService currentUser, IEntity
         Validate(command);
 
         var ledgerId = Guid.NewGuid();
-        var budgets = command.Budgets.Select(b =>
+        var budgets = command.Budgets.Select((b, i) =>
         {
             var budget = new Budget
             {
                 LedgerId = ledgerId,
-                Name = b.Name
+                Name = b.Name,
+                Sequence = i
             };
             budget.AddFunds(b.Funds);
             return budget;

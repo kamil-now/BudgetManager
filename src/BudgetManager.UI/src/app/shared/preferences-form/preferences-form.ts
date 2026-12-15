@@ -73,7 +73,7 @@ export class PreferencesForm {
     this.update('favoriteCurrencies', [...favorites, currency]);
   }
 
-  protected drop(event: CdkDragDrop<unknown>): void {
+  protected dropFavorite(event: CdkDragDrop<unknown>): void {
     if (event.previousIndex === event.currentIndex) return;
     const favorites = [...this.value().favoriteCurrencies];
     moveItemInArray(favorites, event.previousIndex, event.currentIndex);

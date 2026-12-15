@@ -1,3 +1,4 @@
+import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import {
   Component,
@@ -96,7 +97,7 @@ const sameRequest = (a: PageRequest | null, b: PageRequest | null): boolean =>
 
 @Component({
   selector: 'app-transactions-panel',
-  imports: [CdkScrollable, FormsModule, MenuButton, TranslatePipe],
+  imports: [CdkDragHandle, CdkScrollable, FormsModule, MenuButton, TranslatePipe],
   templateUrl: './transactions-panel.html',
   styleUrl: './transactions-panel.scss',
 })
