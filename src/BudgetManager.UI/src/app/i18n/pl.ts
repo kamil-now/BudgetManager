@@ -476,7 +476,7 @@ export const pl: Record<TranslationKey, string> = {
   'settings.defaultCurrency': 'Domyślna waluta',
   'settings.defaultCurrencyHint': 'Wybierana domyślnie w nowych transakcjach, przelewach i kontach.',
   'settings.favorites': 'Ulubione waluty',
-  'settings.favoritesHint': 'Wyświetlane jako pierwsze na każdej liście walut. Najwyżej {max}.',
+  'settings.favoritesHint': 'Wyświetlane jako pierwsze na każdej liście walut, w tej kolejności. Przeciągnij, aby zmienić kolejność. Najwyżej {max}.',
   'settings.favoriteToAdd': 'Waluta do dodania',
   'settings.addFavorite': 'Dodaj do ulubionych',
   'settings.removeFavorite': 'Usuń {currency}',

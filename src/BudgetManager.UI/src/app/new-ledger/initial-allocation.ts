@@ -1,4 +1,5 @@
 import { InitialAllocation } from '../shared/allocation-models';
+import { compareCurrencies } from '../shared/money';
 
 export interface PlanFund {
   name: string;
@@ -30,7 +31,7 @@ export function accountTotals(accounts: readonly PlanAccount[]): { currency: str
   const totals = new Map<string, number>();
   for (const a of accounts) totals.set(a.currency, (totals.get(a.currency) ?? 0) + cents(a.amount));
   return [...totals]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareCurrencies(a, b))
     .map(([currency, total]) => ({ currency, total: total / 100 }));
 }
 

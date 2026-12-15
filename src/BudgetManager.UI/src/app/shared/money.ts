@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { currentLocale } from '../i18n/i18n';
 import { Balance, Money } from './models';
 
@@ -31,6 +32,28 @@ export function currencyOptions(
     .filter((c) => !favs.includes(c))
     .sort();
   return { favorites: favs, others };
+}
+
+const _currencyOrder = signal<readonly string[]>([], {
+  equal: (a, b) => a.length === b.length && a.every((c, i) => c === b[i]),
+});
+
+export function setCurrencyOrder(preferred: readonly string[]): void {
+  _currencyOrder.set(preferred);
+}
+
+/** The default currency first, then favorites in the order of the preferences, then the rest alphabetically. */
+export function compareCurrencies(a: string, b: string): number {
+  const order = _currencyOrder();
+  const rank = (c: string) => {
+    const i = order.indexOf(c);
+    return i < 0 ? order.length : i;
+  };
+  return rank(a) - rank(b) || a.localeCompare(b);
+}
+
+export function sortCurrencies(currencies: Iterable<string>): string[] {
+  return [...new Set(currencies)].sort(compareCurrencies);
 }
 
 export function formatAmount(amount: number): string {
@@ -83,7 +106,7 @@ export interface MoneyLine {
 export function balanceLines(balance: Balance | null | undefined): MoneyLine[] {
   return Object.entries(balance ?? {})
     .filter(([, amount]) => amount !== 0)
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareCurrencies(a, b))
     .map(([currency, amount]) => moneyLine(currency, amount));
 }
 

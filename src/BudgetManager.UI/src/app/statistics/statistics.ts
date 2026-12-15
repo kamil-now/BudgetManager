@@ -7,7 +7,7 @@ import { TranslatePipe } from '../i18n/t.pipe';
 import { dayEndIso, formatDate, toIso } from '../shared/date';
 import { LedgerService } from '../shared/ledger';
 import { LedgerStatisticsDTO, StatisticsFilters } from '../shared/models';
-import { amountClass } from '../shared/money';
+import { amountClass, sortCurrencies } from '../shared/money';
 import { PageStatus } from '../shared/page-status';
 import { reloadOnTick } from '../shared/reload';
 import { UiState } from '../shared/ui-state';
@@ -70,7 +70,7 @@ export class Statistics implements OnInit, OnDestroy {
   });
 
   private readonly currencies = computed(() =>
-    [...new Set([...Object.keys(this.income()), ...Object.keys(this.expense())])].sort(),
+    sortCurrencies([...Object.keys(this.income()), ...Object.keys(this.expense())]),
   );
 
   protected readonly kpis = computed(() => {
@@ -83,7 +83,7 @@ export class Statistics implements OnInit, OnDestroy {
       income: kpi(currencies, (c) => income[c]?.total ?? 0),
       expense: kpi(currencies, (c) => -Math.abs(expense[c]?.total ?? 0)),
       net: kpi(currencies, net),
-      allocated: kpi(Object.keys(fundTotals).sort(), (c) => fundTotals[c]?.allocated ?? 0),
+      allocated: kpi(sortCurrencies(Object.keys(fundTotals)), (c) => fundTotals[c]?.allocated ?? 0),
     };
   });
 

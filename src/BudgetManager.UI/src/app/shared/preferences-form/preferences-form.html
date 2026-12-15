@@ -66,9 +66,16 @@
 
   <div class="field">
     <span class="label" id="pf-favorites">{{ 'settings.favorites' | t }}</span>
-    <ul class="chips" aria-labelledby="pf-favorites" aria-describedby="pf-favorites-hint">
+    <ul
+      class="chips"
+      aria-labelledby="pf-favorites"
+      aria-describedby="pf-favorites-hint"
+      cdkDropList
+      cdkDropListOrientation="mixed"
+      (cdkDropListDropped)="drop($event)"
+    >
       @for (c of value().favoriteCurrencies; track c) {
-        <li class="chip">
+        <li class="chip" cdkDrag>
           {{ c }}
           <button
             type="button"

@@ -124,6 +124,30 @@ public class SettingsTests(SettingsTests.SettingsFixture fixture) : IClassFixtur
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Level = 1, Name = "Settings" })).ToBeVisibleAsync();
     }
 
+    [Fact]
+    public async Task FavoriteCurrencies_WhenReordered_ShouldKeepOrderInCurrencyPicker()
+    {
+        // Arrange
+        await Page.GotoAsync("/settings");
+        var chips = Page.Locator(".chips .chip");
+        await chips.Nth(2).DragToAsync(chips.Nth(1), new() { Steps = 10 });
+
+        // Act
+        await SaveButton().ClickAsync();
+
+        // Assert
+        await Expect(Saved).ToBeVisibleAsync();
+        await ReloadFromServerAsync();
+        await Expect(chips).ToHaveTextAsync([new Regex(@"^\s*EUR"), new Regex(@"^\s*GBP"), new Regex(@"^\s*PLN")]);
+
+        await Page.GotoAsync("/dashboard");
+        await Page.OpenNewAsync("Expense");
+        var dialog = Page.GetByRole(AriaRole.Dialog);
+        await Expect(dialog.GetByLabel("Currency", new() { Exact = true }).Locator("optgroup[label=\"Favorites\"] option")).ToHaveTextAsync(["EUR", "GBP", "PLN"]);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Cancel", Exact = true }).ClickAsync();
+        await Expect(dialog).ToBeHiddenAsync();
+    }
+
     private ILocator SaveButton(string name = "Save settings") => Page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
 
     private ILocator DayHeader(string name) => Transactions.GetByRole(AriaRole.Rowheader, new() { Name = name, Exact = true });

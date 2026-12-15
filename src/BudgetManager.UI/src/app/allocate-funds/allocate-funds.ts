@@ -28,7 +28,7 @@ import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
 import { LedgerStore } from '../shared/ledger-store';
 import { Modal } from '../shared/modal';
-import { formatMoney, hasAtMostTwoDecimals } from '../shared/money';
+import { formatMoney, hasAtMostTwoDecimals, sortCurrencies } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 import { DialogOf } from '../shared/ui-actions';
 
@@ -70,12 +70,9 @@ export class AllocateFunds {
 
   protected readonly unallocated = computed(() => this.availableIn(this.currency()));
 
-  protected readonly currencies = computed(() => {
-    const held = this.store.totals().map((t) => t.currency);
-    const all = held.includes(this.currency()) ? held : [this.currency(), ...held];
-    const favorites = this.prefs.favoriteCurrencies().filter((c) => all.includes(c));
-    return [...favorites, ...all.filter((c) => !favorites.includes(c))];
-  });
+  protected readonly currencies = computed(() =>
+    sortCurrencies([this.currency(), ...this.store.totals().map((t) => t.currency)]),
+  );
 
   constructor() {
     effect(() => {

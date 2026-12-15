@@ -5,7 +5,7 @@ import { AuthService } from '../auth/auth';
 import { Language, isLanguage, setLanguage } from '../i18n/i18n';
 import { DEFAULT_DASHBOARD, DashboardLayout, normalizeDashboard } from './dashboard-layout';
 import { DEFAULT_DATE_FORMAT, DateFormat, isDateFormat, setDateFormat } from './date';
-import { currencyOptions } from './money';
+import { currencyOptions, setCurrencyOrder } from './money';
 import { ThemePreference, ThemeService, isThemePreference, nextTheme } from './theme';
 
 export interface UserPreferences {
@@ -133,6 +133,7 @@ export class PreferencesService {
     this.themes.set(preferences.theme);
     setDateFormat(preferences.dateFormat);
     setLanguage(preferences.language);
+    setCurrencyOrder([preferences.defaultCurrency, ...preferences.favoriteCurrencies]);
   }
 
   private cached(): UserPreferences {

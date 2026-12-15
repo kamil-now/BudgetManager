@@ -474,7 +474,7 @@ export const en = {
   'settings.defaultCurrency': 'Default currency',
   'settings.defaultCurrencyHint': 'Pre-selected in new transactions, transfers and accounts.',
   'settings.favorites': 'Favorite currencies',
-  'settings.favoritesHint': 'Shown first in every currency list. Up to {max}.',
+  'settings.favoritesHint': 'Shown first in every currency list, in this order. Drag to reorder. Up to {max}.',
   'settings.favoriteToAdd': 'Favorite to add',
   'settings.addFavorite': 'Add favorite',
   'settings.removeFavorite': 'Remove {currency}',

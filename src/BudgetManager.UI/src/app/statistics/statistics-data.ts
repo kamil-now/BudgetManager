@@ -5,7 +5,14 @@ import {
   NamedStatisticsDTO,
   SummaryByCurrency,
 } from '../shared/models';
-import { amountClass, formatMoney, formatNumber, signedMoney } from '../shared/money';
+import {
+  amountClass,
+  compareCurrencies,
+  formatMoney,
+  formatNumber,
+  signedMoney,
+  sortCurrencies,
+} from '../shared/money';
 
 export interface Side {
   value: number;
@@ -98,9 +105,10 @@ export function side(total: number | undefined, currency: string, sign: 1 | -1):
 
 export function namedRows(items: NamedStatisticsDTO[]): ChartRow[] {
   return items.flatMap((item): ChartRow[] => {
-    const currencies = [
-      ...new Set([...Object.keys(item.income ?? {}), ...Object.keys(item.expense ?? {})]),
-    ].sort();
+    const currencies = sortCurrencies([
+      ...Object.keys(item.income ?? {}),
+      ...Object.keys(item.expense ?? {}),
+    ]);
     if (currencies.length === 0) return [{ label: item.name, income: null, expense: null }];
     return currencies.map((c) => ({
       label: item.name,
@@ -116,7 +124,7 @@ export function fundChartRows(budgets: BudgetStatisticsDTO[]): ChartRow[] {
     budget.funds.flatMap((fund): ChartRow[] => {
       const active = Object.entries(fund.flows)
         .filter(([, flow]) => flow.allocated !== 0 || flow.spent !== 0)
-        .sort(([a], [b]) => a.localeCompare(b));
+        .sort(([a], [b]) => compareCurrencies(a, b));
       return active.map(([currency, flow]) => ({
         label: fund.name,
         sub: active.length > 1 ? `${budget.name} · ${currency}` : budget.name,
@@ -148,7 +156,7 @@ const emptyCells = (): FundCell[] =>
   }));
 
 function flowRows(name: string, flows: FundFlowByCurrency): FundRow[] {
-  const currencies = Object.keys(flows).sort();
+  const currencies = sortCurrencies(Object.keys(flows));
   if (currencies.length === 0) return [{ name, cells: emptyCells() }];
   return currencies.map((currency) => ({
     name: currencies.length > 1 ? `${name} · ${currency}` : name,
@@ -210,7 +218,7 @@ export function niceStep(raw: number): number {
 
 export function tableRows(summaries: SummaryByCurrency, sign: 1 | -1): TableRow[] {
   return Object.entries(summaries)
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareCurrencies(a, b))
     .map(([currency, s]) => ({
       currency,
       cls: sign > 0 ? 'amount--in' : 'amount--out',

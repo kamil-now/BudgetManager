@@ -1,3 +1,4 @@
+import { CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { Component, computed, effect, input, model, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LANGUAGES, TranslationKey, translate } from '../../i18n/i18n';
@@ -17,7 +18,7 @@ const SAMPLE_DATE = '2026-11-14T00:00:00.000Z';
 
 @Component({
   selector: 'app-preferences-form',
-  imports: [FormsModule, TranslatePipe],
+  imports: [CdkDrag, CdkDropList, FormsModule, TranslatePipe],
   templateUrl: './preferences-form.html',
   styleUrl: './preferences-form.scss',
   host: { '[class.plain]': 'plain()' },
@@ -70,6 +71,13 @@ export class PreferencesForm {
       return;
     }
     this.update('favoriteCurrencies', [...favorites, currency]);
+  }
+
+  protected drop(event: CdkDragDrop<unknown>): void {
+    if (event.previousIndex === event.currentIndex) return;
+    const favorites = [...this.value().favoriteCurrencies];
+    moveItemInArray(favorites, event.previousIndex, event.currentIndex);
+    this.update('favoriteCurrencies', favorites);
   }
 
   protected removeFavorite(currency: string): void {

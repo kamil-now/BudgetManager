@@ -13,7 +13,14 @@ import {
   TransferRef,
 } from '../shared/feed-models';
 import { AccountTransactionDTO, LedgerDTO, Money } from '../shared/models';
-import { MoneyLine, formatAmount, formatMoney, signedMoney } from '../shared/money';
+import {
+  MoneyLine,
+  compareCurrencies,
+  formatAmount,
+  formatMoney,
+  signedMoney,
+  sortCurrencies,
+} from '../shared/money';
 
 export type TxKind = 'income' | 'expense' | 'transfer' | 'exchange' | 'allocation';
 
@@ -452,7 +459,7 @@ export function displayRows(
 function netLines(cents: Record<string, number>): MoneyLine[] {
   return Object.entries(cents)
     .filter(([, c]) => c !== 0)
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareCurrencies(a, b))
     .map(([currency, c]) => ({
       currency,
       amount: c / 100,
@@ -532,16 +539,9 @@ export interface CurrencyTotal {
   unallocated: number;
 }
 
-/** Preferred currencies first, in the order given, then the rest alphabetically. */
-export function currencyTotals(
-  ledger: LedgerDTO,
-  preferred: readonly string[] = [],
-): CurrencyTotal[] {
+export function currencyTotals(ledger: LedgerDTO): CurrencyTotal[] {
   const balances = [ledger.balance, ...ledger.budgets.map((b) => b.balance)];
-  const held = [...new Set(balances.flatMap((b) => Object.keys(b ?? {})))].sort();
-  const first = [...new Set(preferred)].filter((c) => held.includes(c));
-  const currencies = [...first, ...held.filter((c) => !first.includes(c))];
-  return currencies.map((currency) => {
+  return sortCurrencies(balances.flatMap((b) => Object.keys(b ?? {}))).map((currency) => {
     const total = toCents(ledger.balance?.[currency]);
     const inFunds = ledger.budgets.reduce((sum, b) => sum + toCents(b.balance?.[currency]), 0);
     return {
