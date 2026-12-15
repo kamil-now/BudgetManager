@@ -15,13 +15,13 @@ jobs:
     timeout-minutes: 30
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Start the app for e2e tests
       run: docker compose -f tests/BudgetManager.E2E/compose.yaml up -d --build
 
     - name: Setup .NET
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v5
       with:
         dotnet-version: '10.0'
 
@@ -47,7 +47,7 @@ jobs:
         test -s tests/BudgetManager.E2E/coverage/coverage.cobertura.xml
 
     - name: Generate coverage report
-      uses: danielpalme/ReportGenerator-GitHub-Action@5.5.1
+      uses: danielpalme/ReportGenerator-GitHub-Action@5.6.3
       with:
         reports: '**/coverage.cobertura.xml'
         targetdir: './coveragereport'
