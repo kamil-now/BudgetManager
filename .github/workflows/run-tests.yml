@@ -42,8 +42,9 @@ jobs:
     - name: Collect the app's e2e coverage
       if: ${{ !cancelled() }}
       run: |
-        docker compose -f tests/BudgetManager.E2E/compose.yaml exec -T budget-manager-api /tools/dotnet-coverage shutdown e2e
-        docker compose -f tests/BudgetManager.E2E/compose.yaml wait budget-manager-api
+        # the shutdown ends the container, which kills this exec with 137
+        docker compose -f tests/BudgetManager.E2E/compose.yaml exec -T budget-manager-api /tools/dotnet-coverage shutdown e2e || true
+        test -s tests/BudgetManager.E2E/coverage/coverage.cobertura.xml
 
     - name: Generate coverage report
       uses: danielpalme/ReportGenerator-GitHub-Action@5.5.1
