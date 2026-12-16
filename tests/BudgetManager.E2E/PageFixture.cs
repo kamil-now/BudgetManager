@@ -9,7 +9,7 @@ public abstract class PageFixture : BrowserFixture
     public override async Task InitializeAsync()
     {
         await base.InitializeAsync();
-        Page = await NewPageAsync(Options);
+        Page = await NewPageAsync(Options, GetType().Name);
         await SetUpAsync(Page);
     }
 

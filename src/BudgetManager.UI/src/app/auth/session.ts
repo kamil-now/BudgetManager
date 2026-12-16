@@ -9,10 +9,13 @@ export class SessionService {
   private readonly ledgers = inject(LedgerService);
   private readonly router = inject(Router);
 
+  /* Leaves only after the server has ended the session: a page load would abort the request and keep the session alive. */
   signOut(): void {
-    this.auth.logout().subscribe({ error: () => undefined });
-    this.auth.clear();
-    this.ledgers.clearCurrentLedger();
-    this.router.navigateByUrl('/');
+    const leave = () => {
+      this.auth.clear();
+      this.ledgers.clearCurrentLedger();
+      this.router.navigateByUrl('/');
+    };
+    this.auth.logout().subscribe({ complete: leave, error: leave });
   }
 }

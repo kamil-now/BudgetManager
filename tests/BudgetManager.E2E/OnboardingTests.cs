@@ -84,7 +84,7 @@ public class OnboardingTests(BrowserFixture browser) : PageTest(browser)
     public async Task Preferences_WhenBrowserIsPlPl_ShouldSuggestPlnPolishDatesAndPolish()
     {
         // Arrange
-        var page = await Browser.NewPageAsync(BrowserContexts.Desktop("pl-PL"));
+        var page = await Browser.NewPageAsync(BrowserContexts.Desktop("pl-PL"), GetType().Name);
 
         // Act
         await FillStepOneAsync(page);
@@ -94,7 +94,7 @@ public class OnboardingTests(BrowserFixture browser) : PageTest(browser)
         await Expect(page.Locator("#pf-default-currency")).ToHaveValueAsync("PLN");
         await Expect(page.Locator("#pf-date-format")).ToHaveValueAsync("dd.MM.yyyy");
         await Expect(page.Locator(".chips .chip")).ToHaveTextAsync(Chips("PLN", "EUR", "USD"));
-        await page.Context.CloseAsync();
+        await Browser.CloseAsync(page.Context);
     }
 
     private static Regex[] Chips(params string[] currencies) => [.. currencies.Select(c => new Regex($@"^\s*{c}"))];

@@ -56,6 +56,13 @@ jobs:
     - name: Write to Job Summary
       run: cat coveragereport/SummaryGithub.md >> $GITHUB_STEP_SUMMARY
 
+    - name: Upload e2e traces
+      if: failure()
+      uses: actions/upload-artifact@v6
+      with:
+        name: e2e-traces
+        path: tests/BudgetManager.E2E/bin/Debug/net10.0/traces
+
     - name: Show app logs
       if: failure()
       run: docker compose -f tests/BudgetManager.E2E/compose.yaml logs

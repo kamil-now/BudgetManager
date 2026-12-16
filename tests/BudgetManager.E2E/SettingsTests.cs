@@ -131,6 +131,8 @@ public class SettingsTests(SettingsTests.SettingsFixture fixture) : IClassFixtur
         await Page.GotoAsync("/settings");
         var chips = Page.Locator(".chips .chip");
         await chips.Nth(2).DragToAsync(chips.Nth(1), new() { Steps = 10 });
+        // The drop lands once the preview has animated into place.
+        await Expect(Page.Locator(".cdk-drag-preview")).ToHaveCountAsync(0);
 
         // Act
         await SaveButton().ClickAsync();

@@ -10,4 +10,5 @@ public static class Constants
     public const float ExpectTimeout = 10_000;
     public const float ActionTimeout = 15_000;
     public const float NavigationTimeout = 20_000;
+    public static readonly string TracesFolder = Path.Combine(AppContext.BaseDirectory, "traces");
 }
