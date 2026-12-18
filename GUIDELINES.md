@@ -1,17 +1,45 @@
 # Development Guidelines
 
 ## Table of Contents
-- [Code Style](#code-style)
+- [Code Rules](#code-rules)
 - [Tests](#tests)
 - [Database](#database)
 - [API & Application](#api--application)
 
-## Code Style
+## Code Rules
 
 - use `Constants Class` pattern for constants
-- add a comment only when it is strictly necessary to explain something the code cannot express on its own - do not narrate what the code already says. When a multi-line comment is warranted, use a `/* */` block without a leading `*` on each line. Do not wrap long lines.
-- use `Arrange, Act, Assert` pattern
+- use `Arrange, Act, Assert` pattern in tests
 - use `Theory` for parameterized tests
+
+### Logic
+
+1. A business rule lives on the entity it is about. A handler loads entities, calls domain methods and saves; it does not decide anything itself.
+2. Each rule is checked in exactly one place. The domain throws one exception type that maps to 422, so a handler never repeats a domain check to get the right status code.
+3. Request validation checks only the shape of the request: required fields, lengths, formats. Everything else is a business rule (rule 1).
+4. Do not add helper classes. Logic two handlers share means a domain method is missing.
+5. Readers serve queries only; the shapes they return belong to Application, not to `Domain/Models`.
+
+### Data
+
+6. Store each fact once and do not store what can be derived from other stored data.
+7. One field per meaning. Never two nullable fields where only one is ever set.
+8. A relation is one foreign key. No row may belong to one of two parents through two nullable keys.
+9. Do not pass a computed result together with the input it was computed from; pass the input and compute where it is used.
+
+### Naming
+
+10. One concept has one name from the request to the table.
+11. Names follow the patterns already in the repo: commands are `Create`, `Update`, `Delete` or `Move` plus the entity, request models end in `DTO`.
+
+### Code
+
+12. Do not write a check that cannot fail.
+13. Write a conversion or calculation once.
+14. Delete what is unused: code, parameters, files, abstractions.
+15. Before adding a type, search for an existing one for the same concept.
+16. Before fixing something, show in the code that it is broken.
+17. Code explains itself through its names and structure. Add a comment, `<summary>` included, only for what the code cannot express; never narrate what it does. A multi-line comment is a `/* */` block without a leading `*` on each line, and long lines are not wrapped.
 
 ## Tests
 To run tests go to `/tests` and run `dotnet test -l "console;verbosity=detailed"`
