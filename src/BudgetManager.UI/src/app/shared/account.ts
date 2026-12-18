@@ -1,14 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AllocationInput } from './allocation-models';
+import { AllocationDTO } from './allocation-models';
 import { AccountTransactionDTO, Money } from './models';
 
 export interface TransactionBody {
   value: Money;
   date: string;
   title?: string | null;
-  allocation?: AllocationInput;
+  allocation?: AllocationDTO;
   fundId?: string | null;
 }
 

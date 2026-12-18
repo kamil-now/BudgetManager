@@ -18,13 +18,15 @@ public sealed class CreateAccountTransactionHandler(IEntityStore store) : IReque
             await store.EnsureAccountNotArchivedAsync(command.AccountId, cancellationToken);
         }
 
-        IReadOnlyList<FundAmount> allocations = [];
+        IReadOnlyList<AllocationRule>? steps = null;
+        var ledgerId = Guid.Empty;
         if (command.Allocation is not null || command.FundId is not null)
         {
             var account = await store.GetAsync<Account>(command.AccountId, cancellationToken);
+            ledgerId = account.LedgerId;
             if (command.Allocation is not null)
             {
-                allocations = await IncomeAllocation.SplitAsync(store, command.Allocation, command.Value, account.LedgerId, cancellationToken);
+                steps = await AllocationSteps.ResolveAsync(store, command.Allocation, command.Value, account.LedgerId, cancellationToken);
             }
             if (command.FundId is { } fundId)
             {
@@ -33,16 +35,14 @@ public sealed class CreateAccountTransactionHandler(IEntityStore store) : IReque
         }
 
         var entity = await store.CreateAsync(
-            AccountTransaction.Create(command.AccountId, command.Value, command.Date, command.Title),
+            AccountTransaction.Create(command.AccountId, command.Value, command.Date, command.Title, command.FundId),
             cancellationToken) ?? throw new InvalidOperationException("Failed to create AccountOperation.");
 
-        foreach (var allocation in allocations.ToFundTransactions(entity))
+        if (steps is not null)
         {
+            var allocation = Allocation.CreateForIncome(ledgerId, entity, steps);
+            await AllocationSteps.EnsureValidAsync(store, allocation, cancellationToken);
             await store.CreateAsync(allocation, cancellationToken);
-        }
-        if (command.FundId is { } payingFundId)
-        {
-            await store.CreateAsync(FundTransaction.Pay(payingFundId, entity), cancellationToken);
         }
 
         await store.SaveChangesAsync(cancellationToken);

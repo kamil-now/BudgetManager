@@ -31,7 +31,7 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, ApiFixtur
 
     private static Guid Food(LedgerShape ledger) => ledger.Budgets.Single().Funds.Single(x => x.Name == "Food").Id;
 
-    private static object Lines(Guid fundId) => new { lines = new object[] { new { fundId, sequence = 0, type = 0, amount = 25m }, new { fundId, sequence = 1, type = 2 } } };
+    private static object Lines(Guid fundId) => new { lines = new object[] { new { fundId, sequence = 0, type = 0, value = 25m }, new { fundId, sequence = 1, type = 2 } } };
 
     private async Task<Guid> AllocateAsync(LedgerShape ledger)
     {

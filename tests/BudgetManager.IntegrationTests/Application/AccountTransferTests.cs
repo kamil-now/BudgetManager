@@ -86,7 +86,7 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
         expense.ShouldSatisfyAllConditions(
             x => x.Value.ShouldBe(new Money(-40, "PLN")),
             x => x.Date.ShouldBe(date),
-            x => x.Title.ShouldBe("updated"));
+            x => x.Title.ShouldBeNull());
         income.ShouldSatisfyAllConditions(
             x => x.Value.ShouldBe(new Money(40, "PLN")),
             x => x.Date.ShouldBe(date),
@@ -141,6 +141,39 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
         // Act & Assert
         await Should.ThrowAsync<ValidationException>(() =>
             Mediator.Send(new UpdateAccountTransactionCommand(income.Id, target.Id, new(500, "PLN"), DateTimeOffset.UtcNow, null)));
+    }
+
+    [Fact]
+    public async Task UpdateAccountTransaction_WhenTransactionIsExpenseOfTransfer_ShouldThrowValidationException()
+    {
+        // Arrange
+        var userId = await MockAuthenticatedUserAsync();
+        var source = await CreateAccountAsync(userId);
+        var target = await CreateAccountAsync(userId);
+        var id = await Mediator.Send(new CreateAccountTransferCommand(source.Id, target.Id, new(100, "PLN"), DateTimeOffset.UtcNow, null));
+        var (expense, _) = await GetTransactionsAsync(id);
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<ValidationException>(() =>
+            Mediator.Send(new UpdateAccountTransactionCommand(expense.Id, source.Id, new(-500, "PLN"), DateTimeOffset.UtcNow, null)));
+        ex.Message.ShouldBe("Transaction is part of a transfer and can only be changed through the transfer.");
+    }
+
+    [Fact]
+    public async Task CreateAccountTransfer_WhenTitleIsGiven_ShouldKeepItOnlyOnTheIncome()
+    {
+        // Arrange
+        var userId = await MockAuthenticatedUserAsync();
+        var source = await CreateAccountAsync(userId);
+        var target = await CreateAccountAsync(userId);
+
+        // Act
+        var id = await Mediator.Send(new CreateAccountTransferCommand(source.Id, target.Id, new(100, "PLN"), DateTimeOffset.UtcNow, "title"));
+
+        // Assert
+        var (expense, income) = await GetTransactionsAsync(id);
+        expense.Title.ShouldBeNull();
+        income.Title.ShouldBe("title");
     }
 
     [Fact]

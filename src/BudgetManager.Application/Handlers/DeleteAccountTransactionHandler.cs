@@ -15,7 +15,7 @@ public sealed class DeleteAccountTransactionHandler(IEntityStore store) : IReque
         {
             throw new NotFoundException($"Transaction {command.Id} not found.");
         }
-        if (transaction.IsTransfer)
+        if (await store.ExistsAsync<AccountTransfer>(x => x.IncomeId == transaction.Id || x.ExpenseId == transaction.Id, cancellationToken))
         {
             throw new ValidationException("Transaction is part of a transfer and can only be deleted with the transfer.");
         }

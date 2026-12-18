@@ -1,5 +1,4 @@
 using BudgetManager.Application.Interfaces;
-using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,8 +12,8 @@ public sealed class AccountTransactionReader(ApplicationDbContext dbContext) : I
             .AsNoTracking()
             .Where(x => x.Id == id
                 && x.AccountId == accountId
-                && x.Type != AccountTransactionType.TransferIn
-                && x.Type != AccountTransactionType.TransferOut)
+                && x.InTransfer == null
+                && x.OutTransfer == null)
             .Select(x => new AccountTransactionDetails(
                 x.Id,
                 x.AccountId,
@@ -22,7 +21,8 @@ public sealed class AccountTransactionReader(ApplicationDbContext dbContext) : I
                 x.Value,
                 x.Date,
                 x.Title,
-                Array.Empty<FundAmount>()))
+                Array.Empty<FundAmount>(),
+                x.FundId))
             .SingleOrDefaultAsync(cancellationToken);
 
         if (transaction is null)
@@ -30,19 +30,14 @@ public sealed class AccountTransactionReader(ApplicationDbContext dbContext) : I
             return null;
         }
 
-        var linked = await dbContext.FundTransactions
+        var allocations = await dbContext.FundTransactions
             .AsNoTracking()
-            .Where(x => x.AccountTransactionId == id)
+            .Where(x => x.Allocation.IncomeId == id)
             .OrderBy(x => x.CreatedAt)
             .ThenBy(x => x.Id)
             .Select(x => new FundAmount(x.FundId, x.Value.Amount))
             .ToArrayAsync(cancellationToken);
 
-        // positive rows are the allocations of an income, a negative one is the payment of an expense
-        return transaction with
-        {
-            Allocations = linked.Where(x => x.Amount > 0).ToArray(),
-            FundId = linked.FirstOrDefault(x => x.Amount < 0)?.FundId
-        };
+        return transaction with { Allocations = allocations };
     }
 }

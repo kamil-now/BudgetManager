@@ -1,4 +1,4 @@
-import { InitialAllocation } from './allocation-models';
+import { AllocationStepDTO, InitialAllocation } from './allocation-models';
 
 export interface Money {
   amount: number;
@@ -137,22 +137,14 @@ export interface AllocationTemplateLineDTO {
   percent?: number | null;
 }
 
-export interface AllocationTemplateLineInput {
-  fundId: string;
-  sequence: number;
-  type: number;
-  amount?: number | null;
-  percent?: number | null;
-}
-
 export interface CreateAllocationTemplateBody {
   name: string;
-  lines: AllocationTemplateLineInput[];
+  lines: AllocationStepDTO[];
 }
 
 export interface UpdateAllocationTemplateBody {
   name: string;
-  lines: AllocationTemplateLineInput[];
+  lines: AllocationStepDTO[];
 }
 
 export interface CreateFundInput {

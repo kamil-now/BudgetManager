@@ -29,8 +29,9 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
             name = "Salary",
             lines = new object[]
             {
-                new { fundId = food, sequence = 0, type = 0, amount = 500 },
-                new { fundId = flights, sequence = 1, type = 2 },
+                new { fundId = food, sequence = 0, type = 0, value = 500 },
+                new { fundId = food, sequence = 1, type = 1, value = 10 },
+                new { fundId = flights, sequence = 2, type = 2 },
             }
         });
         var id = await post.Content.ReadFromJsonAsync<Guid>();
@@ -53,14 +54,16 @@ public class LedgerAllocationTemplatesTests(ITestOutputHelper testOutputHelper, 
         template.GetProperty("name").GetString().ShouldBe("Salary");
         template.GetProperty("minimumAmount").GetDecimal().ShouldBe(500);
         var lines = template.GetProperty("lines").EnumerateArray().ToArray();
-        lines.Length.ShouldBe(2);
+        lines.Length.ShouldBe(3);
         lines[0].GetProperty("fundId").GetGuid().ShouldBe(food);
         lines[0].GetProperty("fundName").GetString().ShouldBe("Food");
         lines[0].GetProperty("type").GetInt32().ShouldBe(0);
         lines[0].GetProperty("amount").GetDecimal().ShouldBe(500);
         lines[0].GetProperty("percent").ValueKind.ShouldBe(JsonValueKind.Null);
-        lines[1].GetProperty("type").GetInt32().ShouldBe(2);
-        lines[1].GetProperty("percent").ValueKind.ShouldBe(JsonValueKind.Null);
+        lines[1].GetProperty("type").GetInt32().ShouldBe(1);
+        lines[1].GetProperty("percent").GetDecimal().ShouldBe(10);
+        lines[2].GetProperty("type").GetInt32().ShouldBe(2);
+        lines[2].GetProperty("percent").ValueKind.ShouldBe(JsonValueKind.Null);
 
         put.StatusCode.ShouldBe(HttpStatusCode.NoContent, await put.Content.ReadAsStringAsync());
         var updated = getAfterUpdate.ShouldNotBeNull().ShouldHaveSingleItem();

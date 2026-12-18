@@ -19,7 +19,7 @@ public sealed class LedgerAllocationTemplateLine : Entity
     public LedgerAllocationTemplate LedgerAllocationTemplate { get; set; } = null!;
     public Fund Fund { get; set; } = null!;
 
-    public static LedgerAllocationTemplateLine Create(Guid templateId, AllocationLine line) => line.Type switch
+    public static LedgerAllocationTemplateLine Create(Guid templateId, AllocationRule line) => line.Type switch
     {
         AllocationType.Fixed => new LedgerAllocationTemplateLine
         {
@@ -27,7 +27,7 @@ public sealed class LedgerAllocationTemplateLine : Entity
             FundId = line.FundId,
             Sequence = line.Sequence,
             Type = AllocationType.Fixed,
-            Amount = line.Amount ?? throw new ArgumentNullException(nameof(line), "A fixed allocation line needs an amount.")
+            Amount = line.Value
         },
         AllocationType.Percent => new LedgerAllocationTemplateLine
         {
@@ -35,7 +35,7 @@ public sealed class LedgerAllocationTemplateLine : Entity
             FundId = line.FundId,
             Sequence = line.Sequence,
             Type = AllocationType.Percent,
-            Percent = line.Percent ?? throw new ArgumentNullException(nameof(line), "A percent allocation line needs a percent.")
+            Percent = line.Value
         },
         AllocationType.Remainder => new LedgerAllocationTemplateLine
         {

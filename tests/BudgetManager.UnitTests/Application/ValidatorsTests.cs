@@ -308,14 +308,14 @@ public class ValidatorsTests
     private static readonly Guid FundA = Guid.Parse("a1a1a1a1-0000-0000-0000-000000000001");
     private static readonly Guid FundB = Guid.Parse("b2b2b2b2-0000-0000-0000-000000000002");
 
-    public sealed class InvalidAllocationLines : TheoryData<AllocationLine[], string>
+    public sealed class InvalidAllocationLines : TheoryData<AllocationStepDTO[], string>
     {
         public InvalidAllocationLines()
         {
-            var fixedLine = new AllocationLine(FundA, 0, AllocationType.Fixed, Amount: 100);
-            var percentLine = new AllocationLine(FundB, 1, AllocationType.Percent, Percent: 10);
+            var fixedLine = new AllocationStepDTO(FundA, 0, AllocationType.Fixed, 100);
+            var percentLine = new AllocationStepDTO(FundB, 1, AllocationType.Percent, 10);
             const string name = "Allocation line";
-            var rest = new AllocationLine(FundB, 9, AllocationType.Remainder);
+            var rest = new AllocationStepDTO(FundB, 9, AllocationType.Remainder);
             const string lastTakesRest = "The last step, and only the last step, is the remainder.";
 
             Add([], "Allocation lines cannot be empty.");
@@ -323,50 +323,47 @@ public class ValidatorsTests
             Add([fixedLine with { FundId = Guid.Empty }], "Allocation line fund cannot be empty.");
             Add([fixedLine, percentLine with { Sequence = 0 }], "Allocation lines must have unique sequences.");
             Add([fixedLine with { Sequence = -1 }], $"{name} sequence must be greater than or equal zero.");
-            Add([fixedLine with { Amount = null }], $"{name} amount is required.");
-            Add([fixedLine with { Amount = -1 }], $"{name} amount must be greater than zero.");
-            Add([fixedLine with { Amount = 0 }], $"{name} amount must be greater than zero.");
-            Add([fixedLine with { Percent = 10 }], $"{name} cannot have a percent.");
-            Add([percentLine with { Percent = 100.01m }], $"{name} percent must be less than or equal {Constants.MaxAllocationPercent}.");
-            Add([percentLine with { Percent = 0 }], $"{name} percent must be greater than zero.");
-            Add([percentLine with { Amount = 10 }], $"{name} cannot have an amount.");
+            Add([fixedLine with { Value = null }], $"{name} amount is required.");
+            Add([fixedLine with { Value = -1 }], $"{name} amount must be greater than zero.");
+            Add([fixedLine with { Value = 0 }], $"{name} amount must be greater than zero.");
+            Add([percentLine with { Value = 100.01m }], $"{name} percent must be less than or equal {Constants.MaxAllocationPercent}.");
+            Add([percentLine with { Value = 0 }], $"{name} percent must be greater than zero.");
             Add([fixedLine with { Type = (AllocationType)3 }], $"{name} type '3' is not valid.");
             Add([fixedLine], lastTakesRest);
             Add([rest with { Sequence = 0 }, fixedLine with { Sequence = 1 }], lastTakesRest);
             Add([rest with { Sequence = 0 }, rest with { Sequence = 1 }], lastTakesRest);
-            Add([fixedLine, rest with { Amount = 10 }], $"{name} of the remainder step cannot have an amount or a percent.");
-            Add([fixedLine, rest with { Percent = 10 }], $"{name} of the remainder step cannot have an amount or a percent.");
-            Add([percentLine with { Percent = 50, Sequence = 0 }, fixedLine with { Sequence = 1, Amount = Constants.MaxMoneyAmount }, rest], "The steps need more than the maximum amount to fund every fixed step.");
-            Add([percentLine with { Percent = 60, Sequence = 0 }, percentLine with { Percent = 60, Sequence = 1 }, rest with { Sequence = 2 }], "Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
+            Add([fixedLine, rest with { Value = 10 }], $"{name} of the remainder step cannot have a value.");
+            Add([percentLine with { Value = 50, Sequence = 0 }, fixedLine with { Sequence = 1, Value = Constants.MaxMoneyAmount }, rest], "The steps need more than the maximum amount to fund every fixed step.");
+            Add([percentLine with { Value = 60, Sequence = 0 }, percentLine with { Value = 60, Sequence = 1 }, rest with { Sequence = 2 }], "Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
         }
     }
 
     [Theory]
     [ClassData(typeof(InvalidAllocationLines))]
-    public void EnsureValidAllocationLines_WhenLinesAreInvalid_ShouldThrowValidationException(AllocationLine[] lines, string expectedException)
+    public void EnsureValidAllocationLines_WhenLinesAreInvalid_ShouldThrowValidationException(AllocationStepDTO[] lines, string expectedException)
     {
         // Act & Assert
         var ex = Should.Throw<ValidationException>(() => lines.EnsureValidAllocationLines());
         ex.Message.ShouldBeEquivalentTo(expectedException);
     }
 
-    public sealed class ValidAllocationLines : TheoryData<AllocationLine[]>
+    public sealed class ValidAllocationLines : TheoryData<AllocationStepDTO[]>
     {
         public ValidAllocationLines()
         {
             Add([new(FundA, 0, AllocationType.Remainder)]);
-            Add([new(FundA, 0, AllocationType.Fixed, Amount: 100), new(FundB, 1, AllocationType.Remainder)]);
-            Add([new(FundA, 3, AllocationType.Percent, Percent: 50), new(FundB, 1, AllocationType.Percent, Percent: 50), new(FundA, 4, AllocationType.Remainder)]);
-            Add([new(FundA, 0, AllocationType.Percent, Percent: 60), new(FundB, 1, AllocationType.Fixed, Amount: 10), new(FundA, 2, AllocationType.Percent, Percent: 60), new(FundB, 3, AllocationType.Remainder)]);
-            Add([new(FundA, 0, AllocationType.Fixed, Amount: 100), new(FundB, 1, AllocationType.Percent, Percent: 100), new(FundA, 2, AllocationType.Remainder)]);
-            Add([new(FundA, 0, AllocationType.Fixed, Amount: Constants.MaxMoneyAmount), new(FundB, 1, AllocationType.Remainder)]);
-            Add([new(FundA, 0, AllocationType.Fixed, Amount: 100), new(FundA, 1, AllocationType.Percent, Percent: 50), new(FundB, 2, AllocationType.Remainder)]);
+            Add([new(FundA, 0, AllocationType.Fixed, 100), new(FundB, 1, AllocationType.Remainder)]);
+            Add([new(FundA, 3, AllocationType.Percent, 50), new(FundB, 1, AllocationType.Percent, 50), new(FundA, 4, AllocationType.Remainder)]);
+            Add([new(FundA, 0, AllocationType.Percent, 60), new(FundB, 1, AllocationType.Fixed, 10), new(FundA, 2, AllocationType.Percent, 60), new(FundB, 3, AllocationType.Remainder)]);
+            Add([new(FundA, 0, AllocationType.Fixed, 100), new(FundB, 1, AllocationType.Percent, 100), new(FundA, 2, AllocationType.Remainder)]);
+            Add([new(FundA, 0, AllocationType.Fixed, Constants.MaxMoneyAmount), new(FundB, 1, AllocationType.Remainder)]);
+            Add([new(FundA, 0, AllocationType.Fixed, 100), new(FundA, 1, AllocationType.Percent, 50), new(FundB, 2, AllocationType.Remainder)]);
         }
     }
 
     [Theory]
     [ClassData(typeof(ValidAllocationLines))]
-    public void EnsureValidAllocationLines_WhenLinesAreValid_ShouldReturnInput(AllocationLine[] lines)
+    public void EnsureValidAllocationLines_WhenLinesAreValid_ShouldReturnInput(AllocationStepDTO[] lines)
     {
         // Act
         var result = lines.EnsureValidAllocationLines();
@@ -375,70 +372,69 @@ public class ValidatorsTests
         result.ShouldBeSameAs(lines);
     }
 
-    public sealed class InvalidAllocations : TheoryData<AllocationInput, decimal, bool, string>
+    public sealed class InvalidAllocations : TheoryData<AllocationDTO, decimal, bool, string>
     {
         public InvalidAllocations()
         {
-            var template = new AllocationInput(TemplateId: Guid.NewGuid());
-            var line = new AllocationLineInput(FundA, 0, AllocationType.Fixed, Amount: 40);
-            var percentLine = new AllocationLineInput(FundB, 1, AllocationType.Percent, Percent: 10);
+            var template = new AllocationDTO(TemplateId: Guid.NewGuid());
+            var line = new AllocationStepDTO(FundA, 0, AllocationType.Fixed, 40);
+            var percentLine = new AllocationStepDTO(FundB, 1, AllocationType.Percent, 10);
             const string name = "Allocation line";
 
             Add(template, -100, false, "Only an income can be allocated to funds.");
             Add(template, -100, true, "Only an income can be allocated to funds.");
             const string exactlyOne = "Allocation must have exactly one of a template or lines.";
 
-            Add(new AllocationInput(), 100, false, exactlyOne);
+            Add(new AllocationDTO(), 100, false, exactlyOne);
             Add(template with { Lines = [line] }, 100, false, exactlyOne);
-            Add(new AllocationInput(TemplateId: Guid.Empty), 100, false, "Allocation template cannot be empty.");
-            Add(new AllocationInput(Lines: []), 100, false, "Allocation lines cannot be empty.");
-            Add(new AllocationInput(Lines: [null!]), 100, false, "Allocation line cannot be empty.");
-            Add(new AllocationInput(Lines: [line with { FundId = Guid.Empty }]), 100, false, "Allocation line fund cannot be empty.");
-            Add(new AllocationInput(Lines: [line with { Amount = null }]), 100, false, $"{name} amount is required.");
-            Add(new AllocationInput(Lines: [line with { Amount = -1 }]), 100, false, $"{name} amount must be greater than zero.");
-            Add(new AllocationInput(Lines: [line with { Amount = 1.234m }]), 100, false, $"{name} amount value '{1.234m}' cannot have more than {Constants.MoneyDecimalPlaces} decimal places.");
-            Add(new AllocationInput(Lines: [line with { Percent = 10 }]), 100, false, $"{name} cannot have a percent.");
-            Add(new AllocationInput(Lines: [percentLine with { Percent = null }]), 100, false, $"{name} percent is required.");
-            Add(new AllocationInput(Lines: [percentLine with { Percent = 100.01m }]), 100, false, $"{name} percent must be less than or equal {Constants.MaxAllocationPercent}.");
-            Add(new AllocationInput(Lines: [percentLine with { Percent = 1.234m }]), 100, false, $"{name} percent value '{1.234m}' cannot have more than {Constants.PercentDecimalPlaces} decimal places.");
-            Add(new AllocationInput(Lines: [line, percentLine with { Sequence = 0 }]), 100, false, "Allocation lines must have unique sequences.");
-            Add(new AllocationInput(Lines: [percentLine with { Sequence = 0, Percent = 60 }, percentLine with { Percent = 60 }, new AllocationLineInput(FundB, 2, AllocationType.Remainder)]), 100, false, "Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
-            var rest = new AllocationLineInput(FundB, 9, AllocationType.Remainder);
+            Add(new AllocationDTO(TemplateId: Guid.Empty), 100, false, "Allocation template cannot be empty.");
+            Add(new AllocationDTO(Lines: []), 100, false, "Allocation lines cannot be empty.");
+            Add(new AllocationDTO(Lines: [null!]), 100, false, "Allocation line cannot be empty.");
+            Add(new AllocationDTO(Lines: [line with { FundId = Guid.Empty }]), 100, false, "Allocation line fund cannot be empty.");
+            Add(new AllocationDTO(Lines: [line with { Value = null }]), 100, false, $"{name} amount is required.");
+            Add(new AllocationDTO(Lines: [line with { Value = -1 }]), 100, false, $"{name} amount must be greater than zero.");
+            Add(new AllocationDTO(Lines: [line with { Value = 1.234m }]), 100, false, $"{name} amount value '{1.234m}' cannot have more than {Constants.MoneyDecimalPlaces} decimal places.");
+            Add(new AllocationDTO(Lines: [percentLine with { Value = null }]), 100, false, $"{name} percent is required.");
+            Add(new AllocationDTO(Lines: [percentLine with { Value = 100.01m }]), 100, false, $"{name} percent must be less than or equal {Constants.MaxAllocationPercent}.");
+            Add(new AllocationDTO(Lines: [percentLine with { Value = 1.234m }]), 100, false, $"{name} percent value '{1.234m}' cannot have more than {Constants.PercentDecimalPlaces} decimal places.");
+            Add(new AllocationDTO(Lines: [line, percentLine with { Sequence = 0 }]), 100, false, "Allocation lines must have unique sequences.");
+            Add(new AllocationDTO(Lines: [percentLine with { Sequence = 0, Value = 60 }, percentLine with { Value = 60 }, new AllocationStepDTO(FundB, 2, AllocationType.Remainder)]), 100, false, "Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
+            var rest = new AllocationStepDTO(FundB, 9, AllocationType.Remainder);
             const string lastTakesRest = "The last step, and only the last step, is the remainder.";
-            Add(new AllocationInput(Lines: [line]), 100, false, lastTakesRest);
-            Add(new AllocationInput(Lines: [rest with { Sequence = 0 }, line with { Sequence = 1 }]), 100, false, lastTakesRest);
-            Add(new AllocationInput(Lines: [rest with { Sequence = 0 }, rest with { Sequence = 1 }]), 100, false, lastTakesRest);
-            Add(new AllocationInput(Lines: [line, rest with { Amount = 10 }]), 100, false, $"{name} of the remainder step cannot have an amount or a percent.");
+            Add(new AllocationDTO(Lines: [line]), 100, false, lastTakesRest);
+            Add(new AllocationDTO(Lines: [rest with { Sequence = 0 }, line with { Sequence = 1 }]), 100, false, lastTakesRest);
+            Add(new AllocationDTO(Lines: [rest with { Sequence = 0 }, rest with { Sequence = 1 }]), 100, false, lastTakesRest);
+            Add(new AllocationDTO(Lines: [line, rest with { Value = 10 }]), 100, false, $"{name} of the remainder step cannot have a value.");
         }
     }
 
     [Theory]
     [ClassData(typeof(InvalidAllocations))]
-    public void EnsureValidAllocation_WhenAllocationIsInvalid_ShouldThrowValidationException(AllocationInput allocation, decimal income, bool allowClear, string expectedException)
+    public void EnsureValidAllocation_WhenAllocationIsInvalid_ShouldThrowValidationException(AllocationDTO allocation, decimal income, bool allowClear, string expectedException)
     {
         // Act & Assert
         var ex = Should.Throw<ValidationException>(() => allocation.EnsureValidAllocation(new Money(income, "EUR"), allowClear));
         ex.Message.ShouldBeEquivalentTo(expectedException);
     }
 
-    public sealed class ValidAllocations : TheoryData<AllocationInput, decimal, bool>
+    public sealed class ValidAllocations : TheoryData<AllocationDTO, decimal, bool>
     {
         public ValidAllocations()
         {
-            Add(new AllocationInput(TemplateId: Guid.NewGuid()), 100, false);
-            Add(new AllocationInput(Lines: [new(FundA, 0, AllocationType.Fixed, Amount: 40), new(FundB, 1, AllocationType.Percent, Percent: 60), new(FundA, 2, AllocationType.Remainder)]), 100, false);
-            Add(new AllocationInput(Lines: [new(FundA, 0, AllocationType.Fixed, Amount: 0.01m), new(FundB, 1, AllocationType.Remainder)]), 100, false);
-            Add(new AllocationInput(Lines: [new(FundA, 0, AllocationType.Fixed, Amount: 500), new(FundB, 1, AllocationType.Remainder)]), 100, false);
-            Add(new AllocationInput(Lines: [new(FundA, 0, AllocationType.Fixed, Amount: 10), new(FundA, 1, AllocationType.Percent, Percent: 50), new(FundB, 2, AllocationType.Remainder)]), 100, false);
-            Add(new AllocationInput(Lines: [new(FundA, 0, AllocationType.Fixed, Amount: 0), new(FundA, 1, AllocationType.Percent, Percent: 0), new(FundB, 2, AllocationType.Remainder)]), 100, false);
-            Add(new AllocationInput(Lines: []), 100, true);
-            Add(new AllocationInput(Lines: []), -100, true);
+            Add(new AllocationDTO(TemplateId: Guid.NewGuid()), 100, false);
+            Add(new AllocationDTO(Lines: [new(FundA, 0, AllocationType.Fixed, 40), new(FundB, 1, AllocationType.Percent, 60), new(FundA, 2, AllocationType.Remainder)]), 100, false);
+            Add(new AllocationDTO(Lines: [new(FundA, 0, AllocationType.Fixed, 0.01m), new(FundB, 1, AllocationType.Remainder)]), 100, false);
+            Add(new AllocationDTO(Lines: [new(FundA, 0, AllocationType.Fixed, 500), new(FundB, 1, AllocationType.Remainder)]), 100, false);
+            Add(new AllocationDTO(Lines: [new(FundA, 0, AllocationType.Fixed, 10), new(FundA, 1, AllocationType.Percent, 50), new(FundB, 2, AllocationType.Remainder)]), 100, false);
+            Add(new AllocationDTO(Lines: [new(FundA, 0, AllocationType.Fixed, 0), new(FundA, 1, AllocationType.Percent, 0), new(FundB, 2, AllocationType.Remainder)]), 100, false);
+            Add(new AllocationDTO(Lines: []), 100, true);
+            Add(new AllocationDTO(Lines: []), -100, true);
         }
     }
 
     [Theory]
     [ClassData(typeof(ValidAllocations))]
-    public void EnsureValidAllocation_WhenAllocationIsValid_ShouldReturnInput(AllocationInput allocation, decimal income, bool allowClear)
+    public void EnsureValidAllocation_WhenAllocationIsValid_ShouldReturnInput(AllocationDTO allocation, decimal income, bool allowClear)
     {
         // Act
         var result = allocation.EnsureValidAllocation(new Money(income, "EUR"), allowClear);
@@ -447,22 +443,22 @@ public class ValidatorsTests
         result.ShouldBeSameAs(allocation);
     }
 
-    public sealed class InvalidFundAllocations : TheoryData<AllocationInput, decimal?, string>
+    public sealed class InvalidFundAllocations : TheoryData<AllocationDTO, decimal?, string>
     {
         public InvalidFundAllocations()
         {
-            var give = new AllocationLineInput(FundA, 0, AllocationType.Fixed, Amount: 40);
-            var take = new AllocationLineInput(FundB, 1, AllocationType.Fixed, Amount: -40);
+            var give = new AllocationStepDTO(FundA, 0, AllocationType.Fixed, 40);
+            var take = new AllocationStepDTO(FundB, 1, AllocationType.Fixed, -40);
 
-            Add(new AllocationInput(Lines: [give]), -1, "Amount cannot be negative.");
+            Add(new AllocationDTO(Lines: [give]), -1, "Amount cannot be negative.");
             Add(
-                new AllocationInput(Lines: [take, new AllocationLineInput(FundA, 2, AllocationType.Percent, Percent: 50)]),
+                new AllocationDTO(Lines: [take, new AllocationStepDTO(FundA, 2, AllocationType.Percent, 50)]),
                 null,
                 "Allocation lines that take money out of a fund can only be combined with fixed amounts.");
-            Add(new AllocationInput(Lines: [take with { Amount = -1.234m }]), null, $"Allocation line amount value '{-1.234m}' cannot have more than {Constants.MoneyDecimalPlaces} decimal places.");
-            Add(new AllocationInput(Lines: [give, take with { Sequence = 0 }]), null, "Allocation lines must have unique sequences.");
+            Add(new AllocationDTO(Lines: [take with { Value = -1.234m }]), null, $"Allocation line amount value '{-1.234m}' cannot have more than {Constants.MoneyDecimalPlaces} decimal places.");
+            Add(new AllocationDTO(Lines: [give, take with { Sequence = 0 }]), null, "Allocation lines must have unique sequences.");
             Add(
-                new AllocationInput(Lines: [take, new AllocationLineInput(FundA, 2, AllocationType.Remainder)]),
+                new AllocationDTO(Lines: [take, new AllocationStepDTO(FundA, 2, AllocationType.Remainder)]),
                 null,
                 "Allocation lines that take money out of a fund can only be combined with fixed amounts.");
         }
@@ -470,35 +466,35 @@ public class ValidatorsTests
 
     [Theory]
     [ClassData(typeof(InvalidFundAllocations))]
-    public void EnsureValidFundAllocation_WhenAllocationIsInvalid_ShouldThrowValidationException(AllocationInput allocation, decimal? amount, string expectedException)
+    public void EnsureValidFundAllocation_WhenAllocationIsInvalid_ShouldThrowValidationException(AllocationDTO allocation, decimal? amount, string expectedException)
     {
         // Act & Assert
         var ex = Should.Throw<ValidationException>(() => allocation.EnsureValidFundAllocation(amount));
         ex.Message.ShouldBeEquivalentTo(expectedException);
     }
 
-    public sealed class ValidFundAllocations : TheoryData<AllocationInput, decimal?>
+    public sealed class ValidFundAllocations : TheoryData<AllocationDTO, decimal?>
     {
         public ValidFundAllocations()
         {
-            var give = new AllocationLineInput(FundA, 0, AllocationType.Fixed, Amount: 40);
-            var take = new AllocationLineInput(FundB, 1, AllocationType.Fixed, Amount: -40);
+            var give = new AllocationStepDTO(FundA, 0, AllocationType.Fixed, 40);
+            var take = new AllocationStepDTO(FundB, 1, AllocationType.Fixed, -40);
 
-            var rest = new AllocationLineInput(FundB, 9, AllocationType.Remainder);
+            var rest = new AllocationStepDTO(FundB, 9, AllocationType.Remainder);
 
-            Add(new AllocationInput(Lines: [give, rest]), null);
-            Add(new AllocationInput(Lines: [give, rest]), 40);
-            Add(new AllocationInput(Lines: [give, rest]), 0);
-            Add(new AllocationInput(Lines: [take, give with { Sequence = 2 }]), 0);
-            Add(new AllocationInput(Lines: [take, give with { Sequence = 2, Amount = 0 }]), 0);
-            Add(new AllocationInput(Lines: [take]), null);
-            Add(new AllocationInput(TemplateId: Guid.NewGuid()), 100);
+            Add(new AllocationDTO(Lines: [give, rest]), null);
+            Add(new AllocationDTO(Lines: [give, rest]), 40);
+            Add(new AllocationDTO(Lines: [give, rest]), 0);
+            Add(new AllocationDTO(Lines: [take, give with { Sequence = 2 }]), 0);
+            Add(new AllocationDTO(Lines: [take, give with { Sequence = 2, Value = 0 }]), 0);
+            Add(new AllocationDTO(Lines: [take]), null);
+            Add(new AllocationDTO(TemplateId: Guid.NewGuid()), 100);
         }
     }
 
     [Theory]
     [ClassData(typeof(ValidFundAllocations))]
-    public void EnsureValidFundAllocation_WhenAllocationIsValid_ShouldReturnInput(AllocationInput allocation, decimal? amount)
+    public void EnsureValidFundAllocation_WhenAllocationIsValid_ShouldReturnInput(AllocationDTO allocation, decimal? amount)
     {
         // Act
         var result = allocation.EnsureValidFundAllocation(amount);

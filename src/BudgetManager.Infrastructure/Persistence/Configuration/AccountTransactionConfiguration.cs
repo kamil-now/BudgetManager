@@ -28,15 +28,17 @@ public class AccountTransactionConfiguration : IEntityTypeConfiguration<AccountT
         builder.Property(x => x.Date)
             .IsRequired();
 
-        builder.Property(x => x.Type)
-            .IsRequired();
-
         builder.Property(x => x.Title)
             .HasMaxLength(Constants.MaxTitleLength);
 
         builder.HasOne(x => x.Account)
             .WithMany(x => x.Transactions)
             .HasForeignKey(x => x.AccountId);
+
+        builder.HasOne(x => x.Fund)
+            .WithMany()
+            .HasForeignKey(x => x.FundId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         // also serves the foreign key, which then gets no index of its own
         builder.HasIndex(x => new { x.AccountId, x.Date });

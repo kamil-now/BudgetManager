@@ -21,7 +21,7 @@ import {
   runPipeline,
   stepsProblem,
   takesBack,
-  toAllocationLines,
+  toAllocationSteps,
 } from '../allocation';
 import { FundAmount } from '../allocation-models';
 import { BudgetDTO, pickable } from '../models';
@@ -152,7 +152,7 @@ export class AllocationSteps {
     return groups;
   });
 
-  private readonly lines = computed(() => toAllocationLines(this.steps()));
+  private readonly lines = computed(() => toAllocationSteps(this.steps()));
   protected readonly minimum = computed(() => (takesBack(this.steps()) ? 0 : minimumAmount(this.lines())));
   protected readonly problem = computed(() =>
     stepProblemText(stepsProblem(this.steps(), this.allowNegative(), this.allowZero())),

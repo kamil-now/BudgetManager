@@ -38,7 +38,7 @@ public class LedgersController(IMediator mediator) : BaseController
     }
 
     [HttpPost("{id}/allocations")]
-    public async Task<ActionResult> AllocateFunds([FromRoute] Guid id, [FromBody] AllocateFundsCommand request)
+    public async Task<ActionResult> CreateAllocation([FromRoute] Guid id, [FromBody] CreateAllocationCommand request)
     {
         var allocationId = await mediator.Send(request with { LedgerId = id });
         return Ok(allocationId);

@@ -176,10 +176,10 @@ public static class PageExtensions
             name = "Default",
             lines = new object[]
             {
-                new { fundId = budget.FundId("Rent"), sequence = 0, type = Fixed, amount = 800 },
-                new { fundId = budget.FundId("Utilities"), sequence = 1, type = Fixed, amount = 200 },
-                new { fundId = budget.FundId("Food"), sequence = 2, type = Fixed, amount = 600 },
-                new { fundId = budget.FundId("Entertainment"), sequence = 3, type = Percent, percent = 20 },
+                new { fundId = budget.FundId("Rent"), sequence = 0, type = Fixed, value = 800 },
+                new { fundId = budget.FundId("Utilities"), sequence = 1, type = Fixed, value = 200 },
+                new { fundId = budget.FundId("Food"), sequence = 2, type = Fixed, value = 600 },
+                new { fundId = budget.FundId("Entertainment"), sequence = 3, type = Percent, value = 20 },
                 new { fundId = budget.FundId("Savings"), sequence = 4, type = Remainder },
             },
         });

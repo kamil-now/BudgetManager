@@ -1,6 +1,6 @@
 using BudgetManager.Application.Security;
 using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Models;
+using BudgetManager.Application.Models;
 
 namespace BudgetManager.Application.Commands;
 
@@ -10,7 +10,7 @@ namespace BudgetManager.Application.Commands;
 public record CreateLedgerAllocationTemplateCommand(
   Guid LedgerId,
   string Name,
-  IEnumerable<AllocationLine> Lines
+  IEnumerable<AllocationStepDTO> Lines
 ) : IRequest<Guid>, IRequiresAccess
 {
     IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Ledger>(LedgerId)];

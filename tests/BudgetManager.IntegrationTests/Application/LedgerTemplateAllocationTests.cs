@@ -25,7 +25,7 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         // Act
         var id = await Mediator.Send(new CreateAccountTransactionCommand(
             seed.AccountId, new(1000, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(TemplateId: seed.Template)));
+            Allocation: new AllocationDTO(TemplateId: seed.Template)));
 
         // Assert
         // Rent 400, half of the remaining 600 to Food, the rest to Flights
@@ -46,7 +46,7 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new CreateAccountTransactionCommand(
             seed.AccountId, new(1000, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(TemplateId: seed.Template))));
+            Allocation: new AllocationDTO(TemplateId: seed.Template))));
         ex.Message.ShouldBe("An archived fund cannot get new money.");
     }
 
@@ -59,11 +59,11 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         var date = DateTimeOffset.UtcNow;
         var id = await Mediator.Send(new CreateAccountTransactionCommand(
             seed.AccountId, new(100, "EUR"), date, "Salary",
-            Allocation: new AllocationInput(Lines: [new(seed.Food, 0, AllocationType.Fixed, 100), new(seed.Food, 1, AllocationType.Remainder)])));
+            Allocation: new AllocationDTO(Lines: [new(seed.Food, 0, AllocationType.Fixed, 100), new(seed.Food, 1, AllocationType.Remainder)])));
 
         // Act
         await Mediator.Send(new UpdateAccountTransactionCommand(id, seed.AccountId, new(1000, "EUR"), date, "Salary",
-            Allocation: new AllocationInput(TemplateId: seed.Template)));
+            Allocation: new AllocationDTO(TemplateId: seed.Template)));
 
         // Assert
         (await AllocationsOfAsync(id)).Sum(x => x.Value.Amount).ShouldBe(1000);
@@ -89,9 +89,9 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         var ledger = await Mediator.Send(new GetLedgerQuery(seeded.Id));
 
         var template = await CreateTemplateAsync(ledger.Id, "Salary",
-            new AllocationLine(FundId(ledger, "Rent"), 0, AllocationType.Fixed, Amount: 400),
-            new AllocationLine(FundId(ledger, "Food"), 1, AllocationType.Percent, Percent: 50),
-            new AllocationLine(FundId(ledger, "Flights"), 2, AllocationType.Remainder));
+            new AllocationStepDTO(FundId(ledger, "Rent"), 0, AllocationType.Fixed, 400),
+            new AllocationStepDTO(FundId(ledger, "Food"), 1, AllocationType.Percent, 50),
+            new AllocationStepDTO(FundId(ledger, "Flights"), 2, AllocationType.Remainder));
 
         return new Seed(
             ledger.Accounts.Single().Id,
@@ -102,7 +102,4 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
             FundId(ledger, "Hotels"),
             template);
     }
-
-    private async Task<FundTransaction[]> AllocationsOfAsync(Guid accountTransactionId)
-        => [.. await EntityStore.GetAsync<FundTransaction>(x => x.AccountTransactionId == accountTransactionId, default)];
 }

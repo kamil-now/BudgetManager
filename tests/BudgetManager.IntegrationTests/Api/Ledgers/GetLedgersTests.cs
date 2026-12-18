@@ -9,7 +9,7 @@ public class GetLedgersTests(ITestOutputHelper testOutputHelper, ApiFixture fixt
 {
     private const string _baseUrl = "/api/ledgers";
 
-    private sealed record LedgerItem(Guid Id, string Name,Dictionary<string, decimal> Balance);
+    private sealed record LedgerItem(Guid Id, string Name, Dictionary<string, decimal> Balance);
 
     [Fact]
     public async Task GetLedgers_WhenUserHasLedgers_200()

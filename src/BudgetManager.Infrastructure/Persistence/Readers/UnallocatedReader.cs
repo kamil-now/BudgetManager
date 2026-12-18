@@ -12,10 +12,10 @@ public sealed class UnallocatedReader(ApplicationDbContext dbContext) : IUnalloc
             .Where(x => x.Account.LedgerId == ledgerId && x.Value.Currency == currency)
             .SumAsync(x => x.Value.Amount, cancellationToken);
 
-        var funds = await dbContext.FundTransactions
+        var funds = await dbContext.FundMovements()
             .AsNoTracking()
-            .Where(x => x.Fund.Budget.LedgerId == ledgerId && x.Value.Currency == currency)
-            .SumAsync(x => x.Value.Amount, cancellationToken);
+            .Where(x => x.LedgerId == ledgerId && x.Currency == currency)
+            .SumAsync(x => x.Amount, cancellationToken);
 
         return accounts - funds;
     }

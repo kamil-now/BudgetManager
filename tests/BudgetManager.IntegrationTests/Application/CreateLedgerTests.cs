@@ -189,8 +189,45 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
             x => x.Date.ShouldBe(default));
         allocation.Transactions.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             x => x.Value.ShouldBe(new(100, "EUR")),
-            x => x.Date.ShouldBe(default),
-            x => x.AccountTransactionId.ShouldBeNull());
+            x => x.Date.ShouldBe(default));
+    }
+
+    [Fact]
+    public async Task CreateLedger_WhenInitialAllocationsAreGiven_ShouldStoreThemAsFixedSteps()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var command = LedgerWithInitialBalances(
+        [
+            new("Household", "Food", new(60, "EUR")),
+            new("Household", "Savings", new(40, "EUR")),
+        ]);
+
+        // Act
+        var id = await Mediator.Send(command);
+
+        // Assert
+        var allocation = (await EntityStore.GetAsync<Allocation>(x => x.LedgerId == id)).ShouldHaveSingleItem();
+        (await StepsAsync(allocation.Id)).Select(x => (x.Sequence, x.Type, x.Value)).ShouldBe([
+            (0, AllocationType.Fixed, (decimal?)60),
+            (1, AllocationType.Fixed, (decimal?)40)]);
+    }
+
+    [Fact]
+    public async Task CreateLedger_WhenAccountsHaveInitialBalances_ShouldMarkThemInitial()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var command = LedgerWithInitialBalances([new("Household", "Food", new(125, "EUR"))], new CreateAccountDTO(new(100, "EUR"), "Cash"), new CreateAccountDTO(new(25, "EUR"), "Card"));
+
+        // Act
+        var id = await Mediator.Send(command);
+
+        // Assert
+        var accountIds = (await EntityStore.GetAsync<Account>(x => x.LedgerId == id)).Select(x => x.Id).ToArray();
+        var transactions = await EntityStore.GetAsync<AccountTransaction>(x => accountIds.Contains(x.AccountId));
+        transactions.Count().ShouldBe(2);
+        transactions.ShouldAllBe(x => x.IsInitial);
     }
 
     [Fact]

@@ -13,8 +13,8 @@ import { FormsModule } from '@angular/forms';
 import { TranslationKey, translate } from '../../i18n/i18n';
 import { TranslatePipe } from '../../i18n/t.pipe';
 import { Subscription, catchError, of } from 'rxjs';
-import { minimumAmount, stepsProblem, takesBack, toAllocationLines } from '../allocation';
-import { AllocationInput, FundAmount } from '../allocation-models';
+import { minimumAmount, stepsProblem, takesBack, toAllocationSteps } from '../allocation';
+import { AllocationDTO, FundAmount } from '../allocation-models';
 import {
   AllocationSteps,
   StepDraft,
@@ -38,7 +38,7 @@ export interface SplitPrefill {
 }
 
 export interface SplitResult {
-  allocation?: AllocationInput;
+  allocation?: AllocationDTO;
   error?: string;
 }
 
@@ -131,7 +131,7 @@ export class AllocationSplit {
   private readonly stepsError = computed(() => {
     const problem = stepProblemText(stepsProblem(this.steps(), this.allowNegative(), true));
     if (problem || this.takesBack()) return problem;
-    const minimum = minimumAmount(toAllocationLines(this.steps()));
+    const minimum = minimumAmount(toAllocationSteps(this.steps()));
     const amount = this.amount();
     if (this.amountReady() && minimum !== null && Math.round(minimum * 100) > Math.round((amount as number) * 100)) {
       return translate('steps.belowMinimum', { amount: formatMoney(minimum, this.currency()) });
@@ -158,7 +158,7 @@ export class AllocationSplit {
     if (this._mode() === 'none') return {};
     const problem = this.stepsError();
     if (problem) return { error: problem };
-    return { allocation: { lines: toAllocationLines(this.steps()) } };
+    return { allocation: { lines: toAllocationSteps(this.steps()) } };
   }
 
   protected setMode(mode: SplitMode): void {

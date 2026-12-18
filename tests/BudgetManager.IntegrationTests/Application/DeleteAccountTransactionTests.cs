@@ -28,6 +28,26 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     }
 
     [Fact]
+    public async Task DeleteAccountTransaction_WhenIncomeIsAllocated_ShouldDeleteItsAllocationStepsAndRows()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food");
+        var cash = ledger.Accounts.Single().Id;
+        var income = await Mediator.Send(new CreateAccountTransactionCommand(cash, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
+            Allocation: new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 40), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)])));
+        var allocation = (await EntityStore.GetAsync<Allocation>(x => x.IncomeId == income)).Single();
+
+        // Act
+        await Mediator.Send(new DeleteAccountTransactionCommand(cash, income));
+
+        // Assert
+        (await EntityStore.ExistsAsync<Allocation>(x => x.Id == allocation.Id)).ShouldBeFalse();
+        (await EntityStore.ExistsAsync<AllocationStep>(x => x.AllocationId == allocation.Id)).ShouldBeFalse();
+        (await EntityStore.ExistsAsync<FundTransaction>(x => x.AllocationId == allocation.Id)).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task DeleteAccountTransaction_WhenTransactionIsPartOfTransfer_ShouldThrowValidationException()
     {
         // Arrange

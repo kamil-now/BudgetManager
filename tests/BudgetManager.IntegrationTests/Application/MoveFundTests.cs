@@ -52,8 +52,7 @@ public class MoveFundTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
         var food = FundId(ledger, "Food");
         var target = await CreateBudgetAsync(ledger.Id, "Travel");
         await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary"));
-        var allocation = await EntityStore.CreateAsync(Allocation.Create(ledger.Id, "EUR", DateTimeOffset.UtcNow, [new FundAmount(food, 40)]));
-        await EntityStore.SaveChangesAsync();
+        await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(food, 40));
 
         // Act
         await Mediator.Send(new MoveFundCommand(food, target, 0));

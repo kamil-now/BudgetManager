@@ -8,9 +8,9 @@ namespace BudgetManager.Application.Models;
 /// or custom <see cref="Lines"/>, which follow the same pipeline rules as a template. On an update, empty
 /// <see cref="Lines"/> only remove the existing allocations.
 /// </summary>
-public record AllocationInput(
+public record AllocationDTO(
     Guid? TemplateId = null,
-    IEnumerable<AllocationLineInput>? Lines = null)
+    IEnumerable<AllocationStepDTO>? Lines = null)
 {
     /// <summary>
     /// The template and the funds the allocation touches, for the request that carries it to declare.

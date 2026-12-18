@@ -16,6 +16,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<LedgerAllocationTemplateLine> LedgerAllocationTemplateLines { get; set; }
     public DbSet<FundTransaction> FundTransactions { get; set; }
     public DbSet<Allocation> Allocations { get; set; }
+    public DbSet<AllocationStep> AllocationSteps { get; set; }
     public DbSet<Session> Sessions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

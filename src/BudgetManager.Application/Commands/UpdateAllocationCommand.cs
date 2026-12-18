@@ -9,7 +9,7 @@ public record UpdateAllocationCommand(
   Guid Id,
   string Currency,
   decimal Amount,
-  AllocationInput Allocation,
+  AllocationDTO Allocation,
   DateTimeOffset Date,
   string? Title = null
 ) : IRequest, IRequiresAccess
@@ -17,7 +17,7 @@ public record UpdateAllocationCommand(
     IEnumerable<Resource> IRequiresAccess.Resources =>
       [
         Resource.Of<Ledger>(LedgerId),
-        Resource.Of<Domain.Entities.Allocation>(Id),
-        .. Allocation?.ToResources() ?? Enumerable.Empty<Resource>()
+        Resource.Of<Allocation>(Id),
+        .. Allocation?.ToResources() ?? []
       ];
 }

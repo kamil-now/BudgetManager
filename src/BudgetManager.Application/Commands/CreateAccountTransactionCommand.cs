@@ -14,7 +14,7 @@ public record CreateAccountTransactionCommand(
   Money Value,
   DateTimeOffset Date,
   string? Title,
-  AllocationInput? Allocation = null,
+  AllocationDTO? Allocation = null,
   Guid? FundId = null
 ) : IRequest<Guid>, IRequiresAccess
 {

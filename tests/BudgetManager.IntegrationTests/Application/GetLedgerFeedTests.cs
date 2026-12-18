@@ -149,8 +149,8 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         var budget = ledger.Budgets.Single(x => x.Name == "Budget").Id;
         var budgetTemplate = await TemplateAsync(ledger, "Budget", "Food");
         var otherTemplate = await TemplateAsync(ledger, "Other", "Travel");
-        var allocatedToBudget = await IncomeAsync(cash, 100, allocation: new AllocationInput(TemplateId: budgetTemplate));
-        await IncomeAsync(cash, 100, allocation: new AllocationInput(TemplateId: otherTemplate));
+        var allocatedToBudget = await IncomeAsync(cash, 100, allocation: new AllocationDTO(TemplateId: budgetTemplate));
+        await IncomeAsync(cash, 100, allocation: new AllocationDTO(TemplateId: otherTemplate));
         await IncomeAsync(cash, 100);
         await IncomeAsync(cash, -10);
         var standalone = await StandaloneAsync(FundId(ledger, "Food"), 20);
@@ -171,7 +171,7 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var cash = ledger.Accounts.Single().Id;
         var template = await TemplateAsync(ledger, "Budget", "Food");
-        var allocatedToFood = await IncomeAsync(cash, 100, allocation: new AllocationInput(TemplateId: template));
+        var allocatedToFood = await IncomeAsync(cash, 100, allocation: new AllocationDTO(TemplateId: template));
         var food = await StandaloneAsync(FundId(ledger, "Food"), 20);
         await StandaloneAsync(FundId(ledger, "Rent"), 20);
 
@@ -211,7 +211,7 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         var cash = ledger.Accounts.Single().Id;
         var budget = ledger.Budgets.Single(x => x.Name == "Budget").Id;
         var template = await TemplateAsync(ledger, "Budget", "Food", "Rent");
-        var income = await IncomeAsync(cash, 100, allocation: new AllocationInput(TemplateId: template));
+        var income = await IncomeAsync(cash, 100, allocation: new AllocationDTO(TemplateId: template));
 
         // Act
         var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new()));
@@ -374,14 +374,30 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(100, "EUR"), Today, "Salary"));
-        await Mediator.Send(new AllocateFundsCommand(ledger.Id, "EUR",
-            new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)]), Date: Today, Title: "initial"));
+        await Mediator.Send(new CreateAllocationCommand(ledger.Id, "EUR",
+            new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)]), Date: Today, Title: "initial"));
 
         // Act
         var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new() { Types = [FeedItemType.Allocation] }));
 
         // Assert
         result.Items.ShouldHaveSingleItem().Title.ShouldBe("initial");
+    }
+
+    [Fact]
+    public async Task GetLedgerFeed_WhenTypesAreAllocation_ShouldNotListAllocationsOfIncomes()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food");
+        var template = await TemplateAsync(ledger, "Budget", "Food");
+        await IncomeAsync(ledger.Accounts.Single().Id, 100, allocation: new AllocationDTO(TemplateId: template));
+
+        // Act
+        var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new() { Types = [FeedItemType.Allocation] }));
+
+        // Assert
+        result.Items.ShouldBeEmpty();
     }
 
     [Fact]
@@ -641,7 +657,7 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new())));
     }
 
-    private async Task<Guid> IncomeAsync(Guid accountId, decimal amount, DateTimeOffset? date = null, AllocationInput? allocation = null)
+    private async Task<Guid> IncomeAsync(Guid accountId, decimal amount, DateTimeOffset? date = null, AllocationDTO? allocation = null)
         => await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(amount, "EUR"), date ?? Today, $"Transaction {amount}", Allocation: allocation));
 
     private async Task<Guid> StandaloneAsync(Guid fundId, decimal amount, DateTimeOffset? date = null)
@@ -650,9 +666,7 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
     private async Task<Guid> AllocationAsync(FundAmount[] amounts, DateTimeOffset? date = null)
     {
         var fund = await EntityStore.GetAsync<Fund>(amounts[0].FundId, [x => x.Budget]);
-        var allocation = await EntityStore.CreateAsync(Allocation.Create(fund.Budget.LedgerId, "EUR", date ?? Today, amounts));
-        await EntityStore.SaveChangesAsync();
-        return allocation.Id;
+        return await SeedAllocationAsync(fund.Budget.LedgerId, "EUR", date ?? Today, amounts);
     }
 
     private async Task<Guid> PaidAsync(Guid accountId, Guid fundId, decimal amount, DateTimeOffset? date = null)
@@ -666,6 +680,6 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
             ledger.Id,
             $"Template {name}",
             [.. funds.Select((x, i) => i == funds.Length - 1
-                ? new AllocationLine(FundId(ledger, x), i, AllocationType.Remainder)
-                : new AllocationLine(FundId(ledger, x), i, AllocationType.Percent, Percent: 100m / funds.Length))]);
+                ? new AllocationStepDTO(FundId(ledger, x), i, AllocationType.Remainder)
+                : new AllocationStepDTO(FundId(ledger, x), i, AllocationType.Percent, 100m / funds.Length))]);
 }

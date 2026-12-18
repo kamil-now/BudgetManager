@@ -1,6 +1,5 @@
 using BudgetManager.Application.Interfaces;
 using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -71,19 +70,17 @@ public sealed class LedgerStatisticsReader(ApplicationDbContext dbContext) : ILe
         var to = filters.To;
         var includeInitial = filters.IncludeInitialBalance;
 
-        var fundTotals = await dbContext.FundTransactions
+        var fundTotals = await dbContext.FundMovements()
             .AsNoTracking()
-            .Where(x => x.Fund.Budget.LedgerId == ledgerId && x.Value.Amount != 0)
+            .Where(x => x.LedgerId == ledgerId && x.Amount != 0)
             .Where(x => to == null || x.Date <= to)
-            .GroupBy(x => new { x.FundId, x.Value.Currency })
+            .GroupBy(x => new { x.FundId, x.Currency })
             .Select(g => new LedgerStatistics.FundAggregate(
                 g.Key.FundId,
                 g.Key.Currency,
-                g.Sum(x => (from == null || x.Date >= from)
-                    && (includeInitial || x.Allocation == null || !x.Allocation.IsInitial)
-                    && (x.AllocationId != null || x.Value.Amount > 0) ? x.Value.Amount : 0),
-                g.Sum(x => (from == null || x.Date >= from) && x.AllocationId == null && x.Value.Amount < 0 ? x.Value.Amount : 0),
-                g.Sum(x => x.Value.Amount)))
+                g.Sum(x => !x.IsSpending && (from == null || x.Date >= from) && (includeInitial || !x.IsInitial) ? x.Amount : 0),
+                g.Sum(x => x.IsSpending && (from == null || x.Date >= from) ? x.Amount : 0),
+                g.Sum(x => x.Amount)))
             .ToArrayAsync(cancellationToken);
 
         var accountIds = accountTotals.Select(x => x.AccountId).ToHashSet();
@@ -111,5 +108,5 @@ public sealed class LedgerStatisticsReader(ApplicationDbContext dbContext) : ILe
             .Where(x => x.InTransfer == null || x.InTransfer.Expense.Account.LedgerId != ledgerId)
             .Where(x => x.Value.Amount != 0)
             .Where(x => (filters.From == null || x.Date >= filters.From) && (filters.To == null || x.Date <= filters.To))
-            .Where(x => filters.IncludeInitialBalance || x.Type != AccountTransactionType.InitialBalance);
+            .Where(x => filters.IncludeInitialBalance || !x.IsInitial);
 }

@@ -2,6 +2,7 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain.Entities;
+using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 using Shouldly;
 using Xunit.Abstractions;
@@ -60,14 +61,16 @@ public class GetAccountTransactionTests(ITestOutputHelper testOutputHelper, Appl
         var accountId = ledger.Accounts.Single().Id;
         var createdAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         var income = await EntityStore.CreateAsync(AccountTransaction.Create(accountId, new Money(50, "EUR"), createdAt, "Salary"));
-        var later = FundTransaction.Allocate(FundId(ledger, "Rent"), new Money(20, "EUR"), income);
+        var allocation = Allocation.CreateForIncome(ledger.Id, income, [
+            new AllocationRule(FundId(ledger, "Rent"), 0, AllocationType.Fixed, 20),
+            new AllocationRule(FundId(ledger, "Food"), 1, AllocationType.Fixed, 30)]);
+        var later = allocation.Transactions[0];
         later.Id = Guid.Parse("ffffffff-0000-0000-0000-000000000000");
         later.CreatedAt = createdAt;
-        var earlier = FundTransaction.Allocate(FundId(ledger, "Food"), new Money(30, "EUR"), income);
+        var earlier = allocation.Transactions[1];
         earlier.Id = Guid.Parse("00000000-0000-0000-0000-000000000001");
         earlier.CreatedAt = createdAt;
-        await EntityStore.CreateAsync(later);
-        await EntityStore.CreateAsync(earlier);
+        await EntityStore.CreateAsync(allocation);
         await EntityStore.SaveChangesAsync();
 
         // Act
@@ -102,7 +105,7 @@ public class GetAccountTransactionTests(ITestOutputHelper testOutputHelper, Appl
         var accountId = ledger.Accounts.Single().Id;
         var id = await Mediator.Send(new CreateAccountTransactionCommand(
             accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new BudgetManager.Application.Models.AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, BudgetManager.Domain.Enums.AllocationType.Fixed, 60), new(FundId(ledger, "Food"), 1, BudgetManager.Domain.Enums.AllocationType.Remainder)])));
+            Allocation: new BudgetManager.Application.Models.AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 60), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)])));
 
         // Act
         var result = await Mediator.Send(new GetAccountTransactionQuery(accountId, id));

@@ -1,4 +1,4 @@
-import { AllocationLineInput, FundAmount } from './allocation-models';
+import { AllocationStepDTO } from './allocation-models';
 
 export type AllocationKind = 'Fixed' | 'Percent' | 'Remainder';
 
@@ -17,14 +17,6 @@ export interface AllocationRule {
   value: number | null;
 }
 
-export interface AllocationRuleLine {
-  fundId: string;
-  sequence: number;
-  type: number;
-  amount?: number | null;
-  percent?: number | null;
-}
-
 /** Percents in hundredths of a percent: 100% is 10 000. */
 const WHOLE = 10_000n;
 /** The server's `Constants.MaxMoneyAmount` in cents. */
@@ -35,21 +27,20 @@ const cents = (value: number | null | undefined): bigint =>
 const hundredths = (percent: number | null | undefined): bigint => cents(percent);
 const toAmount = (value: bigint): number => Number(value) / 100;
 
-export function toAllocationLines(rules: readonly AllocationRule[]): AllocationLineInput[] {
+export function toAllocationSteps(rules: readonly AllocationRule[]): AllocationStepDTO[] {
   return (takesBack(rules) ? rules.filter((r) => r.kind !== 'Remainder') : rules).map((r, i) => ({
     fundId: r.fundId,
     sequence: i,
     type: allocationType[r.kind],
-    amount: r.kind === 'Fixed' ? r.value : null,
-    percent: r.kind === 'Percent' ? r.value : null,
+    value: r.value,
   }));
 }
 
-export function pipelineOrder(lines: readonly AllocationRuleLine[]): number[] {
+export function pipelineOrder(lines: readonly AllocationStepDTO[]): number[] {
   return lines.map((_, i) => i).sort((a, b) => lines[a].sequence - lines[b].sequence);
 }
 
-function minimumCents(lines: readonly AllocationRuleLine[]): bigint | null {
+function minimumCents(lines: readonly AllocationStepDTO[]): bigint | null {
   let need = 0n;
   let run = 0n;
   const beforeRun = (): bigint | null =>
@@ -57,14 +48,14 @@ function minimumCents(lines: readonly AllocationRuleLine[]): bigint | null {
   for (const i of pipelineOrder(lines).reverse()) {
     const line = lines[i];
     if (line.type === allocationType.Percent) {
-      run += hundredths(line.percent);
+      run += hundredths(line.value);
       continue;
     }
     const before = beforeRun();
     if (before === null) return null;
     need = before;
     run = 0n;
-    if (line.type === allocationType.Fixed) need += cents(line.amount);
+    if (line.type === allocationType.Fixed) need += cents(line.value);
   }
   return beforeRun();
 }
@@ -74,7 +65,7 @@ function minimumCents(lines: readonly AllocationRuleLine[]): bigint | null {
  * is refused. `null` when the steps cannot be funded at all. Exact in integer cents: 50% then Fixed
  * 100 gives 199.99, 33.33% then Fixed 100 gives 149.98, 50%, 25% then Fixed 100 gives 399.97.
  */
-export function minimumAmount(lines: readonly AllocationRuleLine[]): number | null {
+export function minimumAmount(lines: readonly AllocationStepDTO[]): number | null {
   const need = minimumCents(lines);
   return need === null ? null : toAmount(need);
 }
@@ -97,7 +88,7 @@ export interface PipelineRun {
   rows: PipelineRow[];
 }
 
-export function runPipeline(income: number, lines: readonly AllocationRuleLine[]): PipelineRun {
+export function runPipeline(income: number, lines: readonly AllocationStepDTO[]): PipelineRun {
   const need = minimumCents(lines);
   let remaining = BigInt(Math.max(0, Math.round((Number.isFinite(income) ? income : 0) * 100)));
   const enough = need !== null && remaining >= need;
@@ -106,7 +97,7 @@ export function runPipeline(income: number, lines: readonly AllocationRuleLine[]
     const line = lines[i];
     const kind = kindOf(line.type);
     const percent = kind === 'Percent';
-    const want = kind === 'Fixed' ? cents(line.amount) : percent ? (base * hundredths(line.percent)) / WHOLE : remaining;
+    const want = kind === 'Fixed' ? cents(line.value) : percent ? (base * hundredths(line.value)) / WHOLE : remaining;
     const take = want < remaining ? want : remaining;
     const before = remaining;
     remaining -= take;
@@ -115,7 +106,7 @@ export function runPipeline(income: number, lines: readonly AllocationRuleLine[]
       fundId: line.fundId,
       kind,
       base: toAmount(percent ? base : before),
-      percent: percent ? (line.percent ?? 0) : null,
+      percent: percent ? (line.value ?? 0) : null,
       amount: toAmount(take),
       left: toAmount(remaining),
       short: toAmount(want - take),
@@ -127,17 +118,6 @@ export function runPipeline(income: number, lines: readonly AllocationRuleLine[]
     minimum: need === null ? null : toAmount(need),
     enough,
     rows,
-  };
-}
-
-export function previewAllocation(
-  income: number,
-  lines: readonly AllocationRuleLine[],
-): { lines: FundAmount[] } | null {
-  const run = runPipeline(income, lines);
-  if (!run.enough || !(income > 0)) return null;
-  return {
-    lines: run.rows.filter((r) => r.amount > 0).map((r) => ({ fundId: r.fundId, amount: r.amount })),
   };
 }
 
@@ -181,6 +161,6 @@ export function stepsProblem(
     run = r.kind === 'Percent' ? run + hundredths(r.value) : 0n;
     if (run > WHOLE) return 'percentRun';
   }
-  const need = minimumCents(toAllocationLines(rules));
+  const need = minimumCents(toAllocationSteps(rules));
   return need === null || need > MAX_CENTS ? 'tooLarge' : '';
 }

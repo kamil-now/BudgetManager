@@ -5,22 +5,21 @@ export interface FundAmount {
   amount: number;
 }
 
-export interface AllocationLineInput {
+export interface AllocationStepDTO {
   fundId: string;
   sequence: number;
   type: number;
-  amount?: number | null;
-  percent?: number | null;
+  value: number | null;
 }
 
-export interface AllocationInput {
+export interface AllocationDTO {
   templateId?: string | null;
-  lines?: AllocationLineInput[] | null;
+  lines?: AllocationStepDTO[] | null;
 }
 
-export interface AllocateFundsBody {
+export interface CreateAllocationBody {
   currency: string;
-  allocation: AllocationInput;
+  allocation: AllocationDTO;
   amount?: number | null;
   date?: string | null;
   title?: string | null;
@@ -29,7 +28,7 @@ export interface AllocateFundsBody {
 export interface UpdateAllocationBody {
   currency: string;
   amount: number;
-  allocation: AllocationInput;
+  allocation: AllocationDTO;
   date: string;
   title?: string | null;
 }

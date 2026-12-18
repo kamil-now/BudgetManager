@@ -7,7 +7,7 @@ using Xunit.Abstractions;
 
 namespace BudgetManager.IntegrationTests.Api.Ledgers;
 
-public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
+public class CreateAllocationTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     private sealed record LedgerShape(Guid Id, BudgetShape[] Budgets, AccountShape[] Accounts);
     private sealed record BudgetShape(Guid Id, FundShape[] Funds);
@@ -19,11 +19,11 @@ public class AllocateFundsTests(ITestOutputHelper testOutputHelper, ApiFixture f
     private static object Body(Guid fundId) => new
     {
         currency = "EUR",
-        allocation = new { lines = new object[] { new { fundId, sequence = 0, type = 0, amount = 25m }, new { fundId, sequence = 1, type = 2 } } }
+        allocation = new { lines = new object[] { new { fundId, sequence = 0, type = 0, value = 25m }, new { fundId, sequence = 1, type = 2 } } }
     };
 
     [Fact]
-    public async Task AllocateFunds_WhenRequestIsValid_200_WithAllocationId()
+    public async Task CreateAllocation_WhenRequestIsValid_200_WithAllocationId()
     {
         // Arrange
         await RegisterAndLogin();

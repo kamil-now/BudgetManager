@@ -2,13 +2,12 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
 
 namespace BudgetManager.Application.Handlers;
 
-public sealed class UpdateAccountTransactioHandler(IEntityStore store) : IRequestHandler<UpdateAccountTransactionCommand>
+public sealed class UpdateAccountTransactionHandler(IEntityStore store) : IRequestHandler<UpdateAccountTransactionCommand>
 {
     public async Task Handle(UpdateAccountTransactionCommand command, CancellationToken cancellationToken)
     {
@@ -16,14 +15,14 @@ public sealed class UpdateAccountTransactioHandler(IEntityStore store) : IReques
 
         var transaction = await store.GetAsync<AccountTransaction>(command.Id, cancellationToken);
 
-        if (transaction.IsTransfer)
+        if (await store.ExistsAsync<AccountTransfer>(x => x.IncomeId == transaction.Id || x.ExpenseId == transaction.Id, cancellationToken))
         {
             throw new ValidationException("Transaction is part of a transfer and can only be changed through the transfer.");
         }
 
         if (transaction.AccountId != command.AccountId)
         {
-            if (transaction.Type == AccountTransactionType.InitialBalance)
+            if (transaction.IsInitial)
             {
                 throw new ValidationException("Initial balance cannot be moved to another account.");
             }
@@ -42,7 +41,7 @@ public sealed class UpdateAccountTransactioHandler(IEntityStore store) : IReques
             await store.EnsureAccountNotArchivedAsync(command.AccountId, cancellationToken);
         }
 
-        if (transaction.Type == AccountTransactionType.InitialBalance)
+        if (transaction.IsInitial)
         {
             if (command.Date != transaction.Date)
             {
@@ -54,45 +53,35 @@ public sealed class UpdateAccountTransactioHandler(IEntityStore store) : IReques
             }
         }
 
-        var linked = (await store.GetAsync<FundTransaction>(x => x.AccountTransactionId == transaction.Id, cancellationToken)).ToArray();
-        // positive rows are the allocations of an income, a negative one is the payment of an expense
-        var existing = linked.Where(x => x.Value.Amount > 0).ToArray();
-        var payments = linked.Where(x => x.Value.Amount < 0).ToArray();
-        var allocations = await SplitAsync(command, transaction, existing, cancellationToken);
+        var existing = (await store.GetAsync<Allocation>(x => x.IncomeId == transaction.Id, cancellationToken)).SingleOrDefault();
+        if (existing is not null)
+        {
+            existing = await store.GetAsync<Allocation>(existing.Id, [x => x.Transactions], cancellationToken);
+        }
+        var account = await store.GetAsync<Account>(command.AccountId, cancellationToken);
+        var steps = await StepsAsync(command, transaction, existing, account.LedgerId, cancellationToken);
 
         if (command.FundId is { } fundId)
         {
-            var account = await store.GetAsync<Account>(command.AccountId, cancellationToken);
             await ExpenseFund.EnsureInLedgerAsync(store, fundId, account.LedgerId, cancellationToken);
         }
 
-        transaction.Update(command.AccountId, command.Amount, command.Date, command.Title);
+        transaction.Update(command.AccountId, command.Amount, command.Date, command.Title, command.FundId);
 
-        foreach (var payment in payments)
+        if (steps is null)
         {
-            await store.DeleteAsync<FundTransaction>(payment.Id, cancellationToken);
-        }
-        if (command.FundId is { } payingFundId)
-        {
-            await store.CreateAsync(FundTransaction.Pay(payingFundId, transaction), cancellationToken);
-        }
-
-        if (allocations is null)
-        {
-            foreach (var allocation in existing)
-            {
-                allocation.Date = transaction.Date;
-                allocation.Title = transaction.Title;
-            }
+            existing?.Update(existing.Currency, transaction.Date, existing.Title);
         }
         else
         {
-            foreach (var allocation in existing)
+            if (existing is not null)
             {
-                await store.DeleteAsync<FundTransaction>(allocation.Id, cancellationToken);
+                await store.DeleteAsync<Allocation>(existing.Id, cancellationToken);
             }
-            foreach (var allocation in allocations.ToFundTransactions(transaction))
+            if (steps.Count > 0)
             {
+                var allocation = Allocation.CreateForIncome(account.LedgerId, transaction, steps);
+                await AllocationSteps.EnsureValidAsync(store, allocation, cancellationToken);
                 await store.CreateAsync(allocation, cancellationToken);
             }
         }
@@ -101,20 +90,21 @@ public sealed class UpdateAccountTransactioHandler(IEntityStore store) : IReques
     }
 
     /// <summary>
-    /// The new allocations of the transaction, or null when the existing ones are kept.
+    /// The new allocation steps of the income: null keeps the existing allocation, empty removes it.
     /// </summary>
-    private async Task<IReadOnlyList<FundAmount>?> SplitAsync(
+    private async Task<IReadOnlyList<AllocationRule>?> StepsAsync(
         UpdateAccountTransactionCommand command,
         AccountTransaction transaction,
-        FundTransaction[] existing,
+        Allocation? existing,
+        Guid ledgerId,
         CancellationToken cancellationToken)
     {
         if (command.Allocation is null)
         {
-            if (existing.Length > 0
-                && (existing.Any(x => x.Value.Currency != command.Amount.Currency)
+            if (existing is not null
+                && (existing.Currency != command.Amount.Currency
                     || command.Amount.Amount <= 0
-                    || command.Amount.Amount < existing.Sum(x => x.Value.Amount)))
+                    || command.Amount.Amount < existing.Total))
             {
                 throw new ValidationException("Transaction has fund allocations; send a new allocation.");
             }
@@ -126,13 +116,12 @@ public sealed class UpdateAccountTransactioHandler(IEntityStore store) : IReques
             return [];
         }
 
-        if (transaction.Type == AccountTransactionType.InitialBalance)
+        if (transaction.IsInitial)
         {
             throw new ValidationException("Initial balance cannot be allocated to funds.");
         }
 
-        var account = await store.GetAsync<Account>(command.AccountId, cancellationToken);
-        return await IncomeAllocation.SplitAsync(store, command.Allocation, command.Amount, account.LedgerId, cancellationToken);
+        return await AllocationSteps.ResolveAsync(store, command.Allocation, command.Amount, ledgerId, cancellationToken);
     }
 
     private static void ValidateCommand(UpdateAccountTransactionCommand command)

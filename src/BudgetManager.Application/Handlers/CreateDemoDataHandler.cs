@@ -81,7 +81,7 @@ public sealed class CreateDemoDataHandler(IMediator mediator) : IRequestHandler<
 
             await mediator.Send(new CreateAccountTransactionCommand(
                 checking, new(3600, Eur), payday, "Salary",
-                allocated ? new AllocationInput(TemplateId: salaryTemplate) : null), ct);
+                allocated ? new AllocationDTO(TemplateId: salaryTemplate) : null), ct);
 
             await mediator.Send(new CreateAccountTransferCommand(checking, accounts["Savings"], new(400, Eur), payday.AddDays(2), "Monthly savings"), ct);
             await mediator.Send(new CreateAccountTransferCommand(checking, cash, new(100, Eur), payday.AddDays(3), "Cash withdrawal"), ct);
@@ -170,7 +170,7 @@ public sealed class CreateDemoDataHandler(IMediator mediator) : IRequestHandler<
 
             await mediator.Send(new CreateAccountTransactionCommand(
                 business, new(5000, Eur), date, $"Invoice #{2031 + month}",
-                allocated ? new AllocationInput(TemplateId: invoiceTemplate) : null), ct);
+                allocated ? new AllocationDTO(TemplateId: invoiceTemplate) : null), ct);
 
             await mediator.Send(new CreateAccountTransferCommand(business, taxAccount, new(1700, Eur), date.AddDays(1), "Tax reserve"), ct);
         }
@@ -204,12 +204,11 @@ public sealed class CreateDemoDataHandler(IMediator mediator) : IRequestHandler<
         => await mediator.Send(new CreateLedgerAllocationTemplateCommand(
             ledgerId,
             name,
-            steps.Select((x, i) => new AllocationLine(
+            steps.Select((x, i) => new AllocationStepDTO(
                 funds[x.Fund],
                 i,
                 x.Type,
-                Amount: x.Type == AllocationType.Fixed ? x.Value : null,
-                Percent: x.Type == AllocationType.Percent ? x.Value : null))
+                x.Type == AllocationType.Remainder ? null : x.Value))
                 .ToList()), ct);
 
     private async Task Spend(Guid accountId, Guid fundId, decimal amount, DateTimeOffset date, string title, CancellationToken ct)

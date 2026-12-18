@@ -16,7 +16,7 @@ public record UpdateAccountTransactionCommand(
   Money Amount,
   DateTimeOffset Date,
   string? Title,
-  AllocationInput? Allocation = null,
+  AllocationDTO? Allocation = null,
   Guid? FundId = null
 ) : IRequest, IRequiresAccess
 {

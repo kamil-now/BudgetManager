@@ -12,7 +12,7 @@ public static class EntityBuilderExtensions
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Id)
-            .ValueGeneratedOnAdd()
+            .ValueGeneratedNever()
             .IsRequired();
 
         builder.Property<uint>("xmin").IsRowVersion();

@@ -1,4 +1,5 @@
 using BudgetManager.Domain.Entities;
+using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 using BudgetManager.Infrastructure.Persistence.Readers;
 using Shouldly;
@@ -104,10 +105,10 @@ public class OwnerResolutionTests(ITestOutputHelper testOutputHelper, Persistenc
         var accountTransaction = AccountTransaction.Create(account.Id, new(1, "PLN"), default, null);
         var budget = new Budget { Id = Guid.NewGuid(), LedgerId = ledger.Id, Name = "Test Budget" };
         var fund = new Fund { Id = Guid.NewGuid(), BudgetId = budget.Id, Name = "Test Fund" };
-        var fundTransaction = FundTransaction.Allocate(fund.Id, new(1, "PLN"), accountTransaction);
-        var allocation = Allocation.Create(ledger.Id, "PLN", default, [new FundAmount(fund.Id, 1)]);
+        var allocation = Allocation.Create(ledger.Id, new(1, "PLN"), default, [new AllocationRule(fund.Id, 0, AllocationType.Fixed, 1)]);
+        var fundTransaction = allocation.Transactions.Single();
 
-        dbContext.AddRange(user, ledger, account, accountTransaction, budget, fund, fundTransaction, allocation);
+        dbContext.AddRange(user, ledger, account, accountTransaction, budget, fund, allocation);
         await dbContext.SaveChangesAsync();
 
         return (new Seed(user.Id, ledger.Id, accountTransaction.Id, fund.Id, fundTransaction.Id, allocation.Id), new ResourceOwnerReader(dbContext));

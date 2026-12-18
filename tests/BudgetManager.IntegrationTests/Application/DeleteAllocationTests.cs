@@ -18,7 +18,7 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, Applicati
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
-        var allocation = await AllocationAsync(ledger.Id, (FundId(ledger, "Food"), 20), (FundId(ledger, "Rent"), 30));
+        var allocation = await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new(FundId(ledger, "Food"), 20), new(FundId(ledger, "Rent"), 30));
 
         // Act
         await Mediator.Send(new DeleteAllocationCommand(ledger.Id, allocation));
@@ -48,18 +48,19 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     }
 
     [Fact]
-    public async Task DeleteAllocation_WhenIdIsAFundTransactionMadeFromIncome_ShouldThrowAuthorizationException()
+    public async Task DeleteAllocation_WhenAllocationIsOfAnIncome_ShouldThrowValidationException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        var template = await CreateTemplateAsync(ledger.Id,"Salary", new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Remainder));
+        var template = await CreateTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(FundId(ledger, "Food"), 0, AllocationType.Remainder));
         var income = await Mediator.Send(new CreateAccountTransactionCommand(
-            ledger.Accounts.Single().Id, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary", Allocation: new AllocationInput(TemplateId: template)));
-        var row = (await EntityStore.GetAsync<FundTransaction>(x => x.AccountTransactionId == income)).Single();
+            ledger.Accounts.Single().Id, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary", Allocation: new AllocationDTO(TemplateId: template)));
+        var allocation = (await EntityStore.GetAsync<Allocation>(x => x.IncomeId == income)).Single();
 
         // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new DeleteAllocationCommand(ledger.Id, row.Id)));
+        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new DeleteAllocationCommand(ledger.Id, allocation.Id)));
+        ex.Message.ShouldBe("Allocation of an income can only be changed through the income.");
     }
 
     [Fact]
@@ -69,7 +70,7 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, Applicati
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var otherLedger = await SeedLedgerAsync("Rent");
-        var allocation = await AllocationAsync(otherLedger.Id, (FundId(otherLedger, "Rent"), 20));
+        var allocation = await SeedAllocationAsync(otherLedger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(FundId(otherLedger, "Rent"), 20));
 
         // Act & Assert
         await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new DeleteAllocationCommand(ledger.Id, allocation)));
@@ -81,22 +82,11 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, Applicati
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        var allocation = await AllocationAsync(ledger.Id, (FundId(ledger, "Food"), 20));
+        var allocation = await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(FundId(ledger, "Food"), 20));
 
         await MockAuthenticatedUserAsync();
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new DeleteAllocationCommand(ledger.Id, allocation)));
-    }
-
-    private async Task<Guid> AllocationAsync(Guid ledgerId, params (Guid FundId, decimal Amount)[] lines)
-    {
-        var allocation = await EntityStore.CreateAsync(Allocation.Create(
-            ledgerId,
-            "EUR",
-            DateTimeOffset.UtcNow,
-            lines.Select(x => new FundAmount(x.FundId, x.Amount))));
-        await EntityStore.SaveChangesAsync();
-        return allocation.Id;
     }
 }

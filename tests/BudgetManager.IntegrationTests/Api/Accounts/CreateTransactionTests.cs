@@ -56,7 +56,7 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
         var accountId = ledger.Accounts.Single().Id;
         var create = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
             new CreateAccountTransactionCommand(accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
-                Allocation: new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)])));
+                Allocation: new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)])));
         create.StatusCode.ShouldBe(HttpStatusCode.Created, await create.Content.ReadAsStringAsync());
         var id = await create.Content.ReadFromJsonAsync<Guid>();
 

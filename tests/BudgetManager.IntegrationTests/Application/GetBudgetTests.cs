@@ -85,9 +85,8 @@ public class GetBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
         var rent = funds.Single(x => x.Name == "Rent");
         foreach (var value in new[] { new Money(100, "EUR"), new Money(50, "EUR"), new Money(30, "USD") })
         {
-            await EntityStore.CreateAsync(Allocation.Create(ledgerId, value.Currency, DateTimeOffset.UtcNow, [new FundAmount(food.Id, value.Amount)]));
+            await SeedAllocationAsync(ledgerId, value.Currency, DateTimeOffset.UtcNow, new FundAmount(food.Id, value.Amount));
         }
-        await EntityStore.SaveChangesAsync();
 
         // Act
         var result = await Mediator.Send(new GetBudgetQuery(budgetId));

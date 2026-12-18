@@ -45,11 +45,11 @@ public sealed class LedgerReader(ApplicationDbContext dbContext) : ILedgerReader
             .Select(g => new BalanceRow(g.Key.AccountId, g.Key.Currency, g.Sum(x => x.Value.Amount)))
             .ToArrayAsync(cancellationToken));
 
-        var fundBalances = BalanceRows.ToBalances(await dbContext.FundTransactions
+        var fundBalances = BalanceRows.ToBalances(await dbContext.FundMovements()
             .AsNoTracking()
-            .Where(x => x.Fund.Budget.LedgerId == id)
-            .GroupBy(x => new { x.FundId, x.Value.Currency })
-            .Select(g => new BalanceRow(g.Key.FundId, g.Key.Currency, g.Sum(x => x.Value.Amount)))
+            .Where(x => x.LedgerId == id)
+            .GroupBy(x => new { x.FundId, x.Currency })
+            .Select(g => new BalanceRow(g.Key.FundId, g.Key.Currency, g.Sum(x => x.Amount)))
             .ToArrayAsync(cancellationToken));
 
         return new LedgerSummary

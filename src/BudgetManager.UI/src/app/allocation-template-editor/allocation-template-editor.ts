@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
-import { minimumAmount, stepsProblem, toAllocationLines } from '../shared/allocation';
+import { minimumAmount, stepsProblem, toAllocationSteps } from '../shared/allocation';
 import {
   AllocationSteps,
   StepDraft,
@@ -51,7 +51,7 @@ export class AllocationTemplateEditor implements OnInit {
   protected readonly funds = computed(() => stepFunds(this.budgets(), this.steps().map((s) => s.fundId)));
 
   protected readonly sample = computed(
-    () => this.example() ?? 2 * (minimumAmount(toAllocationLines(this.steps())) ?? 0),
+    () => this.example() ?? 2 * (minimumAmount(toAllocationSteps(this.steps())) ?? 0),
   );
 
   protected title = '';
@@ -87,7 +87,7 @@ export class AllocationTemplateEditor implements OnInit {
       return;
     }
 
-    const body = { name, lines: toAllocationLines(this.steps()) };
+    const body = { name, lines: toAllocationSteps(this.steps()) };
     const id = this.template()?.id;
     const request: Observable<unknown> = id
       ? this.ledgers.updateAllocationTemplate(ledgerId, id, body)

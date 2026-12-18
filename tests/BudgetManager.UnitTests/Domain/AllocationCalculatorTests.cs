@@ -227,6 +227,24 @@ public class AllocationCalculatorTests
     }
 
     [Fact]
+    public void Allocate_WhenStepTakesMoneyBack_ShouldReturnEveryNonZeroStepAsItsFixedAmount()
+    {
+        // Arrange
+        AllocationRule[] rules =
+        [
+            new(FundA, 0, AllocationType.Fixed, -30),
+            new(FundB, 1, AllocationType.Fixed, 0),
+            new(FundC, 2, AllocationType.Fixed, 30),
+        ];
+
+        // Act
+        var result = AllocationCalculator.Allocate(0, rules);
+
+        // Assert
+        result.Select(x => x.Amount).ShouldBe([-30m, 30m]);
+    }
+
+    [Fact]
     public void Allocate_WhenIncomeIsBelowMinimum_ShouldThrow()
     {
         // Arrange

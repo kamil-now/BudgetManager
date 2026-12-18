@@ -99,7 +99,7 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
 
         // Act
         await Mediator.Send(new UpdateAccountTransactionCommand(id, accountId, new(200, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(Lines: [new(FundId(ledger, "Rent"), 0, AllocationType.Remainder)])));
+            Allocation: new AllocationDTO(Lines: [new(FundId(ledger, "Rent"), 0, AllocationType.Remainder)])));
 
         // Assert
         (await AllocationsOfAsync(id)).ShouldHaveSingleItem().ShouldSatisfyAllConditions(
@@ -108,7 +108,30 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     }
 
     [Fact]
-    public async Task UpdateAccountTransaction_WhenAllocationLinesAreEmpty_ShouldClearAllocations()
+    public async Task UpdateAccountTransaction_WhenAllocationIsReplaced_ShouldReplaceTheIncomeAllocationAndItsSteps()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        var accountId = ledger.Accounts.Single().Id;
+        var id = await CreateAllocatedIncomeAsync(accountId, 100, FundId(ledger, "Food"));
+        var before = (await EntityStore.GetAsync<Allocation>(x => x.IncomeId == id, default)).Single();
+
+        // Act
+        await Mediator.Send(new UpdateAccountTransactionCommand(id, accountId, new(200, "EUR"), DateTimeOffset.UtcNow, "Salary",
+            Allocation: new AllocationDTO(Lines: [new(FundId(ledger, "Rent"), 0, AllocationType.Fixed, 50), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)])));
+
+        // Assert
+        var after = (await EntityStore.GetAsync<Allocation>(x => x.IncomeId == id, default)).ShouldHaveSingleItem();
+        after.Id.ShouldNotBe(before.Id);
+        (await StepsAsync(after.Id)).Select(x => (x.FundId, x.Type, x.Value)).ShouldBe([
+            (FundId(ledger, "Rent"), AllocationType.Fixed, (decimal?)50),
+            (FundId(ledger, "Food"), AllocationType.Remainder, null)]);
+        (await StepsAsync(before.Id)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateAccountTransaction_WhenAllocationLinesAreEmpty_ShouldDeleteTheIncomeAllocation()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -118,10 +141,10 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
 
         // Act
         await Mediator.Send(new UpdateAccountTransactionCommand(id, accountId, new(-30, "EUR"), DateTimeOffset.UtcNow, "Refund",
-            Allocation: new AllocationInput(Lines: [])));
+            Allocation: new AllocationDTO(Lines: [])));
 
         // Assert
-        (await AllocationsOfAsync(id)).ShouldBeEmpty();
+        (await EntityStore.GetAsync<Allocation>(x => x.IncomeId == id, default)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -154,7 +177,7 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     }
 
     [Fact]
-    public async Task UpdateAccountTransaction_WhenAllocationIsOmitted_ShouldKeepAllocationsAndSyncTheirDateAndTitle()
+    public async Task UpdateAccountTransaction_WhenAllocationIsOmitted_ShouldKeepAllocationAndSyncItsDate()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -169,8 +192,7 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         // Assert
         (await AllocationsOfAsync(id)).ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             x => x.Value.ShouldBe(new Money(100, "EUR")),
-            x => x.Date.ShouldBe(date),
-            x => x.Title.ShouldBe("Bonus"));
+            x => x.Date.ShouldBe(date));
     }
 
     [Fact]
@@ -182,7 +204,7 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         var accountId = ledger.Accounts.Single().Id;
         var initialBalance = (await EntityStore.GetAsync<AccountTransaction>(x => x.AccountId == accountId, default)).Single();
         var command = new UpdateAccountTransactionCommand(initialBalance.Id, accountId, new(100, "EUR"), default, "Initial balance",
-            Allocation: new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 50), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)]));
+            Allocation: new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 50), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)]));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
@@ -248,14 +270,12 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await Mediator.Send(new UpdateAccountTransactionCommand(id, accountId, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries", FundId: FundId(ledger, "Rent")));
 
         // Assert
-        (await AllocationsOfAsync(id)).ShouldHaveSingleItem().ShouldSatisfyAllConditions(
-            x => x.FundId.ShouldBe(FundId(ledger, "Rent")),
-            x => x.Value.ShouldBe(new Money(-40, "EUR")));
+        (await EntityStore.GetAsync<AccountTransaction>(id)).FundId.ShouldBe(FundId(ledger, "Rent"));
         (await FundBalanceAsync(ledger.Id, FundId(ledger, "Food"))).ShouldBe(0);
     }
 
     [Fact]
-    public async Task UpdateAccountTransaction_WhenFundIsRemoved_ShouldDeletePayment()
+    public async Task UpdateAccountTransaction_WhenFundIsRemoved_ShouldClearItsFund()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -267,11 +287,11 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await Mediator.Send(new UpdateAccountTransactionCommand(id, accountId, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
 
         // Assert
-        (await AllocationsOfAsync(id)).ShouldBeEmpty();
+        (await EntityStore.GetAsync<AccountTransaction>(id)).FundId.ShouldBeNull();
     }
 
     [Fact]
-    public async Task UpdateAccountTransaction_WhenAmountAndDateChange_ShouldMakePaymentFollowTheExpense()
+    public async Task UpdateAccountTransaction_WhenAmountChanges_ShouldLowerItsFundByTheNewAmount()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -285,10 +305,7 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await Mediator.Send(new UpdateAccountTransactionCommand(id, accountId, new(-55, "EUR"), date, "Bigger groceries", FundId: food));
 
         // Assert
-        (await AllocationsOfAsync(id)).ShouldHaveSingleItem().ShouldSatisfyAllConditions(
-            x => x.Value.ShouldBe(new Money(-55, "EUR")),
-            x => x.Date.ShouldBe(date),
-            x => x.Title.ShouldBe("Bigger groceries"));
+        (await FundBalanceAsync(ledger.Id, food)).ShouldBe(-55);
     }
 
     [Fact]
@@ -324,7 +341,7 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     }
 
     [Fact]
-    public async Task UpdateAccountTransaction_WhenExpenseBecomesIncome_ShouldDeletePayment()
+    public async Task UpdateAccountTransaction_WhenExpenseBecomesIncome_ShouldClearItsFund()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -336,7 +353,7 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await Mediator.Send(new UpdateAccountTransactionCommand(id, accountId, new(40, "EUR"), DateTimeOffset.UtcNow, "Refund"));
 
         // Assert
-        (await AllocationsOfAsync(id)).ShouldBeEmpty();
+        (await EntityStore.GetAsync<AccountTransaction>(id)).FundId.ShouldBeNull();
     }
 
     [Fact]
@@ -360,10 +377,7 @@ public class UpdateAccountTransactionTests(ITestOutputHelper testOutputHelper, A
 
     private async Task<Guid> CreateAllocatedIncomeAsync(Guid accountId, decimal amount, Guid fundId)
         => await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(amount, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationInput(Lines: [new(fundId, 0, AllocationType.Remainder)])));
-
-    private async Task<FundTransaction[]> AllocationsOfAsync(Guid accountTransactionId)
-        => [.. await EntityStore.GetAsync<FundTransaction>(x => x.AccountTransactionId == accountTransactionId, default)];
+            Allocation: new AllocationDTO(Lines: [new(fundId, 0, AllocationType.Remainder)])));
 
     private async Task<Account> CreateAccountAsync(Guid ownerId, Guid? ledgerId = null)
     {

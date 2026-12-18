@@ -114,7 +114,7 @@ export class AllocateFunds {
     if (edited) {
       request = this.api.updateAllocation(id, edited.id, { currency, amount, allocation, date, title });
     } else {
-      request = this.api.allocate(id, { currency, allocation, amount, date, title });
+      request = this.api.createAllocation(id, { currency, allocation, amount, date, title });
     }
     request
       .pipe(takeUntilDestroyed(this.destroyRef))

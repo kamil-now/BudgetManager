@@ -9,10 +9,7 @@ public class FundTransactionConfiguration : IEntityTypeConfiguration<FundTransac
 {
     public void Configure(EntityTypeBuilder<FundTransaction> builder)
     {
-        // a row comes either from an account transaction (income allocation, expense payment) or from an allocation operation
-        builder.ToTable("FundTransactions", table => table.HasCheckConstraint(
-            "CK_FundTransactions_Source",
-            "num_nonnulls(\"AccountTransactionId\", \"AllocationId\") = 1"));
+        builder.ToTable("FundTransactions");
 
         builder.ConfigureEntity();
 
@@ -31,19 +28,9 @@ public class FundTransactionConfiguration : IEntityTypeConfiguration<FundTransac
         builder.Property(x => x.Date)
             .IsRequired();
 
-        builder.Property(x => x.Title)
-            .HasMaxLength(Constants.MaxTitleLength);
-
         builder.HasOne(x => x.Fund)
             .WithMany(x => x.Transactions)
             .HasForeignKey(x => x.FundId);
-
-        builder.HasOne(x => x.AccountTransaction)
-            .WithMany()
-            .HasForeignKey(x => x.AccountTransactionId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        builder.HasIndex(x => x.AccountTransactionId);
 
         builder.HasIndex(x => x.AllocationId);
 

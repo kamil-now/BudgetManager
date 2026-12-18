@@ -36,7 +36,7 @@ public class DeleteBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         await MockAuthenticatedUserAsync();
         var (ledger, travel) = await SeedWithTravelAsync();
         await IncomeAsync(ledger, 100);
-        await AllocationAsync(ledger.Id, (FundId(ledger, "Flights"), 30), (FundId(ledger, "Food"), 20));
+        await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new(FundId(ledger, "Flights"), 30), new(FundId(ledger, "Food"), 20));
 
         // Act
         await Mediator.Send(new DeleteBudgetCommand(travel));
@@ -52,7 +52,7 @@ public class DeleteBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         await MockAuthenticatedUserAsync();
         var (ledger, travel) = await SeedWithTravelAsync();
         await IncomeAsync(ledger, 100);
-        var allocation = await AllocationAsync(ledger.Id, (FundId(ledger, "Flights"), 30));
+        var allocation = await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(FundId(ledger, "Flights"), 30));
 
         // Act
         await Mediator.Send(new DeleteBudgetCommand(travel));
@@ -69,7 +69,7 @@ public class DeleteBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var (ledger, travel) = await SeedWithTravelAsync();
         var food = FundId(ledger, "Food");
         await IncomeAsync(ledger, 100);
-        var allocation = await AllocationAsync(ledger.Id, (FundId(ledger, "Flights"), 30), (food, 20));
+        var allocation = await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new(FundId(ledger, "Flights"), 30), new(food, 20));
 
         // Act
         await Mediator.Send(new DeleteBudgetCommand(travel));
@@ -80,14 +80,30 @@ public class DeleteBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
+    public async Task DeleteBudget_WhenItsFundPaidAnExpense_ShouldKeepTheExpenseWithoutFund()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (ledger, travel) = await SeedWithTravelAsync();
+        var expense = await Mediator.Send(new CreateAccountTransactionCommand(
+            ledger.Accounts.Single().Id, new(-30, "EUR"), DateTimeOffset.UtcNow, "Flight", FundId: FundId(ledger, "Flights")));
+
+        // Act
+        await Mediator.Send(new DeleteBudgetCommand(travel));
+
+        // Assert
+        (await EntityStore.GetAsync<AccountTransaction>(expense)).FundId.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task DeleteBudget_WhenTemplateUsesItsFund_ShouldThrowValidationException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var (ledger, travel) = await SeedWithTravelAsync();
         await CreateTemplateAsync(ledger.Id, "Salary",
-            new AllocationLine(FundId(ledger, "Food"), 0, AllocationType.Fixed, Amount: 10),
-            new AllocationLine(FundId(ledger, "Flights"), 1, AllocationType.Remainder));
+            new AllocationStepDTO(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10),
+            new AllocationStepDTO(FundId(ledger, "Flights"), 1, AllocationType.Remainder));
 
         // Act & Assert
         await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new DeleteBudgetCommand(travel)));
@@ -119,15 +135,4 @@ public class DeleteBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
 
     private Task<Guid> IncomeAsync(LedgerDTO ledger, decimal amount)
         => Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(amount, "EUR"), DateTimeOffset.UtcNow, "Salary"));
-
-    private async Task<Guid> AllocationAsync(Guid ledgerId, params (Guid FundId, decimal Amount)[] lines)
-    {
-        var allocation = await EntityStore.CreateAsync(Allocation.Create(
-            ledgerId,
-            "EUR",
-            DateTimeOffset.UtcNow,
-            lines.Select(x => new FundAmount(x.FundId, x.Amount))));
-        await EntityStore.SaveChangesAsync();
-        return allocation.Id;
-    }
 }

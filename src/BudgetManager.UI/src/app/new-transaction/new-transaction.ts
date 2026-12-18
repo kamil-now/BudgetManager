@@ -17,7 +17,7 @@ import { Observable, Subscription } from 'rxjs';
 import { translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { AccountService, TransactionBody } from '../shared/account';
-import { AllocationInput, FundAmount } from '../shared/allocation-models';
+import { AllocationDTO, FundAmount } from '../shared/allocation-models';
 import { AllocationSplit, SplitPrefill } from '../shared/allocation-split/allocation-split';
 import { calendarDate, toIso, today } from '../shared/date';
 import { httpErrorMessage } from '../shared/http-error';
@@ -168,7 +168,7 @@ export class NewTransaction {
     });
   }
 
-  private buildAllocation(): { value?: AllocationInput; error?: string } {
+  private buildAllocation(): { value?: AllocationDTO; error?: string } {
     const clear = this.isEdit && this.hadAllocations() ? { lines: [] } : undefined;
     if (this.kind() === 'expense') return { value: clear };
     const split = this.split();

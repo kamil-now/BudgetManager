@@ -8,33 +8,29 @@ using BudgetManager.Domain.Models;
 
 namespace BudgetManager.Application.Handlers;
 
-public sealed class AllocateFundsHandler(IEntityStore store, IUnallocatedReader unallocatedReader) : IRequestHandler<AllocateFundsCommand, Guid>
+public sealed class CreateAllocationHandler(IEntityStore store, IUnallocatedReader unallocatedReader) : IRequestHandler<CreateAllocationCommand, Guid>
 {
-    public async Task<Guid> Handle(AllocateFundsCommand command, CancellationToken cancellationToken)
+    public async Task<Guid> Handle(CreateAllocationCommand command, CancellationToken cancellationToken)
     {
         ValidateCommand(command);
 
         var amount = new Money(
             command.Amount ?? await unallocatedReader.ReadAsync(command.LedgerId, command.Currency, cancellationToken),
             command.Currency);
-        var amounts = await IncomeAllocation.SplitAsync(store, command.Allocation, amount, command.LedgerId, cancellationToken);
-        if (amounts.Count == 0)
-        {
-            throw new ValidationException("Allocation does not allocate anything to funds.");
-        }
+        var steps = await AllocationSteps.ResolveAsync(store, command.Allocation, amount, command.LedgerId, cancellationToken);
 
         var date = command.Date ?? new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero);
 
-        var allocation = await store.CreateAsync(
-            Allocation.Create(command.LedgerId, command.Currency, date, amounts, command.Title),
-            cancellationToken);
+        var allocation = Allocation.Create(command.LedgerId, amount, date, steps, command.Title);
+        await AllocationSteps.EnsureValidAsync(store, allocation, cancellationToken);
+        await store.CreateAsync(allocation, cancellationToken);
 
         await store.SaveChangesAsync(cancellationToken);
 
         return allocation.Id;
     }
 
-    private static void ValidateCommand(AllocateFundsCommand command)
+    private static void ValidateCommand(CreateAllocationCommand command)
     {
         command.Currency.EnsureValidCurrency();
 

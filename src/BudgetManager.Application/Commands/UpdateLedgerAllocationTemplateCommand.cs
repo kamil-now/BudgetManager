@@ -1,6 +1,6 @@
 using BudgetManager.Application.Security;
 using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Models;
+using BudgetManager.Application.Models;
 
 namespace BudgetManager.Application.Commands;
 
@@ -11,7 +11,7 @@ public record UpdateLedgerAllocationTemplateCommand(
   Guid LedgerId,
   Guid TemplateId,
   string Name,
-  IEnumerable<AllocationLine> Lines
+  IEnumerable<AllocationStepDTO> Lines
 ) : IRequest, IRequiresAccess
 {
     IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Ledger>(LedgerId)];

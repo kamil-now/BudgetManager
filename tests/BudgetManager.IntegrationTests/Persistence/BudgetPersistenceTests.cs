@@ -1,5 +1,6 @@
 using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
+using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
@@ -84,6 +85,50 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
         // Assert
         var result = GetContext();
         (await result.LedgerAllocationTemplateLines.AnyAsync(x => x.Id == line.Id)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Delete_WhenFundHasAllocationSteps_DeletesSteps()
+    {
+        // Arrange
+        var (user, ledger, budget) = NewBudget();
+        var fund = new Fund { BudgetId = budget.Id, Name = $"Fund {Guid.NewGuid()}" };
+        var allocation = Allocation.Create(ledger.Id, new Money(10, "EUR"), DateTimeOffset.UtcNow, [new AllocationRule(fund.Id, 0, AllocationType.Fixed, 10)]);
+        var dbContext = GetContext();
+        dbContext.AddRange(user, ledger, budget, fund, allocation);
+        await dbContext.SaveChangesAsync(CancellationToken.None);
+
+        // Act
+        var other = GetContext();
+        other.FundTransactions.RemoveRange(await other.FundTransactions.Where(x => x.FundId == fund.Id).ToListAsync());
+        other.Funds.Remove(await other.Funds.SingleAsync(x => x.Id == fund.Id));
+        await other.SaveChangesAsync(CancellationToken.None);
+
+        // Assert
+        var result = GetContext();
+        (await result.AllocationSteps.AnyAsync(x => x.AllocationId == allocation.Id)).ShouldBeFalse();
+        (await result.Allocations.AnyAsync(x => x.Id == allocation.Id)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Delete_WhenFundPaidAnExpense_KeepsTheExpenseWithoutFund()
+    {
+        // Arrange
+        var (user, ledger, budget) = NewBudget();
+        var fund = new Fund { BudgetId = budget.Id, Name = $"Fund {Guid.NewGuid()}" };
+        var account = new Account { LedgerId = ledger.Id, Name = $"Account {Guid.NewGuid()}" };
+        var expense = AccountTransaction.Create(account.Id, new Money(-20, "EUR"), DateTimeOffset.UtcNow, "Food", fund.Id);
+        var dbContext = GetContext();
+        dbContext.AddRange(user, ledger, budget, fund, account, expense);
+        await dbContext.SaveChangesAsync(CancellationToken.None);
+
+        // Act
+        var other = GetContext();
+        other.Funds.Remove(await other.Funds.SingleAsync(x => x.Id == fund.Id));
+        await other.SaveChangesAsync(CancellationToken.None);
+
+        // Assert
+        (await GetContext().AccountTransactions.SingleAsync(x => x.Id == expense.Id)).FundId.ShouldBeNull();
     }
 
     private static (User User, Ledger Ledger, Budget Budget) NewBudget()

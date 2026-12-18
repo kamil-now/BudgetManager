@@ -24,11 +24,11 @@ public sealed class BudgetReader(ApplicationDbContext dbContext) : IBudgetReader
             return null;
         }
 
-        var fundBalances = BalanceRows.ToBalances(await dbContext.FundTransactions
+        var fundBalances = BalanceRows.ToBalances(await dbContext.FundMovements()
             .AsNoTracking()
-            .Where(x => x.Fund.BudgetId == id)
-            .GroupBy(x => new { x.FundId, x.Value.Currency })
-            .Select(g => new BalanceRow(g.Key.FundId, g.Key.Currency, g.Sum(x => x.Value.Amount)))
+            .Where(x => x.BudgetId == id)
+            .GroupBy(x => new { x.FundId, x.Currency })
+            .Select(g => new BalanceRow(g.Key.FundId, g.Key.Currency, g.Sum(x => x.Amount)))
             .ToArrayAsync(cancellationToken));
 
         return new BudgetSummary(

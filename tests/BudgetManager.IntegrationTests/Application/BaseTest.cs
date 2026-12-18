@@ -3,6 +3,7 @@ using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Common;
 using BudgetManager.Domain.Entities;
+using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
 using Xunit.Abstractions;
@@ -66,8 +67,25 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
     protected async Task<decimal> FundBalanceAsync(Guid ledgerId, Guid fundId, string currency = "EUR")
         => (await Mediator.Send(new GetLedgerQuery(ledgerId))).Budgets.SelectMany(x => x.Funds).Single(x => x.Id == fundId).Balance.GetValueOrDefault(currency);
 
-    protected Task<Guid> CreateTemplateAsync(Guid ledgerId, string name, params AllocationLine[] lines)
+    protected Task<Guid> CreateTemplateAsync(Guid ledgerId, string name, params AllocationStepDTO[] lines)
         => Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledgerId, name, lines));
+
+    protected async Task<Guid> SeedAllocationAsync(Guid ledgerId, string currency, DateTimeOffset date, params FundAmount[] amounts)
+    {
+        var allocation = await EntityStore.CreateAsync(Allocation.Create(
+            ledgerId,
+            new Money(amounts.Sum(x => x.Amount), currency),
+            date,
+            [.. amounts.Select((x, i) => new AllocationRule(x.FundId, i, AllocationType.Fixed, x.Amount))]));
+        await EntityStore.SaveChangesAsync();
+        return allocation.Id;
+    }
+
+    protected async Task<FundTransaction[]> AllocationsOfAsync(Guid incomeId)
+        => [.. await EntityStore.GetAsync<FundTransaction>(x => x.Allocation.IncomeId == incomeId, default)];
+
+    protected async Task<AllocationStep[]> StepsAsync(Guid allocationId)
+        => [.. (await EntityStore.GetAsync<AllocationStep>(x => x.AllocationId == allocationId, default)).OrderBy(x => x.Sequence)];
 
     protected static Guid FundId(LedgerDTO ledger, string name)
         => ledger.Budgets.SelectMany(x => x.Funds).Single(x => x.Name == name).Id;

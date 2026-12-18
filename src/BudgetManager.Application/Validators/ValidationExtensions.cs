@@ -159,14 +159,14 @@ public static class ValidationExtensions
         return array;
     }
 
-    public static IEnumerable<AllocationLine> EnsureValidAllocationLines(this IEnumerable<AllocationLine> lines)
+    public static IEnumerable<AllocationStepDTO> EnsureValidAllocationLines(this IEnumerable<AllocationStepDTO> lines)
     {
         EnsureValidRules(lines?.ToArray() ?? []);
 
         return lines!;
     }
 
-    private static void EnsureValidRules(AllocationLine[] lines, bool allowNegative = false, bool allowZero = false)
+    private static void EnsureValidRules(AllocationStepDTO[] lines, bool allowNegative = false, bool allowZero = false)
     {
         foreach (var line in lines)
         {
@@ -193,7 +193,7 @@ public static class ValidationExtensions
         }
 
         var ordered = lines.OrderBy(x => x.Sequence).ToArray();
-        var takesBack = lines.Any(x => x.Amount < 0);
+        var takesBack = lines.Any(x => x.Value < 0);
         if (!takesBack && (ordered[^1].Type != AllocationType.Remainder || ordered[..^1].Any(x => x.Type == AllocationType.Remainder)))
         {
             throw new ValidationException("The last step, and only the last step, is the remainder.");
@@ -202,25 +202,21 @@ public static class ValidationExtensions
         var run = 0m;
         foreach (var step in ordered)
         {
-            run = step.Type == AllocationType.Percent ? run + (step.Percent ?? 0) : 0;
+            run = step.Type == AllocationType.Percent ? run + (step.Value ?? 0) : 0;
             if (run > Constants.MaxAllocationPercent)
             {
                 throw new ValidationException("Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
             }
         }
 
-        var minimum = AllocationCalculator.Minimum(ordered.Select(x => new AllocationRule(
-            Guid.Empty,
-            x.Sequence,
-            x.Type,
-            (x.Type == AllocationType.Fixed ? x.Amount : x.Percent) ?? 0)));
+        var minimum = AllocationCalculator.Minimum(ordered.Select(x => x.ToRule()));
         if (minimum > Constants.MaxMoneyAmount)
         {
             throw new ValidationException("The steps need more than the maximum amount to fund every fixed step.");
         }
     }
 
-    public static AllocationInput EnsureValidAllocation(this AllocationInput allocation, Money income, bool allowClear = false)
+    public static AllocationDTO EnsureValidAllocation(this AllocationDTO allocation, Money income, bool allowClear = false)
     {
         if (allowClear && allocation.Lines is not null && !allocation.AllocatesAnything)
         {
@@ -234,7 +230,7 @@ public static class ValidationExtensions
         return allocation.EnsureValidSource(allowNegative: false);
     }
 
-    public static AllocationInput EnsureValidFundAllocation(this AllocationInput allocation, decimal? amount)
+    public static AllocationDTO EnsureValidFundAllocation(this AllocationDTO allocation, decimal? amount)
     {
         if (amount is { } value)
         {
@@ -248,7 +244,7 @@ public static class ValidationExtensions
         allocation.EnsureValidSource(allowNegative: true);
 
         var lines = allocation.Lines?.ToArray() ?? [];
-        if (lines.Any(x => x.Amount < 0) && lines.Any(x => x.Type != AllocationType.Fixed))
+        if (lines.Any(x => x.Value < 0) && lines.Any(x => x.Type != AllocationType.Fixed))
         {
             throw new ValidationException("Allocation lines that take money out of a fund can only be combined with fixed amounts.");
         }
@@ -256,7 +252,7 @@ public static class ValidationExtensions
         return allocation;
     }
 
-    private static AllocationInput EnsureValidSource(this AllocationInput allocation, bool allowNegative)
+    private static AllocationDTO EnsureValidSource(this AllocationDTO allocation, bool allowNegative)
     {
         if (new object?[] { allocation.TemplateId, allocation.Lines }.Count(x => x is not null) != 1)
         {
@@ -268,12 +264,12 @@ public static class ValidationExtensions
             return allocation;
         }
 
-        EnsureValidRules([.. allocation.Lines!.Select(x => x?.ToLine()!)], allowNegative, allowZero: true);
+        EnsureValidRules([.. allocation.Lines!], allowNegative, allowZero: true);
 
         return allocation;
     }
 
-    public static void EnsureValidExpenseFund(this Guid? fundId, Money value, AllocationInput? allocation)
+    public static void EnsureValidExpenseFund(this Guid? fundId, Money value, AllocationDTO? allocation)
     {
         if (fundId is not { } id)
         {
@@ -307,56 +303,48 @@ public static class ValidationExtensions
         }
     }
 
-    private static void EnsureValidAllocationValue(this AllocationLine line, bool allowNegative, bool allowZero)
+    private static void EnsureValidAllocationValue(this AllocationStepDTO line, bool allowNegative, bool allowZero)
     {
         const string name = "Allocation line";
-        var (_, sequence, type, amount, percent) = line;
+        var (_, sequence, type, value) = line;
         sequence.EnsureNonnegative($"{name} sequence");
 
         switch (type)
         {
             case AllocationType.Fixed:
-                if (amount == null)
+                if (value == null)
                 {
                     throw new ValidationException($"{name} amount is required.");
                 }
-                if (!allowZero && allowNegative && amount.Value == 0)
+                if (!allowZero && allowNegative && value.Value == 0)
                 {
                     throw new ValidationException($"{name} amount cannot be zero.");
                 }
-                if (!allowNegative && (amount.Value < 0 || (!allowZero && amount.Value == 0)))
+                if (!allowNegative && (value.Value < 0 || (!allowZero && value.Value == 0)))
                 {
                     throw new ValidationException($"{name} amount must be greater than zero.");
                 }
-                amount.Value.EnsureValidAmount($"{name} amount");
-                if (percent != null)
-                {
-                    throw new ValidationException($"{name} cannot have a percent.");
-                }
+                value.Value.EnsureValidAmount($"{name} amount");
                 break;
 
             case AllocationType.Percent:
-                if (percent == null)
+                if (value == null)
                 {
                     throw new ValidationException($"{name} percent is required.");
                 }
-                if (percent.Value < 0 || (!allowZero && percent.Value == 0))
+                if (value.Value < 0 || (!allowZero && value.Value == 0))
                 {
                     throw new ValidationException($"{name} percent must be greater than zero.");
                 }
-                percent.Value
+                value.Value
                     .EnsureNotGreaterThan(Constants.MaxAllocationPercent, $"{name} percent")
                     .EnsureNotMorePreciseThan(Constants.PercentDecimalPlaces, $"{name} percent");
-                if (amount != null)
-                {
-                    throw new ValidationException($"{name} cannot have an amount.");
-                }
                 break;
 
             case AllocationType.Remainder:
-                if (amount != null || percent != null)
+                if (value != null)
                 {
-                    throw new ValidationException($"{name} of the remainder step cannot have an amount or a percent.");
+                    throw new ValidationException($"{name} of the remainder step cannot have a value.");
                 }
                 break;
 

@@ -17,7 +17,7 @@ public sealed class UpdateLedgerAllocationTemplateHandler(IEntityStore store) : 
         }
 
         command.Name.EnsureNotEmpty("Allocation template name").EnsureNotLongerThan(Constants.MaxNameLength, "Allocation template name");
-        var lines = command.Lines.EnsureValidAllocationLines();
+        var lines = command.Lines.EnsureValidAllocationLines().Select(x => x.ToRule()).ToArray();
 
         await store.EnsureFundsOfLedgerAsync(lines.Select(x => x.FundId), command.LedgerId, cancellationToken);
 
@@ -29,10 +29,7 @@ public sealed class UpdateLedgerAllocationTemplateHandler(IEntityStore store) : 
         }
 
         template.Name = command.Name;
-        foreach (var line in template.ReplaceLines(lines))
-        {
-            await store.CreateAsync(line, cancellationToken);
-        }
+        template.ReplaceLines(lines);
 
         await store.SaveChangesAsync(cancellationToken);
     }

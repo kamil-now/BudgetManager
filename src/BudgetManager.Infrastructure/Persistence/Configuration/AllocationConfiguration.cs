@@ -31,6 +31,16 @@ public class AllocationConfiguration : IEntityTypeConfiguration<Allocation>
             .HasForeignKey(x => x.LedgerId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasOne(x => x.Income)
+            .WithOne()
+            .HasForeignKey<Allocation>(x => x.IncomeId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(x => x.Steps)
+            .WithOne(x => x.Allocation)
+            .HasForeignKey(x => x.AllocationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.HasMany(x => x.Transactions)
             .WithOne(x => x.Allocation)
             .HasForeignKey(x => x.AllocationId)

@@ -42,12 +42,19 @@ public static class AllocationCalculator
     /// </summary>
     public static IReadOnlyList<FundAmount> Allocate(decimal income, IEnumerable<AllocationRule> rules)
     {
+        var ordered = rules.OrderBy(x => x.Sequence).ToArray();
+
+        // a step that takes money back makes it a move between funds: every step is a fixed amount and the income does not matter
+        if (ordered.Any(x => x.Value < 0))
+        {
+            return [.. ordered.Where(x => x.Value != 0).Select(x => new FundAmount(x.FundId, x.Value))];
+        }
+
         if (income <= 0)
         {
             return [];
         }
 
-        var ordered = rules.OrderBy(x => x.Sequence).ToArray();
         if (income < Minimum(ordered))
         {
             throw new ArgumentOutOfRangeException(nameof(income), income, "Income is below the allocation's minimum.");

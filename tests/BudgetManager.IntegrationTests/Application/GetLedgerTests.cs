@@ -75,7 +75,7 @@ public class GetLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
         var account = ledger.Accounts.Single();
         var budget = ledger.Budgets.Single();
         await Mediator.Send(new CreateAccountTransactionCommand(account.Id, new(40, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            new AllocationInput(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Remainder)])));
+            new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Remainder)])));
         await Mediator.Send(new CreateAccountTransactionCommand(account.Id, new(60, "EUR"), DateTimeOffset.UtcNow, "Bonus"));
         await Mediator.Send(new UpdateAccountCommand(account.Id, account.Name, IsArchived: true));
         await Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name, [new UpdateFundDTO(FundId(ledger, "Food"), "Food", IsArchived: true)]));

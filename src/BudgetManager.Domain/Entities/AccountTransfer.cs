@@ -1,5 +1,4 @@
 using System.Linq.Expressions;
-using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
 
@@ -98,7 +97,7 @@ public sealed class AccountTransfer : Entity, IAccessControlled<AccountTransfer>
             throw new InvalidOperationException($"Transactions of transfer {Id} are not loaded.");
         }
 
-        Expense.Set(expenseAccountId, expenseValue, date, title);
+        Expense.Set(expenseAccountId, expenseValue, date, title: null);
         Income.Set(incomeAccountId, incomeValue, date, title);
     }
 
@@ -110,8 +109,8 @@ public sealed class AccountTransfer : Entity, IAccessControlled<AccountTransfer>
         DateTimeOffset date,
         string? title)
     {
-        var expense = AccountTransaction.CreateTransfer(AccountTransactionType.TransferOut, expenseAccountId, expenseValue, date, title);
-        var income = AccountTransaction.CreateTransfer(AccountTransactionType.TransferIn, incomeAccountId, incomeValue, date, title);
+        var expense = AccountTransaction.Create(expenseAccountId, expenseValue, date, title: null);
+        var income = AccountTransaction.Create(incomeAccountId, incomeValue, date, title);
 
         return new AccountTransfer
         {

@@ -13,10 +13,15 @@ public sealed class UpdateAllocationHandler(IEntityStore store) : IRequestHandle
     {
         ValidateCommand(command);
 
-        var allocation = await store.GetAsync<Allocation>(command.Id, [x => x.Transactions], cancellationToken);
+        var allocation = await store.GetAsync<Allocation>(command.Id, [x => x.Steps, x => x.Transactions], cancellationToken);
         if (allocation.LedgerId != command.LedgerId)
         {
             throw new NotFoundException($"Allocation {command.Id} not found.");
+        }
+
+        if (allocation.IncomeId is not null)
+        {
+            throw new ValidationException("Allocation of an income can only be changed through the income.");
         }
 
         if (allocation.IsInitial && command.Date != allocation.Date)
@@ -25,24 +30,11 @@ public sealed class UpdateAllocationHandler(IEntityStore store) : IRequestHandle
         }
 
         var amount = new Money(command.Amount, command.Currency);
-        var amounts = await IncomeAllocation.SplitAsync(store, command.Allocation, amount, command.LedgerId, cancellationToken);
-        if (amounts.Count == 0)
-        {
-            throw new ValidationException("Allocation does not allocate anything to funds.");
-        }
-
-        foreach (var transaction in allocation.Transactions)
-        {
-            await store.DeleteAsync<FundTransaction>(transaction.Id, cancellationToken);
-        }
+        var steps = await AllocationSteps.ResolveAsync(store, command.Allocation, amount, command.LedgerId, cancellationToken);
 
         allocation.Update(command.Currency, command.Date, command.Title);
-        foreach (var fundAmount in amounts)
-        {
-            await store.CreateAsync(
-                FundTransaction.Allocate(fundAmount.FundId, new Money(fundAmount.Amount, command.Currency), allocation),
-                cancellationToken);
-        }
+        allocation.Split(steps, command.Amount);
+        await AllocationSteps.EnsureValidAsync(store, allocation, cancellationToken);
 
         await store.SaveChangesAsync(cancellationToken);
     }

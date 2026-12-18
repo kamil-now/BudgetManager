@@ -1,5 +1,4 @@
 using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 using Shouldly;
 
@@ -20,10 +19,9 @@ public class AccountTransferTests
         transfer.ShouldSatisfyAllConditions(
             x => x.Expense.AccountId.ShouldBe(SourceAccountId),
             x => x.Expense.Value.ShouldBe(new Money(-100, "PLN")),
-            x => x.Expense.Type.ShouldBe(AccountTransactionType.TransferOut),
+            x => x.Expense.Title.ShouldBeNull(),
             x => x.Income.AccountId.ShouldBe(TargetAccountId),
             x => x.Income.Value.ShouldBe(new Money(100, "PLN")),
-            x => x.Income.Type.ShouldBe(AccountTransactionType.TransferIn),
             x => x.Income.Title.ShouldBe("title"));
     }
 
@@ -80,6 +78,7 @@ public class AccountTransferTests
             x => x.Expense.AccountId.ShouldBe(TargetAccountId),
             x => x.Expense.Value.ShouldBe(new Money(-50, "EUR")),
             x => x.Expense.Date.ShouldBe(date),
+            x => x.Expense.Title.ShouldBeNull(),
             x => x.Income.AccountId.ShouldBe(SourceAccountId),
             x => x.Income.Value.ShouldBe(new Money(50, "EUR")),
             x => x.Income.Date.ShouldBe(date),
@@ -94,17 +93,6 @@ public class AccountTransferTests
 
         // Act & Assert
         Should.Throw<InvalidOperationException>(() =>
-            transaction.Update(TargetAccountId, new(100, "PLN"), DateTimeOffset.UtcNow, null));
-    }
-
-    [Fact]
-    public void Update_WhenTransactionIsTransfer_ShouldThrow()
-    {
-        // Arrange
-        var transfer = AccountTransfer.Transfer(SourceAccountId, TargetAccountId, new(100, "PLN"), DateTimeOffset.UtcNow, null);
-
-        // Act & Assert
-        Should.Throw<InvalidOperationException>(() =>
-            transfer.Income.Update(TargetAccountId, new(500, "PLN"), DateTimeOffset.UtcNow, null));
+            transaction.Update(TargetAccountId, new(100, "PLN"), DateTimeOffset.UtcNow, null, null));
     }
 }

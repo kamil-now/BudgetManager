@@ -4,10 +4,10 @@ using BudgetManager.Domain.Entities;
 
 namespace BudgetManager.Application.Commands;
 
-public record AllocateFundsCommand(
+public record CreateAllocationCommand(
   Guid LedgerId,
   string Currency,
-  AllocationInput Allocation,
+  AllocationDTO Allocation,
   decimal? Amount = null,
   DateTimeOffset? Date = null,
   string? Title = null

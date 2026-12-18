@@ -1,13 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AllocateFundsBody, UpdateAllocationBody } from './allocation-models';
+import { CreateAllocationBody, UpdateAllocationBody } from './allocation-models';
 
 @Injectable({ providedIn: 'root' })
 export class AllocationApi {
   private readonly http = inject(HttpClient);
 
-  allocate(ledgerId: string, body: AllocateFundsBody): Observable<string> {
+  createAllocation(ledgerId: string, body: CreateAllocationBody): Observable<string> {
     return this.http.post<string>(`/api/ledgers/${ledgerId}/allocations`, {
       ledgerId,
       ...body,

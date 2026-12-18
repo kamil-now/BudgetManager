@@ -1,5 +1,5 @@
-using Npgsql;
 using Shouldly;
+using static BudgetManager.IntegrationTests.TestDatabase;
 
 namespace BudgetManager.IntegrationTests.Persistence;
 
@@ -73,10 +73,7 @@ public class ReplaceBudgetAllocationTemplatesMigrationTests
     private static async Task<string> SeedAtPreviousMigrationAsync()
     {
         var connectionString = TestDatabase.CreateMigratedDatabase(PreviousMigration);
-        await using var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = """
+        await TestDatabase.ExecuteAsync(connectionString, """
             INSERT INTO "Users" ("Id", "Email", "HashedPassword", "Theme", "DateFormat", "DefaultCurrency", "FavoriteCurrencies", "Language", "Dashboard", "CreatedAt")
             VALUES (@user, @email, 'hash', 'system', 'default', 'EUR', 'EUR', 'en', '{"Columns":[]}', now());
             INSERT INTO "Ledgers" ("Id", "OwnerId", "Name", "CreatedAt") VALUES (@ledger, @user, 'Ledger', now());
@@ -91,43 +88,11 @@ public class ReplaceBudgetAllocationTemplatesMigrationTests
             INSERT INTO "LedgerAllocationTemplates" ("Id", "LedgerId", "Name", "CreatedAt") VALUES (@oldTemplate, @ledger, 'Split', now());
             INSERT INTO "LedgerAllocationTemplateLines" ("Id", "LedgerAllocationTemplateId", "BudgetId", "Sequence", "Type", "Amount", "Percent", "CreatedAt")
             VALUES (gen_random_uuid(), @oldTemplate, @home, 0, 2, NULL, NULL, now());
-            """;
-        foreach (var (name, value) in new (string, object)[]
-        {
+            """,
             ("user", UserId), ("email", $"{UserId}@email"), ("ledger", LedgerId), ("home", HomeId), ("travel", TravelId),
             ("food", FoodId), ("rent", RentId), ("flights", FlightsId), ("salary", SalaryId), ("bonus", BonusId),
-            ("rentLine", RentLineId), ("foodLine", FoodLineId), ("restLine", RestLineId), ("oldTemplate", OldLedgerTemplateId)
-        })
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-        await command.ExecuteNonQueryAsync();
+            ("rentLine", RentLineId), ("foodLine", FoodLineId), ("restLine", RestLineId), ("oldTemplate", OldLedgerTemplateId));
 
         return connectionString;
-    }
-
-    private static async Task<List<object[]>> QueryAsync(string connectionString, string sql, params (string Name, object Value)[] parameters)
-    {
-        await using var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(sql, connection);
-        foreach (var (name, value) in parameters)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-
-        var rows = new List<object[]>();
-        await using var reader = await command.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
-        {
-            var row = new object[reader.FieldCount];
-            for (var i = 0; i < row.Length; i++)
-            {
-                row[i] = reader.IsDBNull(i) ? null! : reader.GetValue(i);
-            }
-            rows.Add(row);
-        }
-
-        return rows;
     }
 }
