@@ -1,12 +1,12 @@
 using BudgetManager.Application.Interfaces;
-using BudgetManager.Domain.Models;
+using BudgetManager.Application.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace BudgetManager.Infrastructure.Persistence.Readers;
 
 public sealed class BudgetReader(ApplicationDbContext dbContext) : IBudgetReader
 {
-    public async Task<BudgetSummary?> ReadAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<BudgetDTO?> ReadAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var budget = await dbContext.Budgets
             .AsNoTracking()
@@ -15,7 +15,7 @@ public sealed class BudgetReader(ApplicationDbContext dbContext) : IBudgetReader
             {
                 x.Id,
                 x.Name,
-                Funds = x.Funds.OrderBy(f => f.Sequence).Select(f => new { f.Id, f.Name, f.IsArchived }).ToList()
+                Funds = x.Funds.OrderBy(f => f.Sequence).Select(f => new { f.Id, f.Name, f.IsArchived, HasAllocations = dbContext.AllocationSteps.Any(s => s.FundId == f.Id) }).ToList()
             })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -24,16 +24,13 @@ public sealed class BudgetReader(ApplicationDbContext dbContext) : IBudgetReader
             return null;
         }
 
-        var fundBalances = BalanceRows.ToBalances(await dbContext.FundMovements()
+        var fundBalances = BalanceRows.ToBalances(await FundMovement.Create(dbContext)
             .AsNoTracking()
             .Where(x => x.BudgetId == id)
             .GroupBy(x => new { x.FundId, x.Currency })
             .Select(g => new BalanceRow(g.Key.FundId, g.Key.Currency, g.Sum(x => x.Amount)))
             .ToArrayAsync(cancellationToken));
 
-        return new BudgetSummary(
-            budget.Id,
-            budget.Name,
-            [.. budget.Funds.Select(f => new BudgetSummary.Fund(f.Id, f.Name, BalanceRows.BalanceOf(fundBalances, f.Id), f.IsArchived))]);
+        return BalanceRows.ToBudget(budget.Id, budget.Name, budget.Funds.Select(f => (f.Id, f.Name, f.IsArchived, f.HasAllocations)), fundBalances);
     }
 }

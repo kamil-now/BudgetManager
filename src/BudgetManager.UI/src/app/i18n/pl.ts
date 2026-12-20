@@ -188,8 +188,8 @@ export const pl: Record<TranslationKey, string> = {
   'budget.conflict': 'Budżet o tej nazwie już istnieje w tej księdze.',
   'budget.fallback': 'Nie udało się utworzyć budżetu. Spróbuj ponownie.',
   'budget.edit': 'Edytuj budżet',
-  'budget.fundUsed': 'Używany przez szablon alokacji, zarchiwizuj go zamiast usuwać',
-  'budget.removeHint': 'Pieniądze z usuniętego funduszu wracają do nieprzydzielonych środków',
+  'budget.fundUsed': 'Używany przez przydział lub szablon przydziału, zarchiwizuj go zamiast usuwać',
+  'budget.removeHint': 'Fundusz używany przez przydział lub szablon przydziału nie może zostać usunięty, zarchiwizuj go',
   'budget.gone': 'Ten budżet nie jest już dostępny.',
   'budget.saveFallback': 'Nie udało się zapisać budżetu. Spróbuj ponownie.',
   'budget.moveFallback': 'Nie udało się przenieść budżetu. Spróbuj ponownie.',
@@ -275,9 +275,9 @@ export const pl: Record<TranslationKey, string> = {
 
   'budgetDelete.action': 'Usuń budżet',
   'budgetDelete.title': 'Usunąć budżet?',
-  'budgetDelete.body': 'Budżet {name} i jego fundusze zostaną usunięte. Pieniądze w nich wrócą do nieprzydzielonych.',
-  'budgetDelete.balance': 'Pieniądze w budżecie',
-  'budgetDelete.usedByTemplate': 'Szablon przydziału używa funduszu tego budżetu. Najpierw zmień szablon.',
+  'budgetDelete.body': 'Budżet {name} i jego fundusze zostaną usunięte.',
+  'budgetDelete.hasAllocations': 'Budżet {name} ma fundusz używany przez przydział, więc nie można go usunąć. Zarchiwizuj jego fundusze.',
+  'budgetDelete.usedByTemplate': 'Fundusz tego budżetu jest używany przez przydział lub szablon przydziału. Zarchiwizuj fundusz.',
   'budgetDelete.fallback': 'Nie udało się usunąć budżetu. Spróbuj ponownie.',
 
   'steps.list': 'Kroki',

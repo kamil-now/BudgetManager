@@ -10,23 +10,17 @@ internal sealed class FundMovement
     public DateTimeOffset Date { get; init; }
     public bool IsInitial { get; init; }
     public bool IsSpending { get; init; }
-}
 
-internal static class FundMovementExtensions
-{
-    /// <summary>
-    /// Every change of a fund's balance: the lines of allocations and the expenses paid from the fund.
-    /// </summary>
-    public static IQueryable<FundMovement> FundMovements(this ApplicationDbContext dbContext)
+    public static IQueryable<FundMovement> Create(ApplicationDbContext dbContext)
         => dbContext.FundTransactions
             .Select(x => new FundMovement
             {
                 FundId = x.FundId,
                 BudgetId = x.Fund.BudgetId,
                 LedgerId = x.Fund.Budget.LedgerId,
-                Currency = x.Value.Currency,
-                Amount = x.Value.Amount,
-                Date = x.Date,
+                Currency = x.Allocation.Currency,
+                Amount = x.Amount,
+                Date = x.Allocation.Date,
                 IsInitial = x.Allocation.IsInitial,
                 IsSpending = false
             })

@@ -78,7 +78,7 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         await IncomeAsync(ledger, 100);
-        await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(50, "USD"), DateTimeOffset.UtcNow, "Dollars"));
+        await Mediator.Send(new CreateExpense(ledger.Accounts.Single().Id, new(50, "USD"), DateTimeOffset.UtcNow, "Dollars"));
         var id = await AllocateAsync(ledger, 100, ("Food", 100));
 
         // Act
@@ -139,7 +139,7 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        var incomeId = await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
+        var incomeId = await Mediator.Send(new CreateExpense(ledger.Accounts.Single().Id, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
             Allocation: new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Remainder)])));
         var allocation = (await EntityStore.GetAsync<Allocation>(x => x.IncomeId == incomeId, default)).Single();
         var command = new UpdateAllocationCommand(ledger.Id, allocation.Id, "EUR", 10,
@@ -348,7 +348,7 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     }
 
     private async Task IncomeAsync(LedgerDTO ledger, decimal amount)
-        => await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(amount, "EUR"), DateTimeOffset.UtcNow, "Income"));
+        => await Mediator.Send(new CreateExpense(ledger.Accounts.Single().Id, new(amount, "EUR"), DateTimeOffset.UtcNow, "Income"));
 
     private async Task<Guid> AllocateAsync(LedgerDTO ledger, decimal amount, params (string Fund, decimal Amount)[] lines)
         => await Mediator.Send(new CreateAllocationCommand(ledger.Id, "EUR",

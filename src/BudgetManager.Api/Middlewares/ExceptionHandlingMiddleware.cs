@@ -1,5 +1,6 @@
 using System.Net;
 using BudgetManager.Application.Validators;
+using BudgetManager.Domain;
 
 namespace BudgetManager.Api.Middlewares;
 
@@ -16,6 +17,10 @@ public class ExceptionHandlingMiddleware(RequestDelegate next)
             await Set(context, ex.Message, HttpStatusCode.NotFound);
         }
         catch (ValidationException ex)
+        {
+            await Set(context, ex.Message, HttpStatusCode.UnprocessableEntity);
+        }
+        catch (DomainException ex)
         {
             await Set(context, ex.Message, HttpStatusCode.UnprocessableEntity);
         }

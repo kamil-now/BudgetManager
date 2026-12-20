@@ -23,7 +23,7 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         var seed = await SeedAsync();
 
         // Act
-        var id = await Mediator.Send(new CreateAccountTransactionCommand(
+        var id = await Mediator.Send(new CreateExpense(
             seed.AccountId, new(1000, "EUR"), DateTimeOffset.UtcNow, "Salary",
             Allocation: new AllocationDTO(TemplateId: seed.Template)));
 
@@ -44,7 +44,7 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         await Mediator.Send(new UpdateBudgetCommand(seed.Travel, "Travel", [new(seed.Flights, "Flights", true), new(seed.Hotels, "Hotels")]));
 
         // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new CreateAccountTransactionCommand(
+        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new CreateExpense(
             seed.AccountId, new(1000, "EUR"), DateTimeOffset.UtcNow, "Salary",
             Allocation: new AllocationDTO(TemplateId: seed.Template))));
         ex.Message.ShouldBe("An archived fund cannot get new money.");
@@ -57,12 +57,12 @@ public class LedgerTemplateAllocationTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var seed = await SeedAsync();
         var date = DateTimeOffset.UtcNow;
-        var id = await Mediator.Send(new CreateAccountTransactionCommand(
+        var id = await Mediator.Send(new CreateExpense(
             seed.AccountId, new(100, "EUR"), date, "Salary",
             Allocation: new AllocationDTO(Lines: [new(seed.Food, 0, AllocationType.Fixed, 100), new(seed.Food, 1, AllocationType.Remainder)])));
 
         // Act
-        await Mediator.Send(new UpdateAccountTransactionCommand(id, seed.AccountId, new(1000, "EUR"), date, "Salary",
+        await Mediator.Send(new UpdateExpenseCommand(id, seed.AccountId, new(1000, "EUR"), date, "Salary",
             Allocation: new AllocationDTO(TemplateId: seed.Template)));
 
         // Assert

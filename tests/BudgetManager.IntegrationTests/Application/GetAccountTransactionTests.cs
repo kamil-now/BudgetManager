@@ -40,7 +40,7 @@ public class GetAccountTransactionTests(ITestOutputHelper testOutputHelper, Appl
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var accountId = ledger.Accounts.Single().Id;
-        var id = await Mediator.Send(new CreateAccountTransactionCommand(
+        var id = await Mediator.Send(new CreateExpense(
             accountId, new(-30, "EUR"), DateTimeOffset.UtcNow, "Groceries", FundId: FundId(ledger, "Food")));
 
         // Act
@@ -87,7 +87,7 @@ public class GetAccountTransactionTests(ITestOutputHelper testOutputHelper, Appl
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var accountId = ledger.Accounts.Single().Id;
-        var id = await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(-30, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
+        var id = await Mediator.Send(new CreateExpense(accountId, new(-30, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
 
         // Act
         var result = await Mediator.Send(new GetAccountTransactionQuery(accountId, id));
@@ -103,7 +103,7 @@ public class GetAccountTransactionTests(ITestOutputHelper testOutputHelper, Appl
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var accountId = ledger.Accounts.Single().Id;
-        var id = await Mediator.Send(new CreateAccountTransactionCommand(
+        var id = await Mediator.Send(new CreateExpense(
             accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
             Allocation: new BudgetManager.Application.Models.AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 60), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)])));
 

@@ -2,6 +2,7 @@
   <app-modal
     size="sm"
     [danger]="true"
+    [hideSubmit]="blocked()"
     [title]="'budgetDelete.title' | t"
     [submitLabel]="'delete.submit' | t"
     [busyLabel]="'delete.busy' | t"
@@ -10,17 +11,11 @@
     (closed)="closed.emit()"
     (submitted)="confirm()"
   >
-    <p>{{ 'budgetDelete.body' | t: { name: b.name } }}</p>
-    @if (balance().length > 0) {
-      <ul class="split-grid" [attr.aria-label]="'budgetDelete.balance' | t">
-        @for (line of balance(); track line.currency) {
-          <li>
-            <span class="name">{{ b.name }}</span>
-            <span class="amount">{{ line.text }}</span>
-          </li>
-        }
-      </ul>
+    @if (blocked()) {
+      <p>{{ 'budgetDelete.hasAllocations' | t: { name: b.name } }}</p>
+    } @else {
+      <p>{{ 'budgetDelete.body' | t: { name: b.name } }}</p>
+      <div class="muted small">{{ 'delete.cannotUndo' | t }}</div>
     }
-    <div class="muted small">{{ 'delete.cannotUndo' | t }}</div>
   </app-modal>
 }

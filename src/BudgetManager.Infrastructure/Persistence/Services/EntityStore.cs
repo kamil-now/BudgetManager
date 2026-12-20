@@ -19,20 +19,10 @@ public class EntityStore(ApplicationDbContext dbContext) : IEntityStore
         {
             throw new ConflictException(ConcurrencyMessage(ex));
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } unique)
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            throw new ConflictException($"The record conflicts with an existing one ({unique.ConstraintName}).");
+            throw new ConflictException("The record conflicts with an existing one.");
         }
-    }
-
-    private static string ConcurrencyMessage(DbUpdateConcurrencyException ex)
-    {
-        var entry = ex.Entries.FirstOrDefault();
-
-        if (entry?.Entity is not Entity entity)
-            return "The record was modified by another request.";
-
-        return $"{entry.Entity.GetType().Name} {entity.Id} was modified by another request.";
     }
 
     public async Task<T> RunInTransactionAsync<T>(Func<Task<T>> action, CancellationToken cancellationToken = default)
@@ -59,39 +49,8 @@ public class EntityStore(ApplicationDbContext dbContext) : IEntityStore
             return true;
         }, cancellationToken);
 
-    public async Task DeleteUserAsync(Guid userId, CancellationToken cancellationToken = default)
-    {
-        // Bulk deletes skip the change tracker, so children go first; the Restrict keys would refuse any other order.
-        // Not for entities with owned Money (AccountTransaction, FundTransaction): they go with their account / fund / allocation.
-        await dbContext.AccountTransfers
-            .Where(x => x.Income.Account.Ledger.OwnerId == userId || x.Expense.Account.Ledger.OwnerId == userId)
-            .ExecuteDeleteAsync(cancellationToken);
-        await dbContext.Accounts.Where(x => x.Ledger.OwnerId == userId).ExecuteDeleteAsync(cancellationToken);
-        await dbContext.Budgets.Where(x => x.Ledger.OwnerId == userId).ExecuteDeleteAsync(cancellationToken);
-        await dbContext.Allocations.Where(x => x.Ledger.OwnerId == userId).ExecuteDeleteAsync(cancellationToken);
-        await dbContext.Ledgers.Where(x => x.OwnerId == userId).ExecuteDeleteAsync(cancellationToken);
-        await dbContext.Users.Where(x => x.Id == userId).ExecuteDeleteAsync(cancellationToken);
-
-        dbContext.ChangeTracker.Clear();
-    }
-
-    public async Task DeleteExpiredSessionsAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        // a bulk delete, so rows another request already deleted do not fail it
-        await dbContext.Sessions
-            .Where(x => x.UserId == userId && x.ExpiresAt <= now)
-            .ExecuteDeleteAsync(cancellationToken);
-
-        dbContext.ChangeTracker.Clear();
-    }
-
     public async Task<T> CreateAsync<T>(T entity, CancellationToken cancellationToken) where T : Entity
     {
-        if (entity is null)
-        {
-            throw new ArgumentNullException(nameof(entity), "Entity cannot be null");
-        }
-
         await dbContext.Set<T>().AddAsync(entity, cancellationToken);
 
         return entity;
@@ -108,7 +67,7 @@ public class EntityStore(ApplicationDbContext dbContext) : IEntityStore
           ?? throw new NotFoundException($"Entity of type '{typeof(T).Name}' with ID '{id}' not found.");
     }
 
-    public async Task<T> GetAsync<T>(Guid id, IEnumerable<Expression<Func<T, object>>> includes, CancellationToken cancellationToken) where T : Entity
+    public async Task<T> GetAsync<T>(Guid id, IEnumerable<Expression<Func<T, object?>>> includes, CancellationToken cancellationToken) where T : Entity
     {
         if (id == Guid.Empty)
         {
@@ -130,6 +89,17 @@ public class EntityStore(ApplicationDbContext dbContext) : IEntityStore
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<T>> GetAsync<T>(Expression<Func<T, bool>> predicate, IEnumerable<Expression<Func<T, object?>>> includes, CancellationToken cancellationToken) where T : Entity
+    {
+        return await includes
+            .Aggregate(dbContext.Set<T>().AsQueryable(), (current, include) => current.Include(include))
+            .Where(predicate)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<decimal> SumAsync<T>(Expression<Func<T, bool>> predicate, Expression<Func<T, decimal>> selector, CancellationToken cancellationToken) where T : Entity
+        => await dbContext.Set<T>().Where(predicate).SumAsync(selector, cancellationToken);
+
     public async Task<bool> ExistsAsync<T>(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken) where T : Entity
     {
         ArgumentNullException.ThrowIfNull(predicate);
@@ -139,12 +109,24 @@ public class EntityStore(ApplicationDbContext dbContext) : IEntityStore
 
     public async Task DeleteAsync<T>(Guid id, CancellationToken cancellationToken = default) where T : Entity
     {
-        if (id == Guid.Empty)
-        {
-            throw new ArgumentException("ID cannot be empty", nameof(id));
-        }
-
         var entity = await GetAsync<T>(id, cancellationToken);
         dbContext.Set<T>().Remove(entity);
+    }
+
+    public async Task ExecuteDeleteAsync<T>(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken) where T : Entity
+    {
+        await dbContext.Set<T>().Where(predicate).ExecuteDeleteAsync(cancellationToken);
+
+        dbContext.ChangeTracker.Clear();
+    }
+
+    private static string ConcurrencyMessage(DbUpdateConcurrencyException ex)
+    {
+        var entry = ex.Entries?[0];
+
+        if (entry?.Entity is not Entity entity)
+            return "The record was modified by another request.";
+
+        return $"{entry.Entity.GetType().Name} {entity.Id} was modified by another request.";
     }
 }

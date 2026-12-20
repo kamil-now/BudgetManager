@@ -1,4 +1,5 @@
 using BudgetManager.Application.Interfaces;
+using BudgetManager.Application.Models;
 using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,7 +7,7 @@ namespace BudgetManager.Infrastructure.Persistence.Readers;
 
 public sealed class LedgerListReader(ApplicationDbContext dbContext) : ILedgerListReader
 {
-    public async Task<IReadOnlyList<LedgerListItem>> ReadAllAsync(Guid ownerId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<LedgerListItemDTO>> ReadAllAsync(Guid ownerId, CancellationToken cancellationToken = default)
     {
         var ledgers = await dbContext.Ledgers
             .AsNoTracking()
@@ -23,9 +24,11 @@ public sealed class LedgerListReader(ApplicationDbContext dbContext) : ILedgerLi
                 .ToArrayAsync(cancellationToken))
             .ToLookup(x => x.LedgerId);
 
-        return [.. ledgers.Select(x => new LedgerListItem(
-            x.Id,
-            x.Name,
-            new Balance(totals[x.Id].ToDictionary(t => t.Currency, t => t.Amount))))];
+        return [.. ledgers.Select(x => new LedgerListItemDTO
+        {
+            Id = x.Id,
+            Name = x.Name,
+            Balance = new Balance(totals[x.Id].Select(t => new Money(t.Amount, t.Currency)))
+        })];
     }
 }

@@ -2,7 +2,6 @@ using System.Linq.Expressions;
 using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
-using BudgetManager.Domain.Services;
 
 namespace BudgetManager.Domain.Entities;
 
@@ -15,9 +14,6 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
 
     public bool IsInitial { get; private set; }
 
-    /// <summary>
-    /// The income this allocation splits; the allocation takes its date and is deleted with it.
-    /// </summary>
     public Guid? IncomeId { get; private set; }
 
     public Ledger Ledger { get; private set; } = null!;
@@ -25,75 +21,123 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
     public List<AllocationStep> Steps { get; private set; } = [];
     public List<FundTransaction> Transactions { get; private set; } = [];
 
-    public decimal Total => Transactions.Sum(x => x.Value.Amount);
+    public decimal Total => Transactions.Sum(x => x.Amount);
 
-    public static Expression<Func<Allocation, Guid>> OwnerId => x => x.Ledger.OwnerId;
+    public static Expression<Func<Allocation, Guid>> OwnerSelector => x => x.Ledger.OwnerId;
 
     private Allocation() { }
 
-    public static Allocation Create(Guid ledgerId, Money total, DateTimeOffset date, IReadOnlyList<AllocationRule> steps, string? title = null)
-        => New(ledgerId, total, date, false, title, steps);
-
-    public static Allocation CreateInitial(Guid ledgerId, string currency, IEnumerable<FundAmount> amounts)
-    {
-        var fixedAmounts = amounts.ToArray();
-        var steps = fixedAmounts.Select((x, i) => new AllocationRule(x.FundId, i, AllocationType.Fixed, x.Amount)).ToArray();
-        return New(ledgerId, new Money(fixedAmounts.Sum(x => x.Amount), currency), default, true, null, steps);
-    }
-
-    public static Allocation CreateForIncome(Guid ledgerId, AccountTransaction income, IReadOnlyList<AllocationRule> steps)
-    {
-        if (income.Value.Amount <= 0)
-        {
-            throw new InvalidOperationException("Only an income can be allocated to funds.");
-        }
-
-        var allocation = New(ledgerId, income.Value, income.Date, false, null, steps);
-        allocation.IncomeId = income.Id;
-        return allocation;
-    }
-
-    public void Update(string currency, DateTimeOffset date, string? title)
-    {
-        if (IsInitial && date != Date)
-        {
-            throw new InvalidOperationException($"Initial allocation {Id} date cannot be changed.");
-        }
-
-        Currency = currency;
-        Date = date;
-        Title = title;
-
-        foreach (var transaction in Transactions)
-        {
-            transaction.Date = date;
-        }
-    }
-
-    public void Split(IReadOnlyList<AllocationRule> steps, decimal total)
-    {
-        Steps = [.. steps.Select(x => AllocationStep.Create(Id, x))];
-        Transactions = [.. AllocationCalculator.Allocate(total, steps)
-            .Select(x => FundTransaction.Allocate(x.FundId, new Money(x.Amount, Currency), this))];
-    }
-
-    private static Allocation New(
+    public static Allocation Create(
         Guid ledgerId,
         Money total,
-        DateTimeOffset date,
-        bool isInitial,
+        DateTimeOffset? date,
         string? title,
-        IReadOnlyList<AllocationRule> steps)
+        IEnumerable<Step> steps,
+        IReadOnlyCollection<Fund> funds)
     {
         var allocation = new Allocation
         {
             LedgerId = ledgerId,
             Currency = total.Currency,
-            Date = date,
-            Title = title,
-            IsInitial = isInitial
+            Date = date ?? new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero),
+            Title = title
         };
-        allocation.Split(steps, total.Amount);
+        allocation.Split(total, new AllocationPipeline(steps), funds);
         return allocation;
+    }
+
+    public static Allocation CreateInitial(Guid ledgerId, string currency, IEnumerable<FundAmount> amounts)
+    {
+        var fundAmounts = amounts.ToArray();
+        var allocation = new Allocation
+        {
+            LedgerId = ledgerId,
+            Currency = currency,
+            IsInitial = true
+        };
+        allocation.Steps = [.. fundAmounts.Select((x, i) => AllocationStep.Create(allocation.Id, new Step(x.FundId, i, AllocationStepType.Fixed, x.Amount)))];
+        allocation.Transactions = [.. fundAmounts.Select(x => FundTransaction.Allocate(x.FundId, x.Amount, allocation))];
+        return allocation;
+    }
+
+    /// <summary>
+    /// Needs the income's <see cref="AccountTransaction.Account"/> loaded.
+    /// </summary>
+    public static Allocation CreateForIncome(AccountTransaction income, IEnumerable<Step> steps, IReadOnlyCollection<Fund> funds)
+    {
+        var pipeline = new AllocationPipeline(steps);
+        if (income.Value.Amount <= 0)
+        {
+            throw new DomainException("Only an income can be allocated to funds.");
+        }
+        if (income.IsInitial)
+        {
+            throw new DomainException("Initial balance cannot be allocated to funds.");
+        }
+        if (pipeline.TakesBack)
+        {
+            throw new DomainException("Allocation step amount must be greater than zero.");
+        }
+
+        var allocation = new Allocation
+        {
+            LedgerId = income.Account.LedgerId,
+            Currency = income.Value.Currency,
+            Date = income.Date,
+            IncomeId = income.Id
+        };
+        allocation.Split(income.Value, pipeline, funds);
+        return allocation;
+    }
+
+    public void Update(Money total, DateTimeOffset date, string? title, IEnumerable<Step> steps, IReadOnlyCollection<Fund> funds)
+    {
+        EnsureNotOfIncome();
+        if (IsInitial && date != Date)
+        {
+            throw new DomainException("Initial allocation date cannot be changed.");
+        }
+
+        Currency = total.Currency;
+        Date = date;
+        Title = title;
+        Split(total, new AllocationPipeline(steps), funds);
+    }
+
+    public void EnsureNotOfIncome()
+    {
+        if (IncomeId is not null)
+        {
+            throw new DomainException("Allocation of an income can only be changed through the income.");
+        }
+    }
+
+    public void FollowIncome(AccountTransaction income)
+    {
+        if (income.Value.Currency != Currency || income.Value.Amount <= 0 || income.Value.Amount < Total)
+        {
+            throw new DomainException("Transaction has fund allocations; send a new allocation.");
+        }
+
+        Date = income.Date;
+    }
+
+    private void Split(Money total, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)
+    {
+        pipeline.EnsureFundsOfLedger(LedgerId, funds);
+
+        var shares = pipeline.Allocate(total);
+        if (shares.Count == 0)
+        {
+            throw new DomainException("Allocation does not allocate anything to funds.");
+        }
+        var archived = funds.Where(x => x.IsArchived).Select(x => x.Id).ToHashSet();
+        if (shares.Any(x => x.Amount > 0 && archived.Contains(x.FundId)))
+        {
+            throw new DomainException("An archived fund cannot get new money.");
+        }
+
+        Steps = [.. pipeline.Steps.Select(x => AllocationStep.Create(Id, x))];
+        Transactions = [.. shares.Select(x => FundTransaction.Allocate(x.FundId, x.Amount, this))];
     }
 }

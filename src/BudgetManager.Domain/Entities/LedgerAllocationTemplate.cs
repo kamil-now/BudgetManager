@@ -1,45 +1,50 @@
 using System.Linq.Expressions;
+using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
-using BudgetManager.Domain.Services;
 
 namespace BudgetManager.Domain.Entities;
 
-/// <summary>
-/// A named pipeline that splits an income between funds of any of the ledger's budgets: the lines run in sequence
-/// order, each on what the lines before it left.
-/// </summary>
-public class LedgerAllocationTemplate : Entity, IAccessControlled<LedgerAllocationTemplate>
+public class AllocationTemplate : Entity, IAccessControlled<AllocationTemplate>
 {
-    public required Guid LedgerId { get; set; }
-    public required string Name { get; set; }
+    public required Guid LedgerId { get; init; }
+    public string Name { get; private set; } = null!;
 
-    public Ledger Ledger { get; set; } = null!;
+    public Ledger Ledger { get; private set; } = null!;
 
-    public virtual ICollection<LedgerAllocationTemplateLine> Lines { get; set; } = [];
+    public virtual ICollection<AllocationTemplateStep> Steps { get; private set; } = [];
 
-    public static Expression<Func<LedgerAllocationTemplate, Guid>> OwnerId => x => x.Ledger.OwnerId;
+    public static Expression<Func<AllocationTemplate, Guid>> OwnerSelector => x => x.Ledger.OwnerId;
 
-    public static LedgerAllocationTemplate Create(Guid ledgerId, string name, IEnumerable<AllocationRule> lines)
+    internal static AllocationTemplate Create(Guid ledgerId, string name, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)
     {
-        var template = new LedgerAllocationTemplate { LedgerId = ledgerId, Name = name };
-        foreach (var line in lines)
-        {
-            template.Lines.Add(LedgerAllocationTemplateLine.Create(template.Id, line));
-        }
+        EnsureValid(ledgerId, pipeline, funds);
+
+        var template = new AllocationTemplate { LedgerId = ledgerId, Name = name };
+        template.Steps = [.. pipeline.Steps.Select(x => AllocationTemplateStep.Create(template.Id, x))];
         return template;
     }
 
-    public void ReplaceLines(IEnumerable<AllocationRule> lines)
+    internal void Update(string name, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)
     {
-        Lines = [.. lines.Select(x => LedgerAllocationTemplateLine.Create(Id, x))];
+        EnsureValid(LedgerId, pipeline, funds);
+
+        Name = name;
+        Steps = [.. pipeline.Steps.Select(x => AllocationTemplateStep.Create(Id, x))];
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    public IReadOnlyList<AllocationRule> ToRules() => [.. Lines.Select(x => x.ToRule()).OrderBy(x => x.Sequence)];
+    private static void EnsureValid(Guid ledgerId, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)
+    {
+        pipeline.EnsureFundsOfLedger(ledgerId, funds);
 
-    /// <summary>
-    /// The smallest amount that funds every fixed line of the template fully.
-    /// </summary>
-    public decimal MinimumAmount() => AllocationCalculator.Minimum(ToRules());
+        if (pipeline.TakesBack || pipeline.Steps.Any(x => x is { Type: AllocationStepType.Fixed, Value: 0 }))
+        {
+            throw new DomainException("Allocation step amount must be greater than zero.");
+        }
+        if (pipeline.Steps.Any(x => x is { Type: AllocationStepType.Percent, Value: 0 }))
+        {
+            throw new DomainException("Allocation step percent must be greater than zero.");
+        }
+    }
 }

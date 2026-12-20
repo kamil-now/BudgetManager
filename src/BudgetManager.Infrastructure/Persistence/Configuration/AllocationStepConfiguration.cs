@@ -17,7 +17,7 @@ public class AllocationStepConfiguration : IEntityTypeConfiguration<AllocationSt
             .HasPrecision(Constants.MoneyPrecision, Constants.MoneyDecimalPlaces);
 
         builder.HasOne(x => x.Fund)
-            .WithMany()
+            .WithMany(x => x.AllocationSteps)
             .HasForeignKey(x => x.FundId)
             .OnDelete(DeleteBehavior.Cascade);
     }

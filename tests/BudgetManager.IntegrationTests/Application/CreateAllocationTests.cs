@@ -224,7 +224,7 @@ public class CreateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(-100, "EUR"), DateTimeOffset.UtcNow, "Expense"));
+        await Mediator.Send(new CreateExpense(ledger.Accounts.Single().Id, new(-100, "EUR"), DateTimeOffset.UtcNow, "Expense"));
         var command = new CreateAllocationCommand(ledger.Id, "EUR", new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)]), Amount: 10);
 
         // Act
@@ -516,7 +516,7 @@ public class CreateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     }
 
     private async Task IncomeAsync(LedgerDTO ledger, decimal amount)
-        => await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(amount, "EUR"), DateTimeOffset.UtcNow, "Income"));
+        => await Mediator.Send(new CreateExpense(ledger.Accounts.Single().Id, new(amount, "EUR"), DateTimeOffset.UtcNow, "Income"));
 
     private async Task ArchiveFundAsync(LedgerDTO ledger, string fund)
     {

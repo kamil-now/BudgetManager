@@ -72,7 +72,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         var ledger = await SeedLedgerAsync("Food");
         var cash = ledger.Accounts.Single().Id;
         var food = FundId(ledger, "Food");
-        await Mediator.Send(new CreateAccountTransactionCommand(cash, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary"));
+        await Mediator.Send(new CreateExpense(cash, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary"));
         await Mediator.Send(new CreateAllocationCommand(ledger.Id, "EUR", new(Lines: [new(food, 0, AllocationType.Fixed, 30), new(food, 1, AllocationType.Remainder)]), Amount: 30));
         await Mediator.Send(new CreateAllocationCommand(ledger.Id, "EUR", new(Lines: [new(food, 0, AllocationType.Fixed, 20), new(food, 1, AllocationType.Remainder)]), Amount: 20));
 
@@ -323,7 +323,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         await IncomeAsync(ledger, 100, January, ("Food", 30));
-        await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(20, "USD"), January, "Salary",
+        await Mediator.Send(new CreateExpense(ledger.Accounts.Single().Id, new(20, "USD"), January, "Salary",
             Allocation: new(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Remainder)])));
 
         // Act
@@ -402,7 +402,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         var allocated = allocations.Sum(x => x.Amount);
         if (allocated == 0)
         {
-            await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(amount, "EUR"), date, "Salary"));
+            await Mediator.Send(new CreateExpense(accountId, new(amount, "EUR"), date, "Salary"));
             return;
         }
 
@@ -411,15 +411,15 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
             .. allocations.Select((x, i) => new AllocationStepDTO(FundId(ledger, x.Fund), i, AllocationType.Fixed, x.Amount)),
             new(FundId(ledger, allocations[^1].Fund), allocations.Length, AllocationType.Remainder)
         ];
-        await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(allocated, "EUR"), date, "Salary", Allocation: new(Lines: lines)));
+        await Mediator.Send(new CreateExpense(accountId, new(allocated, "EUR"), date, "Salary", Allocation: new(Lines: lines)));
         if (amount > allocated)
         {
-            await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(amount - allocated, "EUR"), date, "Salary"));
+            await Mediator.Send(new CreateExpense(accountId, new(amount - allocated, "EUR"), date, "Salary"));
         }
     }
 
     private async Task ExpenseAsync(LedgerDTO ledger, decimal amount, DateTimeOffset date, string fund)
-        => await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(amount, "EUR"), date, "Lunch", FundId: FundId(ledger, fund)));
+        => await Mediator.Send(new CreateExpense(ledger.Accounts.Single().Id, new(amount, "EUR"), date, "Lunch", FundId: FundId(ledger, fund)));
 
     private async Task<Account> CreateAccountAsync(Guid ownerId, Guid? ledgerId = null)
     {

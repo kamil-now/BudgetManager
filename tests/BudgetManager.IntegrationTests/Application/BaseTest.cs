@@ -68,7 +68,7 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
         => (await Mediator.Send(new GetLedgerQuery(ledgerId))).Budgets.SelectMany(x => x.Funds).Single(x => x.Id == fundId).Balance.GetValueOrDefault(currency);
 
     protected Task<Guid> CreateTemplateAsync(Guid ledgerId, string name, params AllocationStepDTO[] lines)
-        => Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledgerId, name, lines));
+        => Mediator.Send(new CreateAllocationTemplateCommand(ledgerId, name, lines));
 
     protected async Task<Guid> SeedAllocationAsync(Guid ledgerId, string currency, DateTimeOffset date, params FundAmount[] amounts)
     {

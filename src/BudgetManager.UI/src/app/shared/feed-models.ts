@@ -1,4 +1,5 @@
-import { FundAmountDTO, Money } from './models';
+import { AllocationDTO } from './allocation-models';
+import { Money } from './models';
 
 /** `FeedItemDTO.type` as the API serializes it (no `JsonStringEnumConverter`, so a number). */
 export const FeedItemType = {
@@ -12,13 +13,13 @@ export const FeedItemType = {
 export type FeedItemTypeName = keyof typeof FeedItemType;
 export type FeedItemTypeCode = (typeof FeedItemType)[FeedItemTypeName];
 
-export interface FeedAllocationDTO {
+export interface FeedFundTransactionDTO {
   id: string;
   fundId: string;
   fundName: string;
   budgetId: string;
   budgetName: string;
-  amount: Money;
+  value: Money;
 }
 
 export interface FeedItemDTO {
@@ -37,9 +38,9 @@ export interface FeedItemDTO {
   value: Money;
   received?: Money | null;
   /** True for any opening row (initial balance or initial allocation). */
-  isInitialBalance: boolean;
+  isInitial: boolean;
   allocated: number;
-  allocations: FeedAllocationDTO[];
+  fundTransactions: FeedFundTransactionDTO[];
 }
 
 export interface LedgerFeedPageDTO {
@@ -60,25 +61,17 @@ export interface FeedFilters {
 }
 
 export interface TransactionCopy {
+  id: string;
   accountId: string;
-  accountName?: string | null;
   value: Money;
   title?: string | null;
-  allocations?: FundAmountDTO[] | null;
+  allocated: boolean;
   fundId?: string | null;
 }
 
-export interface AllocationEdit {
-  id: string;
-  currency: string;
-  amount: number;
-  lines: FundAmountDTO[];
-  date: string;
-  title: string | null;
-  initial: boolean;
-}
+export type AllocationEdit = Omit<AllocationDTO, 'steps'>;
 
-export type AllocationCopy = Omit<AllocationEdit, 'id' | 'date' | 'initial'>;
+export type AllocationCopy = Omit<AllocationEdit, 'date' | 'isInitial'>;
 
 export interface TransferRef {
   id: string;

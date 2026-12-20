@@ -1,4 +1,3 @@
-using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -7,6 +6,8 @@ namespace BudgetManager.Infrastructure.Persistence.Configuration;
 
 public class SessionConfiguration : IEntityTypeConfiguration<Session>
 {
+    private const int SessionTokenHashLength = 64; // SHA-256 as hex
+
     public void Configure(EntityTypeBuilder<Session> builder)
     {
         builder.ToTable("Sessions");
@@ -15,7 +16,7 @@ public class SessionConfiguration : IEntityTypeConfiguration<Session>
 
         builder.Property(x => x.TokenHash)
             .IsRequired()
-            .HasMaxLength(Constants.SessionTokenHashLength);
+            .HasMaxLength(SessionTokenHashLength);
 
         builder.HasOne(x => x.User)
             .WithMany()

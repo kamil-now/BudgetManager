@@ -1,8 +1,8 @@
-using BudgetManager.Domain.Models;
+using BudgetManager.Application.Models;
 
 namespace BudgetManager.Application.Interfaces;
 
 public interface IBudgetReader
 {
-    Task<BudgetSummary?> ReadAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<BudgetDTO?> ReadAsync(Guid id, CancellationToken cancellationToken = default);
 }

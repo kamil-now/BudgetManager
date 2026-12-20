@@ -20,9 +20,7 @@ public abstract class Entity : IEquatable<Entity>
 
     public override bool Equals(object? obj)
     {
-        if (obj is not null && obj is Entity entity)
-            return Equals(entity);
-        return false;
+        return obj is Entity entity && Equals(entity);
     }
 
     public override int GetHashCode()

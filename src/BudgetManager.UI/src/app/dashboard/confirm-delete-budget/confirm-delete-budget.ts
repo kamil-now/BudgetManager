@@ -8,7 +8,6 @@ import { httpErrorMessage } from '../../shared/http-error';
 import { LedgerService } from '../../shared/ledger';
 import { Modal } from '../../shared/modal';
 import { BudgetDTO } from '../../shared/models';
-import { balanceLines } from '../../shared/money';
 
 @Component({
   selector: 'app-confirm-delete-budget',
@@ -26,7 +25,7 @@ export class ConfirmDeleteBudget {
 
   protected readonly submitting = signal(false);
   protected readonly error = signal('');
-  protected readonly balance = computed(() => balanceLines(this.budget()?.balance));
+  protected readonly blocked = computed(() => this.budget()?.funds.some((f) => f.hasAllocations) ?? false);
 
   constructor() {
     effect(() => {
@@ -38,7 +37,7 @@ export class ConfirmDeleteBudget {
 
   protected confirm(): void {
     const budget = this.budget();
-    if (!budget || this.submitting()) return;
+    if (!budget || this.submitting() || this.blocked()) return;
     this.error.set('');
     this.submitting.set(true);
     this.budgets

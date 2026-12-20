@@ -38,11 +38,11 @@ public class GetLedgersTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         var travel = await SeedLedgerAsync();
         var cash = household.Accounts.Single().Id;
         var card = await Mediator.Send(new CreateAccountCommand(household.Id, new(0, "EUR"), "Card"));
-        await Mediator.Send(new CreateAccountTransactionCommand(cash, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary"));
-        await Mediator.Send(new CreateAccountTransactionCommand(card, new(-30, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
-        await Mediator.Send(new CreateAccountTransactionCommand(cash, new(20, "USD"), DateTimeOffset.UtcNow, "Gift"));
-        await Mediator.Send(new CreateAccountTransactionCommand(travel.Accounts.Single().Id, new(50, "PLN"), DateTimeOffset.UtcNow, "Refund"));
-        await Mediator.Send(new CreateAccountTransactionCommand(travel.Accounts.Single().Id, new(-50, "PLN"), DateTimeOffset.UtcNow, "Tickets"));
+        await Mediator.Send(new CreateExpense(cash, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary"));
+        await Mediator.Send(new CreateExpense(card, new(-30, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
+        await Mediator.Send(new CreateExpense(cash, new(20, "USD"), DateTimeOffset.UtcNow, "Gift"));
+        await Mediator.Send(new CreateExpense(travel.Accounts.Single().Id, new(50, "PLN"), DateTimeOffset.UtcNow, "Refund"));
+        await Mediator.Send(new CreateExpense(travel.Accounts.Single().Id, new(-50, "PLN"), DateTimeOffset.UtcNow, "Tickets"));
 
         // Act
         var result = await Mediator.Send(new GetLedgersQuery());

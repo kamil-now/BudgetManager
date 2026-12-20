@@ -10,7 +10,11 @@ public class FundsController(IMediator mediator) : BaseController
     [HttpPut("{fundId}/move")]
     public async Task<ActionResult> MoveFund([FromRoute] Guid fundId, [FromBody] MoveFundCommand request)
     {
-        await mediator.Send(request with { FundId = fundId });
+        if (fundId != request.Id)
+        {
+            return BadRequest();
+        }
+        await mediator.Send(request);
         return NoContent();
     }
 }

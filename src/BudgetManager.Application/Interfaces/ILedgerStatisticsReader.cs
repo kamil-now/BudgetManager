@@ -1,8 +1,8 @@
-using BudgetManager.Domain.Models;
+using BudgetManager.Application.Models;
 
 namespace BudgetManager.Application.Interfaces;
 
 public interface ILedgerStatisticsReader
 {
-    Task<LedgerStatistics?> ReadAsync(Guid ledgerId, LedgerStatisticsFilters filters, CancellationToken cancellationToken = default);
+    Task<LedgerStatisticsDTO?> ReadAsync(Guid ledgerId, LedgerStatisticsFiltersDTO filters, CancellationToken cancellationToken = default);
 }

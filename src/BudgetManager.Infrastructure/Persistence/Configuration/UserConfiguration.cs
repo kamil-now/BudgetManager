@@ -10,6 +10,10 @@ namespace BudgetManager.Infrastructure.Persistence.Configuration;
 
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {
+    private const int HashedPasswordLength = 60;
+    private const int MaxPreferenceValueLength = 10;
+    private const int MaxFavoriteCurrenciesLength = Constants.MaxFavoriteCurrencies * (Constants.CurrencyCodeLength + 1) - 1; // comma-joined
+
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.ToTable("Users");
@@ -21,7 +25,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(x => x.HashedPassword)
             .IsRequired()
-            .HasMaxLength(Constants.HashedPasswordLength);
+            .HasMaxLength(HashedPasswordLength);
 
         builder.Property(x => x.Email)
             .HasMaxLength(Constants.MaxEmailLength)
@@ -32,11 +36,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         {
             preferences.Property(x => x.Theme)
                 .HasColumnName("Theme")
-                .HasMaxLength(Constants.MaxPreferenceValueLength)
+                .HasMaxLength(MaxPreferenceValueLength)
                 .IsRequired();
             preferences.Property(x => x.DateFormat)
                 .HasColumnName("DateFormat")
-                .HasMaxLength(Constants.MaxPreferenceValueLength)
+                .HasMaxLength(MaxPreferenceValueLength)
                 .IsRequired();
             preferences.Property(x => x.DefaultCurrency)
                 .HasColumnName("DefaultCurrency")
@@ -47,7 +51,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                 .HasConversion(
                     currencies => string.Join(',', currencies),
                     value => value.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList())
-                .HasMaxLength(Constants.MaxFavoriteCurrenciesLength)
+                .HasMaxLength(MaxFavoriteCurrenciesLength)
                 .IsRequired()
                 .Metadata.SetValueComparer(
                     new ValueComparer<List<string>>(
@@ -56,7 +60,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                     c => c.ToList()));
             preferences.Property(x => x.Language)
                 .HasColumnName("Language")
-                .HasMaxLength(Constants.MaxPreferenceValueLength)
+                .HasMaxLength(MaxPreferenceValueLength)
                 .IsRequired();
             preferences.Property(x => x.Dashboard)
                 .HasColumnName("Dashboard")

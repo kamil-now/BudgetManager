@@ -18,7 +18,7 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
-        var expense = await Mediator.Send(new CreateAccountTransactionCommand(cash, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
+        var expense = await Mediator.Send(new CreateExpense(cash, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
 
         // Act
         await Mediator.Send(new DeleteAccountTransactionCommand(cash, expense));
@@ -34,7 +34,7 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var cash = ledger.Accounts.Single().Id;
-        var income = await Mediator.Send(new CreateAccountTransactionCommand(cash, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
+        var income = await Mediator.Send(new CreateExpense(cash, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
             Allocation: new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 40), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)])));
         var allocation = (await EntityStore.GetAsync<Allocation>(x => x.IncomeId == income)).Single();
 
@@ -86,7 +86,7 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
         var card = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Card"));
-        var expense = await Mediator.Send(new CreateAccountTransactionCommand(cash, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
+        var expense = await Mediator.Send(new CreateExpense(cash, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
 
         // Act & Assert
         await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new DeleteAccountTransactionCommand(card, expense)));
@@ -99,7 +99,7 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
-        var expense = await Mediator.Send(new CreateAccountTransactionCommand(cash, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
+        var expense = await Mediator.Send(new CreateExpense(cash, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
 
         await MockAuthenticatedUserAsync();
 

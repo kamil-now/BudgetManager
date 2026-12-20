@@ -64,7 +64,7 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApiFixture f
     private async Task<Guid> CreateTransactionAsync(Guid accountId, decimal amount, string title, DateTimeOffset? date = null)
     {
         var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(amount, "EUR"), date ?? DateTimeOffset.UtcNow, title));
+            new CreateExpense(accountId, new(amount, "EUR"), date ?? DateTimeOffset.UtcNow, title));
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return await response.Content.ReadFromJsonAsync<Guid>();
     }

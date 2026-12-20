@@ -70,8 +70,8 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         var ledger = await SeedLedgerAsync("Food");
         var cash = ledger.Accounts.Single().Id;
         var card = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Card"));
-        var groceries = await Mediator.Send(new CreateAccountTransactionCommand(cash, new(-30, "EUR"), Today, "Groceries"));
-        await Mediator.Send(new CreateAccountTransactionCommand(card, new(-10, "EUR"), Today, "Bus"));
+        var groceries = await Mediator.Send(new CreateExpense(cash, new(-30, "EUR"), Today, "Groceries"));
+        await Mediator.Send(new CreateExpense(card, new(-10, "EUR"), Today, "Bus"));
 
         // Act
         var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new() { Search = search }));
@@ -104,8 +104,8 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
-        var discount = await Mediator.Send(new CreateAccountTransactionCommand(cash, new(-30, "EUR"), Today, "50% off"));
-        await Mediator.Send(new CreateAccountTransactionCommand(cash, new(-10, "EUR"), Today, "50 off"));
+        var discount = await Mediator.Send(new CreateExpense(cash, new(-30, "EUR"), Today, "50% off"));
+        await Mediator.Send(new CreateExpense(cash, new(-10, "EUR"), Today, "50 off"));
 
         // Act
         var result = await Mediator.Send(new GetLedgerFeedQuery(ledger.Id, new() { Search = "0%" }));
@@ -373,7 +373,7 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(100, "EUR"), Today, "Salary"));
+        await Mediator.Send(new CreateExpense(ledger.Accounts.Single().Id, new(100, "EUR"), Today, "Salary"));
         await Mediator.Send(new CreateAllocationCommand(ledger.Id, "EUR",
             new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)]), Date: Today, Title: "initial"));
 
@@ -658,7 +658,7 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
     }
 
     private async Task<Guid> IncomeAsync(Guid accountId, decimal amount, DateTimeOffset? date = null, AllocationDTO? allocation = null)
-        => await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(amount, "EUR"), date ?? Today, $"Transaction {amount}", Allocation: allocation));
+        => await Mediator.Send(new CreateExpense(accountId, new(amount, "EUR"), date ?? Today, $"Transaction {amount}", Allocation: allocation));
 
     private async Task<Guid> StandaloneAsync(Guid fundId, decimal amount, DateTimeOffset? date = null)
         => await AllocationAsync([new FundAmount(fundId, amount)], date);
@@ -670,7 +670,7 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
     }
 
     private async Task<Guid> PaidAsync(Guid accountId, Guid fundId, decimal amount, DateTimeOffset? date = null)
-        => await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(-amount, "EUR"), date ?? Today, $"Paid {amount}", FundId: fundId));
+        => await Mediator.Send(new CreateExpense(accountId, new(-amount, "EUR"), date ?? Today, $"Paid {amount}", FundId: fundId));
 
     /// <summary>
     /// A template named after <paramref name="name"/> that splits evenly between <paramref name="funds"/> (up to two), the last one taking the rest; returns the template id.

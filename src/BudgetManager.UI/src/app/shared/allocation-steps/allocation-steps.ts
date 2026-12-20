@@ -14,7 +14,7 @@ import { translate } from '../../i18n/i18n';
 import { TranslatePipe } from '../../i18n/t.pipe';
 import {
   AllocationKind,
-  AllocationRule,
+  AllocationStep,
   StepProblem,
   kindOf,
   minimumAmount,
@@ -23,7 +23,7 @@ import {
   takesBack,
   toAllocationSteps,
 } from '../allocation';
-import { FundAmount } from '../allocation-models';
+import { AllocationStepDTO } from '../allocation-models';
 import { BudgetDTO, pickable } from '../models';
 import { formatAmount, formatMoney, formatNumber } from '../money';
 
@@ -52,7 +52,7 @@ export function firstFundId(budgets: readonly BudgetDTO[]): string {
   return pickable(budgets.flatMap((b) => b.funds))[0]?.id ?? '';
 }
 
-export interface StepDraft extends AllocationRule {
+export interface StepDraft extends AllocationStep {
   key: number;
 }
 
@@ -67,33 +67,15 @@ export function newStep(
   return { key: ++draftSeq, fundId, kind, value };
 }
 
-export function stepsFromLines(
-  lines: readonly {
-    fundId: string;
-    sequence: number;
-    type: number;
-    amount?: number | null;
-    percent?: number | null;
-  }[],
-): StepDraft[] {
-  return [...lines]
+export function stepsFrom(steps: readonly AllocationStepDTO[]): StepDraft[] {
+  return [...steps]
     .sort((a, b) => a.sequence - b.sequence)
-    .map((l) => {
-      const kind = kindOf(l.type);
-      return newStep(l.fundId, kind, (kind === 'Percent' ? l.percent : kind === 'Fixed' ? l.amount : null) ?? null);
-    });
+    .map((s) => newStep(s.fundId, kindOf(s.type), s.value));
 }
 
 /** The steps with the one that takes the rest at the end, which every pipeline needs. */
 export function withRemainder(steps: StepDraft[], fallbackFundId = ''): StepDraft[] {
   return steps.at(-1)?.kind === 'Remainder' ? steps : [...steps, newStep(fallbackFundId, 'Remainder')];
-}
-
-export function stepsFromAmounts(lines: readonly FundAmount[], fallbackFundId: string): StepDraft[] {
-  return withRemainder(
-    lines.map((a) => newStep(a.fundId, 'Fixed', a.amount)),
-    fallbackFundId,
-  );
 }
 
 export function stepProblemText(problem: StepProblem): string {
@@ -135,6 +117,7 @@ export class AllocationSteps {
   readonly sample = input<number | null>(null);
   readonly allowNegative = input(false);
   readonly allowZero = input(false);
+  readonly disabled = input(false);
 
   protected readonly id = `steps-${++hostSeq}`;
   /** The step added last in this editor; its fund is the default of the next one. */
@@ -152,8 +135,8 @@ export class AllocationSteps {
     return groups;
   });
 
-  private readonly lines = computed(() => toAllocationSteps(this.steps()));
-  protected readonly minimum = computed(() => (takesBack(this.steps()) ? 0 : minimumAmount(this.lines())));
+  private readonly allocationSteps = computed(() => toAllocationSteps(this.steps()));
+  protected readonly minimum = computed(() => (takesBack(this.steps()) ? 0 : minimumAmount(this.allocationSteps())));
   protected readonly problem = computed(() =>
     stepProblemText(stepsProblem(this.steps(), this.allowNegative(), this.allowZero())),
   );
@@ -161,7 +144,7 @@ export class AllocationSteps {
   protected readonly run = computed(() => {
     if (takesBack(this.steps())) return null;
     const sample = this.sample();
-    return runPipeline(sample !== null && sample > 0 ? sample : (this.minimum() ?? 0), this.lines());
+    return runPipeline(sample !== null && sample > 0 ? sample : (this.minimum() ?? 0), this.allocationSteps());
   });
 
   protected readonly belowMinimum = computed(() => {
@@ -193,7 +176,7 @@ export class AllocationSteps {
     this.focusAfterRender(`#${this.id}-add`);
   }
 
-  protected patch(key: number, patch: Partial<AllocationRule>): void {
+  protected patch(key: number, patch: Partial<AllocationStep>): void {
     this.steps.update((steps) => steps.map((s) => (s.key === key ? { ...s, ...patch } : s)));
   }
 

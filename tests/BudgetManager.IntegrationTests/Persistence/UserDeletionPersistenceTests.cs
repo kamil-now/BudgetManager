@@ -35,7 +35,7 @@ public class UserDeletionPersistenceTests(ITestOutputHelper testOutputHelper, Pe
         (await result.FundTransactions.AnyAsync(x => seed.FundIds.Contains(x.FundId))).ShouldBeFalse();
         (await result.AllocationSteps.AnyAsync(x => seed.FundIds.Contains(x.FundId))).ShouldBeFalse();
         (await result.Allocations.AnyAsync(x => x.LedgerId == seed.LedgerId)).ShouldBeFalse();
-        (await result.LedgerAllocationTemplates.AnyAsync(x => x.LedgerId == seed.LedgerId)).ShouldBeFalse();
+        (await result.AllocationTemplates.AnyAsync(x => x.LedgerId == seed.LedgerId)).ShouldBeFalse();
         (await result.LedgerAllocationTemplateLines.AnyAsync(x => seed.FundIds.Contains(x.FundId))).ShouldBeFalse();
     }
 
@@ -61,7 +61,7 @@ public class UserDeletionPersistenceTests(ITestOutputHelper testOutputHelper, Pe
         (await result.AllocationSteps.CountAsync(x => kept.FundIds.Contains(x.FundId))).ShouldBe(3);
         (await result.Allocations.AnyAsync(x => x.IncomeId != null && kept.TransactionIds.Contains(x.IncomeId.Value))).ShouldBeTrue();
         (await result.Allocations.AnyAsync(x => x.LedgerId == kept.LedgerId)).ShouldBeTrue();
-        (await result.LedgerAllocationTemplates.AnyAsync(x => x.LedgerId == kept.LedgerId)).ShouldBeTrue();
+        (await result.AllocationTemplates.AnyAsync(x => x.LedgerId == kept.LedgerId)).ShouldBeTrue();
         (await result.LedgerAllocationTemplateLines.AnyAsync(x => kept.FundIds.Contains(x.FundId))).ShouldBeTrue();
     }
 
@@ -90,7 +90,7 @@ public class UserDeletionPersistenceTests(ITestOutputHelper testOutputHelper, Pe
         var bank = new Account { LedgerId = ledger.Id, Name = "Bank" };
         var budget = new Budget { LedgerId = ledger.Id, Name = "Budget" };
         var fund = budget.AddFund("Food");
-        var template = LedgerAllocationTemplate.Create(ledger.Id, "Template", [new AllocationRule(fund.Id, 0, AllocationType.Fixed, 10), new AllocationRule(fund.Id, 1, AllocationType.Remainder, 0)]);
+        var template = AllocationTemplate.Create(ledger.Id, "Template", [new AllocationRule(fund.Id, 0, AllocationType.Fixed, 10), new AllocationRule(fund.Id, 1, AllocationType.Remainder, 0)]);
 
         var income = AccountTransaction.Create(cash.Id, new Money(100, "EUR"), DateTimeOffset.UtcNow, "Salary");
         var incomeAllocation = Allocation.CreateForIncome(ledger.Id, income, [new AllocationRule(fund.Id, 0, AllocationType.Fixed, 40)]);

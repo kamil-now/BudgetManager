@@ -12,63 +12,65 @@ public sealed class AccountTransfer : Entity, IAccessControlled<AccountTransfer>
     public AccountTransaction Income { get; private set; } = null!;
     public AccountTransaction Expense { get; private set; } = null!;
 
-    public static Expression<Func<AccountTransfer, Guid>> OwnerId => x => x.Expense.Account.Ledger.OwnerId;
+    public bool IsExchange => Expense.Value.Currency != Income.Value.Currency;
+
+    public static Expression<Func<AccountTransfer, Guid>> OwnerSelector => x => x.Expense.Account.Ledger.OwnerId;
 
     public static AccountTransfer Transfer(
-        Guid sourceAccountId,
-        Guid targetAccountId,
+        Account source,
+        Account target,
         Money value,
         DateTimeOffset date,
         string? title)
     {
-        EnsureValidTransfer(sourceAccountId, targetAccountId, value);
-        return Create(sourceAccountId, -value, targetAccountId, value, date, title);
+        EnsureValidTransfer(source, target, value);
+        return Create(source, -value, target, value, date, title);
     }
 
     public static AccountTransfer Exchange(
-        Guid sourceAccountId,
-        Guid targetAccountId,
+        Account source,
+        Account target,
         Money sell,
         Money buy,
         DateTimeOffset date,
         string? title)
     {
         EnsureValidExchange(sell, buy);
-        return Create(sourceAccountId, -sell, targetAccountId, buy, date, title);
+        return Create(source, -sell, target, buy, date, title);
     }
 
     public void UpdateTransfer(
-        Guid sourceAccountId,
-        Guid targetAccountId,
+        Account source,
+        Account target,
         Money value,
         DateTimeOffset date,
         string? title)
     {
-        EnsureValidTransfer(sourceAccountId, targetAccountId, value);
-        Set(sourceAccountId, -value, targetAccountId, value, date, title);
+        EnsureValidTransfer(source, target, value);
+        Set(source, -value, target, value, date, title);
     }
 
     public void UpdateExchange(
-        Guid sourceAccountId,
-        Guid targetAccountId,
+        Account source,
+        Account target,
         Money sell,
         Money buy,
         DateTimeOffset date,
         string? title)
     {
         EnsureValidExchange(sell, buy);
-        Set(sourceAccountId, -sell, targetAccountId, buy, date, title);
+        Set(source, -sell, target, buy, date, title);
     }
 
-    private static void EnsureValidTransfer(Guid sourceAccountId, Guid targetAccountId, Money value)
+    private static void EnsureValidTransfer(Account source, Account target, Money value)
     {
         if (value.Amount <= 0)
         {
-            throw new InvalidOperationException("Transfer value must be positive.");
+            throw new DomainException("Transfer value must be positive.");
         }
-        if (sourceAccountId == targetAccountId)
+        if (source.Id == target.Id)
         {
-            throw new InvalidOperationException("Transfer target account must be different from the source account.");
+            throw new DomainException("Transfer target account must be different from the source account.");
         }
     }
 
@@ -76,18 +78,18 @@ public sealed class AccountTransfer : Entity, IAccessControlled<AccountTransfer>
     {
         if (sell.Amount <= 0 || buy.Amount <= 0)
         {
-            throw new InvalidOperationException("Exchange sell and buy values must be positive.");
+            throw new DomainException("Exchange sell and buy values must be positive.");
         }
         if (sell.Currency == buy.Currency)
         {
-            throw new InvalidOperationException("Exchange sell and buy values cannot have the same currency.");
+            throw new DomainException("Buy and sell values cannot have the same currency.");
         }
     }
 
     private void Set(
-        Guid expenseAccountId,
+        Account expenseAccount,
         Money expenseValue,
-        Guid incomeAccountId,
+        Account incomeAccount,
         Money incomeValue,
         DateTimeOffset date,
         string? title)
@@ -97,20 +99,20 @@ public sealed class AccountTransfer : Entity, IAccessControlled<AccountTransfer>
             throw new InvalidOperationException($"Transactions of transfer {Id} are not loaded.");
         }
 
-        Expense.Set(expenseAccountId, expenseValue, date, title: null);
-        Income.Set(incomeAccountId, incomeValue, date, title);
+        Expense.Set(expenseAccount, expenseValue, date, title: null);
+        Income.Set(incomeAccount, incomeValue, date, title);
     }
 
     private static AccountTransfer Create(
-        Guid expenseAccountId,
+        Account expenseAccount,
         Money expenseValue,
-        Guid incomeAccountId,
+        Account incomeAccount,
         Money incomeValue,
         DateTimeOffset date,
         string? title)
     {
-        var expense = AccountTransaction.Create(expenseAccountId, expenseValue, date, title: null);
-        var income = AccountTransaction.Create(incomeAccountId, incomeValue, date, title);
+        var expense = AccountTransaction.Create(expenseAccount, expenseValue, date, title: null);
+        var income = AccountTransaction.Create(incomeAccount, incomeValue, date, title);
 
         return new AccountTransfer
         {

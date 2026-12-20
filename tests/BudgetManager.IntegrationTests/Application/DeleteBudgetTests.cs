@@ -85,7 +85,7 @@ public class DeleteBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         // Arrange
         await MockAuthenticatedUserAsync();
         var (ledger, travel) = await SeedWithTravelAsync();
-        var expense = await Mediator.Send(new CreateAccountTransactionCommand(
+        var expense = await Mediator.Send(new CreateExpense(
             ledger.Accounts.Single().Id, new(-30, "EUR"), DateTimeOffset.UtcNow, "Flight", FundId: FundId(ledger, "Flights")));
 
         // Act
@@ -134,5 +134,5 @@ public class DeleteBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     private Task<Guid> IncomeAsync(LedgerDTO ledger, decimal amount)
-        => Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(amount, "EUR"), DateTimeOffset.UtcNow, "Salary"));
+        => Mediator.Send(new CreateExpense(ledger.Accounts.Single().Id, new(amount, "EUR"), DateTimeOffset.UtcNow, "Salary"));
 }

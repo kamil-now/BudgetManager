@@ -55,7 +55,7 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
         var ledger = await CreateLedgerAsync();
         var accountId = ledger.Accounts.Single().Id;
         var create = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
+            new CreateExpense(accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
                 Allocation: new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)])));
         create.StatusCode.ShouldBe(HttpStatusCode.Created, await create.Content.ReadAsStringAsync());
         var id = await create.Content.ReadFromJsonAsync<Guid>();
@@ -88,7 +88,7 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
 
         // Act
         var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(-30, "EUR"), DateTimeOffset.UtcNow, "Groceries", FundId: food));
+            new CreateExpense(accountId, new(-30, "EUR"), DateTimeOffset.UtcNow, "Groceries", FundId: food));
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());

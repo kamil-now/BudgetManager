@@ -25,7 +25,11 @@ public class BudgetsController(IMediator mediator) : BaseController
     [HttpPut("{budgetId}")]
     public async Task<ActionResult> UpdateBudget([FromRoute] Guid budgetId, [FromBody] UpdateBudgetCommand request)
     {
-        await mediator.Send(request with { Id = budgetId });
+        if (budgetId != request.Id)
+        {
+            return BadRequest();
+        }
+        await mediator.Send(request);
         return NoContent();
     }
 
@@ -39,7 +43,11 @@ public class BudgetsController(IMediator mediator) : BaseController
     [HttpPut("{budgetId}/move")]
     public async Task<ActionResult> MoveBudget([FromRoute] Guid budgetId, [FromBody] MoveBudgetCommand request)
     {
-        await mediator.Send(request with { BudgetId = budgetId });
+        if (budgetId != request.Id)
+        {
+            return BadRequest();
+        }
+        await mediator.Send(request);
         return NoContent();
     }
 }

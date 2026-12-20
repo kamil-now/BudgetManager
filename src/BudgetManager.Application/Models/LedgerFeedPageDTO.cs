@@ -1,4 +1,3 @@
-using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 
 namespace BudgetManager.Application.Models;
@@ -20,8 +19,8 @@ public record FeedItemDTO(
     string? FundName,
     Money Value,
     Money? Received,
-    bool IsInitialBalance,
+    bool IsInitial,
     decimal Allocated,
-    IEnumerable<FeedAllocationDTO> Allocations);
+    IEnumerable<FeedFundTransactionDTO> FundTransactions);
 
-public record FeedAllocationDTO(Guid Id, Guid FundId, string FundName, Guid BudgetId, string BudgetName, Money Amount);
+public record FeedFundTransactionDTO(Guid Id, Guid FundId, string FundName, Guid BudgetId, string BudgetName, Money Value);

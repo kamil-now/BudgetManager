@@ -1,6 +1,6 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Queries;
-using BudgetManager.Domain.Models;
+using BudgetManager.Application.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,7 +13,7 @@ public class LedgersController(IMediator mediator) : BaseController
     public async Task<ActionResult> CreateLedger([FromBody] CreateLedgerCommand request)
     {
         var id = await mediator.Send(request);
-        return Ok(id);
+        return CreatedAtAction(nameof(GetLedger), new { id }, id);
     }
 
     [HttpGet]
@@ -31,7 +31,7 @@ public class LedgersController(IMediator mediator) : BaseController
     }
 
     [HttpGet("{id}/feed")]
-    public async Task<ActionResult> GetLedgerFeed([FromRoute] Guid id, [FromQuery] LedgerFeedFilters filters)
+    public async Task<ActionResult> GetLedgerFeed([FromRoute] Guid id, [FromQuery] LedgerFeedFiltersDTO filters)
     {
         var feed = await mediator.Send(new GetLedgerFeedQuery(id, filters));
         return Ok(feed);
@@ -40,15 +40,30 @@ public class LedgersController(IMediator mediator) : BaseController
     [HttpPost("{id}/allocations")]
     public async Task<ActionResult> CreateAllocation([FromRoute] Guid id, [FromBody] CreateAllocationCommand request)
     {
-        var allocationId = await mediator.Send(request with { LedgerId = id });
-        return Ok(allocationId);
+        if (id != request.LedgerId)
+        {
+            return BadRequest();
+        }
+        var allocationId = await mediator.Send(request);
+        return CreatedAtAction(nameof(GetAllocation), new { id, allocationId }, allocationId);
+    }
+
+    [HttpGet("{id}/allocations/{allocationId}")]
+    public async Task<ActionResult> GetAllocation([FromRoute] Guid id, [FromRoute] Guid allocationId)
+    {
+        var allocation = await mediator.Send(new GetAllocationQuery(id, allocationId));
+        return Ok(allocation);
     }
 
     [HttpPut("{id}/allocations/{allocationId}")]
     public async Task<ActionResult> UpdateAllocation([FromRoute] Guid id, [FromRoute] Guid allocationId, [FromBody] UpdateAllocationCommand request)
     {
-        await mediator.Send(request with { LedgerId = id, Id = allocationId });
-        return Ok();
+        if (id != request.LedgerId || allocationId != request.Id)
+        {
+            return BadRequest();
+        }
+        await mediator.Send(request);
+        return NoContent();
     }
 
     [HttpDelete("{id}/allocations/{allocationId}")]
@@ -61,33 +76,41 @@ public class LedgersController(IMediator mediator) : BaseController
     [HttpGet("{id}/allocationTemplates")]
     public async Task<ActionResult> GetAllocationTemplates([FromRoute] Guid id)
     {
-        var templates = await mediator.Send(new GetLedgerAllocationTemplatesQuery(id));
+        var templates = await mediator.Send(new GetAllocationTemplatesQuery(id));
         return Ok(templates);
     }
 
     [HttpPost("{id}/allocationTemplates")]
-    public async Task<ActionResult> CreateAllocationTemplate([FromRoute] Guid id, [FromBody] CreateLedgerAllocationTemplateCommand request)
+    public async Task<ActionResult> CreateAllocationTemplate([FromRoute] Guid id, [FromBody] CreateAllocationTemplateCommand request)
     {
-        var templateId = await mediator.Send(request with { LedgerId = id });
-        return CreatedAtAction(nameof(GetAllocationTemplates), new { id }, templateId);
+        if (id != request.LedgerId)
+        {
+            return BadRequest();
+        }
+        var templateId = await mediator.Send(request);
+        return StatusCode(StatusCodes.Status201Created, templateId);
     }
 
     [HttpPut("{id}/allocationTemplates/{templateId}")]
-    public async Task<ActionResult> UpdateAllocationTemplate([FromRoute] Guid id, [FromRoute] Guid templateId, [FromBody] UpdateLedgerAllocationTemplateCommand request)
+    public async Task<ActionResult> UpdateAllocationTemplate([FromRoute] Guid id, [FromRoute] Guid templateId, [FromBody] UpdateAllocationTemplateCommand request)
     {
-        await mediator.Send(request with { LedgerId = id, TemplateId = templateId });
+        if (id != request.LedgerId || templateId != request.Id)
+        {
+            return BadRequest();
+        }
+        await mediator.Send(request);
         return NoContent();
     }
 
     [HttpDelete("{id}/allocationTemplates/{templateId}")]
     public async Task<ActionResult> DeleteAllocationTemplate([FromRoute] Guid id, [FromRoute] Guid templateId)
     {
-        await mediator.Send(new DeleteLedgerAllocationTemplateCommand(id, templateId));
+        await mediator.Send(new DeleteAllocationTemplateCommand(id, templateId));
         return NoContent();
     }
 
     [HttpGet("{id}/statistics")]
-    public async Task<ActionResult> GetLedgerStatistics([FromRoute] Guid id, [FromQuery] LedgerStatisticsFilters filters)
+    public async Task<ActionResult> GetLedgerStatistics([FromRoute] Guid id, [FromQuery] LedgerStatisticsFiltersDTO filters)
     {
         var statistics = await mediator.Send(new GetLedgerStatisticsQuery(id, filters));
         return Ok(statistics);

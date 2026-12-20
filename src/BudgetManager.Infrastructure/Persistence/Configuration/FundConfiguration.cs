@@ -24,7 +24,7 @@ public class FundConfiguration : IEntityTypeConfiguration<Fund>
             .HasForeignKey(x => x.FundId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasMany(x => x.AllocationTemplateLines)
+        builder.HasMany(x => x.AllocationTemplateSteps)
             .WithOne(x => x.Fund)
             .HasForeignKey(x => x.FundId)
             .OnDelete(DeleteBehavior.Cascade);

@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using BudgetManager.Application.Interfaces;
+using BudgetManager.Domain.Entities;
+using BudgetManager.Domain.Interfaces;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
@@ -11,7 +13,7 @@ public class SessionAuthenticationHandler(
     ILoggerFactory logger,
     UrlEncoder encoder,
     ISessionTokenGenerator sessionTokens,
-    ISessionReader sessions) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    IRepository repository) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "Session";
     public const string CookieName = "budget-manager.session";
@@ -24,13 +26,15 @@ public class SessionAuthenticationHandler(
             return AuthenticateResult.NoResult();
         }
 
-        var userId = await sessions.ReadUserIdAsync(sessionTokens.Hash(token), DateTimeOffset.UtcNow, Context.RequestAborted);
-        if (userId == null)
+        var hash = sessionTokens.Hash(token);
+        var now = DateTimeOffset.UtcNow;
+        var session = (await store.GetAsync<Session>(x => x.TokenHash == hash && x.ExpiresAt > now, Context.RequestAborted)).SingleOrDefault();
+        if (session == null)
         {
             return AuthenticateResult.Fail("The session expired or was ended.");
         }
 
-        return AuthenticateResult.Success(new AuthenticationTicket(PrincipalOf(userId.Value), SchemeName));
+        return AuthenticateResult.Success(new AuthenticationTicket(PrincipalOf(session.UserId), SchemeName));
     }
 
     public static ClaimsPrincipal PrincipalOf(Guid userId)

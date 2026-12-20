@@ -32,7 +32,7 @@ public class DeleteTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
     private async Task<Guid> CreateTransactionAsync(Guid accountId)
     {
         var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
+            new CreateExpense(accountId, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return await response.Content.ReadFromJsonAsync<Guid>();
     }

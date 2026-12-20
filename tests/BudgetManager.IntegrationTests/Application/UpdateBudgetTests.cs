@@ -203,7 +203,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
-        var expense = await Mediator.Send(new CreateAccountTransactionCommand(
+        var expense = await Mediator.Send(new CreateExpense(
             ledger.Accounts.Single().Id, new(-20, "EUR"), DateTimeOffset.UtcNow, "Shop", FundId: FundId(ledger, "Food")));
 
         // Act
@@ -237,7 +237,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var food = FundId(ledger, "Food");
         await IncomeAsync(ledger, 100);
         await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(food, 50));
-        await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(-20, "EUR"), DateTimeOffset.UtcNow, "Shop", FundId: food));
+        await Mediator.Send(new CreateExpense(ledger.Accounts.Single().Id, new(-20, "EUR"), DateTimeOffset.UtcNow, "Shop", FundId: food));
 
         // Act
         await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(FundId(ledger, "Rent"), "Rent")]));
@@ -314,7 +314,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
 
         // Assert
         (await EntityStore.ExistsAsync<Fund>(x => x.Id == food)).ShouldBeTrue();
-        (await EntityStore.ExistsAsync<LedgerAllocationTemplate>(x => x.Id == template)).ShouldBeTrue();
+        (await EntityStore.ExistsAsync<AllocationTemplate>(x => x.Id == template)).ShouldBeTrue();
     }
 
     [Fact]
@@ -459,5 +459,5 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     private Task<Guid> IncomeAsync(LedgerDTO ledger, decimal amount)
-        => Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(amount, "EUR"), DateTimeOffset.UtcNow, "Salary"));
+        => Mediator.Send(new CreateExpense(ledger.Accounts.Single().Id, new(amount, "EUR"), DateTimeOffset.UtcNow, "Salary"));
 }

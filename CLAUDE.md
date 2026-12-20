@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 @README.md
 @GUIDELINES.md
 
-`GUIDELINES.md` is the source of truth for code style, test layout, and database rules — read it before adding entities, handlers, or tests.
+`GUIDELINES.md` is the source of truth for code style, test layout, and database rules. Before you report any code change as done, check every changed line against the Code Rules in `GUIDELINES.md` and fix each violation.
 
 ## Commands
 
@@ -45,16 +45,14 @@ Details beyond `README.md` and `GUIDELINES.md`:
 
 **Mediator** (`BudgetManager.Common/Mediator.cs`, not MediatR): `IRequest<TResponse>` / `IRequestHandler<,>`, resolved via reflection from the DI container and registered by `UseMediator()`. `BudgetManager.Common` is a global using in Api and Application, so `IMediator`/`IRequest` need no import. `Mediator.Send` calls `IRequestAuthorizer` (`Application/Security/RequestAuthorizer`) before the handler.
 
-**Exceptions map to status codes** in `ExceptionHandlingMiddleware`: `NotFoundException` 404, `ValidationException` 422, `AuthenticationException` 401, `AuthorizationException` 403. Nothing else is caught.
+**Exceptions map to status codes** in `ExceptionHandlingMiddleware`: `NotFoundException` 404, `ValidationException` and `DomainException` 422, `AuthenticationException` 401, `AuthorizationException` 403, `ConflictException` 409. Nothing else is caught.
 
-**Data access**: `IEntityStore` (`Domain/Interfaces`) is a generic facade over `ApplicationDbContext` for writes.
+**Data access**: `IEntityStore` (`Domain/Interfaces`) is a generic facade over `ApplicationDbContext`.
 
-**Authorization**: `MapControllers().RequireAuthorization()` makes every endpoint authenticated (`AuthController` is `[AllowAnonymous]`). The credential is the HttpOnly `budget-manager.session` cookie: `SessionAuthenticationHandler` (`Api/Services`) hashes it and finds the `Sessions` row through `ISessionReader` on every request; a session ends `SessionSettings:LifetimeDays` after login, logout deletes its row. Every unsafe request also needs the `X-XSRF-TOKEN` header matching the `XSRF-TOKEN` cookie (`AntiforgeryTokenMiddleware` issues it on every response, `AntiforgeryValidationMiddleware` answers 400 without it); Data Protection keys persist in `DataProtection:KeysPath` when it is set. Only `Ledger` stores `OwnerId`; other entities declare the path to it as `IAccessControlled<T>.OwnerPath` (`Account` → `x.Ledger.OwnerId`, `AccountTransaction` → `x.Account.Ledger.OwnerId`).
+**Authorization**: `MapControllers().RequireAuthorization()` makes every endpoint authenticated (`AuthController` is `[AllowAnonymous]`). The credential is the HttpOnly `budget-manager.session` cookie: `SessionAuthenticationHandler` (`Api/Services`) hashes it and finds the `Sessions` row on every request; a session ends `SessionSettings:LifetimeDays` after login, logout deletes its row. Every unsafe request also needs the `X-XSRF-TOKEN` header matching the `XSRF-TOKEN` cookie (`AntiforgeryTokenMiddleware` issues it on every response, `AntiforgeryValidationMiddleware` answers 400 without it); Data Protection keys persist in `DataProtection:KeysPath` when it is set. Only `Ledger` stores `OwnerId`; other entities declare how to reach it as `IAccessControlled<T>.OwnerSelector` (`Account` → `x.Ledger.OwnerId`, `AccountTransaction` → `x.Account.Ledger.OwnerId`).
 
-**Demo**: `POST /api/auth/demo` sends `CreateDemoUserCommand`, which in one transaction deletes a batch of expired demo users, creates a `<guid>@demo` user with a session and seeds it with `CreateDemoDataCommand`. A demo user lives `Constants.DemoUserLifetimeHours`.
+**Demo**: `POST /api/auth/demo` sends `CreateDemoUserCommand`, which in one transaction deletes a batch of expired demo users, creates a `<guid>@demo` user with a session and seeds it with `CreateDemoDataCommand`. `User` decides which users are demo users and when they expire.
 
-**Domain**: entities derive from `Entity` (Guid `Id` defaulted at construction, `CreatedAt`/`UpdatedAt`, identity equality). Money is a `Money(Amount, Currency)` record mapped as an EF owned type into `Amount`/`Currency` columns; multi-currency totals use `Balance : Dictionary<string, decimal>`, which drops zero entries.
+**Domain**: entities derive from `Entity` (Guid `Id` defaulted at construction, `CreatedAt`/`UpdatedAt`, identity equality). Money is a `Money(Amount, Currency)` record mapped as an EF owned type into `Amount`/`Currency` columns; multi-currency totals use `Balance`, a read-only dictionary of amounts by currency without the zero ones.
 
 **Persistence**: one `IEntityTypeConfiguration` per entity applied by assembly scan, `ConfigureEntity()` for the shared key setup. `ApplicationDbContext` stamps `CreatedAt`/`UpdatedAt` in both `SaveChanges` and `SaveChangesAsync`: `CreatedAt` on insert only when it is unset (`default`), so a preset time (an imported row) survives, `UpdatedAt` on every update.
-
-**Constants** live in `Domain/Constants.cs`, including max lengths used by both validators and EF configuration.

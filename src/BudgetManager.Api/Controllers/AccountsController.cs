@@ -25,23 +25,31 @@ public class AccountsController(IMediator mediator) : BaseController
     [HttpPut("{accountId}")]
     public async Task<ActionResult> UpdateAccount([FromRoute] Guid accountId, [FromBody] UpdateAccountCommand request)
     {
-        await mediator.Send(request with { Id = accountId });
+        if (accountId != request.Id)
+        {
+            return BadRequest();
+        }
+        await mediator.Send(request);
         return NoContent();
     }
 
     [HttpPut("{accountId}/move")]
     public async Task<ActionResult> MoveAccount([FromRoute] Guid accountId, [FromBody] MoveAccountCommand request)
     {
-        await mediator.Send(request with { AccountId = accountId });
+        if (accountId != request.Id)
+        {
+            return BadRequest();
+        }
+        await mediator.Send(request);
         return NoContent();
     }
 
     [HttpPost("{accountId}/transaction")]
-    public async Task<ActionResult> CreateTransaction([FromRoute] Guid accountId, [FromBody] CreateAccountTransactionCommand request)
+    public async Task<ActionResult> CreateTransaction([FromRoute] Guid accountId, [FromBody] CreateExpense request)
     {
         if (accountId != request.AccountId)
         {
-            request = request with { AccountId = accountId };
+            return BadRequest();
         }
         var id = await mediator.Send(request);
         return CreatedAtAction(nameof(GetTransaction), new { accountId, transactionId = id }, id);
@@ -55,18 +63,14 @@ public class AccountsController(IMediator mediator) : BaseController
     }
 
     [HttpPut("{accountId}/transaction/{transactionId}")]
-    public async Task<ActionResult> CreateIncome([FromRoute] Guid accountId, [FromRoute] Guid transactionId, [FromBody] UpdateAccountTransactionCommand request)
+    public async Task<ActionResult> UpdateTransaction([FromRoute] Guid accountId, [FromRoute] Guid transactionId, [FromBody] UpdateExpenseCommand request)
     {
-        if (accountId != request.AccountId)
+        if (accountId != request.AccountId || transactionId != request.Id)
         {
-            request = request with { AccountId = accountId };
-        }
-        if (transactionId != request.Id)
-        {
-            request = request with { Id = transactionId };
+            return BadRequest();
         }
         await mediator.Send(request);
-        return Ok();
+        return NoContent();
     }
 
     [HttpDelete("{accountId}/transaction/{transactionId}")]
@@ -88,7 +92,7 @@ public class AccountsController(IMediator mediator) : BaseController
     {
         if (accountId != request.AccountId)
         {
-            request = request with { AccountId = accountId };
+            return BadRequest();
         }
         var id = await mediator.Send(request);
         return CreatedAtAction(nameof(GetTransfer), new { accountId, transferId = id }, id);
@@ -97,8 +101,12 @@ public class AccountsController(IMediator mediator) : BaseController
     [HttpPut("{accountId}/transfer/{transferId}")]
     public async Task<ActionResult> UpdateTransfer([FromRoute] Guid accountId, [FromRoute] Guid transferId, [FromBody] UpdateAccountTransferCommand request)
     {
-        await mediator.Send(request with { Id = transferId, AccountId = accountId });
-        return Ok();
+        if (accountId != request.AccountId || transferId != request.Id)
+        {
+            return BadRequest();
+        }
+        await mediator.Send(request);
+        return NoContent();
     }
 
     [HttpDelete("{accountId}/transfer/{transferId}")]
@@ -111,8 +119,12 @@ public class AccountsController(IMediator mediator) : BaseController
     [HttpPut("{accountId}/currencyExchange/{transferId}")]
     public async Task<ActionResult> UpdateCurrencyExchange([FromRoute] Guid accountId, [FromRoute] Guid transferId, [FromBody] UpdateCurrencyExchangeCommand request)
     {
-        await mediator.Send(request with { Id = transferId, AccountId = accountId });
-        return Ok();
+        if (accountId != request.AccountId || transferId != request.Id)
+        {
+            return BadRequest();
+        }
+        await mediator.Send(request);
+        return NoContent();
     }
 
     [HttpPost("{accountId}/currencyExchange")]
@@ -120,7 +132,7 @@ public class AccountsController(IMediator mediator) : BaseController
     {
         if (accountId != request.AccountId)
         {
-            request = request with { AccountId = accountId };
+            return BadRequest();
         }
         var id = await mediator.Send(request);
         return CreatedAtAction(nameof(GetTransfer), new { accountId, transferId = id }, id);

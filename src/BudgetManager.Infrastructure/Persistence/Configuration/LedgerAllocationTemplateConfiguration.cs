@@ -5,9 +5,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BudgetManager.Infrastructure.Persistence.Configuration;
 
-public class LedgerAllocationTemplateConfiguration : IEntityTypeConfiguration<LedgerAllocationTemplate>
+public class LedgerAllocationTemplateConfiguration : IEntityTypeConfiguration<AllocationTemplate>
 {
-    public void Configure(EntityTypeBuilder<LedgerAllocationTemplate> builder)
+    public void Configure(EntityTypeBuilder<AllocationTemplate> builder)
     {
         builder.ToTable("LedgerAllocationTemplates");
 
@@ -17,7 +17,7 @@ public class LedgerAllocationTemplateConfiguration : IEntityTypeConfiguration<Le
             .IsRequired()
             .HasMaxLength(Constants.MaxNameLength);
 
-        builder.HasMany(x => x.Lines)
+        builder.HasMany(x => x.Steps)
             .WithOne(x => x.LedgerAllocationTemplate)
             .HasForeignKey(x => x.LedgerAllocationTemplateId)
             .OnDelete(DeleteBehavior.Cascade);

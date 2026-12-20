@@ -3,16 +3,20 @@ using System.Text;
 using System.Text.RegularExpressions;
 using BudgetManager.Application.Models;
 using BudgetManager.Domain;
-using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
-using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
-using BudgetManager.Domain.Services;
 
 namespace BudgetManager.Application.Validators;
 
 public static class ValidationExtensions
 {
+    private const int MinPasswordLength = 8;
+    private const int MaxPasswordBytes = 72; // bcrypt ignores everything past 72 bytes
+    private const int PercentDecimalPlaces = 2;
+    private static readonly IReadOnlyList<string> Themes = ["system", "light", "dark"];
+    private static readonly IReadOnlyList<string> DateFormats = ["yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy", "MM/dd/yyyy"];
+    private static readonly IReadOnlyList<string> Languages = ["en", "pl"];
+
     public static IEnumerable<T> EnsureNotLongerThan<T>(this IEnumerable<T> val, int max, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
         if (val.Count() > max)
@@ -34,15 +38,6 @@ public static class ValidationExtensions
         return val;
     }
 
-    public static decimal EnsureNotGreaterThan(this decimal val, decimal max, [CallerArgumentExpression(nameof(val))] string? paramName = null)
-    {
-        if (val > max)
-        {
-            throw new ValidationException($"{paramName?.TrimName()} must be less than or equal {max}.");
-        }
-        return val;
-    }
-
     public static IEnumerable<CreateFundDTO> EnsureValidFunds(this IEnumerable<CreateFundDTO> funds)
     {
         foreach (var fund in funds)
@@ -53,11 +48,6 @@ public static class ValidationExtensions
             }
 
             fund.Name.EnsureNotEmpty("Fund name").EnsureNotLongerThan(Constants.MaxNameLength, "Fund name");
-        }
-
-        if (funds.GroupBy(x => x.Name).Any(g => g.Count() > 1))
-        {
-            throw new ValidationException("Fund names in a budget must be unique.");
         }
 
         return funds;
@@ -77,29 +67,16 @@ public static class ValidationExtensions
 
         foreach (var fund in array)
         {
+            fund.Id?.EnsureNotEmpty("Fund");
             fund.Name.EnsureNotEmpty("Fund name").EnsureNotLongerThan(Constants.MaxNameLength, "Fund name");
-        }
-        array.Where(x => !x.IsArchived).Select(x => new CreateFundDTO(x.Name)).EnsureValidFunds();
-
-        var ids = array.Where(x => x.Id is not null).Select(x => x.Id!.Value).ToArray();
-        foreach (var id in ids)
-        {
-            id.EnsureNotEmpty("Fund");
-        }
-        if (ids.Distinct().Count() != ids.Length)
-        {
-            throw new ValidationException("A fund cannot be listed more than once.");
         }
 
         return array;
     }
 
-    public static IEnumerable<InitialAllocationDTO> EnsureValidInitialAllocations(
-        this IEnumerable<InitialAllocationDTO>? allocations,
-        IEnumerable<CreateBudgetDTO> budgets,
-        IEnumerable<CreateAccountDTO> accounts)
+    public static IEnumerable<InitialFundAmountDTO> EnsureValidInitialFundAmounts(this IEnumerable<InitialFundAmountDTO>? amounts)
     {
-        var array = allocations?.ToArray() ?? [];
+        var array = amounts?.ToArray() ?? [];
 
         foreach (var allocation in array)
         {
@@ -108,191 +85,31 @@ public static class ValidationExtensions
                 throw new ValidationException("Initial allocation cannot be empty.");
             }
 
-            var name = $"Initial allocation to {allocation.Budget} / {allocation.Fund}";
+            var name = $"Initial allocation to {allocation.BudgetName} / {allocation.FundName}";
             if (allocation.Value == null)
             {
                 throw new ValidationException($"{name} value cannot be empty.");
             }
-            if (allocation.Value.Amount <= 0)
-            {
-                throw new ValidationException($"{name} amount must be positive.");
-            }
-            allocation.Value.EnsureValidInitialBalance(name);
-
-            if (!budgets.Any(b => b.Name == allocation.Budget && b.Funds.Any(f => f.Name == allocation.Fund)))
-            {
-                throw new ValidationException($"{name} does not match any fund of the ledger's budgets.");
-            }
-        }
-
-        if (array.DistinctBy(x => (x.Budget, x.Fund, x.Value.Currency)).Count() != array.Length)
-        {
-            throw new ValidationException("Initial allocations must have unique funds per currency.");
-        }
-
-        var totals = accounts
-            .GroupBy(x => x.InitialBalance.Currency)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.InitialBalance.Amount));
-        var allocated = array
-            .GroupBy(x => x.Value.Currency)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Value.Amount));
-
-        foreach (var currency in totals.Keys.Union(allocated.Keys).Order(StringComparer.Ordinal))
-        {
-            var total = totals.GetValueOrDefault(currency);
-            var sum = allocated.GetValueOrDefault(currency);
-
-            if (total <= 0)
-            {
-                if (allocated.ContainsKey(currency))
-                {
-                    throw new ValidationException($"Nothing to allocate in {currency}.");
-                }
-                continue;
-            }
-            if (sum != total)
-            {
-                throw new ValidationException(FormattableString.Invariant($"Initial allocations in {currency} must add up to {total} (got {sum})."));
-            }
+            allocation.Value.EnsureValidMoney(name);
         }
 
         return array;
     }
 
-    public static IEnumerable<AllocationStepDTO> EnsureValidAllocationLines(this IEnumerable<AllocationStepDTO> lines)
+    public static IEnumerable<AllocationStepDTO> EnsureValidAllocationSteps(this IEnumerable<AllocationStepDTO>? steps)
     {
-        EnsureValidRules(lines?.ToArray() ?? []);
-
-        return lines!;
-    }
-
-    private static void EnsureValidRules(AllocationStepDTO[] lines, bool allowNegative = false, bool allowZero = false)
-    {
-        foreach (var line in lines)
+        var array = steps?.ToArray() ?? [];
+        foreach (var step in array)
         {
-            if (line == null)
+            if (step == null)
             {
-                throw new ValidationException("Allocation line cannot be empty.");
+                throw new ValidationException("Allocation step cannot be empty.");
             }
-            line.FundId.EnsureNotEmpty("Allocation line fund");
+            step.FundId.EnsureNotEmpty("Allocation step fund");
+            step.EnsureValidAllocationValue();
         }
 
-        if (lines.Length == 0)
-        {
-            throw new ValidationException("Allocation lines cannot be empty.");
-        }
-
-        if (lines.DistinctBy(x => x.Sequence).Count() != lines.Length)
-        {
-            throw new ValidationException("Allocation lines must have unique sequences.");
-        }
-
-        foreach (var line in lines)
-        {
-            line.EnsureValidAllocationValue(allowNegative, allowZero);
-        }
-
-        var ordered = lines.OrderBy(x => x.Sequence).ToArray();
-        var takesBack = lines.Any(x => x.Value < 0);
-        if (!takesBack && (ordered[^1].Type != AllocationType.Remainder || ordered[..^1].Any(x => x.Type == AllocationType.Remainder)))
-        {
-            throw new ValidationException("The last step, and only the last step, is the remainder.");
-        }
-
-        var run = 0m;
-        foreach (var step in ordered)
-        {
-            run = step.Type == AllocationType.Percent ? run + (step.Value ?? 0) : 0;
-            if (run > Constants.MaxAllocationPercent)
-            {
-                throw new ValidationException("Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
-            }
-        }
-
-        var minimum = AllocationCalculator.Minimum(ordered.Select(x => x.ToRule()));
-        if (minimum > Constants.MaxMoneyAmount)
-        {
-            throw new ValidationException("The steps need more than the maximum amount to fund every fixed step.");
-        }
-    }
-
-    public static AllocationDTO EnsureValidAllocation(this AllocationDTO allocation, Money income, bool allowClear = false)
-    {
-        if (allowClear && allocation.Lines is not null && !allocation.AllocatesAnything)
-        {
-            return allocation;
-        }
-        if (income.Amount <= 0)
-        {
-            throw new ValidationException("Only an income can be allocated to funds.");
-        }
-
-        return allocation.EnsureValidSource(allowNegative: false);
-    }
-
-    public static AllocationDTO EnsureValidFundAllocation(this AllocationDTO allocation, decimal? amount)
-    {
-        if (amount is { } value)
-        {
-            value.EnsureValidAmount("Amount");
-            if (value < 0)
-            {
-                throw new ValidationException("Amount cannot be negative.");
-            }
-        }
-
-        allocation.EnsureValidSource(allowNegative: true);
-
-        var lines = allocation.Lines?.ToArray() ?? [];
-        if (lines.Any(x => x.Value < 0) && lines.Any(x => x.Type != AllocationType.Fixed))
-        {
-            throw new ValidationException("Allocation lines that take money out of a fund can only be combined with fixed amounts.");
-        }
-
-        return allocation;
-    }
-
-    private static AllocationDTO EnsureValidSource(this AllocationDTO allocation, bool allowNegative)
-    {
-        if (new object?[] { allocation.TemplateId, allocation.Lines }.Count(x => x is not null) != 1)
-        {
-            throw new ValidationException("Allocation must have exactly one of a template or lines.");
-        }
-        if (allocation.TemplateId is { } templateId)
-        {
-            templateId.EnsureNotEmpty("Allocation template");
-            return allocation;
-        }
-
-        EnsureValidRules([.. allocation.Lines!], allowNegative, allowZero: true);
-
-        return allocation;
-    }
-
-    public static void EnsureValidExpenseFund(this Guid? fundId, Money value, AllocationDTO? allocation)
-    {
-        if (fundId is not { } id)
-        {
-            return;
-        }
-
-        id.EnsureNotEmpty("Fund");
-        if (value.Amount >= 0)
-        {
-            throw new ValidationException("Only an expense can be paid from a fund.");
-        }
-        if (allocation?.AllocatesAnything == true)
-        {
-            throw new ValidationException("A transaction cannot be both allocated and paid from a fund.");
-        }
-    }
-
-    public static async Task EnsureAccountNotArchivedAsync(this IEntityStore store, Guid accountId, CancellationToken cancellationToken)
-    {
-        if (await store.ExistsAsync<Account>(x => x.Id == accountId && x.IsArchived, cancellationToken))
-        {
-            throw new ValidationException("An archived account cannot get new money.");
-        }
+        return array;
     }
 
     public static void EnsureValidRange(this DateTimeOffset? from, DateTimeOffset? to)
@@ -303,49 +120,23 @@ public static class ValidationExtensions
         }
     }
 
-    private static void EnsureValidAllocationValue(this AllocationStepDTO line, bool allowNegative, bool allowZero)
+    private static void EnsureValidAllocationValue(this AllocationStepDTO step)
     {
-        const string name = "Allocation line";
-        var (_, sequence, type, value) = line;
+        const string name = "Allocation step";
+        var (_, sequence, type, value) = step;
         sequence.EnsureNonnegative($"{name} sequence");
 
         switch (type)
         {
-            case AllocationType.Fixed:
-                if (value == null)
-                {
-                    throw new ValidationException($"{name} amount is required.");
-                }
-                if (!allowZero && allowNegative && value.Value == 0)
-                {
-                    throw new ValidationException($"{name} amount cannot be zero.");
-                }
-                if (!allowNegative && (value.Value < 0 || (!allowZero && value.Value == 0)))
-                {
-                    throw new ValidationException($"{name} amount must be greater than zero.");
-                }
-                value.Value.EnsureValidAmount($"{name} amount");
+            case AllocationStepType.Fixed:
+                value?.EnsureValidAmount($"{name} amount");
                 break;
 
-            case AllocationType.Percent:
-                if (value == null)
-                {
-                    throw new ValidationException($"{name} percent is required.");
-                }
-                if (value.Value < 0 || (!allowZero && value.Value == 0))
-                {
-                    throw new ValidationException($"{name} percent must be greater than zero.");
-                }
-                value.Value
-                    .EnsureNotGreaterThan(Constants.MaxAllocationPercent, $"{name} percent")
-                    .EnsureNotMorePreciseThan(Constants.PercentDecimalPlaces, $"{name} percent");
+            case AllocationStepType.Percent:
+                value?.EnsureNotMorePreciseThan(PercentDecimalPlaces, $"{name} percent");
                 break;
 
-            case AllocationType.Remainder:
-                if (value != null)
-                {
-                    throw new ValidationException($"{name} of the remainder step cannot have a value.");
-                }
+            case AllocationStepType.Remainder:
                 break;
 
             default:
@@ -371,25 +162,7 @@ public static class ValidationExtensions
         return val;
     }
 
-    public static Money EnsureValid(this Money val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
-    {
-        if (val.Amount == 0)
-        {
-            throw new ValidationException($"{paramName?.TrimName()} amount cannot be zero.");
-        }
-        return val.EnsureValidInitialBalance(paramName?.TrimName());
-    }
-
-    public static Money EnsureValidPositive(this Money val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
-    {
-        if (val.Amount < 0)
-        {
-            throw new ValidationException($"{paramName?.TrimName()} amount must be positive.");
-        }
-        return val.EnsureValid(paramName?.TrimName());
-    }
-
-    public static Money EnsureValidInitialBalance(this Money val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
+    public static Money EnsureValidMoney(this Money val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
         val.Currency.EnsureValidCurrency($"{paramName?.TrimName()} currency");
         val.Amount.EnsureValidAmount($"{paramName?.TrimName()} amount");
@@ -441,72 +214,34 @@ public static class ValidationExtensions
         }
 
         var array = currencies.ToArray();
-        if (array.Length > Constants.MaxFavoriteCurrencies)
-        {
-            throw new ValidationException($"{paramName?.TrimName()} cannot have more than {Constants.MaxFavoriteCurrencies} entries.");
-        }
         foreach (var currency in array)
         {
             currency.EnsureValidCurrency($"{paramName?.TrimName()} currency");
         }
-        if (array.Distinct().Count() != array.Length)
-        {
-            throw new ValidationException($"{paramName?.TrimName()} must be unique.");
-        }
         return array;
     }
 
-    public static UserPreferences EnsureValidPreferences(this UserPreferencesDTO preferences)
+    public static UserPreferencesDTO EnsureValidPreferences(this UserPreferencesDTO preferences)
     {
-        preferences.Theme.EnsureOneOf(Constants.Themes);
-        preferences.DateFormat.EnsureOneOf(Constants.DateFormats);
+        preferences.Theme.EnsureOneOf(Themes);
+        preferences.DateFormat.EnsureOneOf(DateFormats);
         preferences.DefaultCurrency.EnsureValidCurrency();
-        var favoriteCurrencies = preferences.FavoriteCurrencies.EnsureValidFavoriteCurrencies();
-        preferences.Language.EnsureOneOf(Constants.Languages);
+        preferences.FavoriteCurrencies.EnsureValidFavoriteCurrencies();
+        preferences.Language.EnsureOneOf(Languages);
         preferences.Dashboard.EnsureValidDashboard();
 
-        return new UserPreferences
-        {
-            Theme = preferences.Theme,
-            DateFormat = preferences.DateFormat,
-            DefaultCurrency = preferences.DefaultCurrency,
-            FavoriteCurrencies = [.. favoriteCurrencies],
-            Language = preferences.Language,
-            Dashboard = preferences.Dashboard
-        };
+        return preferences;
     }
 
     private static void EnsureValidDashboard(this DashboardLayout? dashboard)
     {
-        var columns = dashboard?.Columns?.ToArray() ?? [];
-        if (columns.Length == 0 || columns.Length > Constants.MaxDashboardColumns)
+        if (dashboard?.Columns is null)
         {
-            throw new ValidationException($"Dashboard must have between 1 and {Constants.MaxDashboardColumns} columns.");
+            throw new ValidationException("Dashboard cannot be empty.");
         }
-        if (columns.Any(x => x == null || x.Panels == null || x.Panels.Count == 0 || x.Panels.Any(p => p == null)))
+        if (dashboard.Columns.Any(x => x?.Panels is null || x.Panels.Any(p => p is null)))
         {
             throw new ValidationException("Dashboard column must have panels.");
-        }
-
-        var names = columns.SelectMany(x => x.Panels).Select(x => x.Name).ToArray();
-        if (names.Length != Constants.DashboardPanels.Count || Constants.DashboardPanels.Any(x => !names.Contains(x)))
-        {
-            throw new ValidationException($"Dashboard must show each of the panels {string.Join(", ", Constants.DashboardPanels)} once.");
-        }
-
-        EnsureValidDashboardShares(columns.Select(x => x.Width), "Dashboard column widths");
-        foreach (var column in columns)
-        {
-            EnsureValidDashboardShares(column.Panels.Select(x => x.Height), "Dashboard panel heights");
-        }
-    }
-
-    private static void EnsureValidDashboardShares(IEnumerable<int> shares, string name)
-    {
-        var array = shares.ToArray();
-        if (array.Any(x => x < Constants.MinDashboardPercent) || array.Sum() != 100)
-        {
-            throw new ValidationException($"{name} must each be at least {Constants.MinDashboardPercent} and add up to 100.");
         }
     }
 
@@ -525,13 +260,13 @@ public static class ValidationExtensions
 
     public static string EnsureValidPassword(this string val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
-        if (val == null || val.Length < Constants.MinPasswordLength)
+        if (val == null || val.Length < MinPasswordLength)
         {
-            throw new ValidationException($"{paramName?.TrimName()} must be at least {Constants.MinPasswordLength} characters long.");
+            throw new ValidationException($"{paramName?.TrimName()} must be at least {MinPasswordLength} characters long.");
         }
-        if (Encoding.UTF8.GetByteCount(val) > Constants.MaxPasswordBytes)
+        if (Encoding.UTF8.GetByteCount(val) > MaxPasswordBytes)
         {
-            throw new ValidationException($"{paramName?.TrimName()} is too long. Max length is {Constants.MaxPasswordBytes} bytes.");
+            throw new ValidationException($"{paramName?.TrimName()} is too long. Max length is {MaxPasswordBytes} bytes.");
         }
         return val;
     }

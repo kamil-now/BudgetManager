@@ -5,21 +5,21 @@ namespace BudgetManager.Domain.Entities;
 
 public sealed class AllocationStep : Entity
 {
-    public required Guid AllocationId { get; set; }
-    public required Guid FundId { get; set; }
-    public required int Sequence { get; set; }
-    public required AllocationType Type { get; set; }
-    public decimal? Value { get; set; }
+    public required Guid AllocationId { get; init; }
+    public required Guid FundId { get; init; }
+    public required int Sequence { get; init; }
+    public required AllocationStepType Type { get; init; }
+    public decimal? Value { get; init; }
 
-    public Allocation Allocation { get; set; } = null!;
-    public Fund Fund { get; set; } = null!;
+    public Allocation Allocation { get; private set; } = null!;
+    public Fund Fund { get; private set; } = null!;
 
-    public static AllocationStep Create(Guid allocationId, AllocationRule rule) => new()
+    internal static AllocationStep Create(Guid allocationId, Step step) => new()
     {
         AllocationId = allocationId,
-        FundId = rule.FundId,
-        Sequence = rule.Sequence,
-        Type = rule.Type,
-        Value = rule.Type == AllocationType.Remainder ? null : rule.Value
+        FundId = step.FundId,
+        Sequence = step.Sequence,
+        Type = step.Type,
+        Value = step.Value
     };
 }

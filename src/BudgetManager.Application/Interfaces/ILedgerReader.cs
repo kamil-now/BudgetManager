@@ -1,8 +1,8 @@
-using BudgetManager.Domain.Models;
+using BudgetManager.Application.Models;
 
 namespace BudgetManager.Application.Interfaces;
 
 public interface ILedgerReader
 {
-    Task<LedgerSummary?> ReadAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<LedgerDTO?> ReadAsync(Guid id, CancellationToken cancellationToken = default);
 }

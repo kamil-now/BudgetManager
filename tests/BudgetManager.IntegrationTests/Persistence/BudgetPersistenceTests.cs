@@ -47,7 +47,7 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
         dbContext.Ledgers.Add(ledger);
         dbContext.Budgets.Add(budget);
         dbContext.Funds.Add(fund);
-        dbContext.LedgerAllocationTemplates.Add(template);
+        dbContext.AllocationTemplates.Add(template);
         dbContext.LedgerAllocationTemplateLines.Add(line);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
@@ -59,7 +59,7 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
         // Assert
         var result = GetContext();
         (await result.LedgerAllocationTemplateLines.AnyAsync(x => x.Id == line.Id)).ShouldBeFalse();
-        (await result.LedgerAllocationTemplates.AnyAsync(x => x.Id == template.Id)).ShouldBeTrue();
+        (await result.AllocationTemplates.AnyAsync(x => x.Id == template.Id)).ShouldBeTrue();
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
         dbContext.Ledgers.Add(ledger);
         dbContext.Budgets.Add(budget);
         dbContext.Funds.Add(fund);
-        dbContext.LedgerAllocationTemplates.Add(template);
+        dbContext.AllocationTemplates.Add(template);
         dbContext.LedgerAllocationTemplateLines.Add(line);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
@@ -144,10 +144,10 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
         return (user, ledger, budget);
     }
 
-    private static (Fund Fund, LedgerAllocationTemplate Template, LedgerAllocationTemplateLine Line) NewAllocation(Ledger ledger, Budget budget)
+    private static (Fund Fund, AllocationTemplate Template, LedgerAllocationTemplateLine Line) NewAllocation(Ledger ledger, Budget budget)
     {
         var fund = new Fund { BudgetId = budget.Id, Name = $"Fund {Guid.NewGuid()}" };
-        var template = new LedgerAllocationTemplate { LedgerId = ledger.Id, Name = "Template" };
+        var template = new AllocationTemplate { LedgerId = ledger.Id, Name = "Template" };
         var line = new LedgerAllocationTemplateLine
         {
             LedgerAllocationTemplateId = template.Id,

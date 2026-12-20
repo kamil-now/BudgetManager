@@ -53,3 +53,7 @@ export function toIso(date: string): string {
 export function dayEndIso(date: string): string {
   return `${date}T23:59:59.999Z`;
 }
+
+export function isOpeningDate(date: string): boolean {
+  return new Date(date).getUTCFullYear() < 1000;
+}

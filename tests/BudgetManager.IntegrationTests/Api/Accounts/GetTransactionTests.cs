@@ -52,7 +52,7 @@ public class GetTransactionTests(ITestOutputHelper testOutputHelper, ApiFixture 
     {
         var response = await Client.PostAsJsonAsync(
             $"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(25, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
+            new CreateExpense(accountId, new(25, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return await response.Content.ReadFromJsonAsync<Guid>();
     }

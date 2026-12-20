@@ -12,7 +12,7 @@ import {
   firstFundId,
   stepFunds,
   stepProblemText,
-  stepsFromLines,
+  stepsFrom,
   withRemainder,
 } from '../shared/allocation-steps/allocation-steps';
 import { httpErrorMessage } from '../shared/http-error';
@@ -37,6 +37,7 @@ export class AllocationTemplateEditor implements OnInit {
   /** The template to edit; null creates a new one. */
   readonly template = input<AllocationTemplateDTO | null>(null);
   readonly budgets = input.required<readonly BudgetDTO[]>();
+  readonly templates = input<readonly AllocationTemplateDTO[]>([]);
   readonly closed = output<void>();
   readonly saved = output<void>();
 
@@ -65,7 +66,7 @@ export class AllocationTemplateEditor implements OnInit {
     this.example.set(template ? this.examples.get(template.id) : null);
     this.steps.set(
       template
-        ? stepsFromLines(template.lines)
+        ? stepsFrom(template.steps)
         : withRemainder([], firstFundId(this.budgets())),
     );
   }
@@ -87,7 +88,12 @@ export class AllocationTemplateEditor implements OnInit {
       return;
     }
 
-    const body = { name, lines: toAllocationSteps(this.steps()) };
+    if (this.templates().some((t) => t.id !== this.template()?.id && t.name === name)) {
+      this.error.set(translate('templates.nameTaken'));
+      return;
+    }
+
+    const body = { name, steps: toAllocationSteps(this.steps()) };
     const id = this.template()?.id;
     const request: Observable<unknown> = id
       ? this.ledgers.updateAllocationTemplate(ledgerId, id, body)

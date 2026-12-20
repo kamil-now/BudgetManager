@@ -1,5 +1,8 @@
+using System.Linq.Expressions;
+using BudgetManager.Application.Validators;
 using BudgetManager.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace BudgetManager.Infrastructure.Persistence;
 
@@ -12,8 +15,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<AccountTransfer> AccountTransfers { get; set; }
     public DbSet<Budget> Budgets { get; set; }
     public DbSet<Fund> Funds { get; set; }
-    public DbSet<LedgerAllocationTemplate> LedgerAllocationTemplates { get; set; }
-    public DbSet<LedgerAllocationTemplateLine> LedgerAllocationTemplateLines { get; set; }
+    public DbSet<AllocationTemplate> AllocationTemplates { get; set; }
+    public DbSet<AllocationTemplateStep> AllocationTemplateSteps { get; set; }
     public DbSet<FundTransaction> FundTransactions { get; set; }
     public DbSet<Allocation> Allocations { get; set; }
     public DbSet<AllocationStep> AllocationSteps { get; set; }
@@ -24,6 +27,30 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+    }
+
+    public async Task<T> GetAsync<T>(Guid id, CancellationToken cancellationToken) where T : Entity
+    {
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException("ID cannot be empty", nameof(id));
+        }
+
+        return await Set<T>().FindAsync([id], cancellationToken)
+          ?? throw new NotFoundException($"Entity of type '{typeof(T).Name}' with ID '{id}' not found.");
+    }
+
+    public async Task<T> GetAsync<T>(Guid id, IEnumerable<Expression<Func<T, object?>>> includes, CancellationToken cancellationToken) where T : Entity
+    {
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException("ID cannot be empty", nameof(id));
+        }
+
+        var query = includes.Aggregate(Set<T>().AsQueryable(), (current, include) => current.Include(include));
+
+        return await query.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
+          ?? throw new NotFoundException($"Entity of type '{typeof(T).Name}' with ID '{id}' not found.");
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -37,7 +64,28 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     {
         StampTimestamps();
 
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        try
+        {
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConflictException(ConcurrencyMessage(ex));
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            throw new ConflictException("The record conflicts with an existing one.");
+        }
+    }
+
+    private static string ConcurrencyMessage(DbUpdateConcurrencyException ex)
+    {
+        var entry = ex.Entries?[0];
+
+        if (entry?.Entity is not Entity entity)
+            return "The record was modified by another request.";
+
+        return $"{entry.Entity.GetType().Name} {entity.Id} was modified by another request.";
     }
 
     private void StampTimestamps()

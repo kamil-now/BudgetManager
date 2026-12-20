@@ -52,7 +52,7 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, ApiFixtur
 
         var accountId = ledger.Accounts.Single().Id;
         var income = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary"));
+            new CreateExpense(accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary"));
         income.StatusCode.ShouldBe(HttpStatusCode.Created, await income.Content.ReadAsStringAsync());
 
         return ledger;

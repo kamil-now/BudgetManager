@@ -1,5 +1,5 @@
 using BudgetManager.Application.Interfaces;
-using BudgetManager.Domain.Enums;
+using BudgetManager.Application.Models;
 using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -8,7 +8,7 @@ namespace BudgetManager.Infrastructure.Persistence.Readers;
 
 public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFeedReader
 {
-    public async Task<LedgerFeed> ReadAsync(Guid ledgerId, LedgerFeedFilters filters, CancellationToken cancellationToken = default)
+    public async Task<LedgerFeedPageDTO> ReadAsync(Guid ledgerId, LedgerFeedFiltersDTO filters, CancellationToken cancellationToken = default)
     {
         var rows = Filter(Rows(ledgerId), filters);
 
@@ -22,28 +22,28 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
             .Take(filters.Limit)
             .ToArrayAsync(cancellationToken);
 
-        var ownerIds = page
+        var itemIds = page
             .Where(x => x.Type is (int)FeedItemType.Income or (int)FeedItemType.Allocation)
             .Select(x => x.Id)
             .ToArray();
 
-        var linesByOwner = (await dbContext.FundTransactions
+        var fundTransactionsByItem = (await dbContext.FundTransactions
                 .AsNoTracking()
-                .Where(x => ownerIds.Contains(x.Allocation.IncomeId ?? x.AllocationId))
+                .Where(x => itemIds.Contains(x.Allocation.IncomeId ?? x.AllocationId))
                 .OrderBy(x => x.CreatedAt)
                 .ThenBy(x => x.Id)
                 .Select(x => new
                 {
-                    OwnerId = x.Allocation.IncomeId ?? x.AllocationId,
-                    Allocation = new LedgerFeed.Allocation(x.Id, x.FundId, x.Fund.Name, x.Fund.BudgetId, x.Fund.Budget.Name, x.Value)
+                    ItemId = x.Allocation.IncomeId ?? x.AllocationId,
+                    FundTransaction = new FeedFundTransactionDTO(x.Id, x.FundId, x.Fund.Name, x.Fund.BudgetId, x.Fund.Budget.Name, new Money(x.Amount, x.Allocation.Currency))
                 })
                 .ToArrayAsync(cancellationToken))
-            .ToLookup(x => x.OwnerId, x => x.Allocation);
+            .ToLookup(x => x.ItemId, x => x.FundTransaction);
 
-        return new LedgerFeed([.. page.Select(x => ToItem(x, [.. linesByOwner[x.Id]]))], total);
+        return new LedgerFeedPageDTO([.. page.Select(x => ToItem(x, [.. fundTransactionsByItem[x.Id]]))], total, filters.Offset, filters.Limit);
     }
 
-    private static LedgerFeed.Item ToItem(FeedRow row, IReadOnlyList<LedgerFeed.Allocation> allocations) => new(
+    private static FeedItemDTO ToItem(FeedRow row, IReadOnlyList<FeedFundTransactionDTO> fundTransactions) => new(
         row.Id,
         (FeedItemType)row.Type,
         row.Date,
@@ -58,10 +58,11 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         row.FundName,
         new Money(row.Amount, row.Currency),
         row.ReceivedAmount is { } received && row.ReceivedCurrency is { } currency ? new Money(received, currency) : null,
-        row.IsInitialBalance,
-        allocations);
+        row.IsInitial,
+        (FeedItemType)row.Type == FeedItemType.Income ? fundTransactions.Sum(x => x.Value.Amount) : 0,
+        fundTransactions);
 
-    private IQueryable<FeedRow> Filter(IQueryable<FeedRow> rows, LedgerFeedFilters filters)
+    private IQueryable<FeedRow> Filter(IQueryable<FeedRow> rows, LedgerFeedFiltersDTO filters)
     {
         if (filters.From is { } from)
         {
@@ -98,10 +99,6 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         return rows;
     }
 
-    /// <summary>
-    /// The rows with a fund transaction in the scope: incomes allocated into it, expenses paid from it and allocations
-    /// that have a line in it.
-    /// </summary>
     private IQueryable<FeedRow> InFundScope(IQueryable<FeedRow> rows, Guid? budgetId, Guid? fundId)
     {
         var linked = dbContext.FundTransactions.AsQueryable();
@@ -125,13 +122,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         => value.Replace(LikeEscape, LikeEscape + LikeEscape).Replace("%", LikeEscape + "%").Replace("_", LikeEscape + "_");
 
     /// <summary>
-    /// Every item of the ledger as a flat row. The type codes are <see cref="FeedItemType"/>
-    /// (0 Income, 1 Expense, 2 Transfer, 3 Exchange, 4 Allocation). Zero amounts are left out, except the total of an
-    /// allocation, which is zero for a move between funds. An expense paid from a fund carries the fund and its budget.
-    /// An allocation of an income is shown on the income; any other is one row per Allocation with lines (its title, its total, the distinct budget and fund names of its
-    /// lines); its last column marks an initial allocation like an initial balance.
-    /// The ledger parameter is named explicitly: the default names of interpolated parameters (p0, p1…) collide with
-    /// the parameters EF generates for the composed query, such as the paging ones.
+    /// The type codes are the values of <see cref="FeedItemType"/>. Only an allocation can have a zero amount: a move between funds. The ledger parameter is named explicitly, because the default names of interpolated parameters (p0, p1…) collide with the ones EF generates for the composed query.
     /// </summary>
     private IQueryable<FeedRow> Rows(Guid ledgerId)
         => dbContext.Database.SqlQueryRaw<FeedRow>(RowsSql, new NpgsqlParameter("feed_ledger_id", ledgerId));
@@ -154,7 +145,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
                t."Currency",
                NULL::numeric AS "ReceivedAmount",
                NULL::text AS "ReceivedCurrency",
-               t."IsInitial" AS "IsInitialBalance"
+               t."IsInitial"
         FROM "AccountTransactions" t
         JOIN "Accounts" a ON a."Id" = t."AccountId"
         LEFT JOIN "Funds" cf ON cf."Id" = t."FundId"
@@ -182,7 +173,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         JOIN "Accounts" ea ON ea."Id" = e."AccountId"
         JOIN "AccountTransactions" i ON i."Id" = tr."IncomeId"
         JOIN "Accounts" ia ON ia."Id" = i."AccountId"
-        WHERE ea."LedgerId" = @feed_ledger_id
+        WHERE ea."LedgerId" = @feed_ledger_id OR ia."LedgerId" = @feed_ledger_id
         UNION ALL
         SELECT al."Id",
                4,
@@ -211,7 +202,7 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         """;
 
     /// <summary>
-    /// The common shape of every feed row; the column names match the property names.
+    /// The column names of the query have to match the property names.
     /// </summary>
     private sealed class FeedRow
     {
@@ -232,6 +223,6 @@ public sealed class LedgerFeedReader(ApplicationDbContext dbContext) : ILedgerFe
         public string Currency { get; set; } = null!;
         public decimal? ReceivedAmount { get; set; }
         public string? ReceivedCurrency { get; set; }
-        public bool IsInitialBalance { get; set; }
+        public bool IsInitial { get; set; }
     }
 }

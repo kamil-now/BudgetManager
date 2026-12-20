@@ -1,10 +1,5 @@
 import { Money } from './models';
 
-export interface FundAmount {
-  fundId: string;
-  amount: number;
-}
-
 export interface AllocationStepDTO {
   fundId: string;
   sequence: number;
@@ -13,13 +8,18 @@ export interface AllocationStepDTO {
 }
 
 export interface AllocationDTO {
-  templateId?: string | null;
-  lines?: AllocationStepDTO[] | null;
+  id: string;
+  currency: string;
+  amount: number;
+  date: string;
+  title: string | null;
+  isInitial: boolean;
+  steps: AllocationStepDTO[];
 }
 
 export interface CreateAllocationBody {
   currency: string;
-  allocation: AllocationDTO;
+  steps: AllocationStepDTO[];
   amount?: number | null;
   date?: string | null;
   title?: string | null;
@@ -28,13 +28,13 @@ export interface CreateAllocationBody {
 export interface UpdateAllocationBody {
   currency: string;
   amount: number;
-  allocation: AllocationDTO;
+  steps: AllocationStepDTO[];
   date: string;
   title?: string | null;
 }
 
-export interface InitialAllocation {
-  budget: string;
-  fund: string;
+export interface InitialFundAmount {
+  budgetName: string;
+  fundName: string;
   value: Money;
 }

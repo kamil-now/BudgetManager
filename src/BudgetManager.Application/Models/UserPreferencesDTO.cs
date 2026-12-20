@@ -8,4 +8,8 @@ public record UserPreferencesDTO(
     string DefaultCurrency,
     IEnumerable<string> FavoriteCurrencies,
     string Language,
-    DashboardLayout Dashboard);
+    DashboardLayout Dashboard)
+{
+    public UserPreferences ToPreferences()
+        => UserPreferences.Create(Theme, DateFormat, DefaultCurrency, FavoriteCurrencies, Language, Dashboard);
+}

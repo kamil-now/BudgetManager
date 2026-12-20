@@ -23,12 +23,12 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var (ledger, food, flights) = await SeedTwoBudgetsAsync();
 
         // Act
-        var id = await Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledger.Id, "Salary", [
+        var id = await Mediator.Send(new CreateAllocationTemplateCommand(ledger.Id, "Salary", [
             new(food, 0, AllocationType.Fixed, 500),
             new(flights, 1, AllocationType.Remainder)]));
 
         // Assert
-        var template = (await Mediator.Send(new GetLedgerAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
+        var template = (await Mediator.Send(new GetAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
         template.Id.ShouldBe(id);
         template.Name.ShouldBe("Salary");
         template.MinimumAmount.ShouldBe(500);
@@ -45,7 +45,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
             new AllocationStepDTO(flights, 1, AllocationType.Remainder));
 
         // Act
-        var template = (await Mediator.Send(new GetLedgerAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
+        var template = (await Mediator.Send(new GetAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
 
         // Assert
         template.Lines.Select(x => (x.FundId, x.FundName, x.Sequence, x.Type, x.Amount, x.Percent)).ShouldBe([
@@ -90,7 +90,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var id = await CreateTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(food, 0, AllocationType.Remainder));
 
         // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new UpdateLedgerAllocationTemplateCommand(
+        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new UpdateAllocationTemplateCommand(
             ledger.Id, id, "Salary", [new(FundId(otherLedger, "Food"), 0, AllocationType.Remainder)])));
         ex.Message.ShouldBe("Allocated funds must belong to a budget in the ledger.");
     }
@@ -129,11 +129,11 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var id = await CreateTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(food, 0, AllocationType.Remainder));
 
         // Act
-        await Mediator.Send(new UpdateLedgerAllocationTemplateCommand(ledger.Id, id, "Bonus", [
+        await Mediator.Send(new UpdateAllocationTemplateCommand(ledger.Id, id, "Bonus", [
             new(flights, 0, AllocationType.Remainder)]));
 
         // Assert
-        var template = (await Mediator.Send(new GetLedgerAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
+        var template = (await Mediator.Send(new GetAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
         template.Name.ShouldBe("Bonus");
         template.Lines.ShouldHaveSingleItem().FundId.ShouldBe(flights);
     }
@@ -148,7 +148,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var id = await CreateTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(food, 0, AllocationType.Remainder));
 
         // Act & Assert
-        await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new UpdateLedgerAllocationTemplateCommand(
+        await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new UpdateAllocationTemplateCommand(
             otherLedger.Id, id, "Salary", [new(FundId(otherLedger, "Food"), 0, AllocationType.Remainder)])));
     }
 
@@ -161,10 +161,10 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var id = await CreateTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(food, 0, AllocationType.Remainder));
 
         // Act
-        await Mediator.Send(new DeleteLedgerAllocationTemplateCommand(ledger.Id, id));
+        await Mediator.Send(new DeleteAllocationTemplateCommand(ledger.Id, id));
 
         // Assert
-        (await Mediator.Send(new GetLedgerAllocationTemplatesQuery(ledger.Id))).ShouldBeEmpty();
+        (await Mediator.Send(new GetAllocationTemplatesQuery(ledger.Id))).ShouldBeEmpty();
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         var id = await CreateTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(food, 0, AllocationType.Remainder));
 
         // Act & Assert
-        await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new DeleteLedgerAllocationTemplateCommand(otherLedger.Id, id)));
+        await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new DeleteAllocationTemplateCommand(otherLedger.Id, id)));
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public class LedgerAllocationTemplateTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
 
         // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetLedgerAllocationTemplatesQuery(ledger.Id)));
+        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetAllocationTemplatesQuery(ledger.Id)));
     }
 
     [Fact]

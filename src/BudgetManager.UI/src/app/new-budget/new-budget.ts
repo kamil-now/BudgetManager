@@ -23,6 +23,7 @@ import { TranslatePipe } from '../i18n/t.pipe';
 import { BudgetService, CreateBudgetCommand } from '../shared/budget';
 import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
+import { LedgerStore } from '../shared/ledger-store';
 import { Modal } from '../shared/modal';
 import { BudgetDTO, FundDTO } from '../shared/models';
 import { UiState } from '../shared/ui-state';
@@ -38,11 +39,12 @@ interface FundForm {
   archived: boolean;
   /** Archived when the form opened. */
   wasArchived: boolean;
+  hasAllocations: boolean;
 }
 
 let fundSeq = 0;
 
-const newFund = (): FundForm => ({ id: ++fundSeq, name: '', archived: false, wasArchived: false });
+const newFund = (): FundForm => ({ id: ++fundSeq, name: '', archived: false, wasArchived: false, hasAllocations: false });
 
 const isHidden = (fund: FundForm): boolean => fund.archived && fund.wasArchived;
 
@@ -52,6 +54,7 @@ const existingFund = (fund: FundDTO): FundForm => ({
   fundId: fund.id,
   archived: fund.isArchived,
   wasArchived: fund.isArchived,
+  hasAllocations: fund.hasAllocations,
 });
 
 @Component({
@@ -63,6 +66,7 @@ const existingFund = (fund: FundDTO): FundForm => ({
 export class NewBudget {
   private readonly budgets = inject(BudgetService);
   private readonly ledgers = inject(LedgerService);
+  private readonly store = inject(LedgerStore);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -119,7 +123,7 @@ export class NewBudget {
   }
 
   protected isUsed(fund: FundForm): boolean {
-    return !!fund.fundId && this.usedFundIds().has(fund.fundId);
+    return fund.hasAllocations || (!!fund.fundId && this.usedFundIds().has(fund.fundId));
   }
 
   protected removeFund(fund: FundForm): void {
@@ -167,6 +171,9 @@ export class NewBudget {
       .map((f) => f.name.trim());
     if (!this.budget() && !this.ledgers.currentLedgerId()) return translate('error.noLedger');
     if (!this.name.trim()) return translate('budget.nameRequired');
+    if (this.store.budgets().some((b) => b.id !== this.budget()?.id && b.name === this.name.trim())) {
+      return translate('budget.conflict');
+    }
     if (names.some((n) => !n)) return translate('error.fundName');
     if (new Set(open).size !== open.length) return translate('wizard.err.uniqueFunds');
     return '';
@@ -194,7 +201,7 @@ export class NewBudget {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (templates) =>
-          this.usedFundIds.set(new Set(templates.flatMap((t) => t.lines.map((l) => l.fundId)))),
+          this.usedFundIds.set(new Set(templates.flatMap((t) => t.steps.map((s) => s.fundId)))),
         error: () => undefined,
       });
   }

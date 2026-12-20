@@ -186,8 +186,8 @@ export const en = {
   'budget.conflict': 'A budget with that name already exists in this ledger.',
   'budget.fallback': 'Could not create the budget. Try again.',
   'budget.edit': 'Edit budget',
-  'budget.fundUsed': 'Used by an allocation template, archive it instead',
-  'budget.removeHint': 'Money in a removed fund goes back to unallocated',
+  'budget.fundUsed': 'Used by an allocation or an allocation template, archive it instead',
+  'budget.removeHint': 'A fund used by an allocation or an allocation template cannot be removed, archive it instead',
   'budget.gone': 'That budget is no longer available.',
   'budget.saveFallback': 'Could not save the budget. Try again.',
   'budget.moveFallback': 'Could not move the budget. Try again.',
@@ -273,9 +273,9 @@ export const en = {
 
   'budgetDelete.action': 'Delete budget',
   'budgetDelete.title': 'Delete budget?',
-  'budgetDelete.body': '{name} and its funds are deleted. The money in them goes back to unallocated.',
-  'budgetDelete.balance': 'Money in the budget',
-  'budgetDelete.usedByTemplate': 'An allocation template uses a fund of this budget. Change the template first.',
+  'budgetDelete.body': '{name} and its funds are deleted.',
+  'budgetDelete.hasAllocations': '{name} has a fund used by an allocation, so it cannot be deleted. Archive its funds instead.',
+  'budgetDelete.usedByTemplate': 'A fund of this budget is used by an allocation template or an allocation. Archive the fund instead.',
   'budgetDelete.fallback': 'Could not delete the budget. Try again.',
 
   'steps.list': 'Steps',

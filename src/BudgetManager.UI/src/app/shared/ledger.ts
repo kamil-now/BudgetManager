@@ -135,7 +135,7 @@ export class LedgerService {
   ): Observable<void> {
     return this.http.put<void>(`/api/ledgers/${ledgerId}/allocationTemplates/${templateId}`, {
       ledgerId,
-      templateId,
+      id: templateId,
       ...body,
     });
   }

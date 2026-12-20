@@ -102,6 +102,6 @@ public class LedgerAllocationTemplateTests
         result.FundId.ShouldBe(FundB);
     }
 
-    private static LedgerAllocationTemplate NewTemplate(params AllocationRule[] lines)
-        => LedgerAllocationTemplate.Create(Guid.NewGuid(), "Template", lines);
+    private static AllocationTemplate NewTemplate(params AllocationRule[] lines)
+        => AllocationTemplate.Create(Guid.NewGuid(), "Template", lines);
 }

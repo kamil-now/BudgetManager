@@ -5,6 +5,7 @@
     [attr.aria-label]="'steps.list' | t"
     cdkDropList
     cdkDropListLockAxis="y"
+    [cdkDropListDisabled]="disabled()"
     [cdkDropListSortPredicate]="stepSlot"
     (cdkDropListDropped)="dropStep($event)"
   >
@@ -12,7 +13,7 @@
       @let n = i + 1;
       @let row = run()?.rows[i];
       @let rest = step.kind === 'Remainder';
-      <li class="flat-row step" cdkDrag [cdkDragDisabled]="rest">
+      <li class="flat-row step" cdkDrag [cdkDragDisabled]="rest || disabled()">
         <span class="drag-handle" cdkDragHandle aria-hidden="true">
           @if (!rest) {
             <svg class="icon icon-sm" viewBox="0 0 24 24">
@@ -29,6 +30,7 @@
               [id]="id + '-' + step.key + '-fund'"
               [name]="id + 'fund' + step.key"
               [attr.aria-label]="'split.fundN' | t: { n: n }"
+              [disabled]="disabled()"
               [ngModel]="step.fundId"
               (ngModelChange)="patch(step.key, { fundId: $event })"
             >
@@ -71,6 +73,7 @@
               type="button"
               [class.active]="step.kind === 'Fixed'"
               [attr.aria-pressed]="step.kind === 'Fixed'"
+              [disabled]="disabled()"
               (click)="setKind(step, 'Fixed')"
             >
               {{ 'common.fixed' | t }}
@@ -79,6 +82,7 @@
               type="button"
               [class.active]="step.kind === 'Percent'"
               [attr.aria-pressed]="step.kind === 'Percent'"
+              [disabled]="disabled()"
               (click)="setKind(step, 'Percent')"
             >
               {{ 'common.percent' | t }}
@@ -95,6 +99,7 @@
               [attr.min]="allowNegative() && step.kind === 'Fixed' ? null : 0"
               [name]="id + 'value' + step.key"
               [attr.aria-label]="(step.kind === 'Fixed' ? 'split.fundAmount' : 'split.fundPercent') | t: { n: n }"
+              [disabled]="disabled()"
               [ngModel]="step.value"
               (ngModelChange)="patch(step.key, { value: $event })"
               (keydown.enter)="$event.preventDefault()"
@@ -125,6 +130,7 @@
               type="button"
               class="btn-icon btn-icon-sm remove"
               [attr.aria-label]="'split.remove' | t: { n: n }"
+              [disabled]="disabled()"
               (click)="remove(step.key)"
             >
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -140,7 +146,7 @@
   </ol>
 
   <div class="steps-foot">
-    <button type="button" class="btn btn-sm btn-secondary" [id]="id + '-add'" (click)="add()">
+    <button type="button" class="btn btn-sm btn-secondary" [id]="id + '-add'" [disabled]="disabled()" (click)="add()">
       <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 5v14M5 12h14" />
       </svg>

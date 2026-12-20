@@ -3,6 +3,7 @@
     <app-allocation-template-editor
       [template]="target === 'new' ? null : target"
       [budgets]="list"
+      [templates]="templates()"
       (closed)="editing.set(null)"
       (saved)="onSaved()"
     />

@@ -17,35 +17,23 @@ import { Observable, Subscription } from 'rxjs';
 import { translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { AccountService, TransactionBody } from '../shared/account';
-import { AllocationDTO, FundAmount } from '../shared/allocation-models';
-import { AllocationSplit, SplitPrefill } from '../shared/allocation-split/allocation-split';
-import { calendarDate, toIso, today } from '../shared/date';
+import { AllocationStepDTO } from '../shared/allocation-models';
+import { AllocationSplit, SplitPrefill, SplitResult } from '../shared/allocation-split/allocation-split';
+import { calendarDate, isOpeningDate, toIso, today } from '../shared/date';
+import { TransactionCopy } from '../shared/feed-models';
 import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
 import { LedgerStore } from '../shared/ledger-store';
 import { Modal } from '../shared/modal';
-import { AccountTransactionDTO, Money, pickable } from '../shared/models';
+import { AccountTransactionDTO, pickable } from '../shared/models';
 import { currencyOptions, hasAtMostTwoDecimals } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 import { TransactionKind } from '../shared/ui-actions';
 
 type Kind = TransactionKind;
 
-export interface CopySource {
-  accountId: string;
-  value: Money;
-  title?: string | null;
-  fundId?: string | null;
-  allocations?: readonly FundAmount[] | null;
-}
-
 const isPositiveAmount = (amount: number | null): amount is number =>
   typeof amount === 'number' && Number.isFinite(amount) && amount > 0;
-
-function isInitialBalance(tx: AccountTransactionDTO): boolean {
-  const flag = (tx as { isInitialBalance?: boolean }).isInitialBalance;
-  return flag ?? new Date(tx.date).getUTCFullYear() < 1000;
-}
 
 @Component({
   selector: 'app-new-transaction',
@@ -64,7 +52,7 @@ export class NewTransaction {
   readonly open = input(false);
   readonly initialKind = input<Kind>('expense');
   readonly transaction = input<AccountTransactionDTO | null>(null);
-  readonly copyOf = input<CopySource | null>(null);
+  readonly copyOf = input<TransactionCopy | null>(null);
   readonly startAllocating = input(false);
   readonly closed = output<void>();
   readonly saved = output<void>();
@@ -126,9 +114,10 @@ export class NewTransaction {
     if (!hasAtMostTwoDecimals(amount)) return this.error.set(translate('error.twoDecimals'));
     if (!this.date) return this.error.set(translate('error.chooseDate'));
     if (this.allocLoading()) return this.error.set(translate('txd.allocationsLoading'));
+    if (this.allocError() && this.kind() === 'income') return this.error.set(this.allocError());
 
-    const allocation = this.buildAllocation();
-    if (allocation.error) return this.error.set(allocation.error);
+    const split = this.buildSteps();
+    if (split.error) return this.error.set(split.error);
 
     const body: TransactionBody = {
       value: {
@@ -137,7 +126,7 @@ export class NewTransaction {
       },
       date: toIso(this.date),
       title: this.title.trim() || null,
-      ...(allocation.value ? { allocation: allocation.value } : {}),
+      ...(split.steps ? { steps: split.steps } : {}),
       ...(this.kind() === 'expense' && !this.initialBalance() && this.fundId
         ? { fundId: this.fundId }
         : {}),
@@ -168,17 +157,19 @@ export class NewTransaction {
     });
   }
 
-  private buildAllocation(): { value?: AllocationDTO; error?: string } {
-    const clear = this.isEdit && this.hadAllocations() ? { lines: [] } : undefined;
-    if (this.kind() === 'expense') return { value: clear };
+  private buildSteps(): SplitResult {
+    const clear = this.isEdit && this.hadAllocations() ? [] : undefined;
+    if (this.kind() === 'expense') return { steps: clear };
     const split = this.split();
-    if (this.initialBalance() || !split || (this.isEdit && !split.touched())) return {};
+    const tx = this.transaction();
+    const valueChanged = !!tx && (this.amount() !== tx.value.amount || this.currency() !== tx.value.currency);
+    if (this.initialBalance() || !split || (this.isEdit && !split.touched() && !valueChanged)) return {};
     const result = split.build();
     if (result.error) return { error: result.error };
-    return { value: result.allocation ?? clear };
+    return { steps: result.steps ?? clear };
   }
 
-  private reset(tx: AccountTransactionDTO | null, copy: CopySource | null): void {
+  private reset(tx: AccountTransactionDTO | null, copy: TransactionCopy | null): void {
     const source = tx ?? copy;
     this.error.set('');
     this.submitting.set(false);
@@ -190,40 +181,38 @@ export class NewTransaction {
     this.title = source?.title ?? '';
     this.accountId = source?.accountId ?? pickable(this.store.accounts())[0]?.id ?? '';
 
-    this.initialBalance.set(!!tx && isInitialBalance(tx));
+    this.initialBalance.set(!!tx && isOpeningDate(tx.date));
     this.hadAllocations.set(false);
     this.allocLoading.set(false);
     this.allocError.set('');
-    const copied = copy && copy.value.amount > 0 ? (copy.allocations ?? []) : [];
-    if (tx && this.startAllocating()) this.prefill.set({ mode: 'auto', touched: true });
-    else if (copied.length > 0) this.prefill.set({ mode: 'steps', lines: copied });
-    else this.prefill.set(null);
+    this.prefill.set(tx && this.startAllocating() ? { mode: 'auto', touched: true } : null);
     this.detailRequest?.unsubscribe();
     if (tx && tx.value.amount > 0 && !this.initialBalance()) {
-      if (tx.allocations) this.applyAllocations(tx.allocations);
-      else this.loadAllocations(tx);
+      this.loadAllocations(tx, (steps) => this.applySteps(steps));
+    } else if (copy && copy.value.amount > 0 && copy.allocated) {
+      this.loadAllocations(copy, (steps) => this.prefill.set({ mode: 'steps', steps }));
     }
   }
 
-  private applyAllocations(allocations: readonly FundAmount[]): void {
-    this.hadAllocations.set(allocations.length > 0);
+  private applySteps(steps: readonly AllocationStepDTO[]): void {
+    this.hadAllocations.set(steps.length > 0);
     if (this.split()?.touched() && !this.startAllocating()) return;
     if (this.startAllocating()) {
-      this.prefill.set({ mode: 'auto', lines: allocations, touched: true });
-    } else if (allocations.length > 0) {
-      this.prefill.set({ mode: 'steps', lines: allocations });
+      this.prefill.set({ mode: 'auto', steps, touched: true });
+    } else if (steps.length > 0) {
+      this.prefill.set({ mode: 'steps', steps });
     }
   }
 
-  private loadAllocations(tx: AccountTransactionDTO): void {
+  private loadAllocations(source: { accountId: string; id: string }, apply: (steps: readonly AllocationStepDTO[]) => void): void {
     this.allocLoading.set(true);
     this.detailRequest = this.accountsApi
-      .getTransaction(tx.accountId, tx.id)
+      .getTransaction(source.accountId, source.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (detail) => {
           this.allocLoading.set(false);
-          this.applyAllocations(detail.allocations ?? []);
+          apply(detail.steps ?? []);
         },
         error: () => {
           this.allocLoading.set(false);

@@ -57,7 +57,7 @@ public class ConcurrencyPersistenceTests(ITestOutputHelper testOutputHelper, Per
     {
         // Arrange
         var account = await AddAccountAsync();
-        IEntityStore store = new EntityStore(GetContext());
+        IRepository repository = new EntityStore(GetContext());
         await store.CreateAsync(new Account { LedgerId = account.LedgerId, Name = account.Name });
 
         // Act & Assert

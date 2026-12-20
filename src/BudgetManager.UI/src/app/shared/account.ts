@@ -1,14 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AllocationDTO } from './allocation-models';
+import { AllocationStepDTO } from './allocation-models';
 import { AccountTransactionDTO, Money } from './models';
 
 export interface TransactionBody {
   value: Money;
   date: string;
   title?: string | null;
-  allocation?: AllocationDTO;
+  steps?: AllocationStepDTO[];
   fundId?: string | null;
 }
 
@@ -42,11 +42,11 @@ export class AccountService {
   }
 
   updateAccount(accountId: string, name: string, isArchived: boolean): Observable<void> {
-    return this.http.put<void>(`/api/accounts/${accountId}`, { name, isArchived });
+    return this.http.put<void>(`/api/accounts/${accountId}`, { id: accountId, name, isArchived });
   }
 
   moveAccount(accountId: string, sequence: number): Observable<void> {
-    return this.http.put<void>(`/api/accounts/${accountId}/move`, { sequence });
+    return this.http.put<void>(`/api/accounts/${accountId}/move`, { id: accountId, sequence });
   }
 
   getTransaction(accountId: string, id: string): Observable<AccountTransactionDTO> {
@@ -61,12 +61,10 @@ export class AccountService {
   }
 
   updateTransaction(accountId: string, id: string, body: TransactionBody): Observable<void> {
-    const { value, ...rest } = body;
     return this.http.put<void>(`/api/accounts/${accountId}/transaction/${id}`, {
       id,
       accountId,
-      amount: value,
-      ...rest,
+      ...body,
     });
   }
 

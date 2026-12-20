@@ -1,4 +1,5 @@
 using BudgetManager.Application.Interfaces;
+using BudgetManager.Application.Models;
 using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,7 +7,7 @@ namespace BudgetManager.Infrastructure.Persistence.Readers;
 
 public sealed class LedgerReader(ApplicationDbContext dbContext) : ILedgerReader
 {
-    public async Task<LedgerSummary?> ReadAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<LedgerDTO?> ReadAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var ledger = await dbContext.Ledgers
             .AsNoTracking()
@@ -27,7 +28,7 @@ public sealed class LedgerReader(ApplicationDbContext dbContext) : ILedgerReader
                     {
                         b.Id,
                         b.Name,
-                        Funds = b.Funds.OrderBy(f => f.Sequence).Select(f => new { f.Id, f.Name, f.IsArchived }).ToList()
+                        Funds = b.Funds.OrderBy(f => f.Sequence).Select(f => new { f.Id, f.Name, f.IsArchived, HasAllocations = dbContext.AllocationSteps.Any(s => s.FundId == f.Id) }).ToList()
                     })
                     .ToList()
             })
@@ -45,22 +46,34 @@ public sealed class LedgerReader(ApplicationDbContext dbContext) : ILedgerReader
             .Select(g => new BalanceRow(g.Key.AccountId, g.Key.Currency, g.Sum(x => x.Value.Amount)))
             .ToArrayAsync(cancellationToken));
 
-        var fundBalances = BalanceRows.ToBalances(await dbContext.FundMovements()
+        var fundBalances = BalanceRows.ToBalances(await FundMovement.Create(dbContext)
             .AsNoTracking()
             .Where(x => x.LedgerId == id)
             .GroupBy(x => new { x.FundId, x.Currency })
             .Select(g => new BalanceRow(g.Key.FundId, g.Key.Currency, g.Sum(x => x.Amount)))
             .ToArrayAsync(cancellationToken));
 
-        return new LedgerSummary
+        var accounts = ledger.Accounts
+            .Select(a => new AccountDTO
+            {
+                Id = a.Id,
+                Balance = BalanceRows.BalanceOf(accountBalances, a.Id),
+                Name = a.Name,
+                IsArchived = a.IsArchived
+            })
+            .ToArray();
+
+        var budgets = ledger.Budgets
+            .Select(b => BalanceRows.ToBudget(b.Id, b.Name, b.Funds.Select(f => (f.Id, f.Name, f.IsArchived, f.HasAllocations)), fundBalances))
+            .ToArray();
+
+        return new LedgerDTO
         {
             Id = ledger.Id,
             Name = ledger.Name,
-            Accounts = [.. ledger.Accounts.Select(a => new LedgerSummary.Account(a.Id, a.Name, BalanceRows.BalanceOf(accountBalances, a.Id), a.IsArchived))],
-            Budgets = [.. ledger.Budgets.Select(b => new LedgerSummary.Budget(
-                b.Id,
-                b.Name,
-                [.. b.Funds.Select(f => new LedgerSummary.Fund(f.Id, f.Name, BalanceRows.BalanceOf(fundBalances, f.Id), f.IsArchived))]))]
+            Accounts = accounts,
+            Budgets = budgets,
+            Balance = Balance.Sum(accounts.Select(x => x.Balance))
         };
     }
 }

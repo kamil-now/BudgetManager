@@ -6,16 +6,14 @@ namespace BudgetManager.Api.Services;
 
 public class HttpContextUserService(IHttpContextAccessor httpContextAccessor) : ICurrentUserService
 {
-    public string? Id => httpContextAccessor?.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-    // The session handler read the id from the session row, so it is trusted as it is.
     public Guid UserId
     {
         get
         {
-            if (!Guid.TryParse(Id, out var userId) || userId == Guid.Empty)
+            var id = httpContextAccessor.HttpContext!.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(id, out var userId))
             {
-                throw new AuthenticationException($"User ID '{userId}' is invalid.");
+                throw new AuthenticationException("User ID is invalid.");
             }
             return userId;
         }

@@ -7,7 +7,7 @@ namespace BudgetManager.Application.Security;
 
 public abstract record Resource(Guid Id)
 {
-    public static Resource Of<T>(Guid id) where T : Entity, IAccessControlled<T> => new Resource<T>(id, T.OwnerId);
+    public static Resource Of<T>(Guid id) where T : Entity, IAccessControlled<T> => new Resource<T>(id, T.OwnerSelector);
 
     public abstract Type EntityType { get; }
 

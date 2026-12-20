@@ -140,7 +140,7 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
 
         // Act & Assert
         await Should.ThrowAsync<ValidationException>(() =>
-            Mediator.Send(new UpdateAccountTransactionCommand(income.Id, target.Id, new(500, "PLN"), DateTimeOffset.UtcNow, null)));
+            Mediator.Send(new UpdateExpenseCommand(income.Id, target.Id, new(500, "PLN"), DateTimeOffset.UtcNow, null)));
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() =>
-            Mediator.Send(new UpdateAccountTransactionCommand(expense.Id, source.Id, new(-500, "PLN"), DateTimeOffset.UtcNow, null)));
+            Mediator.Send(new UpdateExpenseCommand(expense.Id, source.Id, new(-500, "PLN"), DateTimeOffset.UtcNow, null)));
         ex.Message.ShouldBe("Transaction is part of a transfer and can only be changed through the transfer.");
     }
 
@@ -188,7 +188,7 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() =>
-            Mediator.Send(new UpdateAccountTransactionCommand(initialBalance.Id, otherAccount.Id, new(100, "PLN"), DateTimeOffset.UtcNow, null)));
+            Mediator.Send(new UpdateExpenseCommand(initialBalance.Id, otherAccount.Id, new(100, "PLN"), DateTimeOffset.UtcNow, null)));
         ex.Message.ShouldBe("Initial balance cannot be moved to another account.");
     }
 

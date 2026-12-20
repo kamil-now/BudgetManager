@@ -39,17 +39,15 @@ public class AuthController(IMediator mediator) : BaseController
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] CreateUserCommand command)
     {
-        var user = await mediator.Send(command);
-        return Ok(user.Id);
+        var id = await mediator.Send(command);
+        return CreatedAtAction(nameof(UsersController.GetMe), "Users", null, id);
     }
 
     [HttpPost("demo")]
     [EnableRateLimiting(DemoRateLimit.PolicyName)] // replaces the class-level policy
     public async Task<IActionResult> Demo()
     {
-        var session = await mediator.Send(new CreateDemoUserCommand());
-        Response.Cookies.Append(SessionAuthenticationHandler.CookieName, session.Token, SessionCookieOptions(session.ExpiresAt));
-        return Ok(session.User);
+        throw new NotImplementedException();
     }
 
     private static CookieOptions SessionCookieOptions(DateTimeOffset? expires) => new()
