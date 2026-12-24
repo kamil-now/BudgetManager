@@ -36,7 +36,7 @@ public class DeleteTransferTests(ITestOutputHelper testOutputHelper, ApiFixture 
     private async Task<Guid> CreateLedgerAndGetAccountIdAsync()
     {
         var createResponse = await Client.PostAsJsonAsync("/api/ledgers", Ledgers.LedgersControllerTests.ValidCommand);
-        createResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await createResponse.Content.ReadAsStringAsync());
+        createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
         var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
         var ledger = await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}");
         return ledger!.Accounts.First().Id;

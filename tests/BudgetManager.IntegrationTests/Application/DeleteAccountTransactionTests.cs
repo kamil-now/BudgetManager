@@ -1,9 +1,7 @@
 using BudgetManager.Application.Commands;
-using BudgetManager.Application.Models;
 using BudgetManager.Application.Validators;
-using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Enums;
-using BudgetManager.Domain.Models;
+using BudgetManager.Domain;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -18,13 +16,13 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
-        var expense = await Mediator.Send(new CreateAccountTransactionCommand(cash, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
+        var expense = await SeedExpenseAsync(cash, FundId(ledger, "Food"), 40);
 
         // Act
         await Mediator.Send(new DeleteAccountTransactionCommand(cash, expense));
 
         // Assert
-        (await EntityStore.ExistsAsync<AccountTransaction>(x => x.Id == expense)).ShouldBeFalse();
+        (await DbContext.AccountTransactions.AnyAsync(x => x.Id == expense)).ShouldBeFalse();
     }
 
     [Fact]
@@ -34,32 +32,32 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var cash = ledger.Accounts.Single().Id;
-        var income = await Mediator.Send(new CreateAccountTransactionCommand(cash, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            Allocation: new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 40), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)])));
-        var allocation = (await EntityStore.GetAsync<Allocation>(x => x.IncomeId == income)).Single();
+        var income = await SeedIncomeAsync(cash, amounts: [new(FundId(ledger, "Food"), 40), new(FundId(ledger, "Food"), 60)]);
+        var allocation = (await FindAllocationOfIncomeAsync(income)).ShouldNotBeNull();
 
         // Act
         await Mediator.Send(new DeleteAccountTransactionCommand(cash, income));
 
         // Assert
-        (await EntityStore.ExistsAsync<Allocation>(x => x.Id == allocation.Id)).ShouldBeFalse();
-        (await EntityStore.ExistsAsync<AllocationStep>(x => x.AllocationId == allocation.Id)).ShouldBeFalse();
-        (await EntityStore.ExistsAsync<FundTransaction>(x => x.AllocationId == allocation.Id)).ShouldBeFalse();
+        (await DbContext.Allocations.AnyAsync(x => x.Id == allocation.Id)).ShouldBeFalse();
+        (await DbContext.AllocationSteps.AnyAsync(x => x.AllocationId == allocation.Id)).ShouldBeFalse();
+        (await DbContext.FundTransactions.AnyAsync(x => x.AllocationId == allocation.Id)).ShouldBeFalse();
     }
 
     [Fact]
-    public async Task DeleteAccountTransaction_WhenTransactionIsPartOfTransfer_ShouldThrowValidationException()
+    public async Task DeleteAccountTransaction_WhenTransactionIsPartOfTransfer_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
-        var card = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Card"));
+        var card = await SeedAccountAsync(ledger.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(cash, card, new(10, "EUR"), DateTimeOffset.UtcNow, "Move"));
-        var transfer = await EntityStore.GetAsync<AccountTransfer>(transferId);
+        var transfer = await DbContext.AccountTransfers.AsNoTracking().SingleAsync(x => x.Id == transferId);
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new DeleteAccountTransactionCommand(cash, transfer.ExpenseId)));
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeleteAccountTransactionCommand(cash, transfer.ExpenseId)));
+        ex.Message.ShouldBe("Transaction is part of a transfer and can only be deleted with the transfer.");
     }
 
     [Fact]
@@ -69,27 +67,73 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
-        var initialBalance = (await EntityStore.GetAsync<AccountTransaction>(x => x.AccountId == cash)).Single();
+        var initialBalance = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.AccountId == cash);
 
         // Act
         await Mediator.Send(new DeleteAccountTransactionCommand(cash, initialBalance.Id));
 
         // Assert
-        (await EntityStore.ExistsAsync<AccountTransaction>(x => x.Id == initialBalance.Id)).ShouldBeFalse();
+        (await DbContext.AccountTransactions.AnyAsync(x => x.Id == initialBalance.Id)).ShouldBeFalse();
     }
 
     [Fact]
-    public async Task DeleteAccountTransaction_WhenTransactionBelongsToAnotherAccount_ShouldThrowNotFoundException()
+    public async Task DeleteAccountTransaction_WhenAccountIsArchived_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
-        var card = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Card"));
-        var expense = await Mediator.Send(new CreateAccountTransactionCommand(cash, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
+        var expense = await SeedExpenseAsync(cash, FundId(ledger, "Food"), 40);
+        await Mediator.Send(new UpdateAccountCommand(cash, "Archived", IsArchived: true));
 
         // Act & Assert
-        await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new DeleteAccountTransactionCommand(card, expense)));
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeleteAccountTransactionCommand(cash, expense)));
+        ex.Message.ShouldBe("This operation is not allowed on an archived account.");
+    }
+
+    [Fact]
+    public async Task DeleteAccountTransaction_WhenTransactionIsInitialBalance_And_AccountIsArchived_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+        var cash = ledger.Accounts.Single().Id;
+        var initialBalance = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.AccountId == cash);
+        await Mediator.Send(new UpdateAccountCommand(cash, "Archived", IsArchived: true));
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeleteAccountTransactionCommand(cash, initialBalance.Id)));
+        ex.Message.ShouldBe("This operation is not allowed on an archived account.");
+    }
+
+    [Fact]
+    public async Task DeleteAccountTransaction_WhenFundIsArchived_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food");
+        var cash = ledger.Accounts.Single().Id;
+        var expense = await SeedExpenseAsync(cash, FundId(ledger, "Food"), 40);
+        await ArchiveFundAsync(ledger, "Food");
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeleteAccountTransactionCommand(cash, expense)));
+        ex.Message.ShouldBe("This operation is not allowed on an archived fund.");
+    }
+
+    [Fact]
+    public async Task DeleteAccountTransaction_WhenAllocatedFundIsArchived_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food");
+        var cash = ledger.Accounts.Single().Id;
+        var income = await SeedIncomeAsync(cash, amounts: [new(FundId(ledger, "Food"), 100)]);
+        await ArchiveFundAsync(ledger, "Food");
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeleteAccountTransactionCommand(cash, income)));
+        ex.Message.ShouldBe("This operation is not allowed on an archived fund.");
     }
 
     [Fact]
@@ -99,7 +143,7 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
-        var expense = await Mediator.Send(new CreateAccountTransactionCommand(cash, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
+        var expense = await SeedExpenseAsync(cash, FundId(ledger, "Food"), 40);
 
         await MockAuthenticatedUserAsync();
 

@@ -1,5 +1,4 @@
-using BudgetManager.Domain;
-using BudgetManager.Domain.Entities;
+using BudgetManager.Application.Validators;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
@@ -8,55 +7,50 @@ namespace BudgetManager.IntegrationTests.Persistence;
 
 public class UserPersistenceTests(ITestOutputHelper testOutputHelper, PersistenceFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
+    private const int BCryptHashLength = 60;
+
     [Fact]
-    public async Task Add_WhenEmailIsDuplicated_ThrowsException()
+    public async Task Add_WhenEmailIsDuplicated_ThrowsConflictException()
     {
         // Arrange
-        var email = $"test@email{Guid.NewGuid()}";
+        var user = NewUser();
         var dbContext = GetContext();
-        dbContext.Users.Add(NewUser(email));
+        dbContext.Users.Add(user);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act & Assert
+        var duplicate = NewUser();
+        duplicate.Email = user.Email;
         var other = GetContext();
-        other.Users.Add(NewUser(email));
-        await Should.ThrowAsync<DbUpdateException>(() => other.SaveChangesAsync(CancellationToken.None));
+        other.Users.Add(duplicate);
+        await Should.ThrowAsync<ConflictException>(() => other.SaveChangesAsync(CancellationToken.None));
     }
 
     [Fact]
     public async Task Add_WhenHashedPasswordIsTooLong_ThrowsException()
     {
         // Arrange
-        var user = NewUser($"test@email{Guid.NewGuid()}");
-        user.HashedPassword = new string('a', Constants.HashedPasswordLength + 1);
+        var user = NewUser();
+        user.HashedPassword = new string('a', BCryptHashLength + 1);
         var dbContext = GetContext();
+        dbContext.Users.Add(user);
 
         // Act & Assert
-        dbContext.Users.Add(user);
         await Should.ThrowAsync<DbUpdateException>(() => dbContext.SaveChangesAsync(CancellationToken.None));
     }
 
     [Fact]
-    public async Task Delete_WhenUserHasLedgers_ThrowsException()
+    public async Task Delete_WhenUserHasLedgers_ShouldDeleteLedgers()
     {
         // Arrange
-        var user = NewUser($"test@email{Guid.NewGuid()}");
-        var ledger = new Ledger { OwnerId = user.Id, Name = $"Ledger {Guid.NewGuid()}" };
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
+        var ledger = await SeedLedgerAsync(GetContext());
 
-        // Act & Assert
+        // Act
         var other = GetContext();
-        other.Users.Remove(await other.Users.SingleAsync(x => x.Id == user.Id));
-        await Should.ThrowAsync<DbUpdateException>(() => other.SaveChangesAsync(CancellationToken.None));
-    }
+        other.Users.Remove(await other.Users.SingleAsync(x => x.Id == ledger.OwnerId));
+        await other.SaveChangesAsync(CancellationToken.None);
 
-    private static User NewUser(string email) => new()
-    {
-        Name = "Test User",
-        Email = email,
-        HashedPassword = "Test Hashed Password"
-    };
+        // Assert
+        (await GetContext().Ledgers.AnyAsync(x => x.Id == ledger.Id)).ShouldBeFalse();
+    }
 }

@@ -4,6 +4,7 @@ using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -23,21 +24,9 @@ public class SessionTests(ITestOutputHelper testOutputHelper, ApplicationFixture
         var session = await LoginAsync();
 
         // Assert
-        var stored = (await EntityStore.GetAsync<Session>(x => x.UserId == session.UserId)).Single();
+        var stored = await DbContext.Sessions.AsNoTracking().SingleAsync(x => x.UserId == session.UserId);
         stored.TokenHash.ShouldBe(SessionTokens.Hash(session.Token));
         stored.TokenHash.ShouldNotBe(session.Token);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Login_WhenRememberMeIsGiven_ShouldStoreItOnTheSession(bool rememberMe)
-    {
-        // Act
-        var session = await LoginAsync(rememberMe);
-
-        // Assert
-        (await EntityStore.GetAsync<Session>(x => x.UserId == session.UserId)).Single().Persistent.ShouldBe(rememberMe);
     }
 
     [Fact]
@@ -74,21 +63,21 @@ public class SessionTests(ITestOutputHelper testOutputHelper, ApplicationFixture
     {
         // Arrange
         var email = $"test{Guid.NewGuid()}@email.com";
-        var user = await Mediator.Send(new CreateUserCommand(email, Password, "Test User"));
-        var expired = await EntityStore.CreateAsync(new Session
+        var userId = await Mediator.Send(new CreateUserCommand(email, Password, "Test User"));
+        var expired = new Session
         {
-            UserId = user.Id,
+            UserId = userId,
             TokenHash = SessionTokens.Hash(SessionTokens.Generate()),
             ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(-1),
-            Persistent = false,
-        });
-        await EntityStore.SaveChangesAsync();
+        };
+        DbContext.Add(expired);
+        await DbContext.SaveChangesAsync();
 
         // Act
         await Mediator.Send(new LoginCommand(email, Password));
 
         // Assert
-        (await EntityStore.ExistsAsync<Session>(x => x.Id == expired.Id)).ShouldBeFalse();
+        (await DbContext.Sessions.AnyAsync(x => x.Id == expired.Id)).ShouldBeFalse();
     }
 
     [Fact]
@@ -103,7 +92,7 @@ public class SessionTests(ITestOutputHelper testOutputHelper, ApplicationFixture
         await Mediator.Send(new LoginCommand(email, Password));
 
         // Assert
-        (await EntityStore.GetAsync<Session>(x => x.UserId == first.UserId)).Count().ShouldBe(2);
+        (await DbContext.Sessions.CountAsync(x => x.UserId == first.UserId)).ShouldBe(2);
     }
 
     [Fact]
@@ -119,23 +108,29 @@ public class SessionTests(ITestOutputHelper testOutputHelper, ApplicationFixture
         await Mediator.Send(new LogoutCommand(ended.Token));
 
         // Assert
-        var remaining = await EntityStore.GetAsync<Session>(x => x.UserId == ended.UserId);
-        remaining.Single().TokenHash.ShouldBe(SessionTokens.Hash(other.Token));
+        var remaining = await DbContext.Sessions.AsNoTracking().SingleAsync(x => x.UserId == ended.UserId);
+        remaining.TokenHash.ShouldBe(SessionTokens.Hash(other.Token));
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("unknown")]
-    public async Task Logout_WhenTokenIsUnknown_ShouldKeepSessions(string token)
+    [Fact]
+    public async Task Logout_WhenTokenIsUnknown_ShouldKeepSessions()
     {
         // Arrange
         var session = await LoginAsync();
 
         // Act
-        await Mediator.Send(new LogoutCommand(token));
+        await Mediator.Send(new LogoutCommand("unknown"));
 
         // Assert
-        (await EntityStore.ExistsAsync<Session>(x => x.UserId == session.UserId)).ShouldBeTrue();
+        (await DbContext.Sessions.AnyAsync(x => x.UserId == session.UserId)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Logout_WhenTokenIsEmpty_ShouldThrowValidationException()
+    {
+        // Act & Assert
+        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new LogoutCommand(string.Empty)));
+        ex.Message.ShouldBe("SessionToken cannot be empty.");
     }
 
     [Fact]
@@ -143,8 +138,8 @@ public class SessionTests(ITestOutputHelper testOutputHelper, ApplicationFixture
     {
         // Arrange
         var email = $"test{Guid.NewGuid()}@email.com";
-        var user = await Mediator.Send(new CreateUserCommand(email, Password, "Test User"));
-        MockCurrentUserService.MockUserId = user.Id.ToString();
+        var userId = await Mediator.Send(new CreateUserCommand(email, Password, "Test User"));
+        MockCurrentUserService.MockUserId = userId.ToString();
 
         // Act
         var current = await Mediator.Send(new GetCurrentUserQuery());
@@ -153,10 +148,10 @@ public class SessionTests(ITestOutputHelper testOutputHelper, ApplicationFixture
         current.ShouldBe(new CurrentUserDTO("Test User", email));
     }
 
-    private async Task<SessionDTO> LoginAsync(bool rememberMe = false)
+    private async Task<SessionDTO> LoginAsync()
     {
         var email = $"test{Guid.NewGuid()}@email.com";
         await Mediator.Send(new CreateUserCommand(email, Password, "Test User"));
-        return await Mediator.Send(new LoginCommand(email, Password, rememberMe));
+        return await Mediator.Send(new LoginCommand(email, Password));
     }
 }

@@ -19,59 +19,110 @@ public sealed class AccountTransaction : Entity, IAccessControlled<AccountTransa
     public AccountTransfer? OutTransfer { get; private set; }
     public Account Account { get; private set; } = null!;
 
-    public static Expression<Func<AccountTransaction, Guid>> OwnerId => x => x.Account.Ledger.OwnerId;
+    private bool IsInTransfer => InTransfer is not null || OutTransfer is not null;
+
+    public static Expression<Func<AccountTransaction, Guid>> OwnerSelector => x => x.Account.Ledger.OwnerId;
 
     private AccountTransaction() { }
 
-    public static AccountTransaction Create(Guid accountId, Money value, DateTimeOffset date, string? title, Guid? fundId = null)
+    public static AccountTransaction Create(Account account, Money value, DateTimeOffset date, string? title, Fund? fund = null)
     {
         var transaction = new AccountTransaction();
-        transaction.Set(accountId, value, date, title);
-        transaction.PayFrom(fundId);
+        transaction.Set(account, value, date, title);
+        transaction.PayFrom(fund, account);
         return transaction;
     }
 
-    public static AccountTransaction CreateInitialBalance(Guid accountId, Money value)
+    internal static AccountTransaction CreateInitialBalance(Guid accountId, Money value) => new()
     {
-        var transaction = Create(accountId, value, default, Constants.InitialBalanceTransactionTitle);
-        transaction.IsInitial = true;
-        return transaction;
+        AccountId = accountId,
+        Value = value,
+        Date = default,
+        IsInitial = true
+    };
+
+    /// <summary>
+    /// Needs <see cref="Account"/>, <see cref="Fund"/>, <see cref="InTransfer"/> and <see cref="OutTransfer"/> loaded.
+    /// </summary>
+    public void Update(Account account, Money value, DateTimeOffset date, string? title, Fund? fund)
+    {
+        if (IsInTransfer)
+        {
+            throw new DomainException("Transaction is part of a transfer and can only be changed through the transfer.");
+        }
+        if (IsInitial)
+        {
+            throw new DomainException("Initial balance cannot be changed as an income or an expense.");
+        }
+        EnsureNotLocked();
+        if (account.Id != AccountId && account.LedgerId != Account.LedgerId)
+        {
+            throw new DomainException("Transaction target account must belong to the same ledger as the current account.");
+        }
+
+        Set(account, value, date, title);
+        PayFrom(fund, account);
     }
 
-    public void Update(Guid accountId, Money value, DateTimeOffset date, string? title, Guid? fundId)
+    public void UpdateInitialBalance(Money value, string? title)
     {
-        if (IsInitial && accountId != AccountId)
+        if (!IsInitial)
         {
-            throw new InvalidOperationException($"Initial balance {Id} cannot be moved to another account.");
-        }
-        if (IsInitial && date != Date)
-        {
-            throw new InvalidOperationException($"Initial balance {Id} date cannot be changed.");
-        }
-        if (IsInitial && fundId is not null)
-        {
-            throw new InvalidOperationException($"Initial balance {Id} cannot be paid from a fund.");
+            throw new DomainException("Transaction is not an initial balance.");
         }
 
-        Set(accountId, value, date, title);
-        PayFrom(fundId);
+        Set(Account, value, Date, title);
     }
 
-    private void PayFrom(Guid? fundId)
+    public void EnsureDeletable()
     {
-        if (fundId is not null && Value.Amount >= 0)
+        if (IsInTransfer)
         {
-            throw new InvalidOperationException("Only an expense can be paid from a fund.");
+            throw new DomainException("Transaction is part of a transfer and can only be deleted with the transfer.");
         }
-
-        FundId = fundId;
+        EnsureNotLocked();
     }
 
-    internal void Set(Guid accountId, Money value, DateTimeOffset date, string? title)
+    internal void EnsureNotLocked()
     {
-        AccountId = accountId;
+        Account.EnsureNotArchived();
+        if (FundId is not null)
+        {
+            Fund!.EnsureNotArchived();
+        }
+    }
+
+    internal void Set(Account account, Money value, DateTimeOffset date, string? title)
+    {
+        if (value.Amount == 0)
+        {
+            throw new DomainException("Transaction amount cannot be zero.");
+        }
+        account.EnsureNotArchived();
+
+        Account = account;
+        AccountId = account.Id;
         Value = value;
         Date = date;
         Title = title;
+    }
+
+    private void PayFrom(Fund? fund, Account account)
+    {
+        if (fund is not null)
+        {
+            if (Value.Amount >= 0)
+            {
+                throw new DomainException("Only an expense can be paid from a fund.");
+            }
+            if (fund.Budget.LedgerId != account.LedgerId)
+            {
+                throw new DomainException("Fund must belong to a budget in the account's ledger.");
+            }
+            fund.EnsureNotArchived();
+        }
+
+        Fund = fund;
+        FundId = fund?.Id;
     }
 }

@@ -2,8 +2,6 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
-using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 using Shouldly;
 using Xunit.Abstractions;
@@ -79,27 +77,39 @@ public class GetBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
                 new CreateFundDTO("Rent"),
             ])],
             [new(new(0, "EUR"), "Cash")]));
-        var budgetId = (await Mediator.Send(new GetLedgerQuery(ledgerId))).Budgets.Single().Id;
-        var funds = (await EntityStore.GetAsync<Fund>(x => x.BudgetId == budgetId, default)).ToArray();
-        var food = funds.Single(x => x.Name == "Food");
-        var rent = funds.Single(x => x.Name == "Rent");
+        var ledger = await Mediator.Send(new GetLedgerQuery(ledgerId));
+        var budgetId = ledger.Budgets.Single().Id;
+        var food = FundId(ledger, "Food");
+        var rent = FundId(ledger, "Rent");
         foreach (var value in new[] { new Money(100, "EUR"), new Money(50, "EUR"), new Money(30, "USD") })
         {
-            await SeedAllocationAsync(ledgerId, value.Currency, DateTimeOffset.UtcNow, new FundAmount(food.Id, value.Amount));
+            await SeedAllocationAsync(ledgerId, value.Currency, DateTimeOffset.UtcNow, new FundAmount(food, value.Amount));
         }
 
         // Act
         var result = await Mediator.Send(new GetBudgetQuery(budgetId));
 
         // Assert
-        var foodBalance = result.Funds.Single(x => x.Id == food.Id).Balance;
-        foodBalance.Count.ShouldBe(2);
-        foodBalance["EUR"].ShouldBe(150);
-        foodBalance["USD"].ShouldBe(30);
-        result.Funds.Single(x => x.Id == rent.Id).Balance.ShouldBeEmpty();
-        result.Balance.Count.ShouldBe(2);
-        result.Balance["EUR"].ShouldBe(150);
-        result.Balance["USD"].ShouldBe(30);
+        var expected = new Balance([new Money(150, "EUR"), new Money(30, "USD")]);
+        result.ShouldSatisfyAllConditions(
+            x => x.Funds.Single(f => f.Id == food).Balance.ShouldBe(expected, ignoreOrder: true),
+            x => x.Funds.Single(f => f.Id == rent).Balance.ShouldBeEmpty(),
+            x => x.Balance.ShouldBe(expected, ignoreOrder: true));
+    }
+
+    [Fact]
+    public async Task GetBudget_WhenAnExpenseUsesAFund_ShouldReturnOnlyThatFundAsUsed()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        await SeedExpenseAsync(ledger.Accounts.Single().Id, FundId(ledger, "Food"), 20);
+
+        // Act
+        var result = await Mediator.Send(new GetBudgetQuery(ledger.Budgets.Single().Id));
+
+        // Assert
+        result.Funds.Where(x => x.IsUsed).ShouldHaveSingleItem().Name.ShouldBe("Food");
     }
 
     private async Task<Guid> CreateBudgetAsync()

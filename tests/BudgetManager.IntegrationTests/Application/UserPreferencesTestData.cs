@@ -19,6 +19,9 @@ public static class UserPreferencesTestData
 
     private const string PanelsError = "Dashboard must show each of the panels accounts, budgets, transactions once.";
 
+    /// <summary>
+    /// Refused by the validators with a ValidationException.
+    /// </summary>
     public sealed class Invalid : TheoryData<UserPreferencesDTO, string>
     {
         public Invalid()
@@ -28,13 +31,25 @@ public static class UserPreferencesTestData
             Add(Valid with { DefaultCurrency = "eur" }, "DefaultCurrency value 'eur' is not a valid currency code.");
             Add(Valid with { FavoriteCurrencies = null! }, "FavoriteCurrencies cannot be empty.");
             Add(Valid with { FavoriteCurrencies = ["EUR", "US"] }, "FavoriteCurrencies currency value 'US' is not a valid currency code.");
+            Add(Valid with { Language = "de" }, "Language value 'de' is not valid. Allowed values are: en, pl.");
+            Add(Valid with { Dashboard = null! }, "Dashboard cannot be empty.");
+            Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, null!)]) }, "Dashboard column must have panels.");
+        }
+    }
+
+    /// <summary>
+    /// Refused by <see cref="UserPreferences"/> with a DomainException.
+    /// </summary>
+    public sealed class BreakingRules : TheoryData<UserPreferencesDTO, string>
+    {
+        public BreakingRules()
+        {
             Add(Valid with { FavoriteCurrencies = ["EUR", "EUR"] }, "FavoriteCurrencies must be unique.");
             Add(Valid with { FavoriteCurrencies = ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF", "GGG", "HHH", "III", "JJJ", "KKK"] },
                 $"FavoriteCurrencies cannot have more than {Constants.MaxFavoriteCurrencies} entries.");
-            Add(Valid with { Language = "de" }, "Language value 'de' is not valid. Allowed values are: en, pl.");
-            Add(Valid with { Dashboard = null! }, "Dashboard must have between 1 and 3 columns.");
+            Add(Valid with { Dashboard = new([]) }, "Dashboard must have between 1 and 3 columns.");
             Add(Valid with { Dashboard = new([.. ThreeColumns.Columns, new(10, [new("accounts", 100)])]) }, "Dashboard must have between 1 and 3 columns.");
-            Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [])]) }, "Dashboard column must have panels.");
+            Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [])]) }, PanelsError);
             Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [new("budgets", 100)])]) }, PanelsError);
             Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [new("goals", 100)])]) }, PanelsError);
             Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [new("accounts", 50), new("accounts", 50)])]) }, PanelsError);

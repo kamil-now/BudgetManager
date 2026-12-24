@@ -50,10 +50,8 @@ export class Exchange {
 
   protected readonly accountId = signal('');
   protected readonly targetId = signal('');
-  protected readonly sources = computed(() => pickable(this.accounts(), [this.accountId()]));
-  protected readonly targets = computed(() =>
-    pickable(this.accounts(), [this.targetId()]).filter((a) => a.id !== this.accountId()),
-  );
+  protected readonly sources = computed(() => pickable(this.accounts()));
+  protected readonly targets = computed(() => this.sources().filter((a) => a.id !== this.accountId()));
   protected readonly sellAmount = signal<number | null>(null);
   protected readonly sellCurrency = signal('EUR');
   protected readonly buyAmount = signal<number | null>(null);
@@ -144,7 +142,7 @@ export class Exchange {
   }
 
   private reset(transfer: TransferRef | null, copy: TransferCopy | null): void {
-    const [first] = pickable(this.accounts());
+    const [first] = this.sources();
     this.loadRequest?.unsubscribe();
     this.error.set('');
     this.submitting.set(false);

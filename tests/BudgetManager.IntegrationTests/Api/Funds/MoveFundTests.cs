@@ -25,7 +25,7 @@ public class MoveFundTests(ITestOutputHelper testOutputHelper, ApiFixture fixtur
         var target = await createResponse.Content.ReadFromJsonAsync<Guid>();
 
         // Act
-        var response = await Client.PutAsJsonAsync($"/api/funds/{food}/move", new { budgetId = target, sequence = 0 });
+        var response = await Client.PutAsJsonAsync($"/api/funds/{food}/move", new { id = food, budgetId = target, sequence = 0 });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
@@ -39,7 +39,7 @@ public class MoveFundTests(ITestOutputHelper testOutputHelper, ApiFixture fixtur
             "[ledger name]",
             [new("[budget name]", [new CreateFundDTO("Food"), new CreateFundDTO("Rent")])],
             [new(new(0, "EUR"), "[account name]")]));
-        createResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await createResponse.Content.ReadAsStringAsync());
+        createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
         var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
         return (await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}"))!;
     }

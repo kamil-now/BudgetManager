@@ -1,3 +1,4 @@
+using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Models;
@@ -13,23 +14,12 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
     public async Task Add_WhenLedgerDoesNotExist_ThrowsException()
     {
         // Arrange
-        var user = NewUser();
-
-        var account = new Account
-        {
-            Name = "Test Account",
-            LedgerId = Guid.NewGuid()
-        };
+        var account = AccountOf(NewLedger(Guid.NewGuid()));
         var dbContext = GetContext();
-        using var transaction = await dbContext.Database.BeginTransactionAsync();
+        dbContext.Accounts.Add(account);
 
         // Act & Assert
-        await Should.ThrowAsync<DbUpdateException>(() =>
-        {
-            dbContext.Users.Add(user);
-            dbContext.Accounts.Add(account);
-            return dbContext.SaveChangesAsync(CancellationToken.None);
-        });
+        await Should.ThrowAsync<DbUpdateException>(() => dbContext.SaveChangesAsync(CancellationToken.None));
     }
 
     [Fact]
@@ -38,86 +28,101 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
         // Arrange
         var timestamp = DateTimeOffset.UtcNow;
 
-        var user = NewUser();
-        var ledger = NewLedger(user);
-
-        var account = new Account
-        {
-            Name = "Test Account",
-            LedgerId = ledger.Id
-        };
-
-        var dbContext = GetContext();
-        using var transaction = await dbContext.Database.BeginTransactionAsync();
-
         // Act
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Accounts.Add(account);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
+        var ledger = await SeedLedgerAsync(GetContext());
 
         // Assert
-        var result = dbContext.Accounts.FirstOrDefault(a => a.Id == account.Id);
-        AssertAccount(result, account, timestamp);
+        var result = await GetContext().Accounts.SingleAsync(x => x.Id == AccountOf(ledger).Id);
+        result.ShouldSatisfyAllConditions(
+            x => x.Name.ShouldBe("Cash"),
+            x => x.LedgerId.ShouldBe(ledger.Id),
+            x => x.CreatedAt.ShouldBeGreaterThanOrEqualTo(timestamp),
+            x => x.UpdatedAt.ShouldBeNull());
     }
 
     [Fact]
-    public async Task Add_WhenLedgerAlreadyHasAccountWithTheSameName_ThrowsException()
+    public async Task Add_WhenLedgerAlreadyHasAccountWithTheSameName_ThrowsConflictException()
     {
         // Arrange
-        var user = NewUser();
-        var ledger = NewLedger(user);
-        var name = $"Test Account {Guid.NewGuid()}";
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Accounts.Add(new Account { LedgerId = ledger.Id, Name = name });
-        await dbContext.SaveChangesAsync(CancellationToken.None);
+        var ledger = await SeedLedgerAsync(GetContext());
+        var other = GetContext();
+        var ledgerWithoutAccountsLoaded = await other.Ledgers.SingleAsync(x => x.Id == ledger.Id);
 
         // Act & Assert
-        var other = GetContext();
-        other.Accounts.Add(new Account { LedgerId = ledger.Id, Name = name });
-        await Should.ThrowAsync<DbUpdateException>(() => other.SaveChangesAsync(CancellationToken.None));
+        other.Accounts.Add(ledgerWithoutAccountsLoaded.AddAccount("Cash", new Money(0, "EUR")));
+        await Should.ThrowAsync<ConflictException>(() => other.SaveChangesAsync(CancellationToken.None));
     }
 
     [Fact]
     public async Task Add_WhenAnotherLedgerHasAccountWithTheSameName_SavesAccount()
     {
         // Arrange
-        var user = NewUser();
-        var ledger = NewLedger(user);
-        var otherLedger = NewLedger(user);
-        var name = $"Test Account {Guid.NewGuid()}";
+        await SeedLedgerAsync(GetContext());
+
+        // Act
+        var otherLedger = await SeedLedgerAsync(GetContext());
+
+        // Assert
+        (await GetContext().Accounts.AnyAsync(x => x.Id == AccountOf(otherLedger).Id)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Add_WhenAccountWithTheSameNameIsArchived_SavesAccount()
+    {
+        // Arrange
         var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.AddRange(ledger, otherLedger);
-        dbContext.Accounts.Add(new Account { LedgerId = ledger.Id, Name = name });
+        var ledger = await SeedLedgerAsync(dbContext);
+        ledger.UpdateAccount(AccountOf(ledger), "Cash", isArchived: true);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act
-        var account = new Account { LedgerId = otherLedger.Id, Name = name };
-        var other = GetContext();
-        other.Accounts.Add(account);
-        await other.SaveChangesAsync(CancellationToken.None);
+        dbContext.Accounts.Add(ledger.AddAccount("Cash", new Money(0, "EUR")));
+        await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Assert
-        var result = GetContext();
-        (await result.Accounts.AnyAsync(x => x.Id == account.Id)).ShouldBeTrue();
+        (await GetContext().Accounts.CountAsync(x => x.LedgerId == ledger.Id && x.Name == "Cash")).ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Add_WhenCreatedAtIsSet_KeepsIt()
+    {
+        // Arrange
+        var createdAt = new DateTimeOffset(2023, 9, 9, 17, 41, 55, 153, TimeSpan.Zero);
+        var user = NewUser();
+        var ledger = NewLedger(user.Id);
+        var account = AccountOf(ledger);
+        account.CreatedAt = createdAt;
+        var dbContext = GetContext();
+
+        // Act
+        dbContext.AddRange(user, ledger);
+        await dbContext.SaveChangesAsync(CancellationToken.None);
+
+        // Assert
+        (await GetContext().Accounts.SingleAsync(x => x.Id == account.Id)).CreatedAt.ShouldBe(createdAt);
+    }
+
+    [Fact]
+    public async Task Add_WhenTransactionAmountExceedsPrecision_ThrowsException()
+    {
+        // Arrange
+        var dbContext = GetContext();
+        var ledger = await SeedLedgerAsync(dbContext);
+        var tooLargeAmount = (decimal)Math.Pow(10, Constants.MoneyPrecision - Constants.MoneyDecimalPlaces);
+        dbContext.AccountTransactions.Add(AccountTransaction.Create(AccountOf(ledger), new Money(tooLargeAmount, "EUR"), Date, null));
+
+        // Act & Assert
+        await Should.ThrowAsync<DbUpdateException>(() => dbContext.SaveChangesAsync(CancellationToken.None));
     }
 
     [Fact]
     public async Task Delete_WhenAccountHasTransactions_DeletesTransactions()
     {
         // Arrange
-        var user = NewUser();
-        var ledger = NewLedger(user);
-        var account = new Account { LedgerId = ledger.Id, Name = $"Test Account {Guid.NewGuid()}" };
-        var transaction = AccountTransaction.Create(account.Id, new Money(100, "EUR"), DateTimeOffset.UtcNow, null);
         var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Accounts.Add(account);
-        dbContext.AccountTransactions.Add(transaction);
+        var ledger = await SeedLedgerAsync(dbContext);
+        var account = AccountOf(ledger);
+        dbContext.AccountTransactions.Add(AccountTransaction.Create(account, new Money(100, "EUR"), Date, null));
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act
@@ -126,23 +131,17 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
         await other.SaveChangesAsync(CancellationToken.None);
 
         // Assert
-        var result = GetContext();
-        (await result.AccountTransactions.AnyAsync(x => x.Id == transaction.Id)).ShouldBeFalse();
+        (await GetContext().AccountTransactions.AnyAsync(x => x.AccountId == account.Id)).ShouldBeFalse();
     }
 
     [Fact]
     public async Task Delete_WhenAccountHasTransfer_ThrowsException()
     {
         // Arrange
-        var user = NewUser();
-        var ledger = NewLedger(user);
-        var source = new Account { LedgerId = ledger.Id, Name = $"Test Account {Guid.NewGuid()}" };
-        var target = new Account { LedgerId = ledger.Id, Name = $"Test Account {Guid.NewGuid()}" };
         var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Accounts.AddRange(source, target);
-        dbContext.AccountTransfers.Add(AccountTransfer.Transfer(source.Id, target.Id, new Money(100, "EUR"), DateTimeOffset.UtcNow, null));
+        var ledger = await SeedLedgerAsync(dbContext);
+        var source = AccountOf(ledger);
+        dbContext.AccountTransfers.Add(AccountTransfer.Transfer(source, AccountOf(ledger, "Card"), new Money(100, "EUR"), Date, null));
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act & Assert
@@ -152,132 +151,34 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
     }
 
     [Fact]
-    public async Task Add_WhenTransactionAmountExceedsPrecision_ThrowsException()
+    public async Task SaveChanges_WhenAccountIsModified_StampsUpdatedAt()
     {
         // Arrange
-        var user = NewUser();
-        var ledger = NewLedger(user);
-        var account = new Account { LedgerId = ledger.Id, Name = $"Test Account {Guid.NewGuid()}" };
         var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Accounts.Add(account);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        var tooLargeAmount = (decimal)Math.Pow(10, Constants.MoneyPrecision - Constants.MoneyDecimalPlaces);
-
-        // Act & Assert
-        var other = GetContext();
-        other.AccountTransactions.Add(AccountTransaction.Create(account.Id, new Money(tooLargeAmount, "EUR"), DateTimeOffset.UtcNow, null));
-        await Should.ThrowAsync<DbUpdateException>(() => other.SaveChangesAsync(CancellationToken.None));
-    }
-
-    [Fact]
-    public void SaveChanges_WhenAccountIsModified_StampsUpdatedAt()
-    {
-        // Arrange
-        var user = NewUser();
-        var ledger = NewLedger(user);
-        var account = new Account { LedgerId = ledger.Id, Name = $"Test Account {Guid.NewGuid()}" };
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Accounts.Add(account);
-        dbContext.SaveChanges();
+        var ledger = await SeedLedgerAsync(dbContext);
+        var account = AccountOf(ledger);
 
         // Act
-        account.Name = $"Updated {Guid.NewGuid()}";
+        ledger.UpdateAccount(account, "Wallet", isArchived: false);
         dbContext.SaveChanges();
 
         // Assert
-        var result = GetContext().Accounts.Single(x => x.Id == account.Id);
-        result.UpdatedAt.ShouldNotBeNull();
+        (await GetContext().Accounts.SingleAsync(x => x.Id == account.Id)).UpdatedAt.ShouldNotBeNull();
     }
 
     [Fact]
     public async Task SaveChangesAsync_WhenAccountIsModified_StampsUpdatedAt()
     {
         // Arrange
-        var user = NewUser();
-        var ledger = NewLedger(user);
-        var account = new Account { LedgerId = ledger.Id, Name = $"Test Account {Guid.NewGuid()}" };
         var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Accounts.Add(account);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
+        var ledger = await SeedLedgerAsync(dbContext);
+        var account = AccountOf(ledger);
 
         // Act
-        account.Name = $"Updated {Guid.NewGuid()}";
+        ledger.UpdateAccount(account, "Wallet", isArchived: false);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Assert
-        var result = GetContext().Accounts.Single(x => x.Id == account.Id);
-        result.UpdatedAt.ShouldNotBeNull();
-    }
-
-    [Fact]
-    public async Task Add_WhenAccountWithTheSameNameIsArchived_SavesAccount()
-    {
-        // Arrange
-        var user = NewUser();
-        var ledger = NewLedger(user);
-        var name = $"Test Account {Guid.NewGuid()}";
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Accounts.Add(new Account { LedgerId = ledger.Id, Name = name, IsArchived = true });
-        await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        // Act
-        var other = GetContext();
-        other.Accounts.Add(new Account { LedgerId = ledger.Id, Name = name });
-        await other.SaveChangesAsync(CancellationToken.None);
-
-        // Assert
-        GetContext().Accounts.Count(x => x.LedgerId == ledger.Id && x.Name == name).ShouldBe(2);
-    }
-
-    [Fact]
-    public async Task Add_WhenCreatedAtIsSet_KeepsIt()
-    {
-        // Arrange
-        var createdAt = new DateTimeOffset(2023, 9, 9, 17, 41, 55, 153, TimeSpan.Zero);
-        var user = NewUser();
-        var ledger = NewLedger(user);
-        var account = new Account { LedgerId = ledger.Id, Name = $"Test Account {Guid.NewGuid()}", CreatedAt = createdAt };
-        var dbContext = GetContext();
-
-        // Act
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Accounts.Add(account);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        // Assert
-        GetContext().Accounts.Single(x => x.Id == account.Id).CreatedAt.ShouldBe(createdAt);
-    }
-
-    private static User NewUser() => new()
-    {
-        Name = "Test User",
-        Email = $"test@email{Guid.NewGuid()}",
-        HashedPassword = "Test Hashed Password"
-    };
-
-    private static Ledger NewLedger(User user) => new()
-    {
-        OwnerId = user.Id,
-        Name = $"Test Ledger {Guid.NewGuid()}"
-    };
-
-    private static void AssertAccount(Account? result, Account expected, DateTimeOffset timestamp)
-    {
-        result.ShouldNotBeNull();
-        result.Id.ShouldNotBe(Guid.Empty);
-        result.Name.ShouldBe(expected.Name);
-        result.LedgerId.ShouldBe(expected.LedgerId);
-        result.CreatedAt.ShouldBeGreaterThanOrEqualTo(timestamp);
-        result.UpdatedAt.ShouldBeNull();
+        (await GetContext().Accounts.SingleAsync(x => x.Id == account.Id)).UpdatedAt.ShouldNotBeNull();
     }
 }

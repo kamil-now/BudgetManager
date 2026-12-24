@@ -20,12 +20,12 @@ public class LedgerConfiguration : IEntityTypeConfiguration<Ledger>
         builder.HasMany(x => x.Budgets)
             .WithOne(x => x.Ledger)
             .HasForeignKey(x => x.LedgerId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany(x => x.Accounts)
             .WithOne(x => x.Ledger)
             .HasForeignKey(x => x.LedgerId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany(x => x.AllocationTemplates)
             .WithOne(x => x.Ledger)

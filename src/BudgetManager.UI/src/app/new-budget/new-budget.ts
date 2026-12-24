@@ -23,6 +23,7 @@ import { TranslatePipe } from '../i18n/t.pipe';
 import { BudgetService, CreateBudgetCommand } from '../shared/budget';
 import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
+import { LedgerStore } from '../shared/ledger-store';
 import { Modal } from '../shared/modal';
 import { BudgetDTO, FundDTO } from '../shared/models';
 import { UiState } from '../shared/ui-state';
@@ -38,13 +39,14 @@ interface FundForm {
   archived: boolean;
   /** Archived when the form opened. */
   wasArchived: boolean;
+  isUsed: boolean;
 }
 
 let fundSeq = 0;
 
-const newFund = (): FundForm => ({ id: ++fundSeq, name: '', archived: false, wasArchived: false });
+const newFund = (): FundForm => ({ id: ++fundSeq, name: '', archived: false, wasArchived: false, isUsed: false });
 
-const isHidden = (fund: FundForm): boolean => fund.archived && fund.wasArchived;
+const staysArchived = (fund: FundForm): boolean => fund.archived && fund.wasArchived;
 
 const existingFund = (fund: FundDTO): FundForm => ({
   id: ++fundSeq,
@@ -52,6 +54,7 @@ const existingFund = (fund: FundDTO): FundForm => ({
   fundId: fund.id,
   archived: fund.isArchived,
   wasArchived: fund.isArchived,
+  isUsed: fund.isUsed,
 });
 
 @Component({
@@ -63,6 +66,7 @@ const existingFund = (fund: FundDTO): FundForm => ({
 export class NewBudget {
   private readonly budgets = inject(BudgetService);
   private readonly ledgers = inject(LedgerService);
+  private readonly store = inject(LedgerStore);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -84,11 +88,12 @@ export class NewBudget {
   private readonly usedFundIds = signal<ReadonlySet<string>>(new Set());
   protected readonly showArchived = inject(UiState).persisted('budgets.showArchived', false);
   /** Funds archived before the form opened are hidden unless shown; they are sent either way. */
-  protected readonly archivedCount = computed(() => this.funds().filter(isHidden).length);
+  protected readonly archivedCount = computed(() => this.funds().filter(staysArchived).length);
   protected readonly active = computed(() => this.funds().filter((f) => !f.archived));
   protected readonly shownFunds = computed(() =>
-    this.showArchived() ? this.funds() : this.funds().filter((f) => !isHidden(f)),
+    this.showArchived() ? this.funds() : this.funds().filter((f) => !staysArchived(f)),
   );
+  protected readonly staysArchived = staysArchived;
 
   constructor() {
     effect(() => {
@@ -114,12 +119,13 @@ export class NewBudget {
 
   protected setArchived(fund: FundForm, archived: boolean): void {
     fund.archived = archived;
+    if (staysArchived(fund)) fund.name = this.budget()!.funds.find((f) => f.id === fund.fundId)!.name;
     const rest = this.funds().filter((f) => f !== fund);
     this.funds.set(archived ? [...rest, fund] : [fund, ...rest]);
   }
 
   protected isUsed(fund: FundForm): boolean {
-    return !!fund.fundId && this.usedFundIds().has(fund.fundId);
+    return fund.isUsed || (!!fund.fundId && this.usedFundIds().has(fund.fundId));
   }
 
   protected removeFund(fund: FundForm): void {
@@ -137,7 +143,11 @@ export class NewBudget {
     const request: Observable<unknown> = editing
       ? this.budgets.updateBudget(editing.id, {
         name: this.name.trim(),
-        funds: this.funds().map((f) => ({ id: f.fundId ?? null, name: f.name.trim(), isArchived: f.archived })),
+        funds: this.funds().map((f) => ({
+          id: f.fundId ?? null,
+          name: staysArchived(f) ? f.name : f.name.trim(),
+          isArchived: f.archived,
+        })),
       })
       : this.budgets.createBudget(this.buildCommand());
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -167,6 +177,9 @@ export class NewBudget {
       .map((f) => f.name.trim());
     if (!this.budget() && !this.ledgers.currentLedgerId()) return translate('error.noLedger');
     if (!this.name.trim()) return translate('budget.nameRequired');
+    if (this.store.budgets().some((b) => b.id !== this.budget()?.id && b.name === this.name.trim())) {
+      return translate('budget.conflict');
+    }
     if (names.some((n) => !n)) return translate('error.fundName');
     if (new Set(open).size !== open.length) return translate('wizard.err.uniqueFunds');
     return '';
@@ -194,7 +207,7 @@ export class NewBudget {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (templates) =>
-          this.usedFundIds.set(new Set(templates.flatMap((t) => t.lines.map((l) => l.fundId)))),
+          this.usedFundIds.set(new Set(templates.flatMap((t) => t.steps.map((s) => s.fundId)))),
         error: () => undefined,
       });
   }

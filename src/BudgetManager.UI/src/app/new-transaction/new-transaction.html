@@ -41,7 +41,7 @@
         <label for="tx-account">{{ 'common.account' | t }}</label>
         <div class="input">
           <select id="tx-account" name="account" [(ngModel)]="accountId" [disabled]="isEdit">
-            @for (a of pickable(store.accounts(), [accountId]); track a.id) {
+            @for (a of pickable(store.accounts()); track a.id) {
               <option [value]="a.id">{{ a.name }}</option>
             }
           </select>
@@ -121,20 +121,19 @@
           <label for="tx-fund">{{ 'txd.fund' | t }}</label>
           <div class="input">
             <select id="tx-fund" name="fund" [(ngModel)]="fundId">
-              <option [ngValue]="null">{{ 'txd.noFund' | t }}</option>
+              <option value="" disabled>{{ 'split.chooseFund' | t }}</option>
               @for (b of store.budgets(); track b.id) {
-                @let funds = pickable(b.funds, [fundId]);
+                @let funds = pickable(b.funds);
                 @if (funds.length > 0) {
                   <optgroup [label]="b.name">
                     @for (f of funds; track f.id) {
-                      <option [ngValue]="f.id">{{ f.name }}</option>
+                      <option [value]="f.id">{{ f.name }}</option>
                     }
                   </optgroup>
                 }
               }
             </select>
           </div>
-          <span class="hint">{{ 'txd.noFundHint' | t }}</span>
         </div>
       }
     </div>

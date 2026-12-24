@@ -1,6 +1,7 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Validators;
-using BudgetManager.Domain.Entities;
+using BudgetManager.Domain;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -15,17 +16,17 @@ public class DeleteAccountTransferTests(ITestOutputHelper testOutputHelper, Appl
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
-        var card = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Card"));
+        var card = await SeedAccountAsync(ledger.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(cash, card, new(10, "EUR"), DateTimeOffset.UtcNow, "Move"));
-        var transfer = await EntityStore.GetAsync<AccountTransfer>(transferId);
+        var transfer = await DbContext.AccountTransfers.AsNoTracking().SingleAsync(x => x.Id == transferId);
         Guid[] legs = [transfer.ExpenseId, transfer.IncomeId];
 
         // Act
         await Mediator.Send(new DeleteAccountTransferCommand(cash, transferId));
 
         // Assert
-        (await EntityStore.ExistsAsync<AccountTransfer>(x => x.Id == transferId)).ShouldBeFalse();
-        (await EntityStore.ExistsAsync<AccountTransaction>(x => legs.Contains(x.Id))).ShouldBeFalse();
+        (await DbContext.AccountTransfers.AnyAsync(x => x.Id == transferId)).ShouldBeFalse();
+        (await DbContext.AccountTransactions.AnyAsync(x => legs.Contains(x.Id))).ShouldBeFalse();
     }
 
     [Fact]
@@ -36,15 +37,15 @@ public class DeleteAccountTransferTests(ITestOutputHelper testOutputHelper, Appl
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
         var exchangeId = await Mediator.Send(new CreateCurrencyExchangeCommand(cash, null, new(110, "USD"), new(100, "EUR"), DateTimeOffset.UtcNow, "Exchange"));
-        var exchange = await EntityStore.GetAsync<AccountTransfer>(exchangeId);
+        var exchange = await DbContext.AccountTransfers.AsNoTracking().SingleAsync(x => x.Id == exchangeId);
         Guid[] legs = [exchange.ExpenseId, exchange.IncomeId];
 
         // Act
         await Mediator.Send(new DeleteAccountTransferCommand(cash, exchangeId));
 
         // Assert
-        (await EntityStore.ExistsAsync<AccountTransfer>(x => x.Id == exchangeId)).ShouldBeFalse();
-        (await EntityStore.ExistsAsync<AccountTransaction>(x => legs.Contains(x.Id))).ShouldBeFalse();
+        (await DbContext.AccountTransfers.AnyAsync(x => x.Id == exchangeId)).ShouldBeFalse();
+        (await DbContext.AccountTransactions.AnyAsync(x => legs.Contains(x.Id))).ShouldBeFalse();
     }
 
     [Fact]
@@ -54,29 +55,47 @@ public class DeleteAccountTransferTests(ITestOutputHelper testOutputHelper, Appl
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
-        var card = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Card"));
+        var card = await SeedAccountAsync(ledger.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(cash, card, new(10, "EUR"), DateTimeOffset.UtcNow, "Move"));
 
         // Act
         await Mediator.Send(new DeleteAccountTransferCommand(card, transferId));
 
         // Assert
-        (await EntityStore.ExistsAsync<AccountTransfer>(x => x.Id == transferId)).ShouldBeFalse();
+        (await DbContext.AccountTransfers.AnyAsync(x => x.Id == transferId)).ShouldBeFalse();
     }
 
-    [Fact]
-    public async Task DeleteAccountTransfer_WhenTransferDoesNotTouchTheAccount_ShouldThrowNotFoundException()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DeleteAccountTransfer_WhenAccountIsArchived_ShouldThrowDomainException(bool sourceIsArchived)
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
-        var card = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Card"));
-        var savings = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Savings"));
+        var card = await SeedAccountAsync(ledger.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(cash, card, new(10, "EUR"), DateTimeOffset.UtcNow, "Move"));
+        await Mediator.Send(new UpdateAccountCommand(sourceIsArchived ? cash : card, "Archived", IsArchived: true));
 
         // Act & Assert
-        await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new DeleteAccountTransferCommand(savings, transferId)));
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeleteAccountTransferCommand(card, transferId)));
+        ex.Message.ShouldBe("This operation is not allowed on an archived account.");
+    }
+
+    [Fact]
+    public async Task DeleteAccountTransfer_WhenAccountOfCurrencyExchangeIsArchived_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+        var cash = ledger.Accounts.Single().Id;
+        var exchangeId = await Mediator.Send(new CreateCurrencyExchangeCommand(cash, null, new(110, "USD"), new(100, "EUR"), DateTimeOffset.UtcNow, "Exchange"));
+        await Mediator.Send(new UpdateAccountCommand(cash, "Archived", IsArchived: true));
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeleteAccountTransferCommand(cash, exchangeId)));
+        ex.Message.ShouldBe("This operation is not allowed on an archived account.");
     }
 
     [Fact]
@@ -86,7 +105,7 @@ public class DeleteAccountTransferTests(ITestOutputHelper testOutputHelper, Appl
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync();
         var cash = ledger.Accounts.Single().Id;
-        var card = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Card"));
+        var card = await SeedAccountAsync(ledger.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(cash, card, new(10, "EUR"), DateTimeOffset.UtcNow, "Move"));
 
         await MockAuthenticatedUserAsync();

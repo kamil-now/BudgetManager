@@ -1,4 +1,4 @@
-import { InitialAllocation } from '../shared/allocation-models';
+import { InitialFundAmount } from '../shared/allocation-models';
 import { compareCurrencies } from '../shared/money';
 
 export interface PlanFund {
@@ -51,11 +51,11 @@ export function planAllocations(
   });
 }
 
-export function toInitialAllocations(
+export function toInitialFundAmounts(
   budgets: readonly PlanBudget[],
   plans: readonly AllocationPlan[],
-): InitialAllocation[] {
-  const result: InitialAllocation[] = [];
+): InitialFundAmount[] {
+  const result: InitialFundAmount[] = [];
   for (const plan of plans) {
     if (plan.total <= 0) continue;
     budgets.forEach((budget, b) =>
@@ -63,8 +63,8 @@ export function toInitialAllocations(
         const amount = plan.amounts[fundKey(b, f)] ?? 0;
         if (cents(amount) <= 0) return;
         result.push({
-          budget: budget.name.trim(),
-          fund: fund.name.trim(),
+          budgetName: budget.name.trim(),
+          fundName: fund.name.trim(),
           value: { amount: cents(amount) / 100, currency: plan.currency },
         });
       }),

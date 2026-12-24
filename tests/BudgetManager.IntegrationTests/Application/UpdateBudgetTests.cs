@@ -2,9 +2,10 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
-using BudgetManager.Domain.Entities;
+using BudgetManager.Domain;
 using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -34,7 +35,6 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var food = FundId(ledger, "Food");
-        await IncomeAsync(ledger, 100);
         await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(food, 40));
 
         // Act
@@ -164,53 +164,35 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task UpdateBudget_WhenFundIsLeftOut_ShouldDeallocateItsMoney()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        await IncomeAsync(ledger, 100);
-        await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new(FundId(ledger, "Food"), 20), new(FundId(ledger, "Rent"), 30));
-
-        // Act
-        await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(FundId(ledger, "Rent"), "Rent")]));
-
-        // Assert
-        (await UnallocatedAsync(ledger.Id)).ShouldBe(70);
-    }
-
-    [Fact]
-    public async Task UpdateBudget_WhenFundIsLeftOut_ShouldDeleteItsAllocationSteps()
+    public async Task UpdateBudget_WhenFundUsedByAnAllocationIsLeftOut_ShouldThrowDomainExceptionAndKeepTheFund()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var food = FundId(ledger, "Food");
-        var rent = FundId(ledger, "Rent");
-        await IncomeAsync(ledger, 100);
-        var allocation = await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new(food, 20), new(rent, 30));
+        await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(food, 20));
 
-        // Act
-        await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(rent, "Rent")]));
-
-        // Assert
-        (await StepsAsync(allocation)).ShouldHaveSingleItem().FundId.ShouldBe(rent);
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(FundId(ledger, "Rent"), "Rent")])));
+        ex.Message.ShouldBe("A fund used by an allocation cannot be deleted, archive it instead.");
+        (await DbContext.Funds.AnyAsync(x => x.Id == food)).ShouldBeTrue();
     }
 
     [Fact]
-    public async Task UpdateBudget_WhenFundWithPaidExpenseIsLeftOut_ShouldKeepTheExpenseWithoutFund()
+    public async Task UpdateBudget_WhenFundUsedByAnExpenseIsLeftOut_ShouldThrowDomainExceptionAndKeepTheFund()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
-        var expense = await Mediator.Send(new CreateAccountTransactionCommand(
-            ledger.Accounts.Single().Id, new(-20, "EUR"), DateTimeOffset.UtcNow, "Shop", FundId: FundId(ledger, "Food")));
+        var food = FundId(ledger, "Food");
+        await SeedExpenseAsync(ledger.Accounts.Single().Id, food, 20);
 
-        // Act
-        await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(FundId(ledger, "Rent"), "Rent")]));
-
-        // Assert
-        (await EntityStore.GetAsync<AccountTransaction>(expense)).FundId.ShouldBeNull();
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(FundId(ledger, "Rent"), "Rent")])));
+        ex.Message.ShouldBe("A fund used by an expense cannot be deleted, archive it instead.");
+        (await DbContext.Funds.AnyAsync(x => x.Id == food)).ShouldBeTrue();
     }
 
     [Fact]
@@ -225,96 +207,23 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(FundId(ledger, "Rent"), "Rent")]));
 
         // Assert
-        (await EntityStore.ExistsAsync<Fund>(x => x.Id == food)).ShouldBeFalse();
+        (await DbContext.Funds.AnyAsync(x => x.Id == food)).ShouldBeFalse();
     }
 
     [Fact]
-    public async Task UpdateBudget_WhenFundWithPaidExpenseIsLeftOut_ShouldDeallocateWhatIsLeftInIt()
+    public async Task UpdateBudget_WhenFundUsedByATemplateIsLeftOut_ShouldThrowDomainExceptionAndKeepTheFund()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var food = FundId(ledger, "Food");
-        await IncomeAsync(ledger, 100);
-        await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(food, 50));
-        await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(-20, "EUR"), DateTimeOffset.UtcNow, "Shop", FundId: food));
-
-        // Act
-        await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(FundId(ledger, "Rent"), "Rent")]));
-
-        // Assert
-        (await UnallocatedAsync(ledger.Id)).ShouldBe(80);
-    }
-
-    [Fact]
-    public async Task UpdateBudget_WhenAllocationHadOnlyTheRemovedFund_ShouldDeleteTheAllocation()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        await IncomeAsync(ledger, 100);
-        var allocation = await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(FundId(ledger, "Food"), 20));
-
-        // Act
-        await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(FundId(ledger, "Rent"), "Rent")]));
-
-        // Assert
-        (await EntityStore.ExistsAsync<Allocation>(x => x.Id == allocation)).ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task UpdateBudget_WhenAllocationHadAnotherFundToo_ShouldKeepTheAllocationWithTheOtherFund()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var rent = FundId(ledger, "Rent");
-        await IncomeAsync(ledger, 100);
-        var allocation = await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new(FundId(ledger, "Food"), 20), new(rent, 30));
-
-        // Act
-        await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(rent, "Rent")]));
-
-        // Assert
-        var rows = await EntityStore.GetAsync<FundTransaction>(x => x.AllocationId == allocation);
-        rows.ShouldHaveSingleItem().FundId.ShouldBe(rent);
-    }
-
-    [Fact]
-    public async Task UpdateBudget_WhenRemovedFundIsUsedByTemplate_ShouldThrowValidationException()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var budgetId = ledger.Budgets.Single().Id;
-        var rent = FundId(ledger, "Rent");
-        await CreateTemplateAsync(ledger.Id, "Salary",
-            new AllocationStepDTO(FundId(ledger, "Food"), 0, AllocationType.Percent, 40),
-            new AllocationStepDTO(rent, 1, AllocationType.Remainder));
+        await SeedTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder));
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new UpdateBudgetCommand(budgetId, "Budget", [new(rent, "Rent")])));
-    }
-
-    [Fact]
-    public async Task UpdateBudget_WhenRemovedFundIsUsedByATemplate_ShouldKeepTheFundAndTheTemplate()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var budgetId = ledger.Budgets.Single().Id;
-        var food = FundId(ledger, "Food");
-        var rent = FundId(ledger, "Rent");
-        var template = await CreateTemplateAsync(ledger.Id, "Salary",
-            new AllocationStepDTO(food, 0, AllocationType.Percent, 40),
-            new AllocationStepDTO(rent, 1, AllocationType.Remainder));
-
-        // Act
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new UpdateBudgetCommand(budgetId, "Budget", [new(rent, "Rent")])));
-
-        // Assert
-        (await EntityStore.ExistsAsync<Fund>(x => x.Id == food)).ShouldBeTrue();
-        (await EntityStore.ExistsAsync<LedgerAllocationTemplate>(x => x.Id == template)).ShouldBeTrue();
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(FundId(ledger, "Rent"), "Rent")])));
+        ex.Message.ShouldBe("A fund used by an allocation template cannot be deleted, archive it instead.");
+        (await DbContext.Funds.AnyAsync(x => x.Id == food)).ShouldBeTrue();
     }
 
     [Fact]
@@ -329,7 +238,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task UpdateBudget_WhenNameIsTakenByAnotherBudget_ShouldThrowConflictException()
+    public async Task UpdateBudget_WhenNameIsTakenByAnotherBudget_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -338,7 +247,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var travel = (await Mediator.Send(new GetBudgetQuery(otherId))).Funds.Single().Id;
 
         // Act & Assert
-        await Should.ThrowAsync<ConflictException>(() => Mediator.Send(new UpdateBudgetCommand(otherId, "Budget", [new(travel, "Travel")])));
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new UpdateBudgetCommand(otherId, "Budget", [new(travel, "Travel")])));
     }
 
     [Fact]
@@ -353,14 +262,14 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task UpdateBudget_WhenFundNamesRepeat_ShouldThrowValidationException()
+    public async Task UpdateBudget_WhenFundNamesRepeat_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new UpdateBudgetCommand(
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new UpdateBudgetCommand(
             ledger.Budgets.Single().Id, "Budget", [new(FundId(ledger, "Food"), "Food"), new(null, "Food")])));
     }
 
@@ -371,7 +280,6 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var food = FundId(ledger, "Food");
-        await IncomeAsync(ledger, 100);
         await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(food, 20));
 
         // Act
@@ -381,7 +289,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         // Assert
         var fund = (await Mediator.Send(new GetBudgetQuery(ledger.Budgets.Single().Id))).Funds.Single(x => x.Id == food);
         fund.IsArchived.ShouldBeTrue();
-        fund.Balance.ShouldBe(new Balance { ["EUR"] = 20 });
+        fund.Balance.ShouldBe(new Balance([new Money(20, "EUR")]));
     }
 
     [Fact]
@@ -398,7 +306,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         await Mediator.Send(new UpdateBudgetCommand(ledger.Budgets.Single().Id, "Budget", [new(rent, "Rent")]));
 
         // Assert
-        (await EntityStore.ExistsAsync<Fund>(x => x.Id == food && x.IsArchived)).ShouldBeTrue();
+        (await DbContext.Funds.AnyAsync(x => x.Id == food && x.IsArchived)).ShouldBeTrue();
     }
 
     [Fact]
@@ -418,7 +326,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task UpdateBudget_WhenFundIsListedTwice_ShouldThrowValidationException()
+    public async Task UpdateBudget_WhenFundIsListedTwice_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -426,12 +334,12 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var food = FundId(ledger, "Food");
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new UpdateBudgetCommand(
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new UpdateBudgetCommand(
             ledger.Budgets.Single().Id, "Budget", [new(food, "Food"), new(food, "Groceries")])));
     }
 
     [Fact]
-    public async Task UpdateBudget_WhenFundBelongsToAnotherBudget_ShouldThrowValidationException()
+    public async Task UpdateBudget_WhenFundBelongsToAnotherBudget_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -440,7 +348,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var travel = (await Mediator.Send(new GetBudgetQuery(otherId))).Funds.Single().Id;
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new UpdateBudgetCommand(
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new UpdateBudgetCommand(
             ledger.Budgets.Single().Id, "Budget", [new(travel, "Travel")])));
     }
 
@@ -457,7 +365,4 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new UpdateBudgetCommand(
             ledger.Budgets.Single().Id, "Budget", [new(FundId(ledger, "Food"), "Food")])));
     }
-
-    private Task<Guid> IncomeAsync(LedgerDTO ledger, decimal amount)
-        => Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(amount, "EUR"), DateTimeOffset.UtcNow, "Salary"));
 }

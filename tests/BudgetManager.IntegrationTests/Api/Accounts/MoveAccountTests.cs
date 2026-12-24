@@ -18,9 +18,10 @@ public class MoveAccountTests(ITestOutputHelper testOutputHelper, ApiFixture fix
         // Arrange
         await RegisterAndLogin();
         var ledger = await CreateLedgerAsync();
+        var accountId = ledger.Accounts.Last().Id;
 
         // Act
-        var response = await Client.PutAsJsonAsync($"/api/accounts/{ledger.Accounts.Last().Id}/move", new { sequence = 0 });
+        var response = await Client.PutAsJsonAsync($"/api/accounts/{accountId}/move", new { id = accountId, sequence = 0 });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
@@ -34,7 +35,7 @@ public class MoveAccountTests(ITestOutputHelper testOutputHelper, ApiFixture fix
             "[ledger name]",
             [new("[budget name]", [new CreateFundDTO("Food")])],
             [new(new(0, "EUR"), "First"), new(new(0, "EUR"), "Second")]));
-        createResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await createResponse.Content.ReadAsStringAsync());
+        createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
         var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
         return (await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}"))!;
     }

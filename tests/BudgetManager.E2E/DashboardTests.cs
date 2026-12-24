@@ -34,13 +34,13 @@ public class DashboardTests(LedgerFixture fixture) : IClassFixture<LedgerFixture
 
         // Act
         await AddTransactionAsync("Main Account", "2000", "Salary E2E");
-        await AddTransactionAsync("Main Account", "800", "Rent E2E", kind: "Expense");
+        await AddTransactionAsync("Main Account", "800", "Rent E2E", fund: "Rent");
 
         // Assert
         await Expect(Transactions.GetByText("Salary E2E")).ToBeVisibleAsync();
         await Expect(Transactions.GetByText("Rent E2E")).ToBeVisibleAsync();
         await Expect(Total("EUR")).ToContainTextAsync("7,600.00");
-        await Expect(Page.GetByRole(AriaRole.Group, new() { Name = "Unallocated", Exact = true })).ToContainTextAsync("1,200.00");
+        await Expect(Page.GetByRole(AriaRole.Group, new() { Name = "Unallocated", Exact = true })).ToContainTextAsync("2,000.00");
     }
 
     [Fact]
@@ -50,6 +50,7 @@ public class DashboardTests(LedgerFixture fixture) : IClassFixture<LedgerFixture
         await Page.GotoAsync("/dashboard");
         await Transactions.GetByRole(AriaRole.Button, new() { Name = "Edit transaction: Salary E2E" }).ClickAsync();
         await Expect(Dialog).ToBeVisibleAsync();
+        await Expect(Dialog.GetByText("Loading the fund allocations…")).ToBeHiddenAsync();
 
         // Act
         await Dialog.GetByLabel("Amount", new() { Exact = true }).FillAsync("2500");
@@ -118,7 +119,7 @@ public class DashboardTests(LedgerFixture fixture) : IClassFixture<LedgerFixture
     {
         // Arrange
         await Page.GotoAsync("/dashboard");
-        await AddTransactionAsync("Cash", "4.50", "Coffee E2E", kind: "Expense");
+        await AddTransactionAsync("Cash", "4.50", "Coffee E2E", fund: "Food");
         var cash = Accounts.Locator("button.tile").Filter(new() { HasText = "Cash" });
 
         // Act
@@ -143,9 +144,10 @@ public class DashboardTests(LedgerFixture fixture) : IClassFixture<LedgerFixture
         var mainBudget = Budgets.Locator("button.budget-tile").Filter(new() { HasText = "Main budget" });
         await mainBudget.ClickAsync();
         await Expect(Transactions.GetByText("Budget: Main budget")).ToBeVisibleAsync();
-        await Expect(Transactions.GetByText("Coffee E2E")).ToBeHiddenAsync();
-        await mainBudget.ClickAsync();
         await Expect(Transactions.GetByText("Coffee E2E")).ToBeVisibleAsync();
+        await Expect(Transactions.GetByText("Salary E2E")).ToBeHiddenAsync();
+        await mainBudget.ClickAsync();
+        await Expect(Transactions.GetByText("Salary E2E")).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -317,14 +319,20 @@ public class DashboardTests(LedgerFixture fixture) : IClassFixture<LedgerFixture
     private ILocator TypeFilter(string name) =>
         Transactions.GetByRole(AriaRole.Group, new() { Name = "Transaction type" }).GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
 
-    private async Task AddTransactionAsync(string account, string amount, string title, string kind = "Income", string? date = null)
+    private async Task AddTransactionAsync(string account, string amount, string title, string? fund = null, string? date = null)
     {
+        var kind = fund is null ? "Income" : "Expense";
         await Page.OpenNewAsync(kind);
         await Expect(Dialog.GetByLabel("Account")).Not.ToHaveValueAsync("");
         var type = Dialog.GetByRole(AriaRole.Group, new() { Name = "Transaction type" }).GetByRole(AriaRole.Button, new() { Name = kind, Exact = true });
         await Expect(type).ToHaveAttributeAsync("aria-pressed", "true");
         await Dialog.GetByLabel("Account").SelectOptionAsync(new SelectOptionValue { Label = account });
         await Dialog.GetByLabel("Amount", new() { Exact = true }).FillAsync(amount);
+        if (fund is not null)
+        {
+            await Dialog.GetByLabel("Fund", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = fund });
+        }
+
         if (date is not null)
         {
             await Dialog.GetByLabel("Date", new() { Exact = true }).FillAsync(date);

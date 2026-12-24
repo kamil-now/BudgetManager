@@ -43,7 +43,7 @@ public class GetTransferTests(ITestOutputHelper testOutputHelper, ApiFixture fix
     private async Task<Guid> CreateLedgerAndGetAccountId()
     {
         var createResponse = await Client.PostAsJsonAsync("/api/ledgers", Ledgers.LedgersControllerTests.ValidCommand);
-        createResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await createResponse.Content.ReadAsStringAsync());
+        createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
         var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
         var getResponse = await Client.GetAsync($"/api/ledgers/{ledgerId}");
         getResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await getResponse.Content.ReadAsStringAsync());

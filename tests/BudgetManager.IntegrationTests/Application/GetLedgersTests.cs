@@ -1,6 +1,5 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Queries;
-using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Models;
 using Shouldly;
 using Xunit.Abstractions;
@@ -13,14 +12,12 @@ public class GetLedgersTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     public async Task GetLedgers_WhenUserHasLedgers_ShouldReturnOnlyOwnLedgersOrderedByName()
     {
         // Arrange
-        var otherUserId = await MockAuthenticatedUserAsync();
-        await EntityStore.CreateAsync(new Ledger { OwnerId = otherUserId, Name = "Other User Ledger" });
-        await EntityStore.SaveChangesAsync();
+        await MockAuthenticatedUserAsync();
+        await CreateLedgerAsync("Other User Ledger");
 
-        var userId = await MockAuthenticatedUserAsync();
-        await EntityStore.CreateAsync(new Ledger { OwnerId = userId, Name = "Travel" });
-        await EntityStore.CreateAsync(new Ledger { OwnerId = userId, Name = "Household" });
-        await EntityStore.SaveChangesAsync();
+        await MockAuthenticatedUserAsync();
+        await CreateLedgerAsync("Travel");
+        await CreateLedgerAsync("Household");
 
         // Act
         var result = await Mediator.Send(new GetLedgersQuery());
@@ -34,22 +31,23 @@ public class GetLedgersTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var household = await SeedLedgerAsync();
-        var travel = await SeedLedgerAsync();
-        var cash = household.Accounts.Single().Id;
-        var card = await Mediator.Send(new CreateAccountCommand(household.Id, new(0, "EUR"), "Card"));
-        await Mediator.Send(new CreateAccountTransactionCommand(cash, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary"));
-        await Mediator.Send(new CreateAccountTransactionCommand(card, new(-30, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
-        await Mediator.Send(new CreateAccountTransactionCommand(cash, new(20, "USD"), DateTimeOffset.UtcNow, "Gift"));
-        await Mediator.Send(new CreateAccountTransactionCommand(travel.Accounts.Single().Id, new(50, "PLN"), DateTimeOffset.UtcNow, "Refund"));
-        await Mediator.Send(new CreateAccountTransactionCommand(travel.Accounts.Single().Id, new(-50, "PLN"), DateTimeOffset.UtcNow, "Tickets"));
+        var household = await SeedLedgerAsync("Food");
+        var travel = await SeedLedgerAsync("Flights");
+        var food = FundId(household, "Food");
+        var flights = FundId(travel, "Flights");
+        await Mediator.Send(new CreateAccountCommand(household.Id, new(20, "USD"), "Dollars"));
+        await SeedIncomeAsync(household.Accounts.Single().Id, amounts: new FundAmount(food, 100));
+        await SeedExpenseAsync(await SeedAccountAsync(household.Id), food, 30);
+        await SeedIncomeAsync(travel.Accounts.Single().Id, amounts: new FundAmount(flights, 50));
+        await SeedExpenseAsync(travel.Accounts.Single().Id, flights, 50);
 
         // Act
         var result = await Mediator.Send(new GetLedgersQuery());
 
         // Assert
-        result.Single(x => x.Id == household.Id).Balance.ShouldBe(new Balance { ["EUR"] = 70, ["USD"] = 20 }, ignoreOrder: true);
-        result.Single(x => x.Id == travel.Id).Balance.ShouldBeEmpty();
+        result.ShouldSatisfyAllConditions(
+            x => x.Single(l => l.Id == household.Id).Balance.ShouldBe(new Balance([new Money(70, "EUR"), new Money(20, "USD")]), ignoreOrder: true),
+            x => x.Single(l => l.Id == travel.Id).Balance.ShouldBeEmpty());
     }
 
     [Fact]
@@ -64,4 +62,7 @@ public class GetLedgersTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         // Assert
         result.ShouldBeEmpty();
     }
+
+    private Task<Guid> CreateLedgerAsync(string name)
+        => Mediator.Send(new CreateLedgerCommand(name, [new("Budget", [new("Food")])], [new(new(0, "EUR"), "Cash")]));
 }

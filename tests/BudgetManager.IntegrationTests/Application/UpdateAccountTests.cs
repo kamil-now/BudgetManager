@@ -1,6 +1,7 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
+using BudgetManager.Domain;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -35,7 +36,7 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     }
 
     [Fact]
-    public async Task UpdateAccount_WhenNameIsTakenByAnotherAccount_ShouldThrowConflictException()
+    public async Task UpdateAccount_WhenNameIsTakenByAnotherAccount_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -43,7 +44,7 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
         var otherId = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Bank"));
 
         // Act & Assert
-        await Should.ThrowAsync<ConflictException>(() => Mediator.Send(new UpdateAccountCommand(otherId, "Cash")));
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new UpdateAccountCommand(otherId, "Cash")));
     }
 
     [Fact]
@@ -120,7 +121,7 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     }
 
     [Fact]
-    public async Task UpdateAccount_WhenArchivedAccountIsRestored_And_NameIsTaken_ShouldThrowConflictException()
+    public async Task UpdateAccount_WhenArchivedAccountIsRestored_And_NameIsTaken_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -130,7 +131,7 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
         await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Cash"));
 
         // Act & Assert
-        await Should.ThrowAsync<ConflictException>(() => Mediator.Send(new UpdateAccountCommand(archivedId, "Cash")));
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new UpdateAccountCommand(archivedId, "Cash")));
     }
 
     [Theory]

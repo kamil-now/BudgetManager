@@ -39,7 +39,7 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApiFixture fi
     {
         var response = await Client.PostAsJsonAsync("/api/auth/register", command);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
 
         var id = await response.Content.ReadFromJsonAsync<Guid>();
 

@@ -18,6 +18,7 @@ import { TranslatePipe } from '../i18n/t.pipe';
 import { AccountService } from '../shared/account';
 import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
+import { LedgerStore } from '../shared/ledger-store';
 import { Modal } from '../shared/modal';
 import { AccountDTO } from '../shared/models';
 import { hasAtMostTwoDecimals } from '../shared/money';
@@ -32,6 +33,7 @@ import { PreferencesService } from '../shared/preferences';
 export class AddAccount {
   private readonly accountsApi = inject(AccountService);
   private readonly ledgers = inject(LedgerService);
+  private readonly store = inject(LedgerStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly prefs = inject(PreferencesService);
 
@@ -52,6 +54,10 @@ export class AddAccount {
   protected amount: number | null = null;
   protected currency = 'EUR';
 
+  protected get staysArchived(): boolean {
+    return this.archived && !!this.account()?.isArchived;
+  }
+
   constructor() {
     effect(() => {
       if (this.open()) untracked(() => this.reset());
@@ -67,6 +73,9 @@ export class AddAccount {
     const name = this.name.trim();
     if (!ledgerId) return this.error.set(translate('error.noLedger'));
     if (!name) return this.error.set(translate('account.nameRequired'));
+    if (this.store.accounts().some((a) => !a.isArchived && a.name === name)) {
+      return this.error.set(translate('account.conflict'));
+    }
     const amountInput = this.amountInput()?.nativeElement;
     if (amountInput?.validity.badInput || (this.amount !== null && !Number.isFinite(this.amount))) {
       return this.error.set(translate('account.invalidBalance'));
@@ -100,9 +109,17 @@ export class AddAccount {
       });
   }
 
+  protected setArchived(archived: boolean): void {
+    this.archived = archived;
+    if (this.staysArchived) this.name = this.account()!.name;
+  }
+
   private rename(account: AccountDTO): void {
-    const name = this.name.trim();
+    const name = this.staysArchived ? account.name : this.name.trim();
     if (!name) return this.error.set(translate('account.nameRequired'));
+    if (!this.archived && this.store.accounts().some((a) => a.id !== account.id && !a.isArchived && a.name === name)) {
+      return this.error.set(translate('account.conflict'));
+    }
 
     this.error.set('');
     this.submitting.set(true);

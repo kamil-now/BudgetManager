@@ -1,15 +1,30 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AllocationDTO } from './allocation-models';
+import { AllocationStepDTO } from './allocation-models';
 import { AccountTransactionDTO, Money } from './models';
 
-export interface TransactionBody {
+export interface ExpenseBody {
   value: Money;
   date: string;
   title?: string | null;
-  allocation?: AllocationDTO;
-  fundId?: string | null;
+  fundId: string;
+}
+
+export interface IncomeBody {
+  value: Money;
+  date: string;
+  title?: string | null;
+  allocations: AllocationStepDTO[];
+}
+
+export interface UpdateIncomeBody extends Omit<IncomeBody, 'allocations'> {
+  allocations: AllocationStepDTO[] | null;
+}
+
+export interface InitialBalanceBody {
+  value: Money;
+  title?: string | null;
 }
 
 export interface TransferBody {
@@ -42,31 +57,45 @@ export class AccountService {
   }
 
   updateAccount(accountId: string, name: string, isArchived: boolean): Observable<void> {
-    return this.http.put<void>(`/api/accounts/${accountId}`, { name, isArchived });
+    return this.http.put<void>(`/api/accounts/${accountId}`, { id: accountId, name, isArchived });
   }
 
   moveAccount(accountId: string, sequence: number): Observable<void> {
-    return this.http.put<void>(`/api/accounts/${accountId}/move`, { sequence });
+    return this.http.put<void>(`/api/accounts/${accountId}/move`, { id: accountId, sequence });
+  }
+
+  updateInitialBalance(accountId: string, body: InitialBalanceBody): Observable<void> {
+    return this.http.put<void>(`/api/accounts/${accountId}/initialBalance`, { accountId, ...body });
   }
 
   getTransaction(accountId: string, id: string): Observable<AccountTransactionDTO> {
     return this.http.get<AccountTransactionDTO>(`/api/accounts/${accountId}/transaction/${id}`);
   }
 
-  createTransaction(accountId: string, body: TransactionBody): Observable<string> {
+  createExpense(accountId: string, body: ExpenseBody): Observable<string> {
     return this.http.post<string>(`/api/accounts/${accountId}/transaction`, {
       accountId,
       ...body,
     });
   }
 
-  updateTransaction(accountId: string, id: string, body: TransactionBody): Observable<void> {
-    const { value, ...rest } = body;
+  updateExpense(accountId: string, id: string, body: ExpenseBody): Observable<void> {
     return this.http.put<void>(`/api/accounts/${accountId}/transaction/${id}`, {
       id,
       accountId,
-      amount: value,
-      ...rest,
+      ...body,
+    });
+  }
+
+  createIncome(accountId: string, body: IncomeBody): Observable<string> {
+    return this.http.post<string>(`/api/accounts/${accountId}/income`, { accountId, ...body });
+  }
+
+  updateIncome(accountId: string, id: string, body: UpdateIncomeBody): Observable<void> {
+    return this.http.put<void>(`/api/accounts/${accountId}/income/${id}`, {
+      id,
+      accountId,
+      ...body,
     });
   }
 

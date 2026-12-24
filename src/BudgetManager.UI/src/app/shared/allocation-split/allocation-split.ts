@@ -14,7 +14,7 @@ import { TranslationKey, translate } from '../../i18n/i18n';
 import { TranslatePipe } from '../../i18n/t.pipe';
 import { Subscription, catchError, of } from 'rxjs';
 import { minimumAmount, stepsProblem, takesBack, toAllocationSteps } from '../allocation';
-import { AllocationDTO, FundAmount } from '../allocation-models';
+import { AllocationStepDTO } from '../allocation-models';
 import {
   AllocationSteps,
   StepDraft,
@@ -22,23 +22,23 @@ import {
   newStep,
   stepFunds,
   stepProblemText,
-  stepsFromAmounts,
-  stepsFromLines,
+  stepsFrom,
+  withRemainder,
 } from '../allocation-steps/allocation-steps';
 import { LedgerService } from '../ledger';
-import { AllocationTemplateDTO, BudgetDTO } from '../models';
+import { AllocationTemplateDTO, BudgetDTO, archivedIdsOf } from '../models';
 import { formatMoney, hasAtMostTwoDecimals } from '../money';
 
 export type SplitMode = 'none' | 'steps';
 
 export interface SplitPrefill {
   mode: SplitMode | 'auto';
-  lines?: readonly FundAmount[];
+  steps?: readonly AllocationStepDTO[];
   touched?: boolean;
 }
 
 export interface SplitResult {
-  allocation?: AllocationDTO;
+  steps?: AllocationStepDTO[];
   error?: string;
 }
 
@@ -104,10 +104,14 @@ export class AllocationSplit {
   protected readonly options = computed<TemplateOption[]>(() => {
     const currency = this.currency();
     const amount = this.amountReady() ? Math.round((this.amount() as number) * 100) : null;
+    const archivedIds = archivedIdsOf(this.budgets().flatMap((b) => b.funds));
     return (this.templates() ?? [])
-      .filter((t) => t.lines.length > 0)
+      .filter((t) => t.steps.length > 0)
       .map((template) => {
         const min = formatMoney(template.minimumAmount, currency);
+        if (template.steps.some((s) => archivedIds.has(s.fundId))) {
+          return { template, label: translate('split.usesArchived', { name: template.name }), usable: false };
+        }
         const usable = amount === null || Math.round(template.minimumAmount * 100) <= amount;
         const label = !usable
           ? translate('split.needsAtLeast', { name: template.name, amount: min })
@@ -123,7 +127,7 @@ export class AllocationSplit {
   );
 
   protected readonly funds = computed(() =>
-    stepFunds(this.budgets(), this.steps().map((s) => s.fundId), this.allowNegative()),
+    stepFunds(this.budgets(), this.steps().map((s) => s.fundId)),
   );
 
   private readonly takesBack = computed(() => this._mode() === 'steps' && takesBack(this.steps()));
@@ -158,7 +162,7 @@ export class AllocationSplit {
     if (this._mode() === 'none') return {};
     const problem = this.stepsError();
     if (problem) return { error: problem };
-    return { allocation: { lines: toAllocationSteps(this.steps()) } };
+    return { steps: toAllocationSteps(this.steps()) };
   }
 
   protected setMode(mode: SplitMode): void {
@@ -171,7 +175,7 @@ export class AllocationSplit {
     this.touch();
     this.templateId.set(templateId);
     const template = this.selectedTemplate();
-    if (template) this.steps.set(stepsFromLines(template.lines));
+    if (template) this.steps.set(stepsFrom(template.steps));
   }
 
   protected setSteps(steps: StepDraft[]): void {
@@ -191,9 +195,9 @@ export class AllocationSplit {
 
   private apply(prefill: SplitPrefill | null): void {
     this._touched.set(prefill?.touched ?? false);
-    const lines = prefill?.lines ?? [];
-    this.keepSteps = lines.length > 0;
-    this.steps.set(this.keepSteps ? stepsFromAmounts(lines, firstFundId(this.budgets())) : []);
+    const steps = prefill?.steps ?? [];
+    this.keepSteps = steps.length > 0;
+    this.steps.set(this.keepSteps ? withRemainder(stepsFrom(steps), firstFundId(this.budgets())) : []);
     const mode = prefill?.mode ?? (this.allowNone() ? 'none' : 'auto');
     this._mode.set(mode === 'auto' ? 'steps' : mode);
     this.pending = mode === 'auto' && this.templates() === null ? { ...prefill, mode } : null;
@@ -207,7 +211,7 @@ export class AllocationSplit {
       this.templateId.set(options.find((o) => o.usable)?.template.id ?? '');
       const template = this.selectedTemplate();
       if (template && !this.keepSteps) {
-        this.steps.set(stepsFromLines(template.lines));
+        this.steps.set(stepsFrom(template.steps));
       }
     }
     if (this.steps().length === 0) this.steps.set([this.firstStep()]);

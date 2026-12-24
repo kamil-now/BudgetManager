@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using BudgetManager.Application.Commands;
+using BudgetManager.Application.Models;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -27,8 +29,11 @@ public class DeleteBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
 
     private async Task<LedgerShape> CreateLedgerAsync()
     {
-        var createResponse = await Client.PostAsJsonAsync("/api/ledgers", Ledgers.LedgersControllerTests.ValidCommand);
-        createResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await createResponse.Content.ReadAsStringAsync());
+        var createResponse = await Client.PostAsJsonAsync("/api/ledgers", new CreateLedgerCommand(
+            "[ledger name]",
+            [new("[budget name]", [new CreateFundDTO("Food")])],
+            [new(new(0, "EUR"), "[account name]")]));
+        createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
         var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
         return (await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}"))!;
     }

@@ -161,12 +161,45 @@ public static class PageExtensions
             body = body is null ? null : JsonSerializer.Serialize(body, JsonSerializerOptions.Web),
         });
 
-    // The allocation template every test expects: Rent 800, Utilities 200, Food 600, Entertainment 20%, Savings the rest.
-    private static async Task SeedDefaultTemplateAsync(this IPage page)
+    public static Task AddExpenseAsync(this IPage page, Guid accountId, Guid fundId, decimal amount, string title, int daysAgo = 0) =>
+        page.ApiAsync("POST", $"/api/accounts/{accountId}/transaction", new
+        {
+            accountId,
+            fundId,
+            value = new { amount = -amount, currency = "EUR" },
+            date = TestData.Midnight(daysAgo),
+            title,
+        });
+
+    public static Task AddIncomeAsync(this IPage page, Guid accountId, decimal amount, string title, object[] steps) =>
+        page.ApiAsync("POST", $"/api/accounts/{accountId}/income", new
+        {
+            accountId,
+            value = new { amount, currency = "EUR" },
+            date = TestData.Midnight(),
+            title,
+            allocations = steps,
+        });
+
+    // The split every test expects: Rent 800, Utilities 200, Food 600, Entertainment 20%, Savings the rest.
+    public static object[] DefaultSteps(this Budget budget)
     {
         const int Fixed = 0;
         const int Percent = 1;
         const int Remainder = 2;
+
+        return
+        [
+            new { fundId = budget.FundId("Rent"), sequence = 0, type = Fixed, value = 800 },
+            new { fundId = budget.FundId("Utilities"), sequence = 1, type = Fixed, value = 200 },
+            new { fundId = budget.FundId("Food"), sequence = 2, type = Fixed, value = 600 },
+            new { fundId = budget.FundId("Entertainment"), sequence = 3, type = Percent, value = 20 },
+            new { fundId = budget.FundId("Savings"), sequence = 4, type = Remainder },
+        ];
+    }
+
+    private static async Task SeedDefaultTemplateAsync(this IPage page)
+    {
         var ledgerId = await page.LedgerIdAsync();
         var budget = (await page.GetLedgerAsync()).MainBudget;
 
@@ -174,14 +207,7 @@ public static class PageExtensions
         {
             ledgerId,
             name = "Default",
-            lines = new object[]
-            {
-                new { fundId = budget.FundId("Rent"), sequence = 0, type = Fixed, value = 800 },
-                new { fundId = budget.FundId("Utilities"), sequence = 1, type = Fixed, value = 200 },
-                new { fundId = budget.FundId("Food"), sequence = 2, type = Fixed, value = 600 },
-                new { fundId = budget.FundId("Entertainment"), sequence = 3, type = Percent, value = 20 },
-                new { fundId = budget.FundId("Savings"), sequence = 4, type = Remainder },
-            },
+            steps = budget.DefaultSteps(),
         });
     }
 }

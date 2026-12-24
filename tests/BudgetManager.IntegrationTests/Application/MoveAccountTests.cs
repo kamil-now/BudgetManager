@@ -1,6 +1,7 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
+using BudgetManager.Domain;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -47,7 +48,7 @@ public class MoveAccountTests(ITestOutputHelper testOutputHelper, ApplicationFix
     [Theory]
     [InlineData(-1)]
     [InlineData(2)]
-    public async Task MoveAccount_WhenSequenceIsOutOfRange_ShouldThrowValidationException(int sequence)
+    public async Task MoveAccount_WhenSequenceIsOutOfRange_ShouldThrowDomainException(int sequence)
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -57,11 +58,11 @@ public class MoveAccountTests(ITestOutputHelper testOutputHelper, ApplicationFix
         await Mediator.Send(new UpdateAccountCommand(savings, "Savings", IsArchived: true));
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new MoveAccountCommand(ledger.Accounts.Single().Id, sequence)));
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new MoveAccountCommand(ledger.Accounts.Single().Id, sequence)));
     }
 
     [Fact]
-    public async Task MoveAccount_WhenAccountIsArchived_ShouldThrowValidationException()
+    public async Task MoveAccount_WhenAccountIsArchived_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -70,7 +71,7 @@ public class MoveAccountTests(ITestOutputHelper testOutputHelper, ApplicationFix
         await Mediator.Send(new UpdateAccountCommand(bank, "Bank", IsArchived: true));
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new MoveAccountCommand(bank, 0)));
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new MoveAccountCommand(bank, 0)));
     }
 
     [Fact]

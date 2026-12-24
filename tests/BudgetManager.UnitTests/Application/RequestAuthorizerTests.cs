@@ -37,6 +37,16 @@ public class RequestAuthorizerTests
     }
 
     [Fact]
+    public async Task AuthorizeAsync_WhenRequestDeclaresNothing_And_UserIsSignedIn_ShouldThrowInvalidOperationException()
+    {
+        // Arrange
+        var authorizer = CreateAuthorizer(Guid.NewGuid(), out _);
+
+        // Act & Assert
+        await Should.ThrowAsync<InvalidOperationException>(() => authorizer.AuthorizeAsync(new UndeclaredRequest(), default));
+    }
+
+    [Fact]
     public async Task AuthorizeAsync_WhenRequestIsAnonymous_ShouldNotRequireAUser()
     {
         // Arrange
@@ -52,8 +62,8 @@ public class RequestAuthorizerTests
         // Arrange
         var userId = Guid.NewGuid();
         var accountId = Guid.NewGuid();
-        var authorizer = CreateAuthorizer(userId, out var ownerReader);
-        ownerReader.ReadOwnerIdAsync(accountId, Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+        var authorizer = CreateAuthorizer(userId, out var repository);
+        repository.TryGetOwnerIdAsync(accountId, Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
 
         // Act & Assert
         var ex = await Should.ThrowAsync<AuthorizationException>(() => authorizer.AuthorizeAsync(new AccountRequest(accountId), default));
@@ -65,8 +75,8 @@ public class RequestAuthorizerTests
     {
         // Arrange
         var accountId = Guid.NewGuid();
-        var authorizer = CreateAuthorizer(Guid.NewGuid(), out var ownerReader);
-        ownerReader.ReadOwnerIdAsync(accountId, Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>()).Returns((Guid?)null);
+        var authorizer = CreateAuthorizer(Guid.NewGuid(), out var repository);
+        repository.TryGetOwnerIdAsync(accountId, Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>()).Returns((Guid?)null);
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => authorizer.AuthorizeAsync(new AccountRequest(accountId), default));
@@ -79,9 +89,9 @@ public class RequestAuthorizerTests
         var userId = Guid.NewGuid();
         var ownAccountId = Guid.NewGuid();
         var otherAccountId = Guid.NewGuid();
-        var authorizer = CreateAuthorizer(userId, out var ownerReader);
-        ownerReader.ReadOwnerIdAsync(ownAccountId, Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>()).Returns(userId);
-        ownerReader.ReadOwnerIdAsync(otherAccountId, Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+        var authorizer = CreateAuthorizer(userId, out var repository);
+        repository.TryGetOwnerIdAsync(ownAccountId, Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>()).Returns(userId);
+        repository.TryGetOwnerIdAsync(otherAccountId, Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => authorizer.AuthorizeAsync(new AccountRequest(ownAccountId, otherAccountId), default));
@@ -94,15 +104,15 @@ public class RequestAuthorizerTests
         var userId = Guid.NewGuid();
         var accountId = Guid.NewGuid();
         var targetAccountId = Guid.NewGuid();
-        var authorizer = CreateAuthorizer(userId, out var ownerReader);
-        ownerReader.ReadOwnerIdAsync(Arg.Any<Guid>(), Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>()).Returns(userId);
+        var authorizer = CreateAuthorizer(userId, out var repository);
+        repository.TryGetOwnerIdAsync(Arg.Any<Guid>(), Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>()).Returns(userId);
 
         // Act
         await authorizer.AuthorizeAsync(new AccountRequest(accountId, targetAccountId), default);
 
         // Assert
-        await ownerReader.Received(1).ReadOwnerIdAsync(accountId, Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>());
-        await ownerReader.Received(1).ReadOwnerIdAsync(targetAccountId, Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>());
+        await repository.Received(1).TryGetOwnerIdAsync(accountId, Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>());
+        await repository.Received(1).TryGetOwnerIdAsync(targetAccountId, Arg.Any<Expression<Func<Account, Guid>>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -110,8 +120,8 @@ public class RequestAuthorizerTests
     {
         // Arrange
         var userId = Guid.NewGuid();
-        var authorizer = CreateAuthorizer(userId, out var ownerReader);
-        ownerReader.ReadOwnerIdAsync(userId, Arg.Any<Expression<Func<User, Guid>>>(), Arg.Any<CancellationToken>()).Returns((Guid?)null);
+        var authorizer = CreateAuthorizer(userId, out var repository);
+        repository.TryGetOwnerIdAsync(userId, Arg.Any<Expression<Func<User, Guid>>>(), Arg.Any<CancellationToken>()).Returns((Guid?)null);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<AuthenticationException>(() => authorizer.AuthorizeAsync(new NoResourceRequest(), default));
@@ -123,16 +133,16 @@ public class RequestAuthorizerTests
     {
         // Arrange
         var userId = Guid.NewGuid();
-        var authorizer = CreateAuthorizer(userId, out var ownerReader);
+        var authorizer = CreateAuthorizer(userId, out var repository);
 
         // Act
         await authorizer.AuthorizeAsync(new NoResourceRequest(), default);
 
         // Assert
-        await ownerReader.Received(1).ReadOwnerIdAsync(userId, Arg.Any<Expression<Func<User, Guid>>>(), Arg.Any<CancellationToken>());
+        await repository.Received(1).TryGetOwnerIdAsync(userId, Arg.Any<Expression<Func<User, Guid>>>(), Arg.Any<CancellationToken>());
     }
 
-    private static RequestAuthorizer CreateAuthorizer(Guid? userId, out IResourceOwnerReader ownerReader)
+    private static RequestAuthorizer CreateAuthorizer(Guid? userId, out IRepository repository)
     {
         var currentUser = Substitute.For<ICurrentUserService>();
         if (userId is Guid id)
@@ -144,12 +154,12 @@ public class RequestAuthorizerTests
             currentUser.UserId.Returns(_ => throw new AuthenticationException("User ID is invalid."));
         }
 
-        ownerReader = Substitute.For<IResourceOwnerReader>();
+        repository = Substitute.For<IRepository>();
         if (userId is Guid existingUserId)
         {
-            ownerReader.ReadOwnerIdAsync(existingUserId, Arg.Any<Expression<Func<User, Guid>>>(), Arg.Any<CancellationToken>()).Returns(existingUserId);
+            repository.TryGetOwnerIdAsync(existingUserId, Arg.Any<Expression<Func<User, Guid>>>(), Arg.Any<CancellationToken>()).Returns(existingUserId);
         }
 
-        return new RequestAuthorizer(currentUser, ownerReader);
+        return new RequestAuthorizer(currentUser, repository);
     }
 }

@@ -10,31 +10,21 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IMediator, Mediator>();
         services.AddScoped<IRequestAuthorizer, RequestAuthorizer>();
         var assembly = typeof(IAssemblyMarker).Assembly;
-        // Find all types in the assembly that implement IRequestHandler<,> or IRequestHandler<>
         var handlerTypes = assembly.GetTypes()
           .Where(t => !t.IsAbstract && !t.IsInterface)
-          .Where(t =>
-            t.GetInterfaces().Any(i =>
-              i.IsGenericType &&
-              (
-                i.GetGenericTypeDefinition() == typeof(IRequestHandler<,>) || i.GetGenericTypeDefinition() == typeof(IRequestHandler<>)
-              )
-            )
-          );
+          .Where(t => t.GetInterfaces().Any(IsHandler));
 
         foreach (var handlerType in handlerTypes)
         {
-            foreach (var handlerInterface in handlerType.GetInterfaces()
-              .Where(i => i.IsGenericType &&
-                (
-                  i.GetGenericTypeDefinition() == typeof(IRequestHandler<,>) || i.GetGenericTypeDefinition() == typeof(IRequestHandler<>)
-                )
-              ))
+            foreach (var handlerInterface in handlerType.GetInterfaces().Where(IsHandler))
             {
                 services.AddScoped(handlerInterface, handlerType);
             }
         }
 
         return services;
+
+        static bool IsHandler(Type i) => i.IsGenericType
+            && (i.GetGenericTypeDefinition() == typeof(IRequestHandler<,>) || i.GetGenericTypeDefinition() == typeof(IRequestHandler<>));
     }
 }

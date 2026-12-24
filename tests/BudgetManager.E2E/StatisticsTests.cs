@@ -11,24 +11,9 @@ public class StatisticsTests(StatisticsTests.StatisticsFixture fixture) : IClass
             await page.RegisterAndCreateLedgerAsync(zeroBalances: true);
             var ledger = await page.GetLedgerAsync();
             var main = ledger.AccountId("Main Account");
-            var templates = await page.ApiAsync<List<Item>>("GET", $"/api/ledgers/{await page.LedgerIdAsync()}/allocationTemplates");
 
-            await page.ApiAsync("POST", $"/api/accounts/{main}/transaction", new
-            {
-                accountId = main,
-                value = new { amount = 3000, currency = "EUR" },
-                date = TestData.Midnight(),
-                title = "Salary Stats E2E",
-                allocation = new { templateId = templates[0].Id },
-            });
-            await page.ApiAsync("POST", $"/api/accounts/{main}/transaction", new
-            {
-                accountId = main,
-                value = new { amount = -50, currency = "EUR" },
-                date = TestData.Midnight(),
-                title = "Lunch Stats E2E",
-                fundId = ledger.MainBudget.FundId("Food"),
-            });
+            await page.AddIncomeAsync(main, 3000, "Salary Stats E2E", ledger.MainBudget.DefaultSteps());
+            await page.AddExpenseAsync(main, ledger.MainBudget.FundId("Food"), 50, "Lunch Stats E2E");
         }
     }
 

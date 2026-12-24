@@ -1,4 +1,4 @@
-import { AllocationStepDTO, InitialAllocation } from './allocation-models';
+import { AllocationStepDTO, InitialFundAmount } from './allocation-models';
 
 export interface Money {
   amount: number;
@@ -12,6 +12,7 @@ export interface FundDTO {
   balance: Balance;
   name: string;
   isArchived: boolean;
+  isUsed: boolean;
 }
 
 export interface BudgetDTO {
@@ -35,6 +36,10 @@ export function pickable<T extends { id: string; isArchived: boolean }>(
   return items.filter((x) => !x.isArchived || picked.includes(x.id));
 }
 
+export function archivedIdsOf(items: readonly { id: string; isArchived: boolean }[]): ReadonlySet<string> {
+  return new Set(items.filter((x) => x.isArchived).map((x) => x.id));
+}
+
 export interface LedgerDTO {
   id: string;
   balance: Balance;
@@ -52,20 +57,13 @@ export interface LedgerListItem {
 export interface AccountTransactionDTO {
   id: string;
   accountId: string;
-  accountName: string;
   value: Money;
   received?: Money | null;
   date: string;
   targetAccountId?: string | null;
-  targetAccountName?: string | null;
   title?: string | null;
-  allocations?: FundAmountDTO[] | null;
+  steps?: AllocationStepDTO[] | null;
   fundId?: string | null;
-}
-
-export interface FundAmountDTO {
-  fundId: string;
-  amount: number;
 }
 
 export interface StatisticsFilters {
@@ -112,8 +110,6 @@ export interface BudgetStatisticsDTO {
 }
 
 export interface LedgerStatisticsDTO {
-  from?: string | null;
-  to?: string | null;
   totalIncome: SummaryByCurrency;
   totalExpense: SummaryByCurrency;
   accounts: NamedStatisticsDTO[];
@@ -125,26 +121,25 @@ export interface AllocationTemplateDTO {
   id: string;
   name: string;
   minimumAmount: number;
-  lines: AllocationTemplateLineDTO[];
+  steps: AllocationTemplateStepDTO[];
 }
 
-export interface AllocationTemplateLineDTO {
+export interface AllocationTemplateStepDTO {
   fundId: string;
   fundName: string;
   sequence: number;
   type: number;
-  amount?: number | null;
-  percent?: number | null;
+  value: number | null;
 }
 
 export interface CreateAllocationTemplateBody {
   name: string;
-  lines: AllocationStepDTO[];
+  steps: AllocationStepDTO[];
 }
 
 export interface UpdateAllocationTemplateBody {
   name: string;
-  lines: AllocationStepDTO[];
+  steps: AllocationStepDTO[];
 }
 
 export interface CreateFundInput {
@@ -160,5 +155,5 @@ export interface CreateLedgerCommand {
   name: string;
   budgets: CreateBudgetInput[];
   accounts: { initialBalance: Money; name: string }[];
-  initialAllocations?: InitialAllocation[];
+  initialFundAmounts?: InitialFundAmount[];
 }

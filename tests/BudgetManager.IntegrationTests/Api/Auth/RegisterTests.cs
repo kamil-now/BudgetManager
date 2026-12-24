@@ -22,7 +22,7 @@ public class RegisterTests(ITestOutputHelper testOutputHelper, ApiFixture fixtur
         var response = await Client.PostAsJsonAsync(_url, command);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var id = await response.Content.ReadFromJsonAsync<Guid>();
         var user = await DbContext.Users.AsNoTracking().SingleAsync(x => x.Id == id);
         user.Name.ShouldBeNull();
@@ -38,7 +38,7 @@ public class RegisterTests(ITestOutputHelper testOutputHelper, ApiFixture fixtur
         var response = await Client.PostAsJsonAsync(_url, command);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var id = await response.Content.ReadFromJsonAsync<Guid>();
         var preferences = (await DbContext.Users.AsNoTracking().SingleAsync(x => x.Id == id)).Preferences;
         preferences.ShouldSatisfyAllConditions(
@@ -59,7 +59,7 @@ public class RegisterTests(ITestOutputHelper testOutputHelper, ApiFixture fixtur
         var response = await Client.PostAsJsonAsync(_url, body);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var id = await response.Content.ReadFromJsonAsync<Guid>();
         var preferences = (await DbContext.Users.AsNoTracking().SingleAsync(x => x.Id == id)).Preferences;
         preferences.ShouldSatisfyAllConditions(
@@ -81,7 +81,7 @@ public class RegisterTests(ITestOutputHelper testOutputHelper, ApiFixture fixtur
         var response = await Client.PostAsJsonAsync(_url, command);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var id = await response.Content.ReadFromJsonAsync<Guid>();
         var user = await DbContext.Users.AsNoTracking().SingleAsync(x => x.Id == id);
         user.Email.ShouldBe(email);

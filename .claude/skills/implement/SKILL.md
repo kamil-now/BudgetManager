@@ -24,7 +24,8 @@ Everything this skill saves goes in `~/.claude/implement/<change title>/` - outs
 |---|---|
 | Code and docs analysis | Delegated to multiple `general-purpose` subagents, `model: "opus"`, `effort: "medium"` - one per area, and no two areas share a file |
 | Plan synthesis | Delegated to a `general-purpose` subagent, `model: "opus"`, `effort: "high"` |
-| Code execution | Delegated to one `general-purpose` subagent, `model: "sonnet"`, `effort: "medium"`, continued with `SendMessage` for each later plan step |
+| File lookup - where something is, what references it | Delegated to a `general-purpose` subagent, `model: "haiku"`, `effort: "medium"` |
+| Code execution | Delegated to one `general-purpose` subagent, `model: "sonnet"` (`"haiku"` when every plan step is a rename, boilerplate, a simple unit test or a doc edit), `effort: "medium"`, continued with `SendMessage` for each later plan step |
 | Review | Delegated to `general-purpose` subagents (one per review skill the diff calls for, plus one for the Code rules - see the review round in Step 5), `model: "opus"`, `effort: "high"` |
 
 ## Rules that apply to every step
@@ -55,7 +56,7 @@ On any failure or unexpected state report what was found, stop and wait for the 
    - `git worktree list --porcelain` - find whether `main` is checked out in another worktree (in this repo it normally is, at `../main`).
    - If it is: that tree must be clean (`git -C <path> status --porcelain` empty) - stop if not - then `git -C <path> merge --ff-only origin/main`. Stop if the fast-forward is refused.
    - If it is not checked out anywhere: `git fetch origin main:main`.
-4. Confirm `git rev-parse main` equals `git rev-parse origin/main`. Stop if not.
+4. Confirm `git merge-base --is-ancestor origin/main main` exits 0: every remote commit is in local `main`. Local commits not yet pushed are fine. Stop if not.
 
 ## Step 2 - Gather the requirements
 

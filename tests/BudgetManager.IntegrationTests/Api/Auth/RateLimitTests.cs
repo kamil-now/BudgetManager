@@ -27,34 +27,6 @@ public class RateLimitTests(ITestOutputHelper testOutputHelper, ApiFixture fixtu
     }
 
     [Fact]
-    public async Task Demo_WhenLimitIsExceeded_ShouldReturnTooManyRequests()
-    {
-        // Arrange
-        using var client = _fixture.CreateClient(builder => builder.UseSetting("DemoRateLimit:PermitLimit", "1"));
-        (await client.PostAsync("/api/auth/demo", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
-
-        // Act
-        var response = await client.PostAsync("/api/auth/demo", null);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
-    }
-
-    [Fact]
-    public async Task Demo_WhenOverallLimitIsExceeded_ShouldReturnTooManyRequests()
-    {
-        // Arrange
-        using var client = _fixture.CreateClient(builder => builder.UseSetting("DemoRateLimit:GlobalPermitLimit", "1"));
-        (await client.PostAsync("/api/auth/demo", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
-
-        // Act
-        var response = await client.PostAsync("/api/auth/demo", null);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
-    }
-
-    [Fact]
     public void ChainedLimiter_WhenDisposed_ShouldKeepTheSharedLimiterUsable()
     {
         // Arrange

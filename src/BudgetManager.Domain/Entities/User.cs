@@ -13,5 +13,5 @@ public class User : Entity, IAccessControlled<User>
 
     public virtual ICollection<Ledger> Ledgers { get; set; } = [];
 
-    public static Expression<Func<User, Guid>> OwnerId => x => x.Id;
+    public static Expression<Func<User, Guid>> OwnerSelector => x => x.Id;
 }

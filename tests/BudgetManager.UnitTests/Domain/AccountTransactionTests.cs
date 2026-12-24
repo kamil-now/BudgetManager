@@ -1,3 +1,4 @@
+using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Models;
 using Shouldly;
@@ -7,101 +8,129 @@ namespace BudgetManager.UnitTests.Domain;
 public class AccountTransactionTests
 {
     private static readonly DateTimeOffset Date = new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly Money Salary = new(100, "EUR");
 
     [Fact]
-    public void Update_WhenTransactionIsInitialBalance_And_DateChanges_ShouldThrowInvalidOperationException()
+    public void Create_WhenAmountIsZero_ShouldThrowDomainException()
     {
         // Arrange
-        var accountId = Guid.NewGuid();
-        var initial = AccountTransaction.CreateInitialBalance(accountId, new Money(100, "EUR"));
+        var account = NewAccount();
 
         // Act & Assert
-        Should.Throw<InvalidOperationException>(() => initial.Update(accountId, new Money(100, "EUR"), Date, "Initial balance", null));
+        var ex = Should.Throw<DomainException>(() => AccountTransaction.Create(account, new Money(0, "EUR"), Date, "Nothing"));
+        ex.Message.ShouldBe("Transaction amount cannot be zero.");
     }
 
     [Fact]
-    public void Update_WhenTransactionIsInitialBalance_And_DateStays_ShouldUpdateAmount()
+    public void Create_WhenIncomeIsPaidFromFund_ShouldThrowDomainException()
     {
         // Arrange
-        var accountId = Guid.NewGuid();
-        var initial = AccountTransaction.CreateInitialBalance(accountId, new Money(100, "EUR"));
+        var ledger = Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", Salary)], [("Budget", ["Food"])]);
+        var fund = ledger.Budgets.Single().Funds.Single();
 
-        // Act
-        initial.Update(accountId, new Money(150, "EUR"), default, "Initial balance", null);
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => AccountTransaction.Create(ledger.Accounts.Single(), Salary, Date, "Salary", fund));
+        ex.Message.ShouldBe("Only an expense can be paid from a fund.");
+    }
 
-        // Assert
-        initial.Value.ShouldBe(new Money(150, "EUR"));
+    [Theory]
+    [InlineData(100)]
+    [InlineData(-25)]
+    public void Create_WhenAccountIsArchived_ShouldThrowDomainException(decimal amount)
+    {
+        // Arrange
+        var account = NewArchivedAccount();
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => AccountTransaction.Create(account, new Money(amount, "EUR"), Date, "Salary"));
+        ex.Message.ShouldBe("This operation is not allowed on an archived account.");
     }
 
     [Fact]
     public void Update_WhenTransactionIsRegular_And_DateChanges_ShouldUpdateDate()
     {
         // Arrange
-        var accountId = Guid.NewGuid();
-        var transaction = AccountTransaction.Create(accountId, new Money(100, "EUR"), default, "Salary");
+        var account = NewAccount();
+        var transaction = AccountTransaction.Create(account, Salary, default, "Salary");
 
         // Act
-        transaction.Update(accountId, new Money(100, "EUR"), Date, "Salary", null);
+        transaction.Update(account, Salary, Date, "Salary", null);
 
         // Assert
         transaction.Date.ShouldBe(Date);
     }
 
     [Fact]
-    public void Create_WhenExpenseIsPaidFromFund_ShouldKeepTheFund()
+    public void Update_WhenAccountIsInAnotherLedger_ShouldThrowDomainException()
     {
         // Arrange
-        var fundId = Guid.NewGuid();
-
-        // Act
-        var expense = AccountTransaction.Create(Guid.NewGuid(), new Money(-25, "EUR"), Date, "Groceries", fundId);
-
-        // Assert
-        expense.FundId.ShouldBe(fundId);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(25)]
-    public void Create_WhenIncomeIsPaidFromFund_ShouldThrowInvalidOperationException(decimal amount)
-    {
-        // Act & Assert
-        Should.Throw<InvalidOperationException>(() =>
-            AccountTransaction.Create(Guid.NewGuid(), new Money(amount, "EUR"), Date, "Salary", Guid.NewGuid()));
-    }
-
-    [Fact]
-    public void CreateInitialBalance_WhenCalled_ShouldBeInitial()
-    {
-        // Act
-        var initial = AccountTransaction.CreateInitialBalance(Guid.NewGuid(), new Money(100, "EUR"));
-
-        // Assert
-        initial.IsInitial.ShouldBeTrue();
-    }
-
-    [Fact]
-    public void Update_WhenInitialBalanceIsPaidFromFund_ShouldThrowInvalidOperationException()
-    {
-        // Arrange
-        var accountId = Guid.NewGuid();
-        var initial = AccountTransaction.CreateInitialBalance(accountId, new Money(-100, "EUR"));
+        var transaction = AccountTransaction.Create(NewAccount(), Salary, Date, "Salary");
 
         // Act & Assert
-        Should.Throw<InvalidOperationException>(() => initial.Update(accountId, new Money(-100, "EUR"), default, "Initial balance", Guid.NewGuid()));
+        var ex = Should.Throw<DomainException>(() => transaction.Update(NewAccount(), Salary, Date, "Salary", null));
+        ex.Message.ShouldBe("Transaction target account must belong to the same ledger as the current account.");
     }
 
     [Fact]
-    public void Update_WhenFundIsLeftOut_ShouldClearIt()
+    public void Update_WhenAccountWasArchived_And_OnlyTitleChanges_ShouldThrowDomainException()
     {
         // Arrange
-        var accountId = Guid.NewGuid();
-        var expense = AccountTransaction.Create(accountId, new Money(-25, "EUR"), Date, "Groceries", Guid.NewGuid());
+        var ledger = Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", new Money(100, "EUR"))], []);
+        var account = ledger.Accounts.Single();
+        var transaction = AccountTransaction.Create(account, Salary, Date, "Salary");
+        ledger.UpdateAccount(account, account.Name, isArchived: true);
 
-        // Act
-        expense.Update(accountId, new Money(-25, "EUR"), Date, "Groceries", null);
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => transaction.Update(account, Salary, Date, "Bonus", null));
+        ex.Message.ShouldBe("This operation is not allowed on an archived account.");
+    }
 
-        // Assert
-        expense.FundId.ShouldBeNull();
+    [Fact]
+    public void Update_WhenNewAccountIsArchived_ShouldThrowDomainException()
+    {
+        // Arrange
+        var ledger = Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", new Money(100, "EUR")), ("Bank", new Money(100, "EUR"))], []);
+        var account = ledger.Accounts.First();
+        var archived = ledger.Accounts.Last();
+        var transaction = AccountTransaction.Create(account, Salary, Date, "Salary");
+        ledger.UpdateAccount(archived, archived.Name, isArchived: true);
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => transaction.Update(archived, Salary, Date, "Salary", null));
+        ex.Message.ShouldBe("This operation is not allowed on an archived account.");
+    }
+
+    [Fact]
+    public void Update_WhenTransactionIsInitialBalance_ShouldThrowDomainException()
+    {
+        // Arrange
+        var account = NewAccount();
+        var initial = account.Transactions.Single();
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => initial.Update(account, initial.Value, initial.Date, initial.Title, null));
+        ex.Message.ShouldBe("Initial balance cannot be changed as an income or an expense.");
+    }
+
+    [Fact]
+    public void UpdateInitialBalance_WhenTransactionIsRegular_ShouldThrowDomainException()
+    {
+        // Arrange
+        var transaction = AccountTransaction.Create(NewAccount(), Salary, Date, "Salary");
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => transaction.UpdateInitialBalance(Salary, "Salary"));
+        ex.Message.ShouldBe("Transaction is not an initial balance.");
+    }
+
+    private static Account NewAccount()
+        => Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", new Money(100, "EUR"))], []).Accounts.Single();
+
+    private static Account NewArchivedAccount()
+    {
+        var ledger = Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", new Money(100, "EUR"))], []);
+        var account = ledger.Accounts.Single();
+        ledger.UpdateAccount(account, account.Name, isArchived: true);
+        return account;
     }
 }

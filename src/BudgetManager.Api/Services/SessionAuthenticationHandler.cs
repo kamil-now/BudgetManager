@@ -11,7 +11,7 @@ public class SessionAuthenticationHandler(
     ILoggerFactory logger,
     UrlEncoder encoder,
     ISessionTokenGenerator sessionTokens,
-    ISessionReader sessions) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    IRepository repository) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "Session";
     public const string CookieName = "budget-manager.session";
@@ -24,7 +24,7 @@ public class SessionAuthenticationHandler(
             return AuthenticateResult.NoResult();
         }
 
-        var userId = await sessions.ReadUserIdAsync(sessionTokens.Hash(token), DateTimeOffset.UtcNow, Context.RequestAborted);
+        var userId = await repository.TryGetSessionUserIdAsync(sessionTokens.Hash(token), Context.RequestAborted);
         if (userId == null)
         {
             return AuthenticateResult.Fail("The session expired or was ended.");

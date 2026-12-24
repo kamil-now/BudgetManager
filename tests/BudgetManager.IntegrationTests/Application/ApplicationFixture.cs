@@ -35,7 +35,7 @@ public class ApplicationFixture : TestBedFixture
         services.AddSingleton<IRegistrationAllowlist, FileRegistrationAllowlist>();
         services.AddSingleton<ISessionTokenGenerator>(new SessionTokenGenerator(Options.Create(new SessionSettings(30))));
 
-        services.UseStore();
+        services.AddScoped<IRepository, Repository>();
         services.UseMediator();
     }
 

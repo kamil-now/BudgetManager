@@ -230,6 +230,81 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.ToTable("AllocationSteps", (string)null);
                 });
 
+            modelBuilder.Entity("BudgetManager.Domain.Entities.AllocationTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LedgerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LedgerId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("AllocationTemplates", (string)null);
+                });
+
+            modelBuilder.Entity("BudgetManager.Domain.Entities.AllocationTemplateStep", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AllocationTemplateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FundId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("Value")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AllocationTemplateId");
+
+                    b.HasIndex("FundId");
+
+                    b.ToTable("AllocationTemplateSteps", (string)null);
+                });
+
             modelBuilder.Entity("BudgetManager.Domain.Entities.Budget", b =>
                 {
                     b.Property<Guid>("Id")
@@ -314,10 +389,11 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Property<Guid>("AllocationId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
-                    b.Property<DateTimeOffset>("Date")
+                    b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("FundId")
@@ -336,7 +412,7 @@ namespace BudgetManager.Infrastructure.Migrations
 
                     b.HasIndex("AllocationId");
 
-                    b.HasIndex("FundId", "Date");
+                    b.HasIndex("FundId");
 
                     b.ToTable("FundTransactions", (string)null);
                 });
@@ -373,85 +449,6 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.ToTable("Ledgers", (string)null);
                 });
 
-            modelBuilder.Entity("BudgetManager.Domain.Entities.LedgerAllocationTemplate", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("LedgerId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<DateTimeOffset?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<uint>("xmin")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("LedgerId", "Name")
-                        .IsUnique();
-
-                    b.ToTable("LedgerAllocationTemplates", (string)null);
-                });
-
-            modelBuilder.Entity("BudgetManager.Domain.Entities.LedgerAllocationTemplateLine", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<decimal?>("Amount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("FundId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("LedgerAllocationTemplateId")
-                        .HasColumnType("uuid");
-
-                    b.Property<decimal?>("Percent")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("numeric(5,2)");
-
-                    b.Property<int>("Sequence")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Type")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<uint>("xmin")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("FundId");
-
-                    b.HasIndex("LedgerAllocationTemplateId");
-
-                    b.ToTable("LedgerAllocationTemplateLines", (string)null);
-                });
-
             modelBuilder.Entity("BudgetManager.Domain.Entities.Session", b =>
                 {
                     b.Property<Guid>("Id")
@@ -462,9 +459,6 @@ namespace BudgetManager.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("Persistent")
-                        .HasColumnType("boolean");
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
@@ -538,7 +532,7 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.HasOne("BudgetManager.Domain.Entities.Ledger", "Ledger")
                         .WithMany("Accounts")
                         .HasForeignKey("LedgerId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Ledger");
@@ -635,7 +629,7 @@ namespace BudgetManager.Infrastructure.Migrations
                         .IsRequired();
 
                     b.HasOne("BudgetManager.Domain.Entities.Fund", "Fund")
-                        .WithMany()
+                        .WithMany("AllocationSteps")
                         .HasForeignKey("FundId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -645,12 +639,42 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Navigation("Fund");
                 });
 
+            modelBuilder.Entity("BudgetManager.Domain.Entities.AllocationTemplate", b =>
+                {
+                    b.HasOne("BudgetManager.Domain.Entities.Ledger", "Ledger")
+                        .WithMany("AllocationTemplates")
+                        .HasForeignKey("LedgerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ledger");
+                });
+
+            modelBuilder.Entity("BudgetManager.Domain.Entities.AllocationTemplateStep", b =>
+                {
+                    b.HasOne("BudgetManager.Domain.Entities.AllocationTemplate", "AllocationTemplate")
+                        .WithMany("Steps")
+                        .HasForeignKey("AllocationTemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BudgetManager.Domain.Entities.Fund", "Fund")
+                        .WithMany("AllocationTemplateSteps")
+                        .HasForeignKey("FundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AllocationTemplate");
+
+                    b.Navigation("Fund");
+                });
+
             modelBuilder.Entity("BudgetManager.Domain.Entities.Budget", b =>
                 {
                     b.HasOne("BudgetManager.Domain.Entities.Ledger", "Ledger")
                         .WithMany("Budgets")
                         .HasForeignKey("LedgerId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Ledger");
@@ -681,36 +705,9 @@ namespace BudgetManager.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.OwnsOne("BudgetManager.Domain.Models.Money", "Value", b1 =>
-                        {
-                            b1.Property<Guid>("FundTransactionId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<decimal>("Amount")
-                                .HasPrecision(18, 2)
-                                .HasColumnType("numeric(18,2)")
-                                .HasColumnName("Amount");
-
-                            b1.Property<string>("Currency")
-                                .IsRequired()
-                                .HasMaxLength(3)
-                                .HasColumnType("character varying(3)")
-                                .HasColumnName("Currency");
-
-                            b1.HasKey("FundTransactionId");
-
-                            b1.ToTable("FundTransactions");
-
-                            b1.WithOwner()
-                                .HasForeignKey("FundTransactionId");
-                        });
-
                     b.Navigation("Allocation");
 
                     b.Navigation("Fund");
-
-                    b.Navigation("Value")
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("BudgetManager.Domain.Entities.Ledger", b =>
@@ -718,40 +715,10 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.HasOne("BudgetManager.Domain.Entities.User", "Owner")
                         .WithMany("Ledgers")
                         .HasForeignKey("OwnerId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Owner");
-                });
-
-            modelBuilder.Entity("BudgetManager.Domain.Entities.LedgerAllocationTemplate", b =>
-                {
-                    b.HasOne("BudgetManager.Domain.Entities.Ledger", "Ledger")
-                        .WithMany("AllocationTemplates")
-                        .HasForeignKey("LedgerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Ledger");
-                });
-
-            modelBuilder.Entity("BudgetManager.Domain.Entities.LedgerAllocationTemplateLine", b =>
-                {
-                    b.HasOne("BudgetManager.Domain.Entities.Fund", "Fund")
-                        .WithMany("AllocationTemplateLines")
-                        .HasForeignKey("FundId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("BudgetManager.Domain.Entities.LedgerAllocationTemplate", "LedgerAllocationTemplate")
-                        .WithMany("Lines")
-                        .HasForeignKey("LedgerAllocationTemplateId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Fund");
-
-                    b.Navigation("LedgerAllocationTemplate");
                 });
 
             modelBuilder.Entity("BudgetManager.Domain.Entities.Session", b =>
@@ -838,6 +805,11 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Navigation("Transactions");
                 });
 
+            modelBuilder.Entity("BudgetManager.Domain.Entities.AllocationTemplate", b =>
+                {
+                    b.Navigation("Steps");
+                });
+
             modelBuilder.Entity("BudgetManager.Domain.Entities.Budget", b =>
                 {
                     b.Navigation("Funds");
@@ -845,7 +817,9 @@ namespace BudgetManager.Infrastructure.Migrations
 
             modelBuilder.Entity("BudgetManager.Domain.Entities.Fund", b =>
                 {
-                    b.Navigation("AllocationTemplateLines");
+                    b.Navigation("AllocationSteps");
+
+                    b.Navigation("AllocationTemplateSteps");
 
                     b.Navigation("Transactions");
                 });
@@ -857,11 +831,6 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Navigation("AllocationTemplates");
 
                     b.Navigation("Budgets");
-                });
-
-            modelBuilder.Entity("BudgetManager.Domain.Entities.LedgerAllocationTemplate", b =>
-                {
-                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("BudgetManager.Domain.Entities.User", b =>

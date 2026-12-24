@@ -31,7 +31,7 @@ public class ReplaceBudgetAllocationTemplatesMigrationTests
         await TestDatabase.MigrateAsync(connectionString);
 
         // Assert
-        var names = await QueryAsync(connectionString, """SELECT "Id", "LedgerId", "Name" FROM "LedgerAllocationTemplates" ORDER BY "Name" """);
+        var names = await QueryAsync(connectionString, """SELECT "Id", "LedgerId", "Name" FROM "AllocationTemplates" ORDER BY "Name" """);
         names.Select(x => ((Guid)x[0], (Guid)x[1], (string)x[2])).ShouldBe([
             (BonusId, LedgerId, "Home – Bonus"),
             (SalaryId, LedgerId, "Home – Salary")]);
@@ -47,13 +47,13 @@ public class ReplaceBudgetAllocationTemplatesMigrationTests
         await TestDatabase.MigrateAsync(connectionString);
 
         // Assert
-        var lines = await QueryAsync(
+        var steps = await QueryAsync(
             connectionString,
-            """SELECT "Id", "LedgerAllocationTemplateId", "FundId", "Sequence", "Type", "Amount", "Percent" FROM "LedgerAllocationTemplateLines" ORDER BY "Sequence" """);
-        lines.Select(x => ((Guid)x[0], (Guid)x[1], (Guid)x[2], (int)x[3], (int)x[4], x[5] as decimal?, x[6] as decimal?)).ShouldBe([
-            (RentLineId, SalaryId, RentId, 0, 0, (decimal?)800m, (decimal?)null),
-            (FoodLineId, SalaryId, FoodId, 1, 1, (decimal?)null, (decimal?)10m),
-            (RestLineId, SalaryId, FoodId, 2, 2, (decimal?)null, (decimal?)null)]);
+            """SELECT "Id", "AllocationTemplateId", "FundId", "Sequence", "Type", "Value" FROM "AllocationTemplateSteps" ORDER BY "Sequence" """);
+        steps.Select(x => ((Guid)x[0], (Guid)x[1], (Guid)x[2], (int)x[3], (int)x[4], x[5] as decimal?)).ShouldBe([
+            (RentLineId, SalaryId, RentId, 0, 0, 800m),
+            (FoodLineId, SalaryId, FoodId, 1, 1, 10m),
+            (RestLineId, SalaryId, FoodId, 2, 2, null)]);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class ReplaceBudgetAllocationTemplatesMigrationTests
         await TestDatabase.MigrateAsync(connectionString);
 
         // Assert
-        var dropped = await QueryAsync(connectionString, """SELECT 1 FROM "LedgerAllocationTemplates" WHERE "Id" = @id""", ("id", OldLedgerTemplateId));
+        var dropped = await QueryAsync(connectionString, """SELECT 1 FROM "AllocationTemplates" WHERE "Id" = @id""", ("id", OldLedgerTemplateId));
         dropped.ShouldBeEmpty();
     }
 

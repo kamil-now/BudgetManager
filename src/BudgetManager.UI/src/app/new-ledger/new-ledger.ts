@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { SessionService } from '../auth/session';
 import { TranslationKey, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
-import { InitialAllocation } from '../shared/allocation-models';
+import { InitialFundAmount } from '../shared/allocation-models';
 import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
 import { CreateLedgerCommand } from '../shared/models';
@@ -16,10 +16,10 @@ import {
   AllocationPlan,
   leftover,
   planAllocations,
-  toInitialAllocations,
+  toInitialFundAmounts,
 } from './initial-allocation';
 
-type CreateLedgerBody = CreateLedgerCommand & { initialAllocations: InitialAllocation[] };
+type CreateLedgerBody = CreateLedgerCommand & { initialFundAmounts: InitialFundAmount[] };
 
 type Step = number;
 
@@ -229,7 +229,7 @@ export class NewLedger {
 
   private buildCommand(): CreateLedgerBody {
     return {
-      initialAllocations: toInitialAllocations(this.budgets(), this.plans()),
+      initialFundAmounts: toInitialFundAmounts(this.budgets(), this.plans()),
       name: this.ledgerName().trim(),
       budgets: this.budgets().map((budget) => ({
         name: budget.name.trim(),

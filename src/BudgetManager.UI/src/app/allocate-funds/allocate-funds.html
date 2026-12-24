@@ -54,7 +54,7 @@
         </div>
       </div>
 
-      @if (!editing()?.initial) {
+      @if (!editing()?.isInitial) {
         <div class="field">
           <label for="af-date">{{ 'common.date' | t }}</label>
           <div class="input"><input id="af-date" name="date" type="date" [(ngModel)]="date" /></div>
@@ -83,7 +83,14 @@
       [currency]="currency()"
       [prefill]="prefill()"
       [allowNegative]="true"
+      [disabled]="loading()"
     />
+    @if (loading()) {
+      <p class="hint" role="status">{{ 'txd.loadingAllocations' | t }}</p>
+    }
+    @if (loadError()) {
+      <p class="error">{{ loadError() }}</p>
+    }
     <p class="hint">{{ 'allocate.moveHint' | t }}</p>
   </app-modal>
 }

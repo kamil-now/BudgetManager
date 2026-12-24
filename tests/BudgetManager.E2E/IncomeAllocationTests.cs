@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Shouldly;
 
 namespace BudgetManager.E2E;
 
@@ -74,13 +73,10 @@ public class IncomeAllocationTests(EmptyLedgerFixture fixture) : IClassFixture<E
         await Transactions.GetByRole(AriaRole.Button, new() { Name = "Edit transaction: Bonus Custom E2E" }).ClickAsync();
         await Expect(Dialog).ToBeVisibleAsync();
         await Expect(Mode("Split by funds")).ToHaveAttributeAsync("aria-pressed", "true");
-        await Expect(RemoveButtons).ToHaveCountAsync(3);
-        await Expect(LineType(1, "Fixed")).ToHaveAttributeAsync("aria-pressed", "true");
-        await Expect(LineType(2, "Fixed")).ToHaveAttributeAsync("aria-pressed", "true");
-        var values = Dialog.Locator("input[aria-label$=\" amount\"]");
-        await Expect(values).ToHaveCountAsync(3);
-        var amounts = await values.EvaluateAllAsync<string[]>("(els) => els.map((el) => el.value)");
-        amounts.Order().ShouldBe(["100", "200", "200"]);
+        await Expect(RemoveButtons).ToHaveCountAsync(2);
+        await Expect(Dialog.GetByLabel("Fund 1 amount", new() { Exact = true })).ToHaveValueAsync("100");
+        await Expect(Dialog.GetByLabel("Fund 2 percent", new() { Exact = true })).ToHaveValueAsync("50");
+        await Expect(Remainder(3)).ToHaveValueAsync("200.00 EUR");
 
         // Act
         await Mode("Don't allocate").ClickAsync();
@@ -199,7 +195,7 @@ public class IncomeAllocationTests(EmptyLedgerFixture fixture) : IClassFixture<E
         await Dialog.GetByLabel("Account").SelectOptionAsync(new SelectOptionValue { Label = "Main Account" });
         await Dialog.GetByLabel("Amount", new() { Exact = true }).FillAsync("50");
         await Dialog.GetByLabel("Title", new() { Exact = true }).FillAsync("Groceries Fund E2E");
-        await Expect(Dialog.GetByLabel("Fund", new() { Exact = true })).ToContainTextAsync("None");
+        await Expect(Dialog.GetByLabel("Fund", new() { Exact = true })).ToContainTextAsync("Choose a fund");
         await Dialog.GetByLabel("Fund", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Food" });
 
         // Act

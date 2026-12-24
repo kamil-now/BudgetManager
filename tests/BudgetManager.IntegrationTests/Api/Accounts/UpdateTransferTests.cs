@@ -9,7 +9,7 @@ namespace BudgetManager.IntegrationTests.Api.Accounts;
 public class UpdateTransferTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task UpdateTransfer_WhenRequestIsValid_OK()
+    public async Task UpdateTransfer_WhenRequestIsValid_204()
     {
         // Arrange
         await RegisterAndLogin();
@@ -22,7 +22,7 @@ public class UpdateTransferTests(ITestOutputHelper testOutputHelper, ApiFixture 
             new UpdateAccountTransferCommand(transferId, source, target, new(50, "EUR"), DateTimeOffset.UtcNow, null));
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class UpdateTransferTests(ITestOutputHelper testOutputHelper, ApiFixture 
     }
 
     [Fact]
-    public async Task UpdateCurrencyExchange_WhenRequestIsValid_OK()
+    public async Task UpdateCurrencyExchange_WhenRequestIsValid_204()
     {
         // Arrange
         await RegisterAndLogin();
@@ -56,13 +56,13 @@ public class UpdateTransferTests(ITestOutputHelper testOutputHelper, ApiFixture 
             new UpdateCurrencyExchangeCommand(exchangeId, source, null, new(45, "USD"), new(50, "EUR"), DateTimeOffset.UtcNow, null));
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
     }
 
     private async Task<(Guid Source, Guid Target)> CreateAccountsAsync()
     {
         var ledgerResponse = await Client.PostAsJsonAsync("/api/ledgers", Ledgers.LedgersControllerTests.ValidCommand);
-        ledgerResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        ledgerResponse.StatusCode.ShouldBe(HttpStatusCode.Created);
         var ledgerId = await ledgerResponse.Content.ReadFromJsonAsync<Guid>();
 
         var source = await PostAsync("/api/accounts", new CreateAccountCommand(ledgerId, new(0, "EUR"), $"Source {Guid.NewGuid()}"));

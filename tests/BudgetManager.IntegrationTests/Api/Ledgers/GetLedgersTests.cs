@@ -17,10 +17,10 @@ public class GetLedgersTests(ITestOutputHelper testOutputHelper, ApiFixture fixt
         // Arrange
         await RegisterAndLogin();
         var otherResponse = await Client.PostAsJsonAsync(_baseUrl, LedgersControllerTests.ValidCommand);
-        otherResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await otherResponse.Content.ReadAsStringAsync());
+        otherResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await otherResponse.Content.ReadAsStringAsync());
         await RegisterAndLogin();
         var createResponse = await Client.PostAsJsonAsync(_baseUrl, LedgersControllerTests.ValidCommand);
-        createResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await createResponse.Content.ReadAsStringAsync());
+        createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
         var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
 
         // Act

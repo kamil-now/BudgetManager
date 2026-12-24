@@ -2,8 +2,9 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
-using BudgetManager.Domain.Entities;
+using BudgetManager.Domain;
 using BudgetManager.Domain.Models;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -51,7 +52,7 @@ public class MoveFundTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var food = FundId(ledger, "Food");
         var target = await CreateBudgetAsync(ledger.Id, "Travel");
-        await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary"));
+        await SeedAccountAsync(ledger.Id, initialBalance: 100);
         await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(food, 40));
 
         // Act
@@ -79,7 +80,7 @@ public class MoveFundTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
     }
 
     [Fact]
-    public async Task MoveFund_WhenFundIsArchived_ShouldThrowValidationException()
+    public async Task MoveFund_WhenFundIsArchived_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -89,13 +90,13 @@ public class MoveFundTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
         var target = await CreateBudgetAsync(ledger.Id, "Travel");
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new MoveFundCommand(FundId(ledger, "Food"), target, 0)));
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new MoveFundCommand(FundId(ledger, "Food"), target, 0)));
     }
 
     [Theory]
     [InlineData(-1)]
     [InlineData(2)]
-    public async Task MoveFund_WhenSequenceIsOutOfRange_ShouldThrowValidationException(int sequence)
+    public async Task MoveFund_WhenSequenceIsOutOfRange_ShouldThrowDomainException(int sequence)
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -104,7 +105,7 @@ public class MoveFundTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
         await ArchiveAsync(target, "Old");
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new MoveFundCommand(FundId(ledger, "Food"), target, sequence)));
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new MoveFundCommand(FundId(ledger, "Food"), target, sequence)));
     }
 
     [Fact]
@@ -119,7 +120,7 @@ public class MoveFundTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
         await Mediator.Send(new MoveFundCommand(FundId(ledger, "Food"), target, 0));
 
         // Assert
-        var funds = await EntityStore.GetAsync<Fund>(x => x.BudgetId == ledger.Budgets.Single().Id);
+        var funds = await DbContext.Funds.AsNoTracking().Where(x => x.BudgetId == ledger.Budgets.Single().Id).ToListAsync();
         funds.Select(x => x.Sequence).Order().ShouldBe([0, 1]);
     }
 
@@ -171,7 +172,7 @@ public class MoveFundTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
     }
 
     [Fact]
-    public async Task MoveFund_WhenTargetIsInAnotherLedger_ShouldThrowValidationException()
+    public async Task MoveFund_WhenTargetIsInAnotherLedger_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -179,11 +180,11 @@ public class MoveFundTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
         var other = await SeedLedgerAsync("Travel");
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new MoveFundCommand(FundId(ledger, "Food"), other.Budgets.Single().Id, 0)));
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new MoveFundCommand(FundId(ledger, "Food"), other.Budgets.Single().Id, 0)));
     }
 
     [Fact]
-    public async Task MoveFund_WhenTargetHasAnActiveFundWithTheSameName_ShouldThrowValidationException()
+    public async Task MoveFund_WhenTargetHasAnActiveFundWithTheSameName_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -191,11 +192,11 @@ public class MoveFundTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
         var target = await CreateBudgetAsync(ledger.Id, "Food");
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new MoveFundCommand(FundId(ledger, "Food"), target, 0)));
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new MoveFundCommand(FundId(ledger, "Food"), target, 0)));
     }
 
     [Fact]
-    public async Task MoveFund_WhenItIsTheLastFundOfItsBudget_ShouldThrowValidationException()
+    public async Task MoveFund_WhenItIsTheLastFundOfItsBudget_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -203,7 +204,7 @@ public class MoveFundTests(ITestOutputHelper testOutputHelper, ApplicationFixtur
         var target = await CreateBudgetAsync(ledger.Id, "Travel");
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new MoveFundCommand(FundId(ledger, "Food"), target, 0)));
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new MoveFundCommand(FundId(ledger, "Food"), target, 0)));
     }
 
     [Fact]

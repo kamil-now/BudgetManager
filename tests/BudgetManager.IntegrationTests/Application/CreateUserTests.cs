@@ -1,7 +1,8 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Validators;
-using BudgetManager.Domain.Entities;
+using BudgetManager.Domain;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -18,10 +19,10 @@ public class CreateUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         var command = new CreateUserCommand(NewEmail(), "password", "Test User", UserPreferencesTestData.Valid);
 
         // Act
-        var user = await Mediator.Send(command);
+        var userId = await Mediator.Send(command);
 
         // Assert
-        var stored = await EntityStore.GetAsync<User>(user.Id);
+        var stored = await DbContext.Users.AsNoTracking().SingleAsync(x => x.Id == userId);
         stored.Preferences.ShouldSatisfyAllConditions(
             x => x.Theme.ShouldBe("dark"),
             x => x.DateFormat.ShouldBe("dd.MM.yyyy"),
@@ -31,10 +32,10 @@ public class CreateUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     }
 
     [Fact]
-    public async Task CreateUser_WhenEmailEndsWithDemo_ShouldThrowValidationException()
+    public async Task CreateUser_WhenEmailHasNoTopLevelDomain_ShouldThrowValidationException()
     {
         // Arrange
-        var command = new CreateUserCommand($"{Guid.NewGuid():N}@demo", "password", "Test User");
+        var command = new CreateUserCommand($"{Guid.NewGuid():N}@localhost", "password", "Test User");
 
         // Act & Assert
         await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
@@ -47,10 +48,10 @@ public class CreateUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         var command = new CreateUserCommand(NewEmail(), "password", "Test User");
 
         // Act
-        var user = await Mediator.Send(command);
+        var userId = await Mediator.Send(command);
 
         // Assert
-        var stored = await EntityStore.GetAsync<User>(user.Id);
+        var stored = await DbContext.Users.AsNoTracking().SingleAsync(x => x.Id == userId);
         stored.Preferences.ShouldSatisfyAllConditions(
             x => x.Theme.ShouldBe("system"),
             x => x.DateFormat.ShouldBe("yyyy-MM-dd"),
@@ -66,10 +67,10 @@ public class CreateUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         var command = new CreateUserCommand(NewEmail(), "password", "Test User", UserPreferencesTestData.Valid with { FavoriteCurrencies = [] });
 
         // Act
-        var user = await Mediator.Send(command);
+        var userId = await Mediator.Send(command);
 
         // Assert
-        var stored = await EntityStore.GetAsync<User>(user.Id);
+        var stored = await DbContext.Users.AsNoTracking().SingleAsync(x => x.Id == userId);
         stored.Preferences.FavoriteCurrencies.ShouldBeEmpty();
     }
 
@@ -85,6 +86,18 @@ public class CreateUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         ex.Message.ShouldBe(expectedError);
     }
 
+    [Theory]
+    [ClassData(typeof(UserPreferencesTestData.BreakingRules))]
+    public async Task CreateUser_WhenPreferencesBreakRules_ShouldThrowDomainException(UserPreferencesDTO preferences, string expectedError)
+    {
+        // Arrange
+        var command = new CreateUserCommand(NewEmail(), "password", "Test User", preferences);
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
+        ex.Message.ShouldBe(expectedError);
+    }
+
     [Fact]
     public async Task CreateUser_WhenPreferencesAreInvalid_ShouldNotCreateUser()
     {
@@ -96,6 +109,6 @@ public class CreateUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
 
         // Assert
-        (await EntityStore.ExistsAsync<User>(x => x.Email == email)).ShouldBeFalse();
+        (await DbContext.Users.AnyAsync(x => x.Email == email)).ShouldBeFalse();
     }
 }

@@ -23,7 +23,7 @@ export class BudgetService {
   }
 
   updateBudget(budgetId: string, body: UpdateBudgetBody): Observable<void> {
-    return this.http.put<void>(`/api/budgets/${budgetId}`, body);
+    return this.http.put<void>(`/api/budgets/${budgetId}`, { id: budgetId, ...body });
   }
 
   deleteBudget(budgetId: string): Observable<void> {
@@ -31,10 +31,10 @@ export class BudgetService {
   }
 
   moveBudget(budgetId: string, sequence: number): Observable<void> {
-    return this.http.put<void>(`/api/budgets/${budgetId}/move`, { sequence });
+    return this.http.put<void>(`/api/budgets/${budgetId}/move`, { id: budgetId, sequence });
   }
 
   moveFund(fundId: string, budgetId: string, sequence: number): Observable<void> {
-    return this.http.put<void>(`/api/funds/${fundId}/move`, { budgetId, sequence });
+    return this.http.put<void>(`/api/funds/${fundId}/move`, { id: fundId, budgetId, sequence });
   }
 }

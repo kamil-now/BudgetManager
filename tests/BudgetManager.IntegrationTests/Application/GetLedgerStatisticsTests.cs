@@ -1,8 +1,8 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
-using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Enums;
+using BudgetManager.Domain.Models;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -14,13 +14,14 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
     public async Task GetLedgerStatistics_WhenTransferIsWithinLedger_ShouldExcludeIt()
     {
         // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var source = await CreateAccountAsync(userId);
-        var target = await CreateAccountAsync(userId, source.LedgerId);
-        await Mediator.Send(new CreateAccountTransferCommand(source.Id, target.Id, new(100, "PLN"), DateTimeOffset.UtcNow, null));
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+        var source = ledger.Accounts.Single().Id;
+        var target = await SeedAccountAsync(ledger.Id);
+        await Mediator.Send(new CreateAccountTransferCommand(source, target, new(100, "PLN"), DateTimeOffset.UtcNow, null));
 
         // Act
-        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(source.LedgerId, new()));
+        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new()));
 
         // Assert
         statistics.ShouldNotBeNull();
@@ -32,13 +33,15 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
     public async Task GetLedgerStatistics_WhenTransferLeavesLedger_ShouldCountExpenseInSourceLedger()
     {
         // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var source = await CreateAccountAsync(userId);
-        var target = await CreateAccountAsync(userId);
-        await Mediator.Send(new CreateAccountTransferCommand(source.Id, target.Id, new(100, "PLN"), DateTimeOffset.UtcNow, null));
+        await MockAuthenticatedUserAsync();
+        var sourceLedger = await SeedLedgerAsync();
+        var targetLedger = await SeedLedgerAsync();
+        var source = sourceLedger.Accounts.Single().Id;
+        var target = targetLedger.Accounts.Single().Id;
+        await Mediator.Send(new CreateAccountTransferCommand(source, target, new(100, "PLN"), DateTimeOffset.UtcNow, null));
 
         // Act
-        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(source.LedgerId, new()));
+        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(sourceLedger.Id, new()));
 
         // Assert
         statistics.ShouldNotBeNull();
@@ -50,13 +53,15 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
     public async Task GetLedgerStatistics_WhenTransferEntersLedger_ShouldCountIncomeInTargetLedger()
     {
         // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var source = await CreateAccountAsync(userId);
-        var target = await CreateAccountAsync(userId);
-        await Mediator.Send(new CreateAccountTransferCommand(source.Id, target.Id, new(100, "PLN"), DateTimeOffset.UtcNow, null));
+        await MockAuthenticatedUserAsync();
+        var sourceLedger = await SeedLedgerAsync();
+        var targetLedger = await SeedLedgerAsync();
+        var source = sourceLedger.Accounts.Single().Id;
+        var target = targetLedger.Accounts.Single().Id;
+        await Mediator.Send(new CreateAccountTransferCommand(source, target, new(100, "PLN"), DateTimeOffset.UtcNow, null));
 
         // Act
-        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(target.LedgerId, new()));
+        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(targetLedger.Id, new()));
 
         // Assert
         statistics.ShouldNotBeNull();
@@ -72,9 +77,8 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         var ledger = await SeedLedgerAsync("Food");
         var cash = ledger.Accounts.Single().Id;
         var food = FundId(ledger, "Food");
-        await Mediator.Send(new CreateAccountTransactionCommand(cash, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary"));
-        await Mediator.Send(new CreateAllocationCommand(ledger.Id, "EUR", new(Lines: [new(food, 0, AllocationType.Fixed, 30), new(food, 1, AllocationType.Remainder)]), Amount: 30));
-        await Mediator.Send(new CreateAllocationCommand(ledger.Id, "EUR", new(Lines: [new(food, 0, AllocationType.Fixed, 20), new(food, 1, AllocationType.Remainder)]), Amount: 20));
+        await SeedIncomeAsync(cash, amounts: new FundAmount(food, 100));
+        await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(food, 30));
 
         // Act
         var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new()));
@@ -91,15 +95,13 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
     public async Task GetLedgerStatistics_WhenInitialBalanceIsRenamed_ShouldStillFilterItByKind(bool includeInitialBalance, int expectedIncomeCurrencies)
     {
         // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var account = await CreateAccountAsync(userId);
-        var initialBalance = AccountTransaction.CreateInitialBalance(account.Id, new(100, "PLN"));
-        initialBalance.Update(account.Id, initialBalance.Value, initialBalance.Date, "renamed", null);
-        await EntityStore.CreateAsync(initialBalance);
-        await EntityStore.SaveChangesAsync();
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+        var accountId = await SeedAccountAsync(ledger.Id, initialBalance: 100);
+        await Mediator.Send(new UpdateInitialBalanceCommand(accountId, new(100, "EUR"), "renamed"));
 
         // Act
-        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(account.LedgerId, new() { IncludeInitialBalance = includeInitialBalance }));
+        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new() { IncludeInitialBalance = includeInitialBalance }));
 
         // Assert
         statistics.ShouldNotBeNull();
@@ -112,7 +114,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        await IncomeAsync(ledger, 100, January, ("Food", 30));
+        await IncomeAsync(ledger, January, ("Food", 30));
 
         // Act
         var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new()));
@@ -127,7 +129,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        await IncomeAsync(ledger, 100, January, ("Food", 30));
+        await IncomeAsync(ledger, January, ("Food", 30));
 
         // Act
         var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new() { From = March }));
@@ -142,7 +144,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        await IncomeAsync(ledger, 100, March, ("Food", 30));
+        await IncomeAsync(ledger, March, ("Food", 30));
 
         // Act
         var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new() { To = January }));
@@ -158,14 +160,10 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledgerId = await Mediator.Send(new CreateLedgerCommand(
-            $"Ledger {Guid.NewGuid()}",
-            [new CreateBudgetDTO("Budget", [new CreateFundDTO("Food")])],
-            [new CreateAccountDTO(new(100, "EUR"), "Cash")],
-            [new InitialAllocationDTO("Budget", "Food", new(100, "EUR"))]));
+        var (ledger, _) = await SeedLedgerWithInitialAllocationAsync();
 
         // Act
-        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledgerId, new() { IncludeInitialBalance = includeInitialBalance }));
+        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new() { IncludeInitialBalance = includeInitialBalance }));
 
         // Assert
         var flow = FlowsOf(statistics, "Food")["EUR"];
@@ -179,8 +177,8 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        await IncomeAsync(ledger, 100, January, ("Food", 30));
-        await ExpenseAsync(ledger, -12, February, "Food");
+        await IncomeAsync(ledger, January, ("Food", 30));
+        await SeedExpenseAsync(ledger.Accounts.Single().Id, FundId(ledger, "Food"), 12, February);
 
         // Act
         var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new()));
@@ -195,10 +193,8 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
-        await IncomeAsync(ledger, 100, January, ("Food", 30));
-        await Mediator.Send(new CreateAllocationCommand(ledger.Id, "EUR", new AllocationDTO(Lines: [
-            new(FundId(ledger, "Food"), 0, AllocationType.Fixed, -10),
-            new(FundId(ledger, "Rent"), 1, AllocationType.Fixed, 10)]), Amount: 0, Date: February));
+        await IncomeAsync(ledger, January, ("Food", 30));
+        await SeedAllocationAsync(ledger.Id, "EUR", February, new(FundId(ledger, "Food"), -10), new(FundId(ledger, "Rent"), 10));
 
         // Act
         var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new()));
@@ -215,9 +211,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
         var budget = ledger.Budgets.Single();
-        await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Old"));
-        var old = (await Mediator.Send(new GetLedgerQuery(ledger.Id))).Accounts.Single(x => x.Name == "Old");
-        await Mediator.Send(new UpdateAccountCommand(old.Id, "Old", IsArchived: true));
+        await SeedAccountAsync(ledger.Id, isArchived: true);
         await Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name,
             [new UpdateFundDTO(FundId(ledger, "Food"), "Food"), new UpdateFundDTO(FundId(ledger, "Rent"), "Rent", IsArchived: true)]));
 
@@ -237,7 +231,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
         var budget = ledger.Budgets.Single();
-        await IncomeAsync(ledger, 100, January, ("Food", 30));
+        await IncomeAsync(ledger, January, ("Food", 30));
         await Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name, [new UpdateFundDTO(FundId(ledger, "Food"), "Food", IsArchived: true)]));
 
         // Act
@@ -253,8 +247,8 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        await IncomeAsync(ledger, 100, January, ("Food", 30));
-        await ExpenseAsync(ledger, -12, February, "Food");
+        await IncomeAsync(ledger, January, ("Food", 30));
+        await SeedExpenseAsync(ledger.Accounts.Single().Id, FundId(ledger, "Food"), 12, February);
 
         // Act
         var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new() { From = March }));
@@ -269,8 +263,8 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        await IncomeAsync(ledger, 100, January, ("Food", 30));
-        await ExpenseAsync(ledger, -12, February, "Food");
+        await IncomeAsync(ledger, January, ("Food", 30));
+        await SeedExpenseAsync(ledger.Accounts.Single().Id, FundId(ledger, "Food"), 12, February);
 
         // Act
         var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new()));
@@ -286,7 +280,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
-        await IncomeAsync(ledger, 100, January, ("Food", 30), ("Rent", 20));
+        await IncomeAsync(ledger, January, ("Food", 30), ("Rent", 20));
 
         // Act
         var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new()));
@@ -306,7 +300,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
             [new CreateBudgetDTO("Home", [new CreateFundDTO("Rent")]), new CreateBudgetDTO("Daily", [new CreateFundDTO("Food")])],
             [new CreateAccountDTO(new(0, "EUR"), "Cash")]));
         var ledger = await Mediator.Send(new GetLedgerQuery(ledgerId));
-        await IncomeAsync(ledger, 100, January, ("Food", 30), ("Rent", 20));
+        await IncomeAsync(ledger, January, ("Food", 30), ("Rent", 20));
 
         // Act
         var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledgerId, new()));
@@ -322,9 +316,8 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        await IncomeAsync(ledger, 100, January, ("Food", 30));
-        await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(20, "USD"), January, "Salary",
-            Allocation: new(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Remainder)])));
+        await IncomeAsync(ledger, January, ("Food", 30));
+        await SeedAllocationAsync(ledger.Id, "USD", January, new FundAmount(FundId(ledger, "Food"), 20));
 
         // Act
         var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(ledger.Id, new()));
@@ -396,42 +389,6 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
     private static Dictionary<string, LedgerStatisticsDTO.FundFlow> FlowsOf(LedgerStatisticsDTO? statistics, string fund)
         => statistics.ShouldNotBeNull().Budgets.SelectMany(x => x.Funds).Single(x => x.Name == fund).Flows;
 
-    private async Task IncomeAsync(LedgerDTO ledger, decimal amount, DateTimeOffset date, params (string Fund, decimal Amount)[] allocations)
-    {
-        var accountId = ledger.Accounts.Single().Id;
-        var allocated = allocations.Sum(x => x.Amount);
-        if (allocated == 0)
-        {
-            await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(amount, "EUR"), date, "Salary"));
-            return;
-        }
-
-        AllocationStepDTO[] lines =
-        [
-            .. allocations.Select((x, i) => new AllocationStepDTO(FundId(ledger, x.Fund), i, AllocationType.Fixed, x.Amount)),
-            new(FundId(ledger, allocations[^1].Fund), allocations.Length, AllocationType.Remainder)
-        ];
-        await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(allocated, "EUR"), date, "Salary", Allocation: new(Lines: lines)));
-        if (amount > allocated)
-        {
-            await Mediator.Send(new CreateAccountTransactionCommand(accountId, new(amount - allocated, "EUR"), date, "Salary"));
-        }
-    }
-
-    private async Task ExpenseAsync(LedgerDTO ledger, decimal amount, DateTimeOffset date, string fund)
-        => await Mediator.Send(new CreateAccountTransactionCommand(ledger.Accounts.Single().Id, new(amount, "EUR"), date, "Lunch", FundId: FundId(ledger, fund)));
-
-    private async Task<Account> CreateAccountAsync(Guid ownerId, Guid? ledgerId = null)
-    {
-        if (ledgerId == null)
-        {
-            var ledger = await EntityStore.CreateAsync(new Ledger { OwnerId = ownerId, Name = $"Ledger {Guid.NewGuid()}" });
-            await EntityStore.SaveChangesAsync();
-            ledgerId = ledger.Id;
-        }
-
-        var account = await EntityStore.CreateAsync(new Account { LedgerId = ledgerId.Value, Name = $"Account {Guid.NewGuid()}" });
-        await EntityStore.SaveChangesAsync();
-        return account;
-    }
+    private Task<Guid> IncomeAsync(LedgerDTO ledger, DateTimeOffset date, params (string Fund, decimal Amount)[] allocations)
+        => SeedIncomeAsync(ledger.Accounts.Single().Id, date, [.. allocations.Select(x => new FundAmount(FundId(ledger, x.Fund), x.Amount))]);
 }

@@ -6,6 +6,7 @@ using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -47,10 +48,9 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var id = await Mediator.Send(command);
 
         // Assert
-        id.ShouldNotBe(Guid.Empty);
-        var budget = (await EntityStore.GetAsync<Budget>(x => x.LedgerId == id, default)).ShouldHaveSingleItem();
-        (await EntityStore.GetAsync<Fund>(x => x.BudgetId == budget.Id, default)).Count().ShouldBe(5);
-        (await EntityStore.GetAsync<Account>(x => x.LedgerId == id, default)).Count().ShouldBe(3);
+        var ledger = await GetLedgerAsync(id);
+        ledger.Budgets.ShouldHaveSingleItem().Funds.Count.ShouldBe(5);
+        ledger.Accounts.Count.ShouldBe(3);
     }
 
     [Fact]
@@ -72,14 +72,11 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var id = await Mediator.Send(command);
 
         // Assert
-        var budgets = (await EntityStore.GetAsync<Budget>(x => x.LedgerId == id, default)).ToArray();
-        budgets.Length.ShouldBe(3);
-        budgets.Select(x => x.Name).OrderBy(x => x)
-            .ShouldBe(["Business", "Household", "Travel"]);
+        (await GetLedgerAsync(id)).Budgets.Select(x => x.Name).ShouldBe(["Household", "Business", "Travel"], ignoreOrder: true);
     }
 
     [Fact]
-    public async Task CreateLedger_CreatesLedgerWithBudgetAndAccounts()
+    public async Task CreateLedger_WhenCalled_ShouldCreateLedgerWithBudgetsAndAccounts()
     {
         // Arrange
         var userId = await MockAuthenticatedUserAsync();
@@ -97,48 +94,19 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var id = await Mediator.Send(command);
 
         // Assert
-        var ledger = await EntityStore.GetAsync<Ledger>(id, default);
-        ledger.ShouldNotBeNull();
-        ledger.OwnerId.ShouldBe(userId);
-        ledger.Name.ShouldBe(command.Name);
-
-        var commandBudget = command.Budgets.First();
-        var budgets = (await EntityStore.GetAsync<Budget>(x => x.LedgerId == id, default)).ToArray();
-        budgets.Length.ShouldBe(1);
-
-        var budget = budgets.First();
-        budget.ShouldNotBeNull();
-        budget.LedgerId.ShouldBe(id);
-        budget.Name.ShouldBe(commandBudget.Name);
-
-        var funds = (await EntityStore.GetAsync<Fund>(x => x.BudgetId == budget.Id, default)).ToArray();
-        funds.Length.ShouldBe(1);
-        var commandFund = commandBudget.Funds.First();
-        var fund = funds.First();
-
-        fund.ShouldNotBeNull();
-        fund.Name.ShouldBe(commandFund.Name);
-
-        var accounts = (await EntityStore.GetAsync<Account>(x => x.LedgerId == id, default)).OrderBy(x => x.Name).ToArray();
-        accounts.Length.ShouldBe(3);
-
-        foreach (var account in accounts)
-        {
-            var commandAccount = command.Accounts.FirstOrDefault(x => x.Name == account.Name);
-            commandAccount.ShouldNotBeNull();
-            account.ShouldNotBeNull();
-            account.LedgerId.ShouldBe(id);
-            account.Name.ShouldBe(commandAccount.Name);
-
-            var transactions = (await EntityStore.GetAsync<AccountTransaction>(x => x.AccountId == account.Id, default)).ToArray();
-            transactions.Length.ShouldBe(1);
-            var income = transactions.First();
-            income.Title.ShouldBe(Constants.InitialBalanceTransactionTitle);
-            income.Value.ShouldBeEquivalentTo(commandAccount.InitialBalance);
-        }
+        var ledger = await GetLedgerAsync(id);
+        ledger.ShouldSatisfyAllConditions(
+            x => x.OwnerId.ShouldBe(userId),
+            x => x.Name.ShouldBe(command.Name),
+            x => x.Budgets.ShouldHaveSingleItem().Name.ShouldBe("[budget name]"),
+            x => x.Budgets.Single().Funds.ShouldHaveSingleItem().Name.ShouldBe("[fund name]"),
+            x => x.Accounts.Select(a => (a.Name, a.Transactions.Single().Value, a.Transactions.Single().IsInitial)).ShouldBe([
+                ("[account name 1]", new Money(123, "EUR"), true),
+                ("[account name 2]", new Money(0, "EUR"), true),
+                ("[account name 3]", new Money(-123, "EUR"), true)], ignoreOrder: true));
     }
 
-    private static CreateLedgerCommand LedgerWithInitialBalances(IEnumerable<InitialAllocationDTO>? allocations, params CreateAccountDTO[] accounts) => new(
+    private static CreateLedgerCommand LedgerWithInitialBalances(IEnumerable<InitialFundAmountDTO>? allocations, params CreateAccountDTO[] accounts) => new(
         $"Ledger {Guid.NewGuid()}",
         [
             new("Household", [new("Food"), new("Savings")]),
@@ -165,8 +133,8 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var ledger = await Mediator.Send(new GetLedgerQuery(await Mediator.Send(command)));
 
         // Assert
-        FundBalance(ledger, "Household", "Food").ShouldBe(new Balance { ["EUR"] = 60 }, ignoreOrder: true);
-        FundBalance(ledger, "Household", "Savings").ShouldBe(new Balance { ["EUR"] = 40 }, ignoreOrder: true);
+        FundBalance(ledger, "Household", "Food").ShouldBe(new Balance([new Money(60, "EUR")]), ignoreOrder: true);
+        FundBalance(ledger, "Household", "Savings").ShouldBe(new Balance([new Money(40, "EUR")]), ignoreOrder: true);
         FundBalance(ledger, "Travel", "Savings").ShouldBeEmpty();
     }
 
@@ -181,15 +149,12 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var id = await Mediator.Send(command);
 
         // Assert
-        var allocationId = (await EntityStore.GetAsync<Allocation>(x => x.LedgerId == id)).ShouldHaveSingleItem().Id;
-        var allocation = await EntityStore.GetAsync<Allocation>(allocationId, [x => x.Transactions]);
+        var allocation = (await GetAllocationsAsync(id)).ShouldHaveSingleItem();
         allocation.ShouldSatisfyAllConditions(
             x => x.IsInitial.ShouldBeTrue(),
             x => x.Currency.ShouldBe("EUR"),
-            x => x.Date.ShouldBe(default));
-        allocation.Transactions.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
-            x => x.Value.ShouldBe(new(100, "EUR")),
-            x => x.Date.ShouldBe(default));
+            x => x.Date.ShouldBe(default),
+            x => x.Transactions.ShouldHaveSingleItem().Amount.ShouldBe(100));
     }
 
     [Fact]
@@ -207,27 +172,10 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var id = await Mediator.Send(command);
 
         // Assert
-        var allocation = (await EntityStore.GetAsync<Allocation>(x => x.LedgerId == id)).ShouldHaveSingleItem();
-        (await StepsAsync(allocation.Id)).Select(x => (x.Sequence, x.Type, x.Value)).ShouldBe([
-            (0, AllocationType.Fixed, (decimal?)60),
-            (1, AllocationType.Fixed, (decimal?)40)]);
-    }
-
-    [Fact]
-    public async Task CreateLedger_WhenAccountsHaveInitialBalances_ShouldMarkThemInitial()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var command = LedgerWithInitialBalances([new("Household", "Food", new(125, "EUR"))], new CreateAccountDTO(new(100, "EUR"), "Cash"), new CreateAccountDTO(new(25, "EUR"), "Card"));
-
-        // Act
-        var id = await Mediator.Send(command);
-
-        // Assert
-        var accountIds = (await EntityStore.GetAsync<Account>(x => x.LedgerId == id)).Select(x => x.Id).ToArray();
-        var transactions = await EntityStore.GetAsync<AccountTransaction>(x => accountIds.Contains(x.AccountId));
-        transactions.Count().ShouldBe(2);
-        transactions.ShouldAllBe(x => x.IsInitial);
+        var allocation = (await GetAllocationsAsync(id)).ShouldHaveSingleItem();
+        allocation.Steps.OrderBy(x => x.Sequence).Select(x => (x.Sequence, x.Type, x.Value)).ShouldBe([
+            (0, AllocationStepType.Fixed, 60m),
+            (1, AllocationStepType.Fixed, 40m)]);
     }
 
     [Fact]
@@ -248,11 +196,7 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var id = await Mediator.Send(command);
 
         // Assert
-        var allocations = new List<Allocation>();
-        foreach (var allocationId in (await EntityStore.GetAsync<Allocation>(x => x.LedgerId == id)).Select(x => x.Id))
-        {
-            allocations.Add(await EntityStore.GetAsync<Allocation>(allocationId, [x => x.Transactions]));
-        }
+        var allocations = await GetAllocationsAsync(id);
         allocations.Select(x => (x.Currency, x.Transactions.Count, x.Total)).ShouldBe([("EUR", 2, 100m), ("USD", 1, 20m)], ignoreOrder: true);
     }
 
@@ -267,7 +211,7 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var id = await Mediator.Send(command);
 
         // Assert
-        (await EntityStore.ExistsAsync<Allocation>(x => x.LedgerId == id)).ShouldBeFalse();
+        (await DbContext.Allocations.AnyAsync(x => x.LedgerId == id)).ShouldBeFalse();
     }
 
     [Fact]
@@ -288,8 +232,8 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var ledger = await Mediator.Send(new GetLedgerQuery(await Mediator.Send(command)));
 
         // Assert
-        FundBalance(ledger, "Household", "Food").ShouldBe(new Balance { ["EUR"] = 100, ["USD"] = 20 }, ignoreOrder: true);
-        FundBalance(ledger, "Household", "Savings").ShouldBe(new Balance { ["USD"] = 30 }, ignoreOrder: true);
+        FundBalance(ledger, "Household", "Food").ShouldBe(new Balance([new Money(100, "EUR"), new Money(20, "USD")]), ignoreOrder: true);
+        FundBalance(ledger, "Household", "Savings").ShouldBe(new Balance([new Money(30, "USD")]), ignoreOrder: true);
     }
 
     [Fact]
@@ -307,36 +251,8 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
         var ledger = await Mediator.Send(new GetLedgerQuery(await Mediator.Send(command)));
 
         // Assert
-        FundBalance(ledger, "Household", "Savings").ShouldBe(new Balance { ["EUR"] = 70 }, ignoreOrder: true);
-        FundBalance(ledger, "Travel", "Savings").ShouldBe(new Balance { ["EUR"] = 30 }, ignoreOrder: true);
-    }
-
-    public sealed class InvalidInitialAllocations : TheoryData<InitialAllocationDTO[]?, CreateAccountDTO[], string>
-    {
-        public InvalidInitialAllocations()
-        {
-            CreateAccountDTO[] eur100 = [new(new(100, "EUR"), "Cash")];
-
-            Add(null, eur100, "Initial allocations in EUR must add up to 100 (got 0).");
-            Add([new("Household", "Food", new(60, "EUR"))], eur100, "Initial allocations in EUR must add up to 100 (got 60).");
-            Add([new("Household", "Food", new(60, "EUR")), new("Travel", "Savings", new(60, "EUR"))], eur100, "Initial allocations in EUR must add up to 100 (got 120).");
-            Add([new("Travel", "Food", new(100, "EUR"))], eur100, "Initial allocation to Travel / Food does not match any fund of the ledger's budgets.");
-            Add([new("Household", "Food", new(100, "EUR")), new("Household", "Food", new(10, "USD"))], eur100, "Nothing to allocate in USD.");
-            Add([new("Household", "Food", new(10, "EUR"))], [new(new(-10, "EUR"), "Cash")], "Nothing to allocate in EUR.");
-        }
-    }
-
-    [Theory]
-    [ClassData(typeof(InvalidInitialAllocations))]
-    public async Task CreateLedger_WhenInitialAllocationsAreInvalid_ShouldThrowValidationException(InitialAllocationDTO[]? allocations, CreateAccountDTO[] accounts, string expectedError)
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var command = LedgerWithInitialBalances(allocations, accounts);
-
-        // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe(expectedError);
+        FundBalance(ledger, "Household", "Savings").ShouldBe(new Balance([new Money(70, "EUR")]), ignoreOrder: true);
+        FundBalance(ledger, "Travel", "Savings").ShouldBe(new Balance([new Money(30, "EUR")]), ignoreOrder: true);
     }
 
     public sealed class InvalidCommands : TheoryData<CreateLedgerCommand, string>
@@ -364,16 +280,14 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
             Add(valid with { Accounts = [validAccount with { InitialBalance = new(1, "USDD") }] }, $"InitialBalance of {validAccount.Name} currency value 'USDD' is not a valid currency code.");
             Add(valid with { Accounts = [validAccount with { InitialBalance = new(1, "USD1") }] }, $"InitialBalance of {validAccount.Name} currency value 'USD1' is not a valid currency code.");
             Add(valid with { Accounts = [validAccount with { InitialBalance = new(1.234m, "USD") }] }, $"InitialBalance of {validAccount.Name} amount value '1.234' cannot have more than {Constants.MoneyDecimalPlaces} decimal places.");
-            Add(valid with { Accounts = [validAccount, validAccount] }, "Account names must be unique.");
             Add(valid with { Budgets = [] }, "Budgets cannot be empty.");
-            Add(valid with { Budgets = [validBudget, validBudget] }, "Budget names must be unique.");
             Add(valid with { Budgets = [validBudget, validBudget with { Name = string.Empty }] }, "Budget name cannot be empty.");
             Add(valid with { Budgets = [validBudget with { Name = string.Empty }] }, "Budget name cannot be empty.");
             Add(valid with { Budgets = [validBudget with { Name = tooLongName }] }, $"Budget name value is too long. Max length is {Constants.MaxNameLength}.");
             Add(valid with { Budgets = [validBudget with { Funds = [] }] }, "Funds cannot be empty.");
             Add(valid with { Budgets = [validBudget with { Funds = [validFund with { Name = string.Empty }] }] }, "Fund name cannot be empty.");
             Add(valid with { Budgets = [validBudget with { Funds = [validFund with { Name = tooLongName }] }] }, $"Fund name value is too long. Max length is {Constants.MaxNameLength}.");
-            Add(valid with { Budgets = [validBudget with { Funds = [validFund, validFund] }] }, "Fund names in a budget must be unique.");
+            Add(valid with { InitialFundAmounts = [null!] }, "Initial allocation cannot be empty.");
         }
     }
 
@@ -390,16 +304,31 @@ public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task CreateLedger_WhenInitialAllocationsAreInvalid_ShouldNotCreateTheLedger()
+    public async Task CreateLedger_WhenInitialAllocationsDoNotAddUp_ShouldThrowDomainExceptionAndCreateNothing()
     {
         // Arrange
         var userId = await MockAuthenticatedUserAsync();
         var command = LedgerWithInitialBalances([new("Household", "Food", new(60, "EUR"))]);
 
-        // Act
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
-
-        // Assert
-        (await EntityStore.ExistsAsync<Ledger>(x => x.OwnerId == userId, default)).ShouldBeFalse();
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
+        ex.Message.ShouldBe("Initial allocations in EUR must add up to 100 (got 60).");
+        (await DbContext.Ledgers.AnyAsync(x => x.OwnerId == userId)).ShouldBeFalse();
     }
+
+    private Task<Ledger> GetLedgerAsync(Guid id)
+        => DbContext.Ledgers
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(x => x.Budgets).ThenInclude(x => x.Funds)
+            .Include(x => x.Accounts).ThenInclude(x => x.Transactions)
+            .SingleAsync(x => x.Id == id);
+
+    private Task<List<Allocation>> GetAllocationsAsync(Guid ledgerId)
+        => DbContext.Allocations
+            .AsNoTracking()
+            .Include(x => x.Steps)
+            .Include(x => x.Transactions)
+            .Where(x => x.LedgerId == ledgerId)
+            .ToListAsync();
 }

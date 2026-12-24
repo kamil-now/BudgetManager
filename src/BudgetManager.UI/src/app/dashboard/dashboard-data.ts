@@ -1,9 +1,9 @@
 import { TranslationKey, currentLocale, translate } from '../i18n/i18n';
-import { dayEndIso, formatDate, toIso } from '../shared/date';
+import { dayEndIso, formatDate, isOpeningDate, toIso } from '../shared/date';
 import {
   AllocationCopy,
   AllocationEdit,
-  FeedAllocationDTO,
+  FeedFundTransactionDTO,
   FeedFilters,
   FeedItemDTO,
   FeedItemType,
@@ -159,10 +159,16 @@ const amountClasses: Record<TxKind, string> = {
 };
 
 export function isOpening(item: FeedItemDTO): boolean {
-  return item.isInitialBalance || new Date(item.date).getUTCFullYear() < 1000;
+  return item.isInitial || isOpeningDate(item.date);
 }
 
-export function feedRow(item: FeedItemDTO): FeedRow {
+export function feedRow(item: FeedItemDTO, archivedIds: ReadonlySet<string> = new Set()): FeedRow {
+  const locked = [
+    item.accountId,
+    item.targetAccountId,
+    item.fundId,
+    ...item.fundTransactions.map((f) => f.fundId),
+  ].some((id) => !!id && archivedIds.has(id));
   const kind = typeKinds[item.type] ?? 'expense';
   const info = kindInfo[kind];
   const { currency } = item.value;
@@ -205,13 +211,13 @@ export function feedRow(item: FeedItemDTO): FeedRow {
     date: opening ? '' : formatDate(item.date),
     notAllocated,
     opening,
-    editable: true,
-    actions: rowActions(notAllocated !== undefined),
+    editable: !locked,
+    actions: locked ? [] : rowActions(notAllocated !== undefined),
     net,
   };
 }
 
-function budgetNames(lines: readonly FeedAllocationDTO[]): string {
+function budgetNames(lines: readonly FeedFundTransactionDTO[]): string {
   return [...new Set(lines.map((a) => a.budgetName))].join(', ');
 }
 
@@ -224,7 +230,7 @@ function metaOf(item: FeedItemDTO, kind: TxKind): string {
   const join = (...parts: string[]) => parts.filter(Boolean).join(' · ');
   switch (kind) {
     case 'income':
-      return join(budgetNames(item.allocations), account);
+      return join(budgetNames(item.fundTransactions), account);
     case 'expense':
       return join(item.fundName ? `${item.budgetName ?? ''} / ${item.fundName}` : '', account);
     case 'transfer':
@@ -236,7 +242,7 @@ function metaOf(item: FeedItemDTO, kind: TxKind): string {
       return join(target ? `${account} → ${target}` : account, received);
     }
     case 'allocation': {
-      const lines = item.allocations;
+      const lines = item.fundTransactions;
       if (lines.length === 1) return `${lines[0].budgetName} / ${lines[0].fundName}`;
       if (lines.length > 1) return budgetNames(lines);
       return item.budgetName && item.fundName ? `${item.budgetName} / ${item.fundName}` : '';
@@ -260,18 +266,16 @@ export function toTransaction(item: FeedItemDTO): AccountTransactionDTO {
   return {
     id: item.id,
     accountId: item.accountId ?? '',
-    accountName: item.accountName ?? '',
     value: item.value,
     date: item.date,
     title: item.title ?? null,
-    allocations: item.allocations.map((a) => ({ fundId: a.fundId, amount: a.amount.amount })),
     fundId: item.fundId ?? null,
   };
 }
 
 export function toTransactionCopy(item: FeedItemDTO): TransactionCopy {
-  const { id: _, date: __, ...copy } = toTransaction(item);
-  return isOpening(item) ? { ...copy, title: null } : copy;
+  const { date: _, title, ...copy } = toTransaction(item);
+  return { ...copy, title: isOpening(item) ? null : title, allocated: item.fundTransactions.length > 0 };
 }
 
 export function toAllocationEdit(item: FeedItemDTO): AllocationEdit {
@@ -279,16 +283,15 @@ export function toAllocationEdit(item: FeedItemDTO): AllocationEdit {
     id: item.id,
     currency: item.value.currency,
     amount: item.value.amount,
-    lines: item.allocations.map((a) => ({ fundId: a.fundId, amount: a.amount.amount })),
     date: item.date,
     title: item.title ?? null,
-    initial: isOpening(item),
+    isInitial: isOpening(item),
   };
 }
 
 export function toAllocationCopy(item: FeedItemDTO): AllocationCopy {
-  const { id: _, date: __, initial, ...copy } = toAllocationEdit(item);
-  return initial ? { ...copy, title: null } : copy;
+  const { date: _, isInitial, ...copy } = toAllocationEdit(item);
+  return isInitial ? { ...copy, title: null } : copy;
 }
 
 export function toTransferRef(item: FeedItemDTO): TransferRef {
@@ -346,14 +349,14 @@ export interface ItemRow {
   expanded: boolean;
 }
 
-export interface AllocationRow {
-  kind: 'alloc';
+export interface FundTransactionRow {
+  kind: 'fundTransaction';
   key: string;
   height: number;
   day: number;
   page: number;
   parent: FeedRow;
-  allocation: FeedAllocationDTO;
+  fundTransaction: FeedFundTransactionDTO;
   symbol: string;
   title: string;
   meta: string;
@@ -370,7 +373,7 @@ export interface GapRow {
   count: number;
 }
 
-export type DisplayRow = DayRow | ItemRow | AllocationRow | GapRow;
+export type DisplayRow = DayRow | ItemRow | FundTransactionRow | GapRow;
 
 export function displayRows(
   pages: ReadonlyMap<number, readonly FeedItemDTO[]>,
@@ -378,6 +381,7 @@ export function displayRows(
   pageSize: number,
   expanded: ReadonlySet<string>,
   metrics: RowMetrics,
+  archivedIds: ReadonlySet<string>,
   withDays = true,
 ): DisplayRow[] {
   const rows: DisplayRow[] = [];
@@ -401,7 +405,7 @@ export function displayRows(
       continue;
     }
     for (const item of items.slice(0, count)) {
-      const row = feedRow(item);
+      const row = feedRow(item, archivedIds);
       if (seen.has(row.key)) continue;
       seen.add(row.key);
       const key = withDays || row.opening ? dayKeyOf(item.date) : null;
@@ -423,7 +427,7 @@ export function displayRows(
         }
       }
       if (row.net) cents[row.net.currency] = (cents[row.net.currency] ?? 0) + toCents(row.net.amount);
-      const isExpanded = row.item.allocations.length > 0 && expanded.has(row.key);
+      const isExpanded = row.item.fundTransactions.length > 0 && expanded.has(row.key);
       rows.push({
         kind: 'item',
         key: row.key,
@@ -434,20 +438,20 @@ export function displayRows(
         expanded: isExpanded,
       });
       if (!isExpanded) continue;
-      for (const allocation of row.item.allocations) {
+      for (const fundTransaction of row.item.fundTransactions) {
         rows.push({
-          kind: 'alloc',
-          key: `alloc:${allocation.id}`,
+          kind: 'fundTransaction',
+          key: `fundTransaction:${fundTransaction.id}`,
           height: metrics.row,
           day: dayIndex,
           page,
           parent: row,
-          allocation,
+          fundTransaction,
           symbol: kindInfo.allocation.symbol,
-          title: allocation.fundName,
-          meta: allocation.budgetName,
-          amountNumber: formatAmount(allocation.amount.amount),
-          currency: allocation.amount.currency,
+          title: fundTransaction.fundName,
+          meta: fundTransaction.budgetName,
+          amountNumber: formatAmount(fundTransaction.value.amount),
+          currency: fundTransaction.value.currency,
         });
       }
     }
@@ -500,7 +504,7 @@ export interface RowBlock {
   key: string;
   header: DayRow | null;
   borrowed: boolean;
-  rows: (ItemRow | AllocationRow | GapRow)[];
+  rows: (ItemRow | FundTransactionRow | GapRow)[];
 }
 
 export function windowBlocks(rows: readonly DisplayRow[], start: number, end: number): RowBlock[] {

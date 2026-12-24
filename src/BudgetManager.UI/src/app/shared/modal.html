@@ -33,19 +33,21 @@
       <button type="button" class="btn btn-ghost" (click)="requestClose()">
         {{ 'common.cancel' | t }}
       </button>
-      <button
-        type="submit"
-        class="btn"
-        [class.btn-danger]="danger()"
-        [class.btn-primary]="!danger()"
-        [disabled]="submitting()"
-      >
-        @if (submitting()) {
-          {{ busyLabel() || ('common.saving' | t) }}
-        } @else {
-          {{ submitLabel() || ('common.save' | t) }}
-        }
-      </button>
+      @if (!hideSubmit()) {
+        <button
+          type="submit"
+          class="btn"
+          [class.btn-danger]="danger()"
+          [class.btn-primary]="!danger()"
+          [disabled]="submitting()"
+        >
+          @if (submitting()) {
+            {{ busyLabel() || ('common.saving' | t) }}
+          } @else {
+            {{ submitLabel() || ('common.save' | t) }}
+          }
+        </button>
+      }
     </div>
   </form>
 </div>

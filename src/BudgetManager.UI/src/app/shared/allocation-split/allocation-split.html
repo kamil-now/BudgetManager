@@ -29,6 +29,7 @@
             <select
               [id]="headingId + '-template'"
               name="splitTemplate"
+              [disabled]="disabled()"
               [ngModel]="templateId()"
               (ngModelChange)="pickOption($event)"
             >
@@ -50,6 +51,7 @@
       [sample]="amountReady() ? amount() : null"
       [allowNegative]="allowNegative()"
       [allowZero]="true"
+      [disabled]="disabled()"
     />
     @if (funds().length === 0) {
       <p class="hint">{{ 'split.noFunds' | t }}</p>

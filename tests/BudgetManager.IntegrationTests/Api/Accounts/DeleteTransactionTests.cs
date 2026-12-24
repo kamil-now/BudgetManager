@@ -9,7 +9,9 @@ namespace BudgetManager.IntegrationTests.Api.Accounts;
 
 public class DeleteTransactionTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
-    private sealed record LedgerShape(Guid Id, AccountShape[] Accounts);
+    private sealed record LedgerShape(Guid Id, BudgetShape[] Budgets, AccountShape[] Accounts);
+    private sealed record BudgetShape(FundShape[] Funds);
+    private sealed record FundShape(Guid Id);
     private sealed record AccountShape(Guid Id);
 
     [Fact]
@@ -19,7 +21,7 @@ public class DeleteTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
         await RegisterAndLogin();
         var ledger = await CreateLedgerAsync();
         var accountId = ledger.Accounts.Single().Id;
-        var transactionId = await CreateTransactionAsync(accountId);
+        var transactionId = await CreateTransactionAsync(accountId, ledger.Budgets.Single().Funds.Single().Id);
 
         // Act
         var response = await Client.DeleteAsync($"/api/accounts/{accountId}/transaction/{transactionId}");
@@ -29,10 +31,10 @@ public class DeleteTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
         (await Client.GetAsync($"/api/accounts/{accountId}/transaction/{transactionId}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    private async Task<Guid> CreateTransactionAsync(Guid accountId)
+    private async Task<Guid> CreateTransactionAsync(Guid accountId, Guid fundId)
     {
         var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
+            new CreateExpenseCommand(new(-40, "EUR"), accountId, fundId, DateTimeOffset.UtcNow, "Groceries"));
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return await response.Content.ReadFromJsonAsync<Guid>();
     }
@@ -43,7 +45,7 @@ public class DeleteTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
             "[ledger name]",
             [new("[budget name]", [new CreateFundDTO("Food")])],
             [new(new(0, "EUR"), "[account name]")]));
-        createResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await createResponse.Content.ReadAsStringAsync());
+        createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
         var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
         return (await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}"))!;
     }

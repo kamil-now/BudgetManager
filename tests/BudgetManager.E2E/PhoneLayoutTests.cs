@@ -26,15 +26,16 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : ICl
             var ledger = await page.GetLedgerAsync();
             var main = ledger.AccountId("Main Account");
             var cash = ledger.AccountId("Cash");
+            var fundId = ledger.Budgets[0].Funds[0].Id;
 
             await page.ApiAsync("POST", $"/api/ledgers/{ledgerId}/allocationTemplates", new
             {
                 ledgerId,
                 name = "Default",
-                lines = new[] { new { fundId = ledger.Budgets[0].Funds[0].Id, sequence = 0, type = 2 } },
+                steps = new[] { new { fundId, sequence = 0, type = 2 } },
             });
-            await AddTransactionAsync(page, main, 500, "Phone Income E2E");
-            await AddTransactionAsync(page, main, -18.5m, "Phone Lunch E2E");
+            await page.AddIncomeAsync(main, 500, "Phone Income E2E", []);
+            await page.AddExpenseAsync(main, fundId, 18.5m, "Phone Lunch E2E");
             await page.ApiAsync("POST", $"/api/accounts/{main}/transfer", new
             {
                 accountId = main,
@@ -44,15 +45,6 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : ICl
                 title = "Phone Move E2E",
             });
         }
-
-        private static Task AddTransactionAsync(IPage page, Guid accountId, decimal amount, string title) =>
-            page.ApiAsync("POST", $"/api/accounts/{accountId}/transaction", new
-            {
-                accountId,
-                value = new { amount, currency = "EUR" },
-                date = TestData.Midnight(),
-                title,
-            });
     }
 
     private IPage Page => fixture.Page;
@@ -83,7 +75,7 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : ICl
         await Expect(card).ToBeVisibleAsync();
         await Expect(card).ToContainTextAsync("Default Ledger");
         await Expect(card).ToContainTextAsync("Unallocated");
-        await Expect(card).ToContainTextAsync("481.50");
+        await Expect(card).ToContainTextAsync("500.00");
         await Expect(card).Not.ToContainTextAsync("In funds");
         await Expect(Page.Locator(".topbar").GetByRole(AriaRole.Group, new() { Name = "Total EUR" })).ToHaveCountAsync(0);
     }
@@ -140,7 +132,7 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : ICl
         amt.X.ShouldBeLessThan(title.X);
         await Expect(row.Locator(".amt .amount")).ToHaveTextAsync(new Regex(@"^\d[\d,]*\.\d{2}\s?EUR$"));
         await Expect(row.Locator(".sym")).ToContainTextAsync("−");
-        await Expect(row.Locator(".meta")).ToHaveTextAsync("Main Account");
+        await Expect(row.Locator(".meta")).ToHaveTextAsync("Main budget / Rent · Main Account");
         await Page.ExpectNoHorizontalScrollAsync();
     }
 

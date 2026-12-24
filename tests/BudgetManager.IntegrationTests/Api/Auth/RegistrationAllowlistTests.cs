@@ -25,7 +25,7 @@ public class RegistrationAllowlistTests : BaseTest
     }
 
     [Fact]
-    public async Task Register_WhenEmailIsListed_ShouldReturnOk()
+    public async Task Register_WhenEmailIsListed_ShouldReturnCreated()
     {
         // Arrange
         await File.WriteAllLinesAsync(_file, ["other@email.com", _email]);
@@ -34,11 +34,11 @@ public class RegistrationAllowlistTests : BaseTest
         var response = await Register();
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
     }
 
     [Fact]
-    public async Task Register_WhenListedEmailDiffersInCaseAndWhitespace_ShouldReturnOk()
+    public async Task Register_WhenListedEmailDiffersInCaseAndWhitespace_ShouldReturnCreated()
     {
         // Arrange
         await File.WriteAllTextAsync(_file, $" {_email.ToUpperInvariant()} \r\n");
@@ -47,7 +47,7 @@ public class RegistrationAllowlistTests : BaseTest
         var response = await Register();
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
     }
 
     [Theory]
@@ -77,17 +77,7 @@ public class RegistrationAllowlistTests : BaseTest
     }
 
     [Fact]
-    public async Task Demo_WhenFileIsMissing_ShouldReturnOk()
-    {
-        // Act
-        var response = await _client.PostAsync("/api/auth/demo", null);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    }
-
-    [Fact]
-    public async Task Register_WhenEmailIsAddedWhileRunning_ShouldReturnOk()
+    public async Task Register_WhenEmailIsAddedWhileRunning_ShouldReturnCreated()
     {
         // Arrange
         await File.WriteAllLinesAsync(_file, ["other@email.com"]);
@@ -98,7 +88,7 @@ public class RegistrationAllowlistTests : BaseTest
         var response = await Register();
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
     }
 
     private Task<HttpResponseMessage> Register()

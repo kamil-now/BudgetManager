@@ -25,6 +25,7 @@ import { NewTransaction } from '../new-transaction/new-transaction';
 import { LedgerService } from '../shared/ledger';
 import { LedgerStore } from '../shared/ledger-store';
 import { MenuButton, MenuEntry } from '../shared/menu-button';
+import { pickable } from '../shared/models';
 import { balanceLines, sumBalances } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 import { ActiveDialog, UiActions } from '../shared/ui-actions';
@@ -107,7 +108,7 @@ export class Shell {
   });
 
   protected readonly newItems = computed<MenuEntry[]>(() => {
-    const accounts = this.store.accounts().length;
+    const accounts = pickable(this.store.accounts()).length;
     const noAccount = accounts === 0 ? translate('new.addAccountFirst') : null;
     const allocatable = this.store.totals().some((t) => t.unallocated > 0);
     return [

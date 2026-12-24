@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Domain.Enums;
@@ -17,67 +16,6 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
     private sealed record AccountShape(Guid Id);
 
     [Fact]
-    public async Task CreateTransaction_WhenIncomeIsAllocatedByLines_201_AndTransactionListsAllocations()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
-
-        // Act
-        var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction", new
-        {
-            accountId,
-            value = new { amount = 100, currency = "EUR" },
-            date = DateTimeOffset.UtcNow,
-            title = "Salary",
-            allocation = new { lines = new[] { new { fundId = food, sequence = 0, type = 2 } } }
-        });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
-        var id = await response.Content.ReadFromJsonAsync<Guid>();
-
-        var get = await Client.GetAsync($"/api/accounts/{accountId}/transaction/{id}");
-        get.StatusCode.ShouldBe(HttpStatusCode.OK, await get.Content.ReadAsStringAsync());
-        using var json = JsonDocument.Parse(await get.Content.ReadAsStringAsync());
-        var allocation = json.RootElement.GetProperty("allocations").EnumerateArray().ShouldHaveSingleItem();
-        allocation.GetProperty("fundId").GetGuid().ShouldBe(food);
-        allocation.GetProperty("amount").GetDecimal().ShouldBe(100);
-    }
-
-    [Fact]
-    public async Task UpdateTransaction_WhenAllocationLinesAreEmpty_200_AndAllocationsAreCleared()
-    {
-        // Arrange
-        await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-        var create = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary",
-                Allocation: new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Fixed, 10), new(FundId(ledger, "Food"), 1, AllocationType.Remainder)])));
-        create.StatusCode.ShouldBe(HttpStatusCode.Created, await create.Content.ReadAsStringAsync());
-        var id = await create.Content.ReadFromJsonAsync<Guid>();
-
-        // Act
-        var response = await Client.PutAsJsonAsync($"/api/accounts/{accountId}/transaction/{id}", new
-        {
-            id,
-            accountId,
-            amount = new { amount = 100, currency = "EUR" },
-            date = DateTimeOffset.UtcNow,
-            title = "Salary",
-            allocation = new { lines = Array.Empty<object>() }
-        });
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        var transaction = await Client.GetFromJsonAsync<AccountTransactionDTO>($"/api/accounts/{accountId}/transaction/{id}");
-        transaction.ShouldNotBeNull().Allocations.ShouldBeEmpty();
-    }
-
-    [Fact]
     public async Task CreateTransaction_WhenExpenseIsPaidFromFund_201_AndTransactionReturnsFundId()
     {
         // Arrange
@@ -88,13 +26,75 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
 
         // Act
         var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(-30, "EUR"), DateTimeOffset.UtcNow, "Groceries", FundId: food));
+            new CreateExpenseCommand(new(-30, "EUR"), accountId, food, DateTimeOffset.UtcNow, "Groceries"));
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         var id = await response.Content.ReadFromJsonAsync<Guid>();
         var transaction = await Client.GetFromJsonAsync<AccountTransactionDTO>($"/api/accounts/{accountId}/transaction/{id}");
         transaction.ShouldNotBeNull().FundId.ShouldBe(food);
+    }
+
+    [Fact]
+    public async Task UpdateTransaction_WhenRequestIsValid_204()
+    {
+        // Arrange
+        await RegisterAndLogin();
+        var ledger = await CreateLedgerAsync();
+        var accountId = ledger.Accounts.Single().Id;
+        var food = FundId(ledger, "Food");
+        var create = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
+            new CreateExpenseCommand(new(-30, "EUR"), accountId, food, DateTimeOffset.UtcNow, "Groceries"));
+        create.StatusCode.ShouldBe(HttpStatusCode.Created, await create.Content.ReadAsStringAsync());
+        var id = await create.Content.ReadFromJsonAsync<Guid>();
+
+        // Act
+        var response = await Client.PutAsJsonAsync($"/api/accounts/{accountId}/transaction/{id}",
+            new UpdateExpenseCommand(id, accountId, food, new(-40, "EUR"), DateTimeOffset.UtcNow, "Groceries"));
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task CreateIncome_WhenRequestIsValid_201_AndTransactionReturnsItsSteps()
+    {
+        // Arrange
+        await RegisterAndLogin();
+        var ledger = await CreateLedgerAsync();
+        var accountId = ledger.Accounts.Single().Id;
+        var food = FundId(ledger, "Food");
+
+        // Act
+        var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/income",
+            new CreateIncomeCommand(new(100, "EUR"), accountId, [new(food, 0, AllocationStepType.Remainder)], DateTimeOffset.UtcNow, "Salary"));
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        var id = await response.Content.ReadFromJsonAsync<Guid>();
+        var transaction = await Client.GetFromJsonAsync<AccountTransactionDTO>($"/api/accounts/{accountId}/transaction/{id}");
+        transaction.ShouldNotBeNull().Steps.ShouldHaveSingleItem().FundId.ShouldBe(food);
+    }
+
+    [Fact]
+    public async Task UpdateIncome_WhenRequestIsValid_204()
+    {
+        // Arrange
+        await RegisterAndLogin();
+        var ledger = await CreateLedgerAsync();
+        var accountId = ledger.Accounts.Single().Id;
+        AllocationStepDTO[] steps = [new(FundId(ledger, "Food"), 0, AllocationStepType.Remainder)];
+        var create = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/income",
+            new CreateIncomeCommand(new(100, "EUR"), accountId, steps, DateTimeOffset.UtcNow, "Salary"));
+        create.StatusCode.ShouldBe(HttpStatusCode.Created, await create.Content.ReadAsStringAsync());
+        var id = await create.Content.ReadFromJsonAsync<Guid>();
+
+        // Act
+        var response = await Client.PutAsJsonAsync($"/api/accounts/{accountId}/income/{id}",
+            new UpdateIncomeCommand(id, accountId, new(120, "EUR"), DateTimeOffset.UtcNow, "Salary", steps));
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
     }
 
     private static Guid FundId(LedgerShape ledger, string name)
@@ -104,9 +104,9 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
     {
         var createResponse = await Client.PostAsJsonAsync("/api/ledgers", new CreateLedgerCommand(
             "[ledger name]",
-            [new("[budget name]", [new CreateFundDTO("Food"), new CreateFundDTO("Rent")])],
+            [new("[budget name]", [new CreateFundDTO("Food")])],
             [new(new(0, "EUR"), "[account name]")]));
-        createResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await createResponse.Content.ReadAsStringAsync());
+        createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
         var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
         return (await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}"))!;
     }

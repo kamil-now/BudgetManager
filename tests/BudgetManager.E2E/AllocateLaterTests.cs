@@ -103,6 +103,7 @@ public class AllocateLaterTests(EmptyLedgerFixture fixture) : IClassFixture<Empt
         await PickAsync("Savings top-up E2E", "Edit");
         await Expect(Dialog.GetByRole(AriaRole.Heading, new() { Name = "Edit allocation" })).ToBeVisibleAsync();
         await Expect(Dialog.GetByLabel("Title", new() { Exact = true })).ToHaveValueAsync("Savings top-up E2E");
+        await Expect(LoadingAllocations).ToBeHiddenAsync();
 
         // Act
         await Dialog.GetByLabel("Title", new() { Exact = true }).FillAsync("Savings edited E2E");
@@ -123,6 +124,7 @@ public class AllocateLaterTests(EmptyLedgerFixture fixture) : IClassFixture<Empt
         await PickAsync("Savings edited E2E", "Copy");
         await Expect(Dialog.GetByRole(AriaRole.Heading, new() { Name = "Allocation", Exact = true })).ToBeVisibleAsync();
         await Expect(Dialog.GetByLabel("Title", new() { Exact = true })).ToHaveValueAsync("Savings edited E2E");
+        await Expect(LoadingAllocations).ToBeHiddenAsync();
         await Expect(Dialog.GetByLabel("Date", new() { Exact = true })).ToHaveValueAsync(TestData.Day());
         await Dialog.GetByLabel("Title", new() { Exact = true }).FillAsync("Savings copy E2E");
 
@@ -180,6 +182,8 @@ public class AllocateLaterTests(EmptyLedgerFixture fixture) : IClassFixture<Empt
 
     private ILocator Mode(string name) =>
         Dialog.GetByRole(AriaRole.Group, new() { Name = "Split" }).GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
+
+    private ILocator LoadingAllocations => Dialog.GetByText("Loading the fund allocations…");
 
     private ILocator Takes(int line) => Dialog.Locator(".takes").Nth(line - 1);
 

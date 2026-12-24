@@ -1,10 +1,8 @@
 using BudgetManager.Application.Commands;
-using BudgetManager.Application.Models;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
-using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -13,19 +11,20 @@ namespace BudgetManager.IntegrationTests.Application;
 public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task DeleteAllocation_WhenAllocationHasSeveralFunds_ShouldDeleteItWithAllItsRows()
+    public async Task DeleteAllocation_WhenAllocationHasSeveralFunds_ShouldDeleteItWithItsStepsAndRows()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food", "Rent");
-        var allocation = await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new(FundId(ledger, "Food"), 20), new(FundId(ledger, "Rent"), 30));
+        var id = await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new(FundId(ledger, "Food"), 20), new(FundId(ledger, "Rent"), 30));
 
         // Act
-        await Mediator.Send(new DeleteAllocationCommand(ledger.Id, allocation));
+        await Mediator.Send(new DeleteAllocationCommand(ledger.Id, id));
 
         // Assert
-        (await EntityStore.ExistsAsync<Allocation>(x => x.Id == allocation)).ShouldBeFalse();
-        (await EntityStore.ExistsAsync<FundTransaction>(x => x.AllocationId == allocation)).ShouldBeFalse();
+        (await DbContext.Allocations.AnyAsync(x => x.Id == id)).ShouldBeFalse();
+        (await DbContext.AllocationSteps.AnyAsync(x => x.AllocationId == id)).ShouldBeFalse();
+        (await DbContext.FundTransactions.AnyAsync(x => x.AllocationId == id)).ShouldBeFalse();
     }
 
     [Fact]
@@ -33,47 +32,41 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledgerId = await Mediator.Send(new CreateLedgerCommand(
-            $"Ledger {Guid.NewGuid()}",
-            [new CreateBudgetDTO("Budget", [new CreateFundDTO("Food")])],
-            [new CreateAccountDTO(new(100, "EUR"), "Cash")],
-            [new InitialAllocationDTO("Budget", "Food", new(100, "EUR"))]));
-        var allocation = (await EntityStore.GetAsync<Allocation>(x => x.LedgerId == ledgerId)).Single();
+        var (ledger, id) = await SeedLedgerWithInitialAllocationAsync();
 
         // Act
-        await Mediator.Send(new DeleteAllocationCommand(ledgerId, allocation.Id));
+        await Mediator.Send(new DeleteAllocationCommand(ledger.Id, id));
 
         // Assert
-        (await EntityStore.ExistsAsync<Allocation>(x => x.Id == allocation.Id)).ShouldBeFalse();
+        (await DbContext.Allocations.AnyAsync(x => x.Id == id)).ShouldBeFalse();
     }
 
     [Fact]
-    public async Task DeleteAllocation_WhenAllocationIsOfAnIncome_ShouldThrowValidationException()
+    public async Task DeleteAllocation_WhenAllocationIsOfAnIncome_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        var template = await CreateTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(FundId(ledger, "Food"), 0, AllocationType.Remainder));
-        var income = await Mediator.Send(new CreateAccountTransactionCommand(
-            ledger.Accounts.Single().Id, new(100, "EUR"), DateTimeOffset.UtcNow, "Salary", Allocation: new AllocationDTO(TemplateId: template)));
-        var allocation = (await EntityStore.GetAsync<Allocation>(x => x.IncomeId == income)).Single();
+        var incomeId = await SeedIncomeAsync(ledger.Accounts.Single().Id, amounts: new FundAmount(FundId(ledger, "Food"), 100));
+        var allocation = (await FindAllocationOfIncomeAsync(incomeId)).ShouldNotBeNull();
 
         // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new DeleteAllocationCommand(ledger.Id, allocation.Id)));
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeleteAllocationCommand(ledger.Id, allocation.Id)));
         ex.Message.ShouldBe("Allocation of an income can only be changed through the income.");
     }
 
     [Fact]
-    public async Task DeleteAllocation_WhenAllocationBelongsToAnotherLedger_ShouldThrowNotFoundException()
+    public async Task DeleteAllocation_WhenOneFundIsArchived_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var otherLedger = await SeedLedgerAsync("Rent");
-        var allocation = await SeedAllocationAsync(otherLedger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(FundId(otherLedger, "Rent"), 20));
+        var ledger = await SeedLedgerAsync("Food", "Rent");
+        var id = await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new(FundId(ledger, "Food"), 20), new(FundId(ledger, "Rent"), 30));
+        await ArchiveFundAsync(ledger, "Rent");
 
         // Act & Assert
-        await Should.ThrowAsync<NotFoundException>(() => Mediator.Send(new DeleteAllocationCommand(ledger.Id, allocation)));
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeleteAllocationCommand(ledger.Id, id)));
+        ex.Message.ShouldBe("This operation is not allowed on an archived fund.");
     }
 
     [Fact]
@@ -82,11 +75,11 @@ public class DeleteAllocationTests(ITestOutputHelper testOutputHelper, Applicati
         // Arrange
         await MockAuthenticatedUserAsync();
         var ledger = await SeedLedgerAsync("Food");
-        var allocation = await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(FundId(ledger, "Food"), 20));
+        var id = await SeedAllocationAsync(ledger.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(FundId(ledger, "Food"), 20));
 
         await MockAuthenticatedUserAsync();
 
         // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new DeleteAllocationCommand(ledger.Id, allocation)));
+        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new DeleteAllocationCommand(ledger.Id, id)));
     }
 }

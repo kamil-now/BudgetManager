@@ -5,5 +5,5 @@ namespace BudgetManager.Domain.Interfaces;
 
 public interface IAccessControlled<TSelf> where TSelf : Entity
 {
-    static abstract Expression<Func<TSelf, Guid>> OwnerId { get; }
+    static abstract Expression<Func<TSelf, Guid>> OwnerSelector { get; }
 }

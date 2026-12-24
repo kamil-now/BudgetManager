@@ -20,6 +20,7 @@
           maxlength="100"
           autocomplete="off"
           [placeholder]="'account.namePlaceholder' | t"
+          [readonly]="staysArchived"
           [(ngModel)]="name"
         />
       </div>
@@ -27,7 +28,7 @@
 
     @if (editing) {
       <label class="check">
-        <input type="checkbox" name="archived" [(ngModel)]="archived" />
+        <input type="checkbox" name="archived" [ngModel]="archived" (ngModelChange)="setArchived($event)" />
         {{ 'common.archived' | t }}
       </label>
       <p class="hint">{{ 'account.archivedHint' | t }}</p>

@@ -24,6 +24,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
         // Act
         var response = await Client.PutAsJsonAsync($"/api/budgets/{budget.Id}", new
         {
+            id = budget.Id,
             name = "Home",
             funds = new object[] { new { id = food, name = "Groceries" }, new { name = "Repairs" } }
         });
@@ -44,7 +45,7 @@ public class UpdateBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
             "[ledger name]",
             [new("[budget name]", [new CreateFundDTO("Food"), new CreateFundDTO("Rent")])],
             [new(new(0, "EUR"), "[account name]")]));
-        createResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await createResponse.Content.ReadAsStringAsync());
+        createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
         var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
         return (await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}"))!;
     }

@@ -27,7 +27,7 @@ public class LedgersControllerTests(ITestOutputHelper testOutputHelper, ApiFixtu
         ]);
 
     [Fact]
-    public async Task CreateLedger_WhenRequestIsValid_OK()
+    public async Task CreateLedger_WhenRequestIsValid_201()
     {
         // Arrange
         await RegisterAndLogin();
@@ -36,7 +36,7 @@ public class LedgersControllerTests(ITestOutputHelper testOutputHelper, ApiFixtu
         var response = await Client.PostAsJsonAsync(_baseUrl, ValidCommand);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
     }
 
     [Fact]

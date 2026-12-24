@@ -3,8 +3,7 @@ using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
-using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -15,11 +14,11 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     private static readonly CreateFundDTO[] _funds = [new("Test Fund")];
 
     [Fact]
-    public async Task CreateBudget_WhenLedgerBelongsToAnotherUser_ShouldThrowException()
+    public async Task CreateBudget_WhenLedgerBelongsToAnotherUser_ShouldThrowAuthorizationException()
     {
         // Arrange
-        var otherUserId = await MockAuthenticatedUserAsync();
-        var ledger = await CreateLedgerAsync(otherUserId);
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
 
         await MockAuthenticatedUserAsync();
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", _funds);
@@ -29,11 +28,11 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task CreateBudget_WhenNameIsEmpty_ShouldThrowException()
+    public async Task CreateBudget_WhenNameIsEmpty_ShouldThrowValidationException()
     {
         // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var ledger = await CreateLedgerAsync(userId);
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
 
         var command = new CreateBudgetCommand(ledger.Id, string.Empty, _funds);
 
@@ -43,11 +42,11 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task CreateBudget_WhenNameIsTooLong_ShouldThrowException()
+    public async Task CreateBudget_WhenNameIsTooLong_ShouldThrowValidationException()
     {
         // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var ledger = await CreateLedgerAsync(userId);
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
 
         var command = new CreateBudgetCommand(ledger.Id, new string('a', Constants.MaxNameLength + 1), _funds);
 
@@ -57,11 +56,11 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task CreateBudget_WhenFundsAreEmpty_ShouldThrowException()
+    public async Task CreateBudget_WhenFundsAreEmpty_ShouldThrowValidationException()
     {
         // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var ledger = await CreateLedgerAsync(userId);
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
 
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", []);
 
@@ -71,26 +70,26 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task CreateBudget_WhenBudgetWithSameNameExistsInLedger_ShouldThrowException()
+    public async Task CreateBudget_WhenBudgetWithSameNameExistsInLedger_ShouldThrowDomainException()
     {
         // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var ledger = await CreateLedgerAsync(userId);
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", _funds);
         await Mediator.Send(command);
 
         // Act & Assert
-        var ex = await Should.ThrowAsync<ConflictException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe($"Budget with name {command.Name} already exists in ledger {ledger.Id}.");
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
+        ex.Message.ShouldBe($"Budget with name {command.Name} already exists in the ledger.");
     }
 
     [Fact]
     public async Task CreateBudget_WhenBudgetWithSameNameExistsInAnotherLedger_ShouldCreateNewEntity()
     {
         // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var ledger = await CreateLedgerAsync(userId);
-        var otherLedger = await CreateLedgerAsync(userId);
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+        var otherLedger = await SeedLedgerAsync();
         await Mediator.Send(new CreateBudgetCommand(otherLedger.Id, "Test Budget", _funds));
 
         // Act
@@ -115,49 +114,21 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task CreateBudget_ShouldCreateNewEntity()
+    public async Task CreateBudget_WhenCalled_ShouldCreateItWithItsFunds()
     {
         // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var ledger = await CreateLedgerAsync(userId);
-
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
         var command = new CreateBudgetCommand(ledger.Id, "Test Budget", _funds);
 
         // Act
         var budgetId = await Mediator.Send(command);
 
         // Assert
-        var budget = await EntityStore.GetAsync<Budget>(budgetId);
-
-        budget.ShouldNotBeNull();
-        budget.Id.ShouldBe(budgetId);
-        budget.Name.ShouldBe(command.Name);
-        budget.LedgerId.ShouldBe(ledger.Id);
-    }
-
-    [Fact]
-    public async Task CreateBudget_ShouldCreateFundsFromTemplate()
-    {
-        // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var ledger = await CreateLedgerAsync(userId);
-
-        var command = new CreateBudgetCommand(ledger.Id, "Test Budget", _funds);
-
-        // Act
-        var budgetId = await Mediator.Send(command);
-
-        // Assert
-        var funds = (await EntityStore.GetAsync<Fund>(x => x.BudgetId == budgetId)).ToArray();
-
-        funds.Length.ShouldBe(1);
-        funds[0].Name.ShouldBe(_funds[0].Name);
-    }
-
-    private async Task<Ledger> CreateLedgerAsync(Guid ownerId)
-    {
-        var ledger = await EntityStore.CreateAsync(new Ledger { OwnerId = ownerId, Name = $"Ledger {Guid.NewGuid()}" });
-        await EntityStore.SaveChangesAsync();
-        return ledger;
+        var budget = await DbContext.Budgets.AsNoTracking().Include(x => x.Funds).SingleAsync(x => x.Id == budgetId);
+        budget.ShouldSatisfyAllConditions(
+            x => x.Name.ShouldBe(command.Name),
+            x => x.LedgerId.ShouldBe(ledger.Id),
+            x => x.Funds.ShouldHaveSingleItem().Name.ShouldBe(_funds[0].Name));
     }
 }

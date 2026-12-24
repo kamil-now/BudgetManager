@@ -13,19 +13,8 @@ public class FundTransactionConfiguration : IEntityTypeConfiguration<FundTransac
 
         builder.ConfigureEntity();
 
-        builder.OwnsOne(x => x.Value, money =>
-        {
-            money.Property(m => m.Amount)
-               .HasColumnName("Amount")
-               .HasPrecision(Constants.MoneyPrecision, Constants.MoneyDecimalPlaces)
-               .IsRequired();
-            money.Property(m => m.Currency)
-               .HasColumnName("Currency")
-               .HasMaxLength(3)
-               .IsRequired();
-        });
-
-        builder.Property(x => x.Date)
+        builder.Property(x => x.Amount)
+            .HasPrecision(Constants.MoneyPrecision, Constants.MoneyDecimalPlaces)
             .IsRequired();
 
         builder.HasOne(x => x.Fund)
@@ -33,8 +22,5 @@ public class FundTransactionConfiguration : IEntityTypeConfiguration<FundTransac
             .HasForeignKey(x => x.FundId);
 
         builder.HasIndex(x => x.AllocationId);
-
-        // also serves the foreign key, which then gets no index of its own
-        builder.HasIndex(x => new { x.FundId, x.Date });
     }
 }

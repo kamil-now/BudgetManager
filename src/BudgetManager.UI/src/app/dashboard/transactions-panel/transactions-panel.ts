@@ -21,7 +21,9 @@ import { TranslationKey, translate } from '../../i18n/i18n';
 import { TranslatePipe } from '../../i18n/t.pipe';
 import { FeedFilters, FeedItemDTO, LedgerFeedPageDTO } from '../../shared/feed-models';
 import { LedgerService } from '../../shared/ledger';
+import { LedgerStore } from '../../shared/ledger-store';
 import { MenuButton, MenuEntry } from '../../shared/menu-button';
+import { archivedIdsOf } from '../../shared/models';
 import { UiActions } from '../../shared/ui-actions';
 import { UiState } from '../../shared/ui-state';
 import {
@@ -104,6 +106,7 @@ const sameRequest = (a: PageRequest | null, b: PageRequest | null): boolean =>
 export class TransactionsPanel {
   private readonly ui = inject(UiActions);
   private readonly ledgers = inject(LedgerService);
+  private readonly store = inject(LedgerStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -177,6 +180,10 @@ export class TransactionsPanel {
   private firstVisible = 0;
   private appliedMetrics: RowMetrics | null = null;
 
+  private readonly archivedIds = computed(() =>
+    archivedIdsOf([...this.store.accounts(), ...this.store.budgets().flatMap((b) => b.funds)]),
+  );
+
   private readonly rows = computed(() => {
     const items = new Map([...this.pages()].map(([page, entry]) => [page, entry.items]));
     return displayRows(
@@ -185,6 +192,7 @@ export class TransactionsPanel {
       FEED_PAGE_SIZE,
       this.expanded(),
       this.metrics(),
+      this.archivedIds(),
       this.showDays(),
     );
   });

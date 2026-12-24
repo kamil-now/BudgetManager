@@ -2,6 +2,7 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
+using BudgetManager.Domain;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -31,7 +32,7 @@ public class MoveBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     [Theory]
     [InlineData(-1)]
     [InlineData(3)]
-    public async Task MoveBudget_WhenSequenceIsOutOfRange_ShouldThrowValidationException(int sequence)
+    public async Task MoveBudget_WhenSequenceIsOutOfRange_ShouldThrowDomainException(int sequence)
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -40,7 +41,7 @@ public class MoveBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         var third = await CreateBudgetAsync(ledger.Id, "Third");
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new MoveBudgetCommand(third, sequence)));
+        await Should.ThrowAsync<DomainException>(() => Mediator.Send(new MoveBudgetCommand(third, sequence)));
     }
 
     [Fact]

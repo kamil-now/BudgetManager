@@ -203,18 +203,23 @@
                     <span class="cell date" role="cell">{{ x.date }}</span>
                   }
                   <span class="cell title-cell" role="cell">
-                    <button
-                      type="button"
-                      class="row-main"
-                      [attr.aria-label]="'tx.editRow' | t: { title: x.title }"
-                      (click)="edit(x)"
-                    >
-                      {{ x.title }}
-                    </button>
+                    @if (x.editable) {
+                      <button
+                        type="button"
+                        class="row-main"
+                        [attr.aria-label]="'tx.editRow' | t: { title: x.title }"
+                        (click)="edit(x)"
+                      >
+                        {{ x.title }}
+                      </button>
+                    } @else {
+                      <span [title]="'tx.locked' | t">{{ x.title }}</span>
+                      <span class="sr-only">{{ 'tx.locked' | t }}</span>
+                    }
                   </span>
                   <span class="cell meta" role="cell">{{ x.meta }}</span>
                   <span class="cell tgl" role="cell">
-                    @if (x.item.allocations.length > 0) {
+                    @if (x.item.fundTransactions.length > 0) {
                       <button
                         type="button"
                         class="toggle"
@@ -279,12 +284,12 @@
                     }
                   </span>
                 </div>
-              } @else if (r.kind === 'alloc') {
+              } @else if (r.kind === 'fundTransaction') {
                 <div
                   class="row child"
                   role="row"
                   [attr.aria-label]="
-                    'tx.fromIncome' | t: { fund: r.allocation.fundName, title: r.parent.title }
+                    'tx.fromIncome' | t: { fund: r.fundTransaction.fundName, title: r.parent.title }
                   "
                 >
                   <span class="cell sym sym--info" role="cell" [title]="'kind.allocation' | t">

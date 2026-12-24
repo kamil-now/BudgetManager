@@ -170,8 +170,6 @@ try
         db.Database.Migrate();
     }
 
-    app.UseCors();
-
     app.UseStaticFiles(
       new StaticFileOptions
       {

@@ -49,6 +49,7 @@
                 [placeholder]="'common.fundName' | t"
                 [name]="'fname-' + fund.id"
                 [maxLength]="maxNameLength"
+                [readonly]="staysArchived(fund)"
                 [(ngModel)]="fund.name"
                 (keydown.enter)="$event.preventDefault()"
               />

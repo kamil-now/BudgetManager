@@ -10,7 +10,9 @@ namespace BudgetManager.IntegrationTests.Api.Ledgers;
 
 public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
-    private sealed record LedgerShape(Guid Id, AccountShape[] Accounts);
+    private sealed record LedgerShape(Guid Id, BudgetShape[] Budgets, AccountShape[] Accounts);
+    private sealed record BudgetShape(FundShape[] Funds);
+    private sealed record FundShape(Guid Id);
     private sealed record AccountShape(Guid Id);
 
     [Fact]
@@ -19,9 +21,8 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApiFixture f
         // Arrange
         await RegisterAndLogin();
         var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-        await CreateTransactionAsync(accountId, -40, "Groceries", DateTimeOffset.UtcNow.AddDays(-1));
-        var incomeId = await CreateTransactionAsync(accountId, 100, "Salary");
+        await CreateExpenseAsync(ledger, 40, DateTimeOffset.UtcNow.AddDays(-1));
+        var expenseId = await CreateExpenseAsync(ledger, 100, DateTimeOffset.UtcNow);
 
         // Act
         var response = await Client.GetAsync($"/api/ledgers/{ledger.Id}/feed?limit=1");
@@ -33,13 +34,13 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApiFixture f
         json.RootElement.GetProperty("offset").GetInt32().ShouldBe(0);
         json.RootElement.GetProperty("limit").GetInt32().ShouldBe(1);
         var item = json.RootElement.GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
-        item.GetProperty("id").GetGuid().ShouldBe(incomeId);
-        item.GetProperty("type").GetInt32().ShouldBe(0);
-        item.GetProperty("value").GetProperty("amount").GetDecimal().ShouldBe(100);
+        item.GetProperty("id").GetGuid().ShouldBe(expenseId);
+        item.GetProperty("type").GetInt32().ShouldBe(1);
+        item.GetProperty("value").GetProperty("amount").GetDecimal().ShouldBe(-100);
         item.GetProperty("accountName").GetString().ShouldBe("[account name]");
-        item.GetProperty("isInitialBalance").GetBoolean().ShouldBeFalse();
+        item.GetProperty("isInitial").GetBoolean().ShouldBeFalse();
         item.GetProperty("allocated").GetDecimal().ShouldBe(0);
-        item.GetProperty("allocations").GetArrayLength().ShouldBe(0);
+        item.GetProperty("fundTransactions").GetArrayLength().ShouldBe(0);
     }
 
     [Fact]
@@ -48,23 +49,24 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApiFixture f
         // Arrange
         await RegisterAndLogin();
         var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-        await CreateTransactionAsync(accountId, 100, "Salary");
-        var expenseId = await CreateTransactionAsync(accountId, -40, "Groceries");
+        var account = await Client.PostAsJsonAsync("/api/accounts", new CreateAccountCommand(ledger.Id, new(100, "EUR"), "Bank"));
+        account.StatusCode.ShouldBe(HttpStatusCode.Created, await account.Content.ReadAsStringAsync());
+        var expenseId = await CreateExpenseAsync(ledger, 40, DateTimeOffset.UtcNow);
 
         // Act
         var response = await Client.GetAsync($"/api/ledgers/{ledger.Id}/feed?types=Expense&types=Transfer");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        var page = await response.Content.ReadFromJsonAsync<LedgerFeedPageDTO>();
+        var page = await response.Content.ReadFromJsonAsync<LedgerFeedDTO>();
         page.ShouldNotBeNull().Items.ShouldHaveSingleItem().Id.ShouldBe(expenseId);
     }
 
-    private async Task<Guid> CreateTransactionAsync(Guid accountId, decimal amount, string title, DateTimeOffset? date = null)
+    private async Task<Guid> CreateExpenseAsync(LedgerShape ledger, decimal amount, DateTimeOffset date)
     {
+        var accountId = ledger.Accounts.Single().Id;
         var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
-            new CreateAccountTransactionCommand(accountId, new(amount, "EUR"), date ?? DateTimeOffset.UtcNow, title));
+            new CreateExpenseCommand(new(-amount, "EUR"), accountId, ledger.Budgets.Single().Funds.Single().Id, date, "Groceries"));
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return await response.Content.ReadFromJsonAsync<Guid>();
     }
@@ -75,7 +77,7 @@ public class GetLedgerFeedTests(ITestOutputHelper testOutputHelper, ApiFixture f
             "[ledger name]",
             [new("[budget name]", [new CreateFundDTO("Food")])],
             [new(new(0, "EUR"), "[account name]")]));
-        createResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await createResponse.Content.ReadAsStringAsync());
+        createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
         var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
         return (await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}"))!;
     }

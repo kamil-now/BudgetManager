@@ -60,8 +60,7 @@ export class Transfer {
   protected title = '';
   private loadRequest?: Subscription;
 
-  protected readonly fromAccounts = computed(() => pickable(this.accounts(), [this.fromId()]));
-  protected readonly toAccounts = computed(() => pickable(this.accounts(), [this.toId()]));
+  protected readonly activeAccounts = computed(() => pickable(this.accounts()));
 
   protected readonly isEdit = computed(() => this.transfer() !== null);
 
@@ -131,7 +130,7 @@ export class Transfer {
   }
 
   private reset(transfer: TransferRef | null, copy: TransferCopy | null): void {
-    const [first, second] = pickable(this.accounts());
+    const [first, second] = this.activeAccounts();
     this.loadRequest?.unsubscribe();
     this.error.set('');
     this.submitting.set(false);

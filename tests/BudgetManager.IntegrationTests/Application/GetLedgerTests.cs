@@ -2,8 +2,7 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
-using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Enums;
+using BudgetManager.Domain.Models;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -74,9 +73,8 @@ public class GetLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
         var ledger = await SeedLedgerAsync("Food");
         var account = ledger.Accounts.Single();
         var budget = ledger.Budgets.Single();
-        await Mediator.Send(new CreateAccountTransactionCommand(account.Id, new(40, "EUR"), DateTimeOffset.UtcNow, "Salary",
-            new AllocationDTO(Lines: [new(FundId(ledger, "Food"), 0, AllocationType.Remainder)])));
-        await Mediator.Send(new CreateAccountTransactionCommand(account.Id, new(60, "EUR"), DateTimeOffset.UtcNow, "Bonus"));
+        await SeedIncomeAsync(account.Id, amounts: new FundAmount(FundId(ledger, "Food"), 40));
+        await SeedExpenseAsync(account.Id, FundId(ledger, "Food"), 15);
         await Mediator.Send(new UpdateAccountCommand(account.Id, account.Name, IsArchived: true));
         await Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name, [new UpdateFundDTO(FundId(ledger, "Food"), "Food", IsArchived: true)]));
 
@@ -86,36 +84,18 @@ public class GetLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
         // Assert
         result.Accounts.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             x => x.IsArchived.ShouldBeTrue(),
-            x => x.Balance["EUR"].ShouldBe(100));
+            x => x.Balance["EUR"].ShouldBe(25));
         result.Budgets.Single().Funds.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             x => x.IsArchived.ShouldBeTrue(),
-            x => x.Balance["EUR"].ShouldBe(40));
-    }
-
-    [Fact]
-    public async Task GetLedger_WhenLedgerBelongsToTheUser_ShouldReturnLedger()
-    {
-        // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var ledger = await EntityStore.CreateAsync(new Ledger { OwnerId = userId, Name = "Own Ledger" });
-        await EntityStore.SaveChangesAsync();
-
-        // Act
-        var result = await Mediator.Send(new GetLedgerQuery(ledger.Id));
-
-        // Assert
-        result.ShouldNotBeNull();
-        result.Id.ShouldBe(ledger.Id);
+            x => x.Balance["EUR"].ShouldBe(25));
     }
 
     private async Task<Guid> CreateLedgerOfAnotherUserAsync()
     {
-        var otherUserId = await MockAuthenticatedUserAsync();
-        var ledger = await EntityStore.CreateAsync(new Ledger { OwnerId = otherUserId, Name = "Other User Ledger" });
-        await EntityStore.SaveChangesAsync();
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
 
         await MockAuthenticatedUserAsync();
-
         return ledger.Id;
     }
 }

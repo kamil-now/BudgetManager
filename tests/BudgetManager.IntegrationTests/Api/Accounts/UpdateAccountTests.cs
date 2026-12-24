@@ -21,7 +21,7 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
         var accountId = ledger.Accounts.Single().Id;
 
         // Act
-        var response = await Client.PutAsJsonAsync($"/api/accounts/{accountId}", new { name = "Bank" });
+        var response = await Client.PutAsJsonAsync($"/api/accounts/{accountId}", new { id = accountId, name = "Bank" });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
@@ -35,28 +35,29 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
         // Arrange
         await RegisterAndLogin();
         var ledger = await CreateLedgerAsync();
+        var accountId = ledger.Accounts.Single().Id;
 
         // Act
-        var response = await Client.PutAsJsonAsync($"/api/accounts/{ledger.Accounts.Single().Id}", new { name = "" });
+        var response = await Client.PutAsJsonAsync($"/api/accounts/{accountId}", new { id = accountId, name = "" });
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
     }
 
     [Fact]
-    public async Task UpdateAccount_WhenNameIsTaken_409()
+    public async Task UpdateInitialBalance_WhenRequestIsValid_204()
     {
         // Arrange
         await RegisterAndLogin();
         var ledger = await CreateLedgerAsync();
-        var post = await Client.PostAsJsonAsync("/api/accounts", new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Bank"));
-        var otherId = await post.Content.ReadFromJsonAsync<Guid>();
+        var accountId = ledger.Accounts.Single().Id;
 
         // Act
-        var response = await Client.PutAsJsonAsync($"/api/accounts/{otherId}", new { name = "[account name]" });
+        var response = await Client.PutAsJsonAsync($"/api/accounts/{accountId}/initialBalance",
+            new UpdateInitialBalanceCommand(accountId, new(-50, "EUR"), "Overdraft"));
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
     }
 
     private async Task<LedgerShape> CreateLedgerAsync()
@@ -65,7 +66,7 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
             "[ledger name]",
             [new("[budget name]", [new CreateFundDTO("Food")])],
             [new(new(0, "EUR"), "[account name]")]));
-        createResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await createResponse.Content.ReadAsStringAsync());
+        createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
         var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
         return (await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}"))!;
     }

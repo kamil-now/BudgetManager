@@ -1,26 +1,23 @@
 using System.Linq.Expressions;
 using BudgetManager.Domain.Interfaces;
-using BudgetManager.Domain.Models;
 
 namespace BudgetManager.Domain.Entities;
 
 public class FundTransaction : Entity, IAccessControlled<FundTransaction>
 {
-    public required Guid FundId { get; set; }
-    public required Money Value { get; set; }
-    public DateTimeOffset Date { get; set; }
-    public required Guid AllocationId { get; set; }
+    public required Guid FundId { get; init; }
+    public required decimal Amount { get; init; }
+    public required Guid AllocationId { get; init; }
 
-    public Fund Fund { get; set; } = null!;
-    public Allocation Allocation { get; set; } = null!;
+    public Fund Fund { get; private set; } = null!;
+    public Allocation Allocation { get; private set; } = null!;
 
-    public static Expression<Func<FundTransaction, Guid>> OwnerId => x => x.Fund.Budget.Ledger.OwnerId;
+    public static Expression<Func<FundTransaction, Guid>> OwnerSelector => x => x.Fund.Budget.Ledger.OwnerId;
 
-    public static FundTransaction Allocate(Guid fundId, Money value, Allocation source) => new()
+    internal static FundTransaction Allocate(Guid fundId, decimal amount, Allocation source) => new()
     {
         FundId = fundId,
-        Value = value,
-        Date = source.Date,
+        Amount = amount,
         AllocationId = source.Id
     };
 }

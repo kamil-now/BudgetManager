@@ -1,7 +1,10 @@
+using BudgetManager.Application.Models;
+using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
+using BudgetManager.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
@@ -14,53 +17,65 @@ public class AllocationPersistenceTests(ITestOutputHelper testOutputHelper, Pers
     public async Task Add_WhenAllocationHasSteps_SavesThemWithTheirValues()
     {
         // Arrange
-        var seed = await SeedAsync();
+        var dbContext = GetContext();
+        var ledger = await SeedLedgerAsync(dbContext);
+        var fund = FundOf(ledger);
         var allocation = Allocation.Create(
-            seed.Ledger.Id,
+            ledger.Id,
             new Money(100, "EUR"),
-            DateTimeOffset.UtcNow,
+            Date,
+            null,
             [
-                new AllocationRule(seed.FundId, 0, AllocationType.Fixed, 30),
-                new AllocationRule(seed.FundId, 1, AllocationType.Percent, 50),
-                new AllocationRule(seed.FundId, 2, AllocationType.Remainder, 0)
-            ]);
+                new AllocationStepDTO(fund.Id, 0, AllocationStepType.Fixed, 30),
+                new AllocationStepDTO(fund.Id, 1, AllocationStepType.Percent, 50),
+                new AllocationStepDTO(fund.Id, 2, AllocationStepType.Remainder, null)
+            ],
+            [fund]);
 
         // Act
-        var dbContext = GetContext();
         dbContext.Allocations.Add(allocation);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Assert
         var steps = await GetContext().AllocationSteps.Where(x => x.AllocationId == allocation.Id).OrderBy(x => x.Sequence).ToArrayAsync();
         steps.Select(x => (x.FundId, x.Sequence, x.Type, x.Value)).ShouldBe([
-            (seed.FundId, 0, AllocationType.Fixed, (decimal?)30),
-            (seed.FundId, 1, AllocationType.Percent, (decimal?)50),
-            (seed.FundId, 2, AllocationType.Remainder, null)]);
+            (fund.Id, 0, AllocationStepType.Fixed, 30m),
+            (fund.Id, 1, AllocationStepType.Percent, 50m),
+            (fund.Id, 2, AllocationStepType.Remainder, null)]);
     }
 
     [Fact]
-    public async Task Add_WhenStepValueExceedsPrecision_ThrowsException()
+    public async Task Add_WhenAmountExceedsPrecision_ThrowsException()
     {
         // Arrange
-        var seed = await SeedAsync();
-        var allocation = Allocation.Create(seed.Ledger.Id, new Money(10, "EUR"), DateTimeOffset.UtcNow, [new AllocationRule(seed.FundId, 0, AllocationType.Fixed, 10)]);
-        allocation.Steps.Single().Value = (decimal)Math.Pow(10, Constants.MoneyPrecision - Constants.MoneyDecimalPlaces);
+        var dbContext = GetContext();
+        var ledger = await SeedLedgerAsync(dbContext);
+        var tooLargeAmount = (decimal)Math.Pow(10, Constants.MoneyPrecision - Constants.MoneyDecimalPlaces);
+        dbContext.Allocations.Add(Allocation.CreateInitial(ledger.Id, "EUR", [new FundAmount(FundOf(ledger).Id, tooLargeAmount)]));
 
         // Act & Assert
-        var other = GetContext();
-        other.Allocations.Add(allocation);
-        await Should.ThrowAsync<DbUpdateException>(() => other.SaveChangesAsync(CancellationToken.None));
+        await Should.ThrowAsync<DbUpdateException>(() => dbContext.SaveChangesAsync(CancellationToken.None));
     }
 
     [Fact]
-    public async Task Delete_WhenAllocationHasSteps_DeletesSteps()
+    public async Task Add_WhenIncomeAlreadyHasAnAllocation_ThrowsConflictException()
     {
         // Arrange
-        var seed = await SeedAsync();
-        var allocation = Allocation.Create(seed.Ledger.Id, new Money(10, "EUR"), DateTimeOffset.UtcNow, [new AllocationRule(seed.FundId, 0, AllocationType.Fixed, 10)]);
-        var dbContext = GetContext();
-        dbContext.Allocations.Add(allocation);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
+        var income = (await SeedIncomeAllocationAsync(GetContext())).Income.ShouldNotBeNull();
+        var other = GetContext();
+        var tracked = await other.AccountTransactions.Include(x => x.Account).SingleAsync(x => x.Id == income.Id);
+        var fund = await other.Funds.Include(x => x.Budget).SingleAsync(x => x.Budget.LedgerId == tracked.Account.LedgerId);
+        other.Allocations.Add(Allocation.CreateForIncome(tracked, [new AllocationStepDTO(fund.Id, 0, AllocationStepType.Remainder, null)], [fund]));
+
+        // Act & Assert
+        await Should.ThrowAsync<ConflictException>(() => other.SaveChangesAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Delete_WhenAllocationHasSteps_DeletesStepsAndRows()
+    {
+        // Arrange
+        var allocation = await SeedAllocationAsync(GetContext());
 
         // Act
         var other = GetContext();
@@ -68,91 +83,70 @@ public class AllocationPersistenceTests(ITestOutputHelper testOutputHelper, Pers
         await other.SaveChangesAsync(CancellationToken.None);
 
         // Assert
-        (await GetContext().AllocationSteps.AnyAsync(x => x.AllocationId == allocation.Id)).ShouldBeFalse();
+        await ShouldBeDeletedAsync(allocation.Id);
     }
 
     [Fact]
-    public async Task Add_WhenIncomeAlreadyHasAnAllocation_ThrowsException()
+    public async Task Delete_WhenIncomeHasAnAllocation_DeletesTheAllocationWithItsStepsAndRows()
     {
         // Arrange
-        var seed = await SeedAsync();
-        var income = AccountTransaction.Create(seed.AccountId, new Money(100, "EUR"), DateTimeOffset.UtcNow, "Salary");
-        var first = Allocation.CreateForIncome(seed.Ledger.Id, income, [new AllocationRule(seed.FundId, 0, AllocationType.Fixed, 10)]);
-        var dbContext = GetContext();
-        dbContext.AddRange(income, first);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        // Act & Assert
-        var other = GetContext();
-        other.Allocations.Add(Allocation.CreateForIncome(seed.Ledger.Id, income, [new AllocationRule(seed.FundId, 0, AllocationType.Fixed, 20)]));
-        await Should.ThrowAsync<DbUpdateException>(() => other.SaveChangesAsync(CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task Delete_WhenIncomeHasAnAllocation_DeletesItsSteps()
-    {
-        // Arrange
-        var seed = await SeedAsync();
-        var income = AccountTransaction.Create(seed.AccountId, new Money(100, "EUR"), DateTimeOffset.UtcNow, "Salary");
-        var allocation = Allocation.CreateForIncome(seed.Ledger.Id, income, [new AllocationRule(seed.FundId, 0, AllocationType.Fixed, 10)]);
-        var dbContext = GetContext();
-        dbContext.AddRange(income, allocation);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
+        var allocation = await SeedIncomeAllocationAsync(GetContext());
 
         // Act
         var other = GetContext();
-        other.AccountTransactions.Remove(await other.AccountTransactions.SingleAsync(x => x.Id == income.Id));
+        other.AccountTransactions.Remove(await other.AccountTransactions.SingleAsync(x => x.Id == allocation.IncomeId));
         await other.SaveChangesAsync(CancellationToken.None);
 
         // Assert
-        var result = GetContext();
-        (await result.Allocations.AnyAsync(x => x.Id == allocation.Id)).ShouldBeFalse();
-        (await result.AllocationSteps.AnyAsync(x => x.AllocationId == allocation.Id)).ShouldBeFalse();
+        await ShouldBeDeletedAsync(allocation.Id);
     }
 
     [Fact]
-    public async Task SaveChanges_WhenTrackedAllocationIsSplitAgain_ReplacesStepsAndRows()
+    public async Task SaveChanges_WhenTrackedAllocationIsUpdated_ReplacesStepsAndRows()
     {
         // Arrange
-        var seed = await SeedAsync();
-        var allocation = Allocation.Create(seed.Ledger.Id, new Money(100, "EUR"), DateTimeOffset.UtcNow, [new AllocationRule(seed.FundId, 0, AllocationType.Fixed, 100)]);
+        var allocation = await SeedAllocationAsync(GetContext());
         var dbContext = GetContext();
+        var tracked = await dbContext.Allocations.Include(x => x.Steps).Include(x => x.Transactions).SingleAsync(x => x.Id == allocation.Id);
+        var fund = await dbContext.Funds.Include(x => x.Budget).SingleAsync(x => x.Budget.LedgerId == allocation.LedgerId);
+
+        // Act
+        tracked.Update(new Money(80, "EUR"), Date, null,
+            [new AllocationStepDTO(fund.Id, 0, AllocationStepType.Percent, 25), new AllocationStepDTO(fund.Id, 1, AllocationStepType.Remainder, null)], [fund]);
+        await dbContext.SaveChangesAsync(CancellationToken.None);
+
+        // Assert
+        var result = await GetContext().Allocations.Include(x => x.Steps).Include(x => x.Transactions).SingleAsync(x => x.Id == allocation.Id);
+        result.Steps.OrderBy(x => x.Sequence).Select(x => x.Type).ShouldBe([AllocationStepType.Percent, AllocationStepType.Remainder]);
+        result.Total.ShouldBe(80);
+    }
+
+    private async Task ShouldBeDeletedAsync(Guid allocationId)
+    {
+        var dbContext = GetContext();
+        (await dbContext.Allocations.AnyAsync(x => x.Id == allocationId)).ShouldBeFalse();
+        (await dbContext.AllocationSteps.AnyAsync(x => x.AllocationId == allocationId)).ShouldBeFalse();
+        (await dbContext.FundTransactions.AnyAsync(x => x.AllocationId == allocationId)).ShouldBeFalse();
+    }
+
+    private static async Task<Allocation> SeedAllocationAsync(ApplicationDbContext dbContext)
+    {
+        var ledger = await SeedLedgerAsync(dbContext);
+        var fund = FundOf(ledger);
+        var allocation = Allocation.Create(ledger.Id, new Money(100, "EUR"), Date, null, [new AllocationStepDTO(fund.Id, 0, AllocationStepType.Remainder, null)], [fund]);
         dbContext.Allocations.Add(allocation);
         await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        // Act
-        var other = GetContext();
-        var tracked = await other.Allocations.Include(x => x.Steps).Include(x => x.Transactions).SingleAsync(x => x.Id == allocation.Id);
-        tracked.Split([new AllocationRule(seed.FundId, 0, AllocationType.Percent, 25), new AllocationRule(seed.FundId, 1, AllocationType.Remainder, 0)], 80);
-        await other.SaveChangesAsync(CancellationToken.None);
-
-        // Assert
-        var result = GetContext();
-        (await result.AllocationSteps.Where(x => x.AllocationId == allocation.Id).OrderBy(x => x.Sequence).Select(x => x.Type).ToArrayAsync())
-            .ShouldBe([AllocationType.Percent, AllocationType.Remainder]);
-        (await result.FundTransactions.Where(x => x.AllocationId == allocation.Id).Select(x => x.Value.Amount).OrderBy(x => x).ToArrayAsync())
-            .ShouldBe([20m, 60m]);
+        return allocation;
     }
 
-    private sealed record Seed(Ledger Ledger, Guid AccountId, Guid FundId);
-
-    private async Task<Seed> SeedAsync()
+    private static async Task<Allocation> SeedIncomeAllocationAsync(ApplicationDbContext dbContext)
     {
-        var user = new User
-        {
-            Name = "Test User",
-            Email = $"test@email{Guid.NewGuid()}",
-            HashedPassword = "Test Hashed Password"
-        };
-        var ledger = new Ledger { OwnerId = user.Id, Name = $"Ledger {Guid.NewGuid()}" };
-        var account = new Account { LedgerId = ledger.Id, Name = $"Account {Guid.NewGuid()}" };
-        var budget = new Budget { LedgerId = ledger.Id, Name = $"Budget {Guid.NewGuid()}" };
-        var fund = new Fund { BudgetId = budget.Id, Name = $"Fund {Guid.NewGuid()}" };
-
-        var dbContext = GetContext();
-        dbContext.AddRange(user, ledger, account, budget, fund);
+        var ledger = await SeedLedgerAsync(dbContext);
+        var fund = FundOf(ledger);
+        var income = AccountTransaction.Create(AccountOf(ledger), new Money(100, "EUR"), Date, "Salary");
+        var allocation = Allocation.CreateForIncome(income, [new AllocationStepDTO(fund.Id, 0, AllocationStepType.Remainder, null)], [fund]);
+        dbContext.AddRange(income, allocation);
         await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        return new Seed(ledger, account.Id, fund.Id);
+        return allocation;
     }
 }

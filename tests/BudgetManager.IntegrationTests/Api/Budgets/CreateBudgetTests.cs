@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
-using BudgetManager.Domain.Enums;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -33,7 +32,7 @@ public class CreateBudgetTests(ITestOutputHelper testOutputHelper, ApiFixture fi
     private async Task<Guid> CreateLedgerAsync()
     {
         var response = await Client.PostAsJsonAsync("/api/ledgers", Ledgers.LedgersControllerTests.ValidCommand);
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
         return await response.Content.ReadFromJsonAsync<Guid>();
     }
 }

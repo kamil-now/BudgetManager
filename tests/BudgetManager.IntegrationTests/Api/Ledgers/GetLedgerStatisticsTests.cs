@@ -47,7 +47,7 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, ApiFix
     private async Task<Guid> CreateLedgerAsync()
     {
         var response = await Client.PostAsJsonAsync("/api/ledgers", LedgersControllerTests.ValidCommand);
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return await response.Content.ReadFromJsonAsync<Guid>();
     }
 }

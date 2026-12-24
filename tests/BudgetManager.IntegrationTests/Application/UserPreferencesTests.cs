@@ -3,6 +3,7 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
+using BudgetManager.Domain;
 using BudgetManager.Domain.Models;
 using Shouldly;
 using Xunit.Abstractions;
@@ -11,13 +12,7 @@ namespace BudgetManager.IntegrationTests.Application;
 
 public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
-    private static readonly UpdateUserPreferencesCommand ValidCommand = new(
-        UserPreferencesTestData.Valid.Theme,
-        UserPreferencesTestData.Valid.DateFormat,
-        UserPreferencesTestData.Valid.DefaultCurrency,
-        UserPreferencesTestData.Valid.FavoriteCurrencies,
-        UserPreferencesTestData.Valid.Language,
-        UserPreferencesTestData.Valid.Dashboard);
+    private static readonly UpdateUserPreferencesCommand ValidCommand = ToCommand(UserPreferencesTestData.Valid);
 
     [Fact]
     public async Task GetUserPreferences_WhenNothingWasSet_ShouldReturnDefaults()
@@ -87,27 +82,35 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, Applicatio
         (await Mediator.Send(new GetUserPreferencesQuery())).Theme.ShouldBe("system");
     }
 
-    public sealed class InvalidCommands : TheoryData<UpdateUserPreferencesCommand, string>
-    {
-        public InvalidCommands()
-        {
-            foreach (var row in new UserPreferencesTestData.Invalid())
-            {
-                var p = (UserPreferencesDTO)row[0];
-                Add(new(p.Theme, p.DateFormat, p.DefaultCurrency, p.FavoriteCurrencies, p.Language, p.Dashboard), (string)row[1]);
-            }
-        }
-    }
-
     [Theory]
-    [ClassData(typeof(InvalidCommands))]
-    public async Task UpdateUserPreferences_WhenCommandIsInvalid_ShouldThrowValidationException(UpdateUserPreferencesCommand command, string expectedError)
+    [ClassData(typeof(UserPreferencesTestData.Invalid))]
+    public async Task UpdateUserPreferences_WhenPreferencesAreInvalid_ShouldThrowValidationException(UserPreferencesDTO preferences, string expectedError)
     {
         // Arrange
         await MockAuthenticatedUserAsync();
 
         // Act & Assert
-        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
+        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(ToCommand(preferences)));
         ex.Message.ShouldBe(expectedError);
     }
+
+    [Theory]
+    [ClassData(typeof(UserPreferencesTestData.BreakingRules))]
+    public async Task UpdateUserPreferences_WhenPreferencesBreakRules_ShouldThrowDomainException(UserPreferencesDTO preferences, string expectedError)
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(ToCommand(preferences)));
+        ex.Message.ShouldBe(expectedError);
+    }
+
+    private static UpdateUserPreferencesCommand ToCommand(UserPreferencesDTO preferences) => new(
+        preferences.Theme,
+        preferences.DateFormat,
+        preferences.DefaultCurrency,
+        preferences.FavoriteCurrencies,
+        preferences.Language,
+        preferences.Dashboard);
 }

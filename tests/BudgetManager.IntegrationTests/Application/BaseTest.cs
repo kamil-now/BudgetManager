@@ -4,8 +4,9 @@ using BudgetManager.Application.Queries;
 using BudgetManager.Common;
 using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
-using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
+using BudgetManager.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Xunit.Abstractions;
 using Xunit.Microsoft.DependencyInjection.Abstracts;
 
@@ -13,11 +14,19 @@ namespace BudgetManager.IntegrationTests.Application;
 
 public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : TestBed<ApplicationFixture>(testOutputHelper, fixture)
 {
-    protected IEntityStore EntityStore => _fixture.GetService<IEntityStore>(_testOutputHelper)
-      ?? throw new InvalidOperationException($"{nameof(IEntityStore)} is not registered in the service collection.");
+    protected ApplicationDbContext DbContext => _fixture.GetService<ApplicationDbContext>(_testOutputHelper)
+      ?? throw new InvalidOperationException($"{nameof(ApplicationDbContext)} is not registered in the service collection.");
 
-    protected IMediator Mediator => _fixture.GetService<IMediator>(_testOutputHelper)
-      ?? throw new InvalidOperationException($"{nameof(IMediator)} is not registered in the service collection.");
+    protected IMediator Mediator
+    {
+        get
+        {
+            // The app gives every request its own context; the tests share one, so entities tracked by an earlier request would hide a missing include.
+            DbContext.ChangeTracker.Clear();
+            return _fixture.GetService<IMediator>(_testOutputHelper)
+                ?? throw new InvalidOperationException($"{nameof(IMediator)} is not registered in the service collection.");
+        }
+    }
 
     protected MockCurrentUserService MockCurrentUserService => _fixture.GetService<MockCurrentUserService>(_testOutputHelper)
       ?? throw new InvalidOperationException($"{nameof(MockCurrentUserService)} is not registered in the service collection.");
@@ -26,16 +35,14 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         var userId = Guid.NewGuid();
         MockCurrentUserService.MockUserId = userId.ToString();
-        var user = new User
+        DbContext.Add(new User
         {
             Id = userId,
             Name = "Test User",
             Email = $"test{Guid.NewGuid()}@email.com",
             HashedPassword = "Test Hashed Password"
-        };
-
-        await EntityStore.CreateAsync(user);
-        await EntityStore.SaveChangesAsync();
+        });
+        await DbContext.SaveChangesAsync();
         return userId;
     }
 
@@ -57,6 +64,64 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
         return await Mediator.Send(new GetLedgerQuery(ledgerId));
     }
 
+    /// <summary>
+    /// A ledger as of <see cref="SeedLedgerAsync"/> with 100 EUR in "Cash", all of it allocated to "Food" by the initial allocation.
+    /// </summary>
+    protected async Task<(LedgerDTO Ledger, Guid AllocationId)> SeedLedgerWithInitialAllocationAsync()
+    {
+        var ledgerId = await Mediator.Send(new CreateLedgerCommand(
+            $"Ledger {Guid.NewGuid()}",
+            [new CreateBudgetDTO("Budget", [new CreateFundDTO("Food"), new CreateFundDTO("Rent")])],
+            [new CreateAccountDTO(new(100, "EUR"), "Cash")],
+            [new InitialFundAmountDTO("Budget", "Food", new(100, "EUR"))]));
+
+        var allocation = await DbContext.Allocations.AsNoTracking().SingleAsync(x => x.LedgerId == ledgerId);
+        return (await Mediator.Send(new GetLedgerQuery(ledgerId)), allocation.Id);
+    }
+
+    protected async Task<Guid> SeedAccountAsync(Guid ledgerId, decimal initialBalance = 0, bool isArchived = false)
+    {
+        var name = $"Account {Guid.NewGuid()}";
+        var accountId = await Mediator.Send(new CreateAccountCommand(ledgerId, new Money(initialBalance, "EUR"), name));
+        if (isArchived)
+        {
+            await Mediator.Send(new UpdateAccountCommand(accountId, name, IsArchived: true));
+        }
+        return accountId;
+    }
+
+    protected Task ArchiveFundAsync(LedgerDTO ledger, string fund)
+    {
+        var budget = ledger.Budgets.Single();
+        return Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name,
+            [.. budget.Funds.Select(x => new UpdateFundDTO(x.Id, x.Name, IsArchived: x.Name == fund))]));
+    }
+
+    protected Task<Guid> SeedExpenseAsync(Guid accountId, Guid fundId, decimal amount, DateTimeOffset? date = null)
+        => Mediator.Send(new CreateExpenseCommand(new Money(-amount, "EUR"), accountId, fundId, date ?? DateTimeOffset.UtcNow, "Expense"));
+
+    protected Task<Guid> SeedIncomeAsync(Guid accountId, DateTimeOffset? date = null, params FundAmount[] amounts)
+        => Mediator.Send(new CreateIncomeCommand(new Money(amounts.Sum(x => x.Amount), "EUR"), accountId, StepsOf(amounts), date ?? DateTimeOffset.UtcNow, "Income"));
+
+    protected Task<Guid> SeedAllocationAsync(Guid ledgerId, string currency, DateTimeOffset date, params FundAmount[] amounts)
+        => Mediator.Send(new CreateAllocationCommand(ledgerId, amounts.Sum(x => x.Amount), currency, StepsOf(amounts), date));
+
+    protected Task<Guid> SeedTemplateAsync(Guid ledgerId, string name, params AllocationStepDTO[] steps)
+        => Mediator.Send(new CreateAllocationTemplateCommand(ledgerId, name, steps));
+
+    /// <summary>
+    /// The steps that give every fund exactly its amount when their sum is allocated.
+    /// </summary>
+    protected static AllocationStepDTO[] StepsOf(params FundAmount[] amounts)
+    {
+        var steps = amounts.Select((x, i) => new AllocationStepDTO(x.FundId, i, AllocationStepType.Fixed, x.Amount)).ToArray();
+        if (amounts.All(x => x.Amount >= 0))
+        {
+            steps[^1] = steps[^1] with { Type = AllocationStepType.Remainder, Value = null };
+        }
+        return steps;
+    }
+
     protected async Task<decimal> UnallocatedAsync(Guid ledgerId, string currency = "EUR")
     {
         var ledger = await Mediator.Send(new GetLedgerQuery(ledgerId));
@@ -67,25 +132,19 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
     protected async Task<decimal> FundBalanceAsync(Guid ledgerId, Guid fundId, string currency = "EUR")
         => (await Mediator.Send(new GetLedgerQuery(ledgerId))).Budgets.SelectMany(x => x.Funds).Single(x => x.Id == fundId).Balance.GetValueOrDefault(currency);
 
-    protected Task<Guid> CreateTemplateAsync(Guid ledgerId, string name, params AllocationStepDTO[] lines)
-        => Mediator.Send(new CreateLedgerAllocationTemplateCommand(ledgerId, name, lines));
+    protected Task<Allocation?> FindAllocationOfIncomeAsync(Guid incomeId)
+        => DbContext.Allocations
+            .AsNoTracking()
+            .Include(x => x.Steps.OrderBy(s => s.Sequence))
+            .Include(x => x.Transactions)
+            .SingleOrDefaultAsync(x => x.IncomeId == incomeId);
 
-    protected async Task<Guid> SeedAllocationAsync(Guid ledgerId, string currency, DateTimeOffset date, params FundAmount[] amounts)
-    {
-        var allocation = await EntityStore.CreateAsync(Allocation.Create(
-            ledgerId,
-            new Money(amounts.Sum(x => x.Amount), currency),
-            date,
-            [.. amounts.Select((x, i) => new AllocationRule(x.FundId, i, AllocationType.Fixed, x.Amount))]));
-        await EntityStore.SaveChangesAsync();
-        return allocation.Id;
-    }
-
-    protected async Task<FundTransaction[]> AllocationsOfAsync(Guid incomeId)
-        => [.. await EntityStore.GetAsync<FundTransaction>(x => x.Allocation.IncomeId == incomeId, default)];
-
-    protected async Task<AllocationStep[]> StepsAsync(Guid allocationId)
-        => [.. (await EntityStore.GetAsync<AllocationStep>(x => x.AllocationId == allocationId, default)).OrderBy(x => x.Sequence)];
+    protected Task<Allocation> GetAllocationAsync(Guid allocationId)
+        => DbContext.Allocations
+            .AsNoTracking()
+            .Include(x => x.Steps.OrderBy(s => s.Sequence))
+            .Include(x => x.Transactions)
+            .SingleAsync(x => x.Id == allocationId);
 
     protected static Guid FundId(LedgerDTO ledger, string name)
         => ledger.Budgets.SelectMany(x => x.Funds).Single(x => x.Name == name).Id;

@@ -15,14 +15,14 @@ public class TransactionsListTests(TransactionsListTests.TransactionsListFixture
             var ledger = await page.GetLedgerAsync();
             var main = ledger.AccountId("Main Account");
             var cash = ledger.AccountId("Cash");
-            var templates = await page.ApiAsync<List<Item>>("GET", $"/api/ledgers/{await page.LedgerIdAsync()}/allocationTemplates");
+            var food = ledger.MainBudget.FundId("Food");
 
             for (var i = 1; i <= Bulk; i++)
             {
-                await AddTransactionAsync(page, main, -1, $"Bulk {i:00} E2E", 20);
+                await page.AddExpenseAsync(main, food, 1, $"Bulk {i:00} E2E", 20);
             }
 
-            await AddTransactionAsync(page, main, -45, "Rent List E2E", 3);
+            await page.AddExpenseAsync(main, food, 45, "Rent List E2E", 3);
             await page.ApiAsync("POST", $"/api/accounts/{main}/transfer", new
             {
                 accountId = main,
@@ -31,25 +31,9 @@ public class TransactionsListTests(TransactionsListTests.TransactionsListFixture
                 date = TestData.Midnight(2),
                 title = "Move List E2E",
             });
-            await page.ApiAsync("POST", $"/api/accounts/{main}/transaction", new
-            {
-                accountId = main,
-                value = new { amount = 3000, currency = "EUR" },
-                date = TestData.Midnight(),
-                title = "Salary List E2E",
-                allocation = new { templateId = templates[0].Id },
-            });
-            await AddTransactionAsync(page, main, -20, "Groceries List E2E", 0);
+            await page.AddIncomeAsync(main, 3000, "Salary List E2E", ledger.MainBudget.DefaultSteps());
+            await page.AddExpenseAsync(main, food, 20, "Groceries List E2E");
         }
-
-        private static Task AddTransactionAsync(IPage page, Guid accountId, decimal amount, string title, int daysAgo) =>
-            page.ApiAsync("POST", $"/api/accounts/{accountId}/transaction", new
-            {
-                accountId,
-                value = new { amount, currency = "EUR" },
-                date = TestData.Midnight(daysAgo),
-                title,
-            });
     }
 
     private IPage Page => fixture.Page;
@@ -71,7 +55,7 @@ public class TransactionsListTests(TransactionsListTests.TransactionsListFixture
         var rent = RowOf("Rent List E2E");
         await Expect(rent.Locator(".sym")).ToContainTextAsync("−");
         await Expect(AmountOf("Rent List E2E")).ToHaveTextAsync(new Regex(@"^45\.00\s?EUR$"));
-        await Expect(rent.Locator(".meta")).ToHaveTextAsync("Main Account");
+        await Expect(rent.Locator(".meta")).ToContainTextAsync("Main budget / Food · Main Account");
         await Expect(Transactions.GetByText(new Regex("[€$£]|zł"))).ToHaveCountAsync(0);
 
         var salary = RowOf("Salary List E2E");

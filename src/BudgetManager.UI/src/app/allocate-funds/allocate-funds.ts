@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { NewTransaction } from '../new-transaction/new-transaction';
@@ -62,6 +62,9 @@ export class AllocateFunds {
   protected readonly submitting = signal(false);
   protected readonly error = signal('');
   protected readonly prefill = signal<SplitPrefill>(autoPrefill);
+  protected readonly loading = signal(false);
+  protected readonly loadError = signal('');
+  private detailRequest?: Subscription;
   protected date = today();
   protected title = '';
 
@@ -78,6 +81,9 @@ export class AllocateFunds {
     effect(() => {
       const dialog = this.dialog();
       untracked(() => {
+        this.detailRequest?.unsubscribe();
+        this.loading.set(false);
+        this.loadError.set('');
         if (dialog && !dialog.income) this.reset(dialog);
       });
     });
@@ -90,6 +96,8 @@ export class AllocateFunds {
 
   protected submit(): void {
     if (this.submitting()) return;
+    if (this.loading()) return this.error.set(translate('txd.allocationsLoading'));
+    if (this.loadError()) return this.error.set(this.loadError());
     const id = this.ledgers.currentLedgerId();
     const currency = this.currency();
     const amount = this.amount();
@@ -97,7 +105,7 @@ export class AllocateFunds {
     if (!id) return this.error.set(translate('allocate.chooseLedger'));
     const split: SplitResult = this.split()?.build() ?? {};
     if (split.error) return this.error.set(split.error);
-    if (!split.allocation) return this.error.set(translate('allocate.chooseSplit'));
+    if (!split.steps) return this.error.set(translate('allocate.chooseSplit'));
 
     if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) {
       return this.error.set(translate('error.amountNotNegative'));
@@ -108,13 +116,13 @@ export class AllocateFunds {
     this.error.set('');
     this.submitting.set(true);
     const title = this.title.trim() || null;
-    const { allocation } = split;
-    const date = edited?.initial ? edited.date : toIso(this.date);
+    const { steps } = split;
+    const date = edited?.isInitial ? edited.date : toIso(this.date);
     let request: Observable<unknown>;
     if (edited) {
-      request = this.api.updateAllocation(id, edited.id, { currency, amount, allocation, date, title });
+      request = this.api.updateAllocation(id, edited.id, { currency, amount, steps, date, title });
     } else {
-      request = this.api.createAllocation(id, { currency, allocation, amount, date, title });
+      request = this.api.createAllocation(id, { currency, steps, amount, date, title });
     }
     request
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -146,9 +154,29 @@ export class AllocateFunds {
     this.amount.set(source ? Math.max(source.amount, 0) : this.defaultAmount(chosen));
     this.date = dialog.allocation ? calendarDate(dialog.allocation.date) : today();
     this.title = source?.title ?? '';
-    this.prefill.set(source ? { mode: 'steps', lines: source.lines } : autoPrefill);
+    this.prefill.set(autoPrefill);
     this.error.set('');
     this.submitting.set(false);
+    if (source) this.loadSteps(source.id);
+  }
+
+  private loadSteps(allocationId: string): void {
+    const ledgerId = this.ledgers.currentLedgerId();
+    if (!ledgerId) return;
+    this.loading.set(true);
+    this.detailRequest = this.api
+      .getAllocation(ledgerId, allocationId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => {
+          this.loading.set(false);
+          this.prefill.set({ mode: 'steps', steps: detail.steps });
+        },
+        error: () => {
+          this.loading.set(false);
+          this.loadError.set(translate('txd.loadAllocationsError'));
+        },
+      });
   }
 
   /** All that is unallocated, or none when nothing is, for a move between funds. */

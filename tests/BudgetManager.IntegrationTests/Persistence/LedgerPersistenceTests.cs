@@ -8,47 +8,43 @@ namespace BudgetManager.IntegrationTests.Persistence;
 public class LedgerPersistenceTests(ITestOutputHelper testOutputHelper, PersistenceFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task Delete_WhenLedgerHasAccounts_ThrowsException()
+    public async Task Delete_WhenLedgerHasAccounts_ShouldDeleteAccounts()
     {
         // Arrange
         var user = NewUser();
-        var ledger = new Ledger { OwnerId = user.Id, Name = $"Ledger {Guid.NewGuid()}" };
-        var account = new Account { LedgerId = ledger.Id, Name = $"Account {Guid.NewGuid()}" };
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Accounts.Add(account);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
+        var ledger = Ledger.Create(user.Id, "Ledger", [("Cash", new(0, "EUR"))], []);
+        await SaveAsync(user, ledger);
 
-        // Act & Assert
+        // Act
         var other = GetContext();
         other.Ledgers.Remove(await other.Ledgers.SingleAsync(x => x.Id == ledger.Id));
-        await Should.ThrowAsync<DbUpdateException>(() => other.SaveChangesAsync(CancellationToken.None));
+        await other.SaveChangesAsync(CancellationToken.None);
+
+        // Assert
+        (await GetContext().Accounts.AnyAsync(x => x.LedgerId == ledger.Id)).ShouldBeFalse();
     }
 
     [Fact]
-    public async Task Delete_WhenLedgerHasBudgets_ThrowsException()
+    public async Task Delete_WhenLedgerHasBudgets_ShouldDeleteBudgets()
     {
         // Arrange
         var user = NewUser();
-        var ledger = new Ledger { OwnerId = user.Id, Name = $"Ledger {Guid.NewGuid()}" };
-        var budget = new Budget { LedgerId = ledger.Id, Name = $"Budget {Guid.NewGuid()}" };
-        var dbContext = GetContext();
-        dbContext.Users.Add(user);
-        dbContext.Ledgers.Add(ledger);
-        dbContext.Budgets.Add(budget);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
+        var ledger = Ledger.Create(user.Id, "Ledger", [], [("Budget", ["Food"])]);
+        await SaveAsync(user, ledger);
 
-        // Act & Assert
+        // Act
         var other = GetContext();
         other.Ledgers.Remove(await other.Ledgers.SingleAsync(x => x.Id == ledger.Id));
-        await Should.ThrowAsync<DbUpdateException>(() => other.SaveChangesAsync(CancellationToken.None));
+        await other.SaveChangesAsync(CancellationToken.None);
+
+        // Assert
+        (await GetContext().Budgets.AnyAsync(x => x.LedgerId == ledger.Id)).ShouldBeFalse();
     }
 
-    private static User NewUser() => new()
+    private async Task SaveAsync(User user, Ledger ledger)
     {
-        Name = "Test User",
-        Email = $"test@email{Guid.NewGuid()}",
-        HashedPassword = "Test Hashed Password"
-    };
+        var dbContext = GetContext();
+        dbContext.AddRange(user, ledger);
+        await dbContext.SaveChangesAsync(CancellationToken.None);
+    }
 }

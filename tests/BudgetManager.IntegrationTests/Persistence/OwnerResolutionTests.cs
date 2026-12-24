@@ -1,7 +1,9 @@
+using BudgetManager.Application.Models;
 using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
+using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
-using BudgetManager.Infrastructure.Persistence.Readers;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -9,108 +11,39 @@ namespace BudgetManager.IntegrationTests.Persistence;
 
 public class OwnerResolutionTests(ITestOutputHelper testOutputHelper, PersistenceFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
-    private record Seed(Guid OwnerId, Guid LedgerId, Guid AccountTransactionId, Guid FundId, Guid FundTransactionId, Guid AllocationId);
-
     [Fact]
-    public async Task ReadOwnerIdAsync_WhenOwnerIsOnTheEntity_ShouldReturnIt()
+    public async Task OwnerSelector_WhenEntityBelongsToALedger_ShouldSelectTheOwnerOfTheLedger()
     {
         // Arrange
-        var (seed, reader) = await SeedAsync();
-
-        // Act
-        var ownerId = await reader.ReadOwnerIdAsync<Ledger>(seed.LedgerId, x => x.OwnerId);
-
-        // Assert
-        ownerId.ShouldBe(seed.OwnerId);
-    }
-
-    [Fact]
-    public async Task ReadOwnerIdAsync_WhenOwnerIsOnTheParent_ShouldReturnIt()
-    {
-        // Arrange
-        var (seed, reader) = await SeedAsync();
-
-        // Act
-        var ownerId = await reader.ReadOwnerIdAsync<AccountTransaction>(seed.AccountTransactionId, x => x.Account.Ledger.OwnerId);
-
-        // Assert
-        ownerId.ShouldBe(seed.OwnerId);
-    }
-
-    [Fact]
-    public async Task ReadOwnerIdAsync_WhenEntityIsFund_ShouldReturnOwnerOfItsLedger()
-    {
-        // Arrange
-        var (seed, reader) = await SeedAsync();
-
-        // Act
-        var ownerId = await reader.ReadOwnerIdAsync(seed.FundId, Fund.OwnerId);
-
-        // Assert
-        ownerId.ShouldBe(seed.OwnerId);
-    }
-
-    [Fact]
-    public async Task ReadOwnerIdAsync_WhenEntityIsFundTransaction_ShouldReturnOwnerOfItsLedger()
-    {
-        // Arrange
-        var (seed, reader) = await SeedAsync();
-
-        // Act
-        var ownerId = await reader.ReadOwnerIdAsync(seed.FundTransactionId, FundTransaction.OwnerId);
-
-        // Assert
-        ownerId.ShouldBe(seed.OwnerId);
-    }
-
-    [Fact]
-    public async Task ReadOwnerIdAsync_WhenEntityIsAllocation_ShouldReturnOwnerOfItsLedger()
-    {
-        // Arrange
-        var (seed, reader) = await SeedAsync();
-
-        // Act
-        var ownerId = await reader.ReadOwnerIdAsync(seed.AllocationId, Allocation.OwnerId);
-
-        // Assert
-        ownerId.ShouldBe(seed.OwnerId);
-    }
-
-    [Fact]
-    public async Task ReadOwnerIdAsync_WhenEntityDoesNotExist_ShouldReturnNull()
-    {
-        // Arrange
-        var (_, reader) = await SeedAsync();
-
-        // Act
-        var ownerId = await reader.ReadOwnerIdAsync<Ledger>(Guid.NewGuid(), x => x.OwnerId);
-
-        // Assert
-        ownerId.ShouldBeNull();
-    }
-
-    private async Task<(Seed Seed, ResourceOwnerReader Reader)> SeedAsync()
-    {
         var dbContext = GetContext();
+        var ledger = await SeedLedgerAsync(dbContext);
+        var account = AccountOf(ledger);
+        var fund = FundOf(ledger);
+        AllocationStepDTO[] steps = [new(fund.Id, 0, AllocationStepType.Remainder, null)];
+        var transfer = AccountTransfer.Transfer(account, AccountOf(ledger, "Card"), new Money(1, "EUR"), Date, null);
+        var allocation = Allocation.Create(ledger.Id, new Money(1, "EUR"), Date, null, steps, [fund]);
+        var template = ledger.AddAllocationTemplate("Salary", steps, [fund]);
+        dbContext.AddRange(transfer, allocation, template);
+        await dbContext.SaveChangesAsync(CancellationToken.None);
 
-        var user = new User
-        {
-            Id = Guid.NewGuid(),
-            Name = "Test User",
-            Email = $"test@email{Guid.NewGuid()}",
-            HashedPassword = "Test Hashed Password"
-        };
-        var ledger = new Ledger { Id = Guid.NewGuid(), OwnerId = user.Id, Name = "Test Ledger" };
-        var account = new Account { Id = Guid.NewGuid(), LedgerId = ledger.Id, Name = "Test Account" };
-        var accountTransaction = AccountTransaction.Create(account.Id, new(1, "PLN"), default, null);
-        var budget = new Budget { Id = Guid.NewGuid(), LedgerId = ledger.Id, Name = "Test Budget" };
-        var fund = new Fund { Id = Guid.NewGuid(), BudgetId = budget.Id, Name = "Test Fund" };
-        var allocation = Allocation.Create(ledger.Id, new(1, "PLN"), default, [new AllocationRule(fund.Id, 0, AllocationType.Fixed, 1)]);
-        var fundTransaction = allocation.Transactions.Single();
+        // Act
+        Guid[] ownerIds =
+        [
+            await SelectOwnerIdAsync<Ledger>(ledger.Id),
+            await SelectOwnerIdAsync<Account>(account.Id),
+            await SelectOwnerIdAsync<AccountTransaction>(transfer.ExpenseId),
+            await SelectOwnerIdAsync<AccountTransfer>(transfer.Id),
+            await SelectOwnerIdAsync<Budget>(fund.BudgetId),
+            await SelectOwnerIdAsync<Fund>(fund.Id),
+            await SelectOwnerIdAsync<Allocation>(allocation.Id),
+            await SelectOwnerIdAsync<FundTransaction>(allocation.Transactions.Single().Id),
+            await SelectOwnerIdAsync<AllocationTemplate>(template.Id)
+        ];
 
-        dbContext.AddRange(user, ledger, account, accountTransaction, budget, fund, allocation);
-        await dbContext.SaveChangesAsync();
-
-        return (new Seed(user.Id, ledger.Id, accountTransaction.Id, fund.Id, fundTransaction.Id, allocation.Id), new ResourceOwnerReader(dbContext));
+        // Assert
+        ownerIds.ShouldAllBe(x => x == ledger.OwnerId);
     }
+
+    private Task<Guid> SelectOwnerIdAsync<T>(Guid id) where T : Entity, IAccessControlled<T>
+        => GetContext().Set<T>().Where(x => x.Id == id).Select(T.OwnerSelector).SingleAsync();
 }

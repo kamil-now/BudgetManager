@@ -2,8 +2,7 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
-using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Models;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -12,11 +11,11 @@ namespace BudgetManager.IntegrationTests.Application;
 public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task CreateAccount_WhenLedgerBelongsToAnotherUser_ShouldThrowException()
+    public async Task CreateAccount_WhenLedgerBelongsToAnotherUser_ShouldThrowAuthorizationException()
     {
         // Arrange
-        var otherUserId = await MockAuthenticatedUserAsync();
-        var ledger = await CreateLedgerAsync(otherUserId);
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
 
         await MockAuthenticatedUserAsync();
         var command = new CreateAccountCommand(ledger.Id, new(0, "PLN"), "Test Account");
@@ -40,11 +39,11 @@ public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     }
 
     [Fact]
-    public async Task CreateAccount_WhenInitialBalanceHasTooManyDecimalPlaces_ShouldThrowException()
+    public async Task CreateAccount_WhenInitialBalanceHasTooManyDecimalPlaces_ShouldThrowValidationException()
     {
         // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var ledger = await CreateLedgerAsync(userId);
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
 
         var command = new CreateAccountCommand(ledger.Id, new(123.456m, "PLN"), "Test Account");
 
@@ -54,11 +53,11 @@ public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     }
 
     [Fact]
-    public async Task CreateAccount_ShouldCreateNewEntity()
+    public async Task CreateAccount_WhenCalled_ShouldCreateItWithItsInitialBalance()
     {
         // Arrange
-        var userId = await MockAuthenticatedUserAsync();
-        var ledger = await CreateLedgerAsync(userId);
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
 
         var command = new CreateAccountCommand(ledger.Id, new(123, "PLN"), "Test Account");
 
@@ -66,21 +65,10 @@ public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
         var accountId = await Mediator.Send(command);
 
         // Assert
-        var account = await EntityStore.GetAsync<Account>(accountId);
-
-        account.ShouldNotBeNull();
-        account.Id.ShouldBe(accountId);
-        account.Name.ShouldBe(command.Name);
-        account.LedgerId.ShouldBe(ledger.Id);
-        var transactions = (await EntityStore.GetAsync<AccountTransaction>(x => x.AccountId == accountId)).ToArray();
-        transactions.Length.ShouldBe(1);
-        transactions.First().Value.ShouldBe(command.InitialBalance);
-    }
-
-    private async Task<Ledger> CreateLedgerAsync(Guid ownerId)
-    {
-        var ledger = await EntityStore.CreateAsync(new Ledger { OwnerId = ownerId, Name = $"Ledger {Guid.NewGuid()}" });
-        await EntityStore.SaveChangesAsync();
-        return ledger;
+        var account = await DbContext.Accounts.AsNoTracking().Include(x => x.Transactions).SingleAsync(x => x.Id == accountId);
+        account.ShouldSatisfyAllConditions(
+            x => x.Name.ShouldBe(command.Name),
+            x => x.LedgerId.ShouldBe(ledger.Id),
+            x => x.Transactions.ShouldHaveSingleItem().Value.ShouldBe(command.InitialBalance));
     }
 }

@@ -36,7 +36,7 @@ public class AccountTransactionConfiguration : IEntityTypeConfiguration<AccountT
             .HasForeignKey(x => x.AccountId);
 
         builder.HasOne(x => x.Fund)
-            .WithMany()
+            .WithMany(x => x.Expenses)
             .HasForeignKey(x => x.FundId)
             .OnDelete(DeleteBehavior.SetNull);
 

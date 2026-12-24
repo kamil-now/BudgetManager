@@ -2,9 +2,6 @@ namespace BudgetManager.Application.Models;
 
 public record LedgerStatisticsDTO
 {
-    public DateTimeOffset? From { get; set; }
-    public DateTimeOffset? To { get; set; }
-
     public required Dictionary<string, Statistics> TotalIncome { get; init; }
     public required Dictionary<string, Statistics> TotalExpense { get; init; }
 
