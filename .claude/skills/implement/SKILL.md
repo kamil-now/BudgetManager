@@ -1,12 +1,10 @@
 ---
 name: implement
-description: "Plans and then implements a change described by the user: prepares git, gathers the requirements and settles their gaps with the user, delegates the plan and the code to subagents, and runs the review."
+description: "Plans and then implements a change described by the user: prepares git, gathers the requirements and settles their gaps with the user, writes the plan, delegates the code to a subagent, and runs the review."
 disable-model-invocation: true
 ---
 
 Input: a plain description of the change.
-
-**Plan brief**: Step 3 of the workflow fills the template in [reference/plan-brief.md](reference/plan-brief.md)
 
 ---
 
@@ -23,10 +21,10 @@ Everything this skill saves goes in `~/.claude/implement/<change title>/` - outs
 | Setting | Value |
 |---|---|
 | Code and docs analysis | Delegated to multiple `general-purpose` subagents, `model: "opus"`, `effort: "medium"` - one per area, and no two areas share a file |
-| Plan synthesis | Delegated to a `general-purpose` subagent, `model: "opus"`, `effort: "high"` |
+| Plan synthesis | Main agent, never delegated |
 | File lookup - where something is, what references it | Delegated to a `general-purpose` subagent, `model: "haiku"`, `effort: "medium"` |
-| Code execution | Delegated to one `general-purpose` subagent, `model: "sonnet"` (`"haiku"` when every plan step is a rename, boilerplate, a simple unit test or a doc edit), `effort: "medium"`, continued with `SendMessage` for each later plan step |
-| Review | Delegated to `general-purpose` subagents (one per review skill the diff calls for, plus one for the guidelines - see the review round in Step 5), `model: "opus"`, `effort: "high"` |
+| Code execution | Delegated to one `general-purpose` subagent, `model: "sonnet"` (`"haiku"` when every plan step is a rename, boilerplate, a simple unit test or a doc edit), `effort: "low"`, continued with `SendMessage` for each later plan step. A step that fails the build or the tests goes to a fresh subagent of the same model at `effort: "high"` |
+| Review | Delegated to `general-purpose` subagents (one per review skill the diff calls for, plus one for the guidelines - see the review round in Step 4), `model: "opus"`, `effort: "high"` |
 
 ## Rules that apply to every step
 
@@ -54,9 +52,8 @@ Keep this list current as the run proceeds. Do not print it to the user - a stat
 ```
 - [ ] Step 1: worktree ready, main up to date
 - [ ] Step 2: requirements gathered
-- [ ] Step 3: Plan subagent briefed, plan.md written
-- [ ] Step 4: the plan's open questions answered
-- [ ] Step 5: code written, build green, unit tests green
+- [ ] Step 3: the plan's open questions answered, plan.md written
+- [ ] Step 4: code written, build green, unit tests green
 ```
 
 ## Step 1 - Git prep
@@ -131,28 +128,37 @@ Then give the user the compact list - each gap, its answer, and the file that se
 
 Treat an answer as requirement text from here on - a legitimate source, and one that now exists on disk, so a brief can point a subagent at the file instead of pasting it.
 
-## Step 3 - Brief the Plan subagent
+## Step 3 - Write the plan
 
-Call `Agent({subagent_type: "general-purpose", ...})` with the brief template in [reference/plan-brief.md](reference/plan-brief.md), filled from `requirements.md`. It does not see this conversation, but it can read the repo and the run folder - so point it at files rather than pasting them.
+Write the plan yourself, from `requirements.md`, the trace files and the docs its "Docs and decisions" section names. The answers in its "Gaps" table override the user's description wherever they differ. Do not repeat the analysis of Step 2; open a file only for detail the traces do not give.
 
-The subagent writes the plan to `plan.md` in the run folder and reports only the step titles, their commit messages and the open questions.
+**Open questions.** Planning can raise a question Step 2 did not: a business decision that no code, test, doc or `requirements.md` entry settles, or a major decision that has no precedent or departs from one. Settle each through Step 2, sub-steps 3 to 5, and add it to the "Gaps" table. For a major decision only a precedent is an answer (see "Major decisions"); never pick one yourself. The finished plan carries no open question.
 
-## Step 4 - Close the plan's open questions
+Write the plan to `plan.md` in the run folder, with file paths relative to the repo root and these sections:
 
-A plan open question is a claim to verify, not a question to forward. Open every file it cites and search the code for the answer first; ask only when nothing answers it. For a major decision only a precedent is an answer (see "Major decisions").
+1. Summary - what changes, in one paragraph
+2. Scope - in-scope / out-of-scope, explicit
+3. Affected files - table with full paths, layer, change type (add/edit/delete), 1-line purpose; DI and config included
+4. Implementation steps - ordered, each with file refs (`path:line`), pseudocode or code sketches where helpful
+5. Data / DB changes - migrations, seed data (or "none")
+6. Tests - new unit tests (with method names following the convention), updated tests, existing Playwright specs at risk. Do not propose new Playwright specs.
+7. Rollout / Risks - deployment order, backwards compatibility, feature flags if needed
+8. References - ADR paths, related PRs
 
-If the plan's "Open questions" section lists any, settle it through Step 2, sub-steps 3 to 5. Write each answer into `plan.md` where it changes a step, and empty the "Open questions" section, so no step handed on in Step 5 carries an open question.
+Break the work into steps that stand on their own: each one builds, leaves the unit tests green, and is reviewable by itself. A step is a logical split of the solution, not of the code. Give each step a one-line title, the files it touches, and a short lowercase commit message with no task number. Order them so no step depends on a later one.
 
-## Step 5 - Implementation
+Every step follows every section of `GUIDELINES.md`. A step that cannot follow a rule is an open question: name the section and rule and say why.
+
+## Step 4 - Implementation
 
 Implementation does not start until all gaps and open questions are settled.
 Run the steps in order. Minor decisions are yours; don't ask.
 
-There are no changes outside the plan. If the plan must change, stop and return to Step 3: the Plan subagent updates `plan.md`, Step 4 settles its new open questions, then the work resumes. Only new major decisions go to the user. Tell the code execution subagent to stop and report when its step needs such a change.
+There are no changes outside the plan. If the plan must change, stop and return to Step 3: settle the new open questions and update `plan.md`, then resume the work. Only new major decisions go to the user. Tell the code execution subagent to stop and report when its step needs such a change.
 
 Before the first step, show the user the full list of steps with commit messages as numbered list items. The user might ask to refine the list of steps, split or merge. A plan with a single step is valid - run it as one step and do not split it further.
 
-**Per plan step.** Start one code execution subagent for the first plan step and send it each later step with `SendMessage`, so it does not read the same files again; start a fresh one only when it cannot be continued. Give it one plan step at a time - never the whole plan - and after it finishes a step: build, run the affected unit tests and fix any failure, run the review round, then give the user a short lowercase commit message for that step - no task number, no prefix, one line - followed by the remaining steps as a numbered list of their commit messages, or "no steps remaining" after the last one - and stop. Do not commit, stash, stage or unstage; the user reviews the diff and commits it themselves. If they ask for adjustments instead, apply them, rebuild, rerun the tests, run the review round and give the message again, then wait for the user to approve. Repeat until the user confirms the step is committed; start the next plan step only then.
+**Per plan step.** Start one code execution subagent for the first plan step and send it each later step with `SendMessage`, so it does not read the same files again; start a fresh one only when it cannot be continued. Give it one plan step at a time - never the whole plan - and after it finishes a step: build and run the affected unit tests. If either fails, start a fresh subagent at `effort: "high"` (`SendMessage` cannot raise the effort), give it the plan step and the failure output, and have it correct the code in place; the next plan step goes back to the first subagent, with the list of files changed since it stopped. Once green, run the review round, then give the user a short lowercase commit message for that step - no task number, no prefix, one line - followed by the remaining steps as a numbered list of their commit messages, or "no steps remaining" after the last one - and stop. Do not commit, stash, stage or unstage; the user reviews the diff and commits it themselves. If they ask for adjustments instead, apply them, rebuild, rerun the tests, run the review round and give the message again, then wait for the user to approve. Repeat until the user confirms the step is committed; start the next plan step only then.
 
 Fix every build or test failure before continuing. Report the actual command output - never claim a pass you did not observe.
 
