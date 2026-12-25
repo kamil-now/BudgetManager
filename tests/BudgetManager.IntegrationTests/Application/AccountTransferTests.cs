@@ -74,6 +74,20 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
     }
 
     [Fact]
+    public async Task CreateAccountTransfer_WhenTargetIsInAnotherLedger_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var sourceLedger = await SeedLedgerAsync();
+        var targetLedger = await SeedLedgerAsync();
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            Mediator.Send(new CreateAccountTransferCommand(sourceLedger.Accounts.Single().Id, targetLedger.Accounts.Single().Id, new(100, "PLN"), Date, null)));
+        ex.Message.ShouldBe("Transfer target account must belong to the same ledger as the source account.");
+    }
+
+    [Fact]
     public async Task CreateCurrencyExchange_WhenTargetAccountIsOmitted_ShouldExchangeWithinTheAccount()
     {
         // Arrange
@@ -224,6 +238,43 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
         var ex = await Should.ThrowAsync<DomainException>(() =>
             Mediator.Send(new UpdateCurrencyExchangeCommand(id, source, replacement, new(90, "EUR"), new(100, "USD"), Date, null)));
         ex.Message.ShouldBe("This operation is not allowed on an archived account.");
+    }
+
+    [Fact]
+    public async Task UpdateCurrencyExchange_WhenTargetIsInAnotherLedger_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var ledger = await SeedLedgerAsync();
+        var otherLedger = await SeedLedgerAsync();
+        var account = ledger.Accounts.Single().Id;
+        var id = await Mediator.Send(new CreateCurrencyExchangeCommand(account, null, new(90, "EUR"), new(100, "USD"), Date, null));
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            Mediator.Send(new UpdateCurrencyExchangeCommand(id, account, otherLedger.Accounts.Single().Id, new(90, "EUR"), new(100, "USD"), Date, null)));
+        ex.Message.ShouldBe("Transfer target account must belong to the same ledger as the source account.");
+    }
+
+    [Fact]
+    public async Task UpdateAccountTransfer_WhenBothAccountsAreInAnotherLedger_ShouldThrowDomainException_And_KeepTheTransfer()
+    {
+        // Arrange
+        var (source, target) = await SeedAccountsAsync();
+        var otherLedger = await SeedLedgerAsync();
+        var otherTarget = await SeedAccountAsync(otherLedger.Id);
+        var id = await Mediator.Send(new CreateAccountTransferCommand(source, target, new(100, "PLN"), Date, null));
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            Mediator.Send(new UpdateAccountTransferCommand(id, otherLedger.Accounts.Single().Id, otherTarget, new(40, "PLN"), Date, null)));
+        ex.Message.ShouldBe("Transfer accounts must belong to the same ledger as the current accounts.");
+        var transfer = await GetTransferAsync(id);
+        transfer.ShouldSatisfyAllConditions(
+            x => x.Expense.AccountId.ShouldBe(source),
+            x => x.Expense.Value.ShouldBe(new Money(-100, "PLN")),
+            x => x.Income.AccountId.ShouldBe(target),
+            x => x.Income.Value.ShouldBe(new Money(100, "PLN")));
     }
 
     private async Task<(Guid Source, Guid Target)> SeedAccountsAsync()

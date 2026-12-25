@@ -6,7 +6,7 @@ WORK IN PROGRESS
 
 A user owns ledgers. A ledger holds accounts, where money actually sits, and budgets, which are plans for that money, split into funds.
 
-A transaction adds or removes money from an account. A transfer is two transactions, one negative and one positive, joined by a link row. A currency exchange has the same shape with a different currency on each side, so nothing in the system holds exchange rates.
+A transaction adds or removes money from an account. A transfer is two transactions of one ledger, one negative and one positive, joined by a link row. A currency exchange has the same shape with a different currency on each side, so nothing in the system holds exchange rates.
 
 Every amount carries its currency. Amounts in different currencies are never added together, so a balance is one total per currency rather than a single number.
 

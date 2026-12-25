@@ -30,46 +30,6 @@ public class GetLedgerStatisticsTests(ITestOutputHelper testOutputHelper, Applic
     }
 
     [Fact]
-    public async Task GetLedgerStatistics_WhenTransferLeavesLedger_ShouldCountExpenseInSourceLedger()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var sourceLedger = await SeedLedgerAsync();
-        var targetLedger = await SeedLedgerAsync();
-        var source = sourceLedger.Accounts.Single().Id;
-        var target = targetLedger.Accounts.Single().Id;
-        await Mediator.Send(new CreateAccountTransferCommand(source, target, new(100, "PLN"), DateTimeOffset.UtcNow, null));
-
-        // Act
-        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(sourceLedger.Id, new()));
-
-        // Assert
-        statistics.ShouldNotBeNull();
-        statistics.TotalExpense["PLN"].Total.ShouldBe(-100);
-        statistics.TotalIncome.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task GetLedgerStatistics_WhenTransferEntersLedger_ShouldCountIncomeInTargetLedger()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var sourceLedger = await SeedLedgerAsync();
-        var targetLedger = await SeedLedgerAsync();
-        var source = sourceLedger.Accounts.Single().Id;
-        var target = targetLedger.Accounts.Single().Id;
-        await Mediator.Send(new CreateAccountTransferCommand(source, target, new(100, "PLN"), DateTimeOffset.UtcNow, null));
-
-        // Act
-        var statistics = await Mediator.Send(new GetLedgerStatisticsQuery(targetLedger.Id, new()));
-
-        // Assert
-        statistics.ShouldNotBeNull();
-        statistics.TotalIncome["PLN"].Total.ShouldBe(100);
-        statistics.TotalExpense.ShouldBeEmpty();
-    }
-
-    [Fact]
     public async Task GetLedgerStatistics_WhenMoneyIsAllocatedToFunds_ShouldCountOnlyAccountTransactions()
     {
         // Arrange

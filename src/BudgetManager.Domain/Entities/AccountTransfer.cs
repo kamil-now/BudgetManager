@@ -92,6 +92,14 @@ public sealed class AccountTransfer : Entity, IAccessControlled<AccountTransfer>
         }
     }
 
+    private static void EnsureSameLedger(Account source, Account target)
+    {
+        if (source.LedgerId != target.LedgerId)
+        {
+            throw new DomainException("Transfer target account must belong to the same ledger as the source account.");
+        }
+    }
+
     private void Set(
         Account expenseAccount,
         Money expenseValue,
@@ -103,6 +111,11 @@ public sealed class AccountTransfer : Entity, IAccessControlled<AccountTransfer>
         if (Expense is null || Income is null)
         {
             throw new InvalidOperationException($"Transactions of transfer {Id} are not loaded.");
+        }
+        EnsureSameLedger(expenseAccount, incomeAccount);
+        if (expenseAccount.LedgerId != Expense.Account.LedgerId)
+        {
+            throw new DomainException("Transfer accounts must belong to the same ledger as the current accounts.");
         }
         EnsureNotLocked();
 
@@ -118,6 +131,8 @@ public sealed class AccountTransfer : Entity, IAccessControlled<AccountTransfer>
         DateTimeOffset date,
         string? title)
     {
+        EnsureSameLedger(expenseAccount, incomeAccount);
+
         var expense = AccountTransaction.Create(expenseAccount, expenseValue, date, title: null);
         var income = AccountTransaction.Create(incomeAccount, incomeValue, date, title);
 

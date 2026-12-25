@@ -11,12 +11,17 @@ public class AccountTransferTests
 
     private readonly Account source;
     private readonly Account target;
+    private readonly Account otherLedgerAccount;
+    private readonly Account otherLedgerTarget;
 
     public AccountTransferTests()
     {
         var ledger = Ledger.Create(Guid.NewGuid(), "Ledger", [("Source", new Money(100, "PLN")), ("Target", new Money(0, "PLN"))], []);
         source = ledger.Accounts.First();
         target = ledger.Accounts.Last();
+        var otherLedger = Ledger.Create(Guid.NewGuid(), "Other ledger", [("Other", new Money(0, "PLN")), ("Other target", new Money(0, "PLN"))], []);
+        otherLedgerAccount = otherLedger.Accounts.First();
+        otherLedgerTarget = otherLedger.Accounts.Last();
     }
 
     [Fact]
@@ -52,6 +57,22 @@ public class AccountTransferTests
         // Act & Assert
         var ex = Should.Throw<DomainException>(() => AccountTransfer.Transfer(source, source, new(100, "PLN"), Date, null));
         ex.Message.ShouldBe("Transfer target account must be different from the source account.");
+    }
+
+    [Fact]
+    public void Transfer_WhenAccountsAreInDifferentLedgers_ShouldThrowDomainException()
+    {
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => AccountTransfer.Transfer(source, otherLedgerAccount, new(100, "PLN"), Date, null));
+        ex.Message.ShouldBe("Transfer target account must belong to the same ledger as the source account.");
+    }
+
+    [Fact]
+    public void Exchange_WhenAccountsAreInDifferentLedgers_ShouldThrowDomainException()
+    {
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => AccountTransfer.Exchange(source, otherLedgerAccount, new(100, "USD"), new(90, "EUR"), Date, null));
+        ex.Message.ShouldBe("Transfer target account must belong to the same ledger as the source account.");
     }
 
     [Fact]
@@ -105,5 +126,49 @@ public class AccountTransferTests
             x => x.Income.Value.ShouldBe(new Money(50, "EUR")),
             x => x.Income.Date.ShouldBe(newDate),
             x => x.Income.Title.ShouldBe("title"));
+    }
+
+    [Fact]
+    public void UpdateTransfer_WhenTargetIsInAnotherLedger_ShouldThrowDomainException()
+    {
+        // Arrange
+        var transfer = AccountTransfer.Transfer(source, target, new(100, "PLN"), Date, null);
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => transfer.UpdateTransfer(source, otherLedgerAccount, new(100, "PLN"), Date, null));
+        ex.Message.ShouldBe("Transfer target account must belong to the same ledger as the source account.");
+    }
+
+    [Fact]
+    public void UpdateTransfer_WhenBothAccountsAreInAnotherLedger_ShouldThrowDomainException()
+    {
+        // Arrange
+        var transfer = AccountTransfer.Transfer(source, target, new(100, "PLN"), Date, null);
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => transfer.UpdateTransfer(otherLedgerAccount, otherLedgerTarget, new(100, "PLN"), Date, null));
+        ex.Message.ShouldBe("Transfer accounts must belong to the same ledger as the current accounts.");
+    }
+
+    [Fact]
+    public void UpdateExchange_WhenBothAccountsAreInAnotherLedger_ShouldThrowDomainException()
+    {
+        // Arrange
+        var transfer = AccountTransfer.Exchange(source, target, new(100, "USD"), new(90, "EUR"), Date, null);
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => transfer.UpdateExchange(otherLedgerAccount, otherLedgerTarget, new(100, "USD"), new(90, "EUR"), Date, null));
+        ex.Message.ShouldBe("Transfer accounts must belong to the same ledger as the current accounts.");
+    }
+
+    [Fact]
+    public void UpdateExchange_WhenTargetIsInAnotherLedger_ShouldThrowDomainException()
+    {
+        // Arrange
+        var transfer = AccountTransfer.Exchange(source, target, new(100, "USD"), new(90, "EUR"), Date, null);
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => transfer.UpdateExchange(source, otherLedgerAccount, new(100, "USD"), new(90, "EUR"), Date, null));
+        ex.Message.ShouldBe("Transfer target account must belong to the same ledger as the source account.");
     }
 }

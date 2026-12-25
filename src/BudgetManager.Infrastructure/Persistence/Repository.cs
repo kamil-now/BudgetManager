@@ -294,7 +294,7 @@ public sealed class Repository(
 
         // Transfers go first: their Restrict keys block the cascade that deletes the rest of the user's data.
         await dbContext.AccountTransfers
-            .Where(x => x.Income.Account.Ledger.OwnerId == user.Id || x.Expense.Account.Ledger.OwnerId == user.Id)
+            .Where(x => x.Expense.Account.Ledger.OwnerId == user.Id)
             .ExecuteDeleteAsync(cancellationToken);
         await dbContext.Users.Where(x => x.Id == user.Id).ExecuteDeleteAsync(cancellationToken);
 
@@ -730,7 +730,7 @@ public sealed class Repository(
         JOIN "Accounts" ea ON ea."Id" = e."AccountId"
         JOIN "AccountTransactions" i ON i."Id" = tr."IncomeId"
         JOIN "Accounts" ia ON ia."Id" = i."AccountId"
-        WHERE ea."LedgerId" = @feed_ledger_id OR ia."LedgerId" = @feed_ledger_id
+        WHERE ea."LedgerId" = @feed_ledger_id
         UNION ALL
         SELECT al."Id",
                4,
@@ -985,8 +985,7 @@ public sealed class Repository(
 
         var transactions = dbContext.AccountTransactions.AsNoTracking()
             .Where(x => x.Account.LedgerId == ledgerId)
-            .Where(x => x.OutTransfer == null || x.OutTransfer.Income.Account.LedgerId != ledgerId)
-            .Where(x => x.InTransfer == null || x.InTransfer.Expense.Account.LedgerId != ledgerId)
+            .Where(x => x.OutTransfer == null && x.InTransfer == null)
             .Where(x => x.Value.Amount != 0)
             .Where(x => (filters.From == null || x.Date >= filters.From) && (filters.To == null || x.Date <= filters.To))
             .Where(x => filters.IncludeInitialBalance || !x.IsInitial);
