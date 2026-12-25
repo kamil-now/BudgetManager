@@ -26,13 +26,26 @@ Everything this skill saves goes in `~/.claude/implement/<change title>/` - outs
 | Plan synthesis | Delegated to a `general-purpose` subagent, `model: "opus"`, `effort: "high"` |
 | File lookup - where something is, what references it | Delegated to a `general-purpose` subagent, `model: "haiku"`, `effort: "medium"` |
 | Code execution | Delegated to one `general-purpose` subagent, `model: "sonnet"` (`"haiku"` when every plan step is a rename, boilerplate, a simple unit test or a doc edit), `effort: "medium"`, continued with `SendMessage` for each later plan step |
-| Review | Delegated to `general-purpose` subagents (one per review skill the diff calls for, plus one for the Code rules - see the review round in Step 5), `model: "opus"`, `effort: "high"` |
+| Review | Delegated to `general-purpose` subagents (one per review skill the diff calls for, plus one for the guidelines - see the review round in Step 5), `model: "opus"`, `effort: "high"` |
 
 ## Rules that apply to every step
 
 - **Keep it clean** - Do not paste repo files into briefs. The project `CLAUDE.md` and the files it imports are already in every agent's context, so never restate them - cite the section. For anything else, the saved requirements included, give *paths plus one line on why the file matters* and tell the subagent to read them. Hand searching to subagents rather than grepping in the main thread, and read whole files only when a subagent's report or trace is not enough.
 - **Search the sources before asking.** A question carries a proposed answer and its evidence when the sources give one. A question with no proposal is allowed only after the search found none - a question asked without searching hands back work this skill could have done.
 - **Do not invent a gap to have one.** Nothing open is a valid result, and saying so takes one line. Drop the gap when the reply shows it was never one.
+
+## Major decisions
+
+The user makes every major decision. A decision is major when it changes any of these:
+- which project owns a responsibility
+- dependencies between projects, or packages
+- API, file format or database schema
+- a codebase-wide pattern
+- security or performance limits
+
+All else is minor.
+
+If the code or docs already do it one way, follow that and cite the file in the plan. Ask only when a major decision has no precedent or departs from one.
 
 ## Progress checklist
 
@@ -126,14 +139,16 @@ The subagent writes the plan to `plan.md` in the run folder and reports only the
 
 ## Step 4 - Close the plan's open questions
 
-A plan open question is a claim to verify, not a question to forward. Open every file it cites and search the code for the answer first; ask only when nothing answers it.
+A plan open question is a claim to verify, not a question to forward. Open every file it cites and search the code for the answer first; ask only when nothing answers it. For a major decision only a precedent is an answer (see "Major decisions").
 
 If the plan's "Open questions" section lists any, settle it through Step 2, sub-steps 3 to 5. Write each answer into `plan.md` where it changes a step, and empty the "Open questions" section, so no step handed on in Step 5 carries an open question.
 
 ## Step 5 - Implementation
 
 Implementation does not start until all gaps and open questions are settled.
-Run the steps in order. Everything technical is already decided - do not ask about tooling, commands or fixes you can make yourself.
+Run the steps in order. Minor decisions are yours; don't ask.
+
+There are no changes outside the plan. If the plan must change, stop and return to Step 3: the Plan subagent updates `plan.md`, Step 4 settles its new open questions, then the work resumes. Only new major decisions go to the user. Tell the code execution subagent to stop and report when its step needs such a change.
 
 Before the first step, show the user the full list of steps with commit messages as numbered list items. The user might ask to refine the list of steps, split or merge. A plan with a single step is valid - run it as one step and do not split it further.
 
@@ -141,5 +156,5 @@ Before the first step, show the user the full list of steps with commit messages
 
 Fix every build or test failure before continuing. Report the actual command output - never claim a pass you did not observe.
 
-**Review round.** Launch one subagent each for `/simplify`, `/code-review` and the Code rules, and one for `/security-review` only when the diff touches an endpoint, authentication or authorization, a query or the parsing of input. Run `/code-review medium` for a diff under about 300 changed lines and `/code-review high` above it. The Code rules subagent checks the whole diff against every rule in the "Code Rules" section of `GUIDELINES.md` and reports each violation as rule number, `path:line` and one line on what breaks it; it reports nothing else. `/simplify` edits on its own, so hold it to the plan's scope - revert any edit it made to a file the plan does not name. `/code-review`, `/security-review` and the Code rules subagent only report. Apply every finding that falls in a file the plan names and needs no decision. Every other finding - one in a file the plan does not name, one whose `/simplify` edit was reverted, or one that needs a decision - is an open finding: settle it through Step 2, sub-steps 3 to 5, with a proposed fix, and apply the answer. If the review round changed code, rebuild and rerun the unit tests and fix any failure, so no unverified change is handed back. This is verification, not another round - do not re-review. Move on once build and tests are green and nothing is waiting on the user.
+**Review round.** Launch one subagent each for `/simplify`, `/code-review` and the guidelines, and one for `/security-review` only when the diff touches an endpoint, authentication or authorization, a query or the parsing of input. Run `/code-review medium` for a diff under about 300 changed lines and `/code-review high` above it. The guidelines subagent checks the whole diff against every section of `GUIDELINES.md` and reports each violation as section and rule, `path:line` and one line on what breaks it; it reports nothing else. `/simplify` edits on its own, so hold it to the plan's scope - revert any edit it made to a file the plan does not name. `/code-review`, `/security-review` and the guidelines subagent only report. Apply a fix that fits the plan. If it doesn't fit, return to Step 3. Fix every guideline violation; only the user can waive one. If the review round changed code, rebuild and rerun the unit tests and fix any failure, so no unverified change is handed back. Then run the guideline check on the lines the fixes changed, and repeat until it finds no violations; do not rerun the other reviews. Move on once build and tests are green and nothing is waiting on the user.
 

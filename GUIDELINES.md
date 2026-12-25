@@ -83,8 +83,6 @@ Merged code coverage report can be generated using `dotnet-reportgenerator-globa
 - create configuration file for each new entity
 - use navigation properties with `= null!`
 - use collections with `= []`
-- avoid using `SaveChangesAsync()` in `EntityStore` methods - saving should be invoked by command/query handler after all changes are applied (`SaveChangesAsync` then wraps all in single transaction)
-- use explicit transactions for complex operations with `EntityStore.RunInTransactionAsync`
 
 ### Migrations
 - use Entity Framework Tools, pinned in `.config/dotnet-tools.json` (`dotnet tool restore`)

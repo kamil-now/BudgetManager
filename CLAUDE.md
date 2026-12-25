@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 @README.md
 @GUIDELINES.md
 
-`GUIDELINES.md` is the source of truth for code style, test layout, and database rules. `IMPORTANT`: before you report any code change as done, check every changed line against the `GUIDELINES.md` and fix each violation.
+`GUIDELINES.md` is the source of truth for code style, test layout, and database rules. `IMPORTANT`: before you report any code change as done, check every changed line against the `GUIDELINES.md` and fix each violation. Never edit `GUIDELINES.md`; instructions you need to record go in this file.
 
 ## Commands
 
@@ -47,7 +47,7 @@ Details beyond `README.md` and `GUIDELINES.md`:
 
 **Exceptions map to status codes** in `ExceptionHandlingMiddleware`: `NotFoundException` 404, `ValidationException` and `DomainException` 422, `AuthenticationException` 401, `AuthorizationException` 403, `ConflictException` 409. Nothing else is caught.
 
-**Data access**: `IEntityStore` (`Domain/Interfaces`) is a generic facade over `ApplicationDbContext`.
+**Data access**: handlers use `IRepository` (`Application/Interfaces`), implemented by `Repository` (`Infrastructure/Persistence`) over `ApplicationDbContext`. A repository method saves its own changes.
 
 **Authorization**: `MapControllers().RequireAuthorization()` makes every endpoint authenticated (`AuthController` is `[AllowAnonymous]`). The credential is the HttpOnly `budget-manager.session` cookie: `SessionAuthenticationHandler` (`Api/Services`) hashes it and finds the `Sessions` row on every request; a session ends `SessionSettings:LifetimeDays` after login, logout deletes its row. Every unsafe request also needs the `X-XSRF-TOKEN` header matching the `XSRF-TOKEN` cookie (`AntiforgeryTokenMiddleware` issues it on every response, `AntiforgeryValidationMiddleware` answers 400 without it); Data Protection keys persist in `DataProtection:KeysPath` when it is set. Only `Ledger` stores `OwnerId`; other entities declare how to reach it as `IAccessControlled<T>.OwnerSelector` (`Account` → `x.Ledger.OwnerId`, `AccountTransaction` → `x.Account.Ledger.OwnerId`).
 
