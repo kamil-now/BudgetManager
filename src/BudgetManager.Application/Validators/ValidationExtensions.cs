@@ -230,6 +230,16 @@ public static class ValidationExtensions
         }
     }
 
+    public static void EnsureValidPreferences(this UserPreferencesDTO preferences)
+    {
+        preferences.Theme.EnsureOneOf(["system", "light", "dark"]);
+        preferences.DateFormat.EnsureOneOf(["yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy", "MM/dd/yyyy"]);
+        preferences.DefaultCurrency.EnsureValidCurrency();
+        preferences.FavoriteCurrencies.EnsureValidFavoriteCurrencies();
+        preferences.Language.EnsureOneOf(["en", "pl"]);
+        preferences.Dashboard.EnsureValidDashboard();
+    }
+
     public static string NormalizeEmail(this string email)
      => email.Trim().ToLowerInvariant();
 

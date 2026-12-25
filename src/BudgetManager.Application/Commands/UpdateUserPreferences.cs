@@ -1,4 +1,5 @@
 using BudgetManager.Application.Interfaces;
+using BudgetManager.Application.Models;
 using BudgetManager.Application.Security;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain.Models;
@@ -21,12 +22,8 @@ public sealed class UpdateUserPreferencesHandler(IRepository repository) : IRequ
 {
     public async Task Handle(UpdateUserPreferencesCommand command, CancellationToken cancellationToken)
     {
-        command.Theme.EnsureOneOf(["system", "light", "dark"]);
-        command.DateFormat.EnsureOneOf(["yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy", "MM/dd/yyyy"]);
-        command.DefaultCurrency.EnsureValidCurrency();
-        command.FavoriteCurrencies.EnsureValidFavoriteCurrencies();
-        command.Language.EnsureOneOf(["en", "pl"]);
-        command.Dashboard.EnsureValidDashboard();
+        new UserPreferencesDTO(command.Theme, command.DateFormat, command.DefaultCurrency, command.FavoriteCurrencies, command.Language, command.Dashboard)
+            .EnsureValidPreferences();
 
         await repository.UpdateCurrentUserPreferencesAsync(command, cancellationToken);
     }

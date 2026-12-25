@@ -22,15 +22,7 @@ public sealed class CreateUserHandler(IRepository repository, IRegistrationAllow
         command.Email.NormalizeEmail().EnsureValidEmail(nameof(command.Email));
         command.Name?.EnsureNotEmpty().EnsureNotLongerThan(Constants.MaxNameLength);
         command.Password.EnsureValidPassword();
-        if (command.Preferences is not null)
-        {
-            command.Preferences.Theme.EnsureOneOf(["system", "light", "dark"]);
-            command.Preferences.DateFormat.EnsureOneOf(["yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy", "MM/dd/yyyy"]);
-            command.Preferences.DefaultCurrency.EnsureValidCurrency();
-            command.Preferences.FavoriteCurrencies.EnsureValidFavoriteCurrencies();
-            command.Preferences.Language.EnsureOneOf(["en", "pl"]);
-            command.Preferences.Dashboard.EnsureValidDashboard();
-        }
+        command.Preferences?.EnsureValidPreferences();
         if (!await allowlist.IsAllowedAsync(email, cancellationToken))
         {
             throw new ValidationException("This email is not allowed to register.");
