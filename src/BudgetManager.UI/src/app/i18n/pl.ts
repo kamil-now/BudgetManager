@@ -447,6 +447,8 @@ export const pl: Record<TranslationKey, string> = {
   'register.confirm': 'Potwierdź hasło',
   'register.hideConfirm': 'Ukryj potwierdzenie hasła',
   'register.showConfirm': 'Pokaż potwierdzenie hasła',
+  'register.importFile': 'Importuj wyeksportowane dane (opcjonalnie)',
+  'register.removeFile': 'Usuń plik',
   'register.submitting': 'Zakładanie konta…',
   'register.haveAccount': 'Masz już konto?',
   'register.passwordLength': 'Hasło musi mieć co najmniej {n} znaków.',

@@ -16,6 +16,8 @@ export class UserDataService {
   /** Outlives the import form, which is re-created when the imported settings change the language. */
   readonly importedNotice = signal(false);
 
+  readonly importFailedNotice = signal('');
+
   /** Sends the file unread: parsing it here would round amounts beyond the precision of a JavaScript number. */
   import(file: File): Observable<void> {
     return this.http.post<void>('/api/users/me/import', file, {

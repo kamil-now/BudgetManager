@@ -3,12 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../auth/auth';
+import { SessionService } from '../auth/session';
 import { translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { LedgerService } from '../shared/ledger';
 import { httpErrorMessage } from '../shared/http-error';
 import { PreferencesService, UserPreferences } from '../shared/preferences';
 import { followDefaultCurrency } from '../shared/preferences-suggest';
+import { MAX_IMPORT_BYTES, UserDataService, importErrorMessage } from '../shared/user-data';
 import { PreferencesForm } from '../shared/preferences-form/preferences-form';
 import { RegisterDraft } from './register-draft';
 
@@ -27,15 +29,24 @@ export class Register {
   private readonly router = inject(Router);
   private readonly ledgers = inject(LedgerService);
   private readonly prefs = inject(PreferencesService);
+  private readonly session = inject(SessionService);
+  private readonly userData = inject(UserDataService);
   protected readonly draft = inject(RegisterDraft);
 
   protected readonly minPasswordLength = minPasswordLength;
   protected readonly showPassword = signal(false);
   protected readonly showConfirm = signal(false);
   protected readonly submitting = signal(false);
+  protected readonly file = signal<File | null>(null);
 
   constructor() {
-    this.prefs.preview(this.draft.preferences());
+    // A language change during sign-up re-creates the page, and the draft must not undo the preferences adopted by then.
+    if (!this.auth.isAuthenticated) this.prefs.preview(this.draft.preferences());
+  }
+
+  protected removeFile(picker: HTMLInputElement): void {
+    picker.value = '';
+    this.file.set(null);
   }
 
   protected togglePassword(): void {
@@ -58,6 +69,7 @@ export class Register {
 
   protected next(): void {
     const draft = this.draft;
+    const file = this.file();
     draft.name.update((name) => name.trim());
     draft.email.update((email) => email.trim());
     if (!emailPattern.test(draft.email())) {
@@ -66,9 +78,15 @@ export class Register {
       draft.error.set(translate('register.passwordLength', { n: minPasswordLength }));
     } else if (draft.password() !== draft.confirm()) {
       draft.error.set(translate('register.mismatch'));
+    } else if (file && file.size > MAX_IMPORT_BYTES) {
+      draft.error.set(translate('userData.tooLarge'));
     } else {
       draft.error.set('');
-      draft.step.set(2);
+      if (file) {
+        this.submit();
+      } else {
+        draft.step.set(2);
+      }
     }
   }
 
@@ -117,13 +135,32 @@ export class Register {
         const preferences = draft.preferences();
         this.ledgers.clearCurrentLedger();
         this.prefs.adopt(preferences);
-        draft.reset();
-        this.router.navigateByUrl('/new-ledger');
+        const file = this.file();
+        if (file) {
+          this.importFile(file);
+        } else {
+          draft.reset();
+          this.router.navigateByUrl('/new-ledger');
+        }
       },
       error: () => {
         this.submitting.set(false);
         draft.step.set(1);
         draft.error.set(translate('register.signInFailed'));
+      },
+    });
+  }
+
+  private importFile(file: File): void {
+    this.userData.import(file).subscribe({
+      next: () => {
+        this.draft.reset();
+        this.session.enter();
+      },
+      error: (response: HttpErrorResponse) => {
+        this.userData.importFailedNotice.set(importErrorMessage(response));
+        this.draft.reset();
+        this.router.navigateByUrl('/settings');
       },
     });
   }

@@ -446,6 +446,8 @@ export const en = {
   'register.hideConfirm': 'Hide confirm password',
   'register.showConfirm': 'Show confirm password',
   'register.submitting': 'Creating account…',
+  'register.importFile': 'Import exported data (optional)',
+  'register.removeFile': 'Remove file',
   'register.haveAccount': 'Already have an account?',
   'register.passwordLength': 'Password must be at least {n} characters.',
   'register.mismatch': 'Passwords do not match.',

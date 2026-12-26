@@ -22,14 +22,14 @@ export class ImportData {
   readonly imported = output<void>();
 
   protected readonly submitting = signal(false);
-  protected readonly error = signal('');
-  protected readonly done = signal(false);
+  protected readonly error = signal(this.userData.importFailedNotice());
+  protected readonly done = signal(this.userData.importedNotice());
 
   constructor() {
-    if (this.userData.importedNotice()) {
-      this.done.set(true);
+    if (this.done() || this.error()) {
       this.userData.importedNotice.set(false);
-      // The form is at the bottom of a page that has just been re-created and starts at its top.
+      this.userData.importFailedNotice.set('');
+      // The form is at the bottom of a page that has just been created and starts at its top.
       afterNextRender(() => this.host.nativeElement.scrollIntoView());
     }
   }

@@ -2,6 +2,7 @@
   type="button"
   class="theme-toggle"
   [attr.aria-label]="'common.toggleTheme' | t"
+  [disabled]="submitting()"
   (click)="toggleTheme()"
 >
   <svg
@@ -37,7 +38,7 @@
   </svg>
 </button>
 
-<main class="card" [class.wide]="draft.step() === 2">
+<main class="card" [class.wide]="draft.step() === 2" [inert]="submitting()">
   @if (draft.step() === 2) {
     <div class="head">
       <p class="step">{{ 'register.stepOf' | t: { n: 2, total: 2 } }}</p>
@@ -67,7 +68,7 @@
     </form>
   } @else {
   <div class="head">
-    <p class="step">{{ 'register.stepOf' | t: { n: 1, total: 2 } }}</p>
+    <p class="step">{{ 'register.stepOf' | t: { n: 1, total: file() ? 1 : 2 } }}</p>
     <h1>{{ 'register.title' | t }}</h1>
     <p class="sub">{{ 'register.sub' | t }}</p>
   </div>
@@ -201,11 +202,49 @@
       </div>
     </div>
 
+    <div class="field">
+      <label for="import-file">{{ 'register.importFile' | t }}</label>
+      <div class="input">
+        <input
+          #picker
+          id="import-file"
+          type="file"
+          name="importFile"
+          accept=".json,application/json"
+          (change)="file.set(picker.files?.[0] ?? null)"
+        />
+        @if (file()) {
+          <button
+            type="button"
+            class="reveal"
+            [attr.aria-label]="'register.removeFile' | t"
+            (click)="removeFile(picker)"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        }
+      </div>
+    </div>
+
     @if (draft.error()) {
       <p class="error" role="alert">{{ draft.error() }}</p>
     }
 
-    <button type="submit" class="submit">{{ 'wizard.continue' | t }}</button>
+    <button type="submit" class="submit" [disabled]="submitting()">
+      {{ (file() ? (submitting() ? 'register.submitting' : 'register.title') : 'wizard.continue') | t }}
+    </button>
   </form>
   }
 

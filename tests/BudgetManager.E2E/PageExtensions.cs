@@ -26,11 +26,7 @@ public static class PageExtensions
     public static async Task<string> RegisterUserAsync(this IPage page, string? email = null)
     {
         email ??= TestData.UniqueEmail();
-        await page.GotoAsync("/register");
-        await page.GetByLabel("Name", new() { Exact = true }).FillAsync("E2E Tester");
-        await page.GetByLabel("Email", new() { Exact = true }).FillAsync(email);
-        await page.GetByLabel("Password", new() { Exact = true }).FillAsync(Constants.Password);
-        await page.GetByLabel("Confirm password", new() { Exact = true }).FillAsync(Constants.Password);
+        await page.FillRegistrationAsync(email);
         await page.GetByRole(AriaRole.Button, new() { Name = "Continue" }).ClickAsync();
 
         // Step 2 suggests the preferences of the en-US browser; the tests expect EUR amounts and ISO dates.
@@ -40,6 +36,15 @@ public static class PageExtensions
         await page.GetByRole(AriaRole.Button, new() { Name = "Create account" }).ClickAsync();
         await page.WaitForURLAsync("**/new-ledger");
         return email;
+    }
+
+    public static async Task FillRegistrationAsync(this IPage page, string email)
+    {
+        await page.GotoAsync("/register");
+        await page.GetByLabel("Name", new() { Exact = true }).FillAsync("E2E Tester");
+        await page.GetByLabel("Email", new() { Exact = true }).FillAsync(email);
+        await page.GetByLabel("Password", new() { Exact = true }).FillAsync(Constants.Password);
+        await page.GetByLabel("Confirm password", new() { Exact = true }).FillAsync(Constants.Password);
     }
 
     public static async Task CreateLedgerAsync(this IPage page, string? name = null, bool zeroBalances = false)
