@@ -1,6 +1,9 @@
+using System.Net.Mime;
+using System.Text.Json;
 using BudgetManager.Api.Configuration;
 using BudgetManager.Api.Services;
 using BudgetManager.Application.Commands;
+using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,6 +26,16 @@ public class UsersController(IMediator mediator) : BaseController
     {
         var preferences = await mediator.Send(new GetUserPreferencesQuery());
         return Ok(preferences);
+    }
+
+    [HttpGet("me/export")]
+    public async Task<ActionResult> ExportData()
+    {
+        var file = await mediator.Send(new GetUserDataQuery());
+        return File(
+            JsonSerializer.SerializeToUtf8Bytes(file, UserDataFileDTO.JsonOptions),
+            MediaTypeNames.Application.Json,
+            $"budget-manager-export-{file.ExportedAt:yyyy-MM-dd}.json");
     }
 
     [HttpPut("me/preferences")]

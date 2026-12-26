@@ -1,3 +1,4 @@
+using System.Data;
 using System.Linq.Expressions;
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Interfaces;
@@ -1100,6 +1101,33 @@ public sealed class Repository(
             preferences.FavoriteCurrencies,
             preferences.Language,
             preferences.Dashboard);
+    }
+
+    public async Task<UserDataFileDTO> GetCurrentUserDataAsync(CancellationToken cancellationToken)
+    {
+        // the queries below must see the same data even when the user changes it in another tab
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var user = await dbContext.GetAsync<User>(currentUser.UserId, cancellationToken);
+        var ledgers = await dbContext.Ledgers.AsNoTracking().AsSplitQuery()
+            .Where(x => x.OwnerId == user.Id)
+            .OrderBy(x => x.Name).ThenBy(x => x.CreatedAt)
+            .Include(x => x.Accounts.OrderBy(a => a.Sequence).ThenBy(a => a.Name)).ThenInclude(x => x.Transactions.OrderBy(t => t.CreatedAt).ThenBy(t => t.Id))
+            .Include(x => x.Budgets.OrderBy(b => b.Sequence).ThenBy(b => b.Name)).ThenInclude(x => x.Funds.OrderBy(f => f.Sequence))
+            .Include(x => x.AllocationTemplates.OrderBy(t => t.Name)).ThenInclude(x => x.Steps)
+            .ToArrayAsync(cancellationToken);
+        var transfers = await dbContext.AccountTransfers.AsNoTracking()
+            .Include(x => x.Expense.Account).Include(x => x.Income)
+            .Where(x => x.Expense.Account.Ledger.OwnerId == user.Id)
+            .OrderBy(x => x.CreatedAt).ThenBy(x => x.Id)
+            .ToArrayAsync(cancellationToken);
+        var allocations = await dbContext.Allocations.AsNoTracking().AsSplitQuery()
+            .Include(x => x.Steps).Include(x => x.Transactions.OrderBy(t => t.CreatedAt).ThenBy(t => t.Id))
+            .Where(x => x.Ledger.OwnerId == user.Id)
+            .OrderBy(x => x.CreatedAt).ThenBy(x => x.Id)
+            .ToArrayAsync(cancellationToken);
+
+        return UserDataMapper.ToFile(user, ledgers, transfers, allocations);
     }
 
     private static CurrentUserDTO ToCurrentUser(User user) => new(user.Name ?? user.Email, user.Email);

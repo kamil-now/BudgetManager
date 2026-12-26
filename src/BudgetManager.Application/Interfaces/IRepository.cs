@@ -60,4 +60,5 @@ public interface IRepository
     Task<IEnumerable<LedgerListItemDTO>> GetCurrentUserLedgersAsync(GetLedgersQuery query, CancellationToken cancellationToken);
     Task<LedgerStatisticsDTO> GetLedgerStatisticsAsync(GetLedgerStatisticsQuery query, CancellationToken cancellationToken);
     Task<UserPreferencesDTO> GetCurrentUserPreferencesAsync(GetUserPreferencesQuery query, CancellationToken cancellationToken);
+    Task<UserDataFileDTO> GetCurrentUserDataAsync(CancellationToken cancellationToken);
 }
