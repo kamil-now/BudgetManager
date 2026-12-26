@@ -96,6 +96,23 @@ Merged code coverage report can be generated using `dotnet-reportgenerator-globa
 - controllers only check that the ids in the route and the body match
 - handlers check only what no domain type enforces, with `ValidationExtensions` and `ValidationException`
 
+**Configuration**
+
+API setting is any value the API reads through `IConfiguration` or `IOptions`, except the environment name (`ASPNETCORE_ENVIRONMENT`) and the URL it listens on.
+
+| Value | Place |
+|---|---|
+| the same in every environment | `src/BudgetManager.Api/appsettings.json`, and nowhere else |
+| for the API started on the developer's machine outside docker | `src/BudgetManager.Api/appsettings.Development.json` |
+| for the integration tests | `src/BudgetManager.Api/appsettings.Test.json`; a value known only when the tests run (a container's connection string, a temporary folder) is set by the fixture |
+| for the API in a container, when it differs from the `appsettings` files | `environment` of the API service in that stack's compose file: `compose.yaml` (development), `tests/BudgetManager.E2E/compose.yaml` (E2E), `infra/compose.yaml` (production) |
+| a production secret | `.env` on the server, passed on by `infra/compose.yaml`; never in a committed file |
+
+- An environment variable overrides the `appsettings` files. `Section__Key` in a compose file is `Section:Key` in the `appsettings` files.
+- `src/BudgetManager.Api/Properties/launchSettings.json` sets only `ASPNETCORE_ENVIRONMENT` and `applicationUrl`. Never add an API setting to it.
+- `.vscode/launch.json` only says what VS Code can start. Never add an API setting to it.
+
+
 ### Authentication and authorization
 - never authenticate or authorize in handlers - `RequestAuthorizer` does both for every request sent through the mediator
 - every request needs a signed in user unless it implements `IAnonymousRequest`; `RequestAuthorizer` also checks on every such request that the user still exists (`Resource.Of<User>`), so a request of a deleted account gets `AuthenticationException` (401) - every test that sends authenticated requests needs a persisted user

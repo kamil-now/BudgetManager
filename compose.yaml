@@ -2,8 +2,6 @@ name: budget-manager
 
 services:
   budget-manager-api:
-    env_file:
-      - .env
     build:
       context: .
       dockerfile: src/BudgetManager.Api/Dockerfile.dev
@@ -12,7 +10,6 @@ services:
     networks:
       - network
     environment:
-      RunDatabaseMigrationsOnStartup: true
       ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT}"
       ConnectionStrings__DefaultConnection: Host=budget-manager-db;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}
     depends_on:

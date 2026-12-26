@@ -20,7 +20,6 @@ services:
     ports:
       - "5300:8080"
     environment:
-      RunDatabaseMigrationsOnStartup: true
       ASPNETCORE_ENVIRONMENT: Development
       AuthRateLimit__PermitLimit: 10000
       ConnectionStrings__DefaultConnection: Host=budget-manager-db;Database=budgetmanager;Username=postgres;Password=postgres

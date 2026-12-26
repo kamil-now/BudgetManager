@@ -5,6 +5,6 @@ public class LogoutRateLimit
     public const string SectionName = "LogoutRateLimit";
     public const string PolicyName = "logout";
 
-    public int PermitLimit { get; set; } = 60;
-    public int WindowSeconds { get; set; } = 60;
+    public int PermitLimit { get; set; }
+    public int WindowSeconds { get; set; }
 }

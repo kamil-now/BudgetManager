@@ -56,7 +56,6 @@
       "Read(./**/.env)",
       "Read(./**/.env.*)",
       "Read(./**/secrets.json)",
-      "Read(./**/appsettings.*.json)",
 
       "Bash(*rm -rf*)",
       "Bash(*rm -fr*)",
