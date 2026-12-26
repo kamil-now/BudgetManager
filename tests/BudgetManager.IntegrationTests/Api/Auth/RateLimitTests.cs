@@ -42,6 +42,24 @@ public class RateLimitTests(ITestOutputHelper testOutputHelper, ApiFixture fixtu
     }
 
     [Fact]
+    public async Task ImportUserData_WhenLimitIsExceeded_ShouldReturnTooManyRequests()
+    {
+        // Arrange
+        using var client = _fixture.CreateClient(builder => builder.UseSetting("AuthRateLimit:PermitLimit", "4"));
+        var user = new CreateUserCommand($"test{Guid.NewGuid()}@email.com", "password", "Test User");
+        await client.PostAsJsonAsync("/api/auth/register", user);
+        await client.PostAsJsonAsync("/api/auth/login", new LoginCommand(user.Email, user.Password));
+        await client.PostAsJsonAsync("/api/users/me/import", new { });
+        await client.PostAsJsonAsync("/api/users/me/import", new { });
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/users/me/import", new { });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
     public async Task Logout_WhenLimitIsExceeded_ShouldReturnTooManyRequests()
     {
         // Arrange

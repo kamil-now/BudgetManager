@@ -138,6 +138,75 @@ public class LedgerTests
             x => x.Name.ShouldBe("Renamed"));
     }
 
+    [Fact]
+    public void Restore_WhenAccountIsGiven_ShouldAddItWithoutTransactions()
+    {
+        // Act
+        var ledger = Ledger.Restore(Guid.NewGuid(), "Ledger", ["Cash"], Budgets);
+
+        // Assert
+        ledger.Accounts.Single().ShouldSatisfyAllConditions(
+            x => x.Name.ShouldBe("Cash"),
+            x => x.Transactions.ShouldBeEmpty());
+    }
+
+    [Fact]
+    public void Restore_WhenItemsAreGiven_ShouldKeepTheirOrder()
+    {
+        // Act
+        var ledger = Ledger.Restore(Guid.NewGuid(), "Ledger", ["Wallet", "Bank", "Cash"], Budgets);
+
+        // Assert
+        ledger.ShouldSatisfyAllConditions(
+            x => x.Accounts.Select(a => (a.Name, a.Sequence)).ShouldBe([("Wallet", 0), ("Bank", 1), ("Cash", 2)]),
+            x => x.Budgets.Select(b => (b.Name, b.Sequence)).ShouldBe([("Household", 0), ("Travel", 1)]),
+            x => x.Budgets.Last().Funds.Select(f => (f.Name, f.Sequence)).ShouldBe([("Flights", 0), ("Food", 1)]));
+    }
+
+    [Fact]
+    public void Restore_WhenBudgetNamesAreNotUnique_ShouldThrowDomainException()
+    {
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() =>
+            Ledger.Restore(Guid.NewGuid(), "Ledger", [], [("Travel", ["Flights"]), ("Travel", ["Food"])]));
+        ex.Message.ShouldBe("Budget with name Travel already exists in the ledger.");
+    }
+
+    [Fact]
+    public void RestoreArchived_WhenArchivedAccountsShareName_ShouldArchiveThem()
+    {
+        // Arrange
+        var ledger = Ledger.Restore(Guid.NewGuid(), "Ledger", ["Cash", "Cash"], Budgets);
+
+        // Act
+        ledger.RestoreArchived(ledger.Accounts.Select(x => x.Id).ToHashSet(), new HashSet<Guid>());
+
+        // Assert
+        ledger.Accounts.ShouldAllBe(x => x.IsArchived);
+    }
+
+    [Fact]
+    public void RestoreArchived_WhenActiveAccountsShareName_ShouldThrowDomainException()
+    {
+        // Arrange
+        var ledger = Ledger.Restore(Guid.NewGuid(), "Ledger", ["Cash", "Cash"], Budgets);
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => ledger.RestoreArchived(new HashSet<Guid>(), new HashSet<Guid>()));
+        ex.Message.ShouldBe("Account with name Cash already exists in the ledger.");
+    }
+
+    [Fact]
+    public void RestoreArchived_WhenActiveFundsShareName_ShouldThrowDomainException()
+    {
+        // Arrange
+        var ledger = Ledger.Restore(Guid.NewGuid(), "Ledger", [], [("Household", ["Food", "Food"])]);
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => ledger.RestoreArchived(new HashSet<Guid>(), new HashSet<Guid>()));
+        ex.Message.ShouldBe("Fund names in a budget must be unique.");
+    }
+
     private static Ledger NewLedger(Money[] balances)
         => Ledger.Create(Guid.NewGuid(), "Ledger", balances.Select((x, i) => ($"Account {i}", x)), Budgets);
 }

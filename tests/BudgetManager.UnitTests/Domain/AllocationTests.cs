@@ -98,6 +98,28 @@ public class AllocationTests
         ex.Message.ShouldBe("Allocated funds must belong to a budget in the ledger.");
     }
 
+    [Fact]
+    public void RestoreForIncome_WhenTransactionIsExpense_ShouldThrowDomainException()
+    {
+        // Arrange
+        var expense = AccountTransaction.Create(NewAccount(), new Money(-10, "EUR"), Date, "Lunch");
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => Allocation.RestoreForIncome(expense, [new AllocationStepDTO(Food, 0, AllocationStepType.Remainder, null)], [], []));
+        ex.Message.ShouldBe("Only an income can be allocated to funds.");
+    }
+
+    [Fact]
+    public void RestoreForIncome_WhenTransactionIsInitialBalance_ShouldThrowDomainException()
+    {
+        // Arrange
+        var initial = NewAccount().Transactions.Single();
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => Allocation.RestoreForIncome(initial, [new AllocationStepDTO(Food, 0, AllocationStepType.Remainder, null)], [], []));
+        ex.Message.ShouldBe("Initial balance cannot be allocated to funds.");
+    }
+
     private static Account NewAccount()
         => Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", new Money(100, "EUR"))], []).Accounts.Single();
 }

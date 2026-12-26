@@ -25,15 +25,55 @@ public class Ledger : Entity, IAccessControlled<Ledger>
         var ledger = new Ledger { OwnerId = ownerId, Name = name };
         foreach (var account in accounts)
         {
-            ledger.EnsureAccountNameFree(account.Name, null);
             ledger.Accounts.Add(Account.Open(ledger.Id, account.Name, account.InitialBalance, ledger.Accounts.Count));
         }
         foreach (var budget in budgets)
         {
-            ledger.EnsureBudgetNameFree(budget.Name, null);
             ledger.Budgets.Add(Budget.Create(ledger.Id, budget.Name, ledger.Budgets.Count, budget.FundNames));
         }
+        ledger.EnsureUniqueActiveAccountNames();
+        ledger.EnsureUniqueBudgetNames();
         return ledger;
+    }
+
+    /// <summary>
+    /// A stored ledger without its history. Everything is active, because history cannot be added to an archived account or fund; <see cref="RestoreArchived"/> comes last.
+    /// </summary>
+    public static Ledger Restore(
+        Guid ownerId,
+        string name,
+        IEnumerable<string> accountNames,
+        IEnumerable<(string Name, IEnumerable<string> FundNames)> budgets)
+    {
+        var ledger = new Ledger { OwnerId = ownerId, Name = name };
+        foreach (var accountName in accountNames)
+        {
+            ledger.Accounts.Add(new Account { LedgerId = ledger.Id, Name = accountName, Sequence = ledger.Accounts.Count });
+        }
+        foreach (var budget in budgets)
+        {
+            ledger.Budgets.Add(Budget.Restore(ledger.Id, budget.Name, ledger.Budgets.Count, budget.FundNames));
+        }
+        ledger.EnsureUniqueBudgetNames();
+        return ledger;
+    }
+
+    public void RestoreArchived(IReadOnlySet<Guid> accountIds, IReadOnlySet<Guid> fundIds)
+    {
+        foreach (var account in Accounts.Where(x => accountIds.Contains(x.Id)))
+        {
+            account.IsArchived = true;
+        }
+        foreach (var fund in Budgets.SelectMany(x => x.Funds).Where(x => fundIds.Contains(x.Id)))
+        {
+            fund.IsArchived = true;
+        }
+
+        EnsureUniqueActiveAccountNames();
+        foreach (var budget in Budgets)
+        {
+            budget.EnsureUniqueActiveFundNames();
+        }
     }
 
     public static decimal GetUnallocated(decimal inAccounts, decimal allocatedToFunds, decimal paidFromFunds)
@@ -151,10 +191,16 @@ public class Ledger : Entity, IAccessControlled<Ledger>
     public AllocationTemplate AddAllocationTemplate(string name, IEnumerable<IAllocationStep> steps, IReadOnlyCollection<Fund> funds)
     {
         EnsureTemplateNameFree(name, null);
-        var template = AllocationTemplate.Create(Id, name, new AllocationPipeline(steps), funds);
-        AllocationTemplates.Add(template);
-        return template;
+        return AddAllocationTemplate(name, new AllocationPipeline(steps), funds);
     }
+
+    /// <summary>
+    /// Does not check the name; <see cref="EnsureUniqueTemplateNames"/> checks all of them once every template is restored.
+    /// </summary>
+    public void RestoreAllocationTemplate(string name, IEnumerable<IAllocationStep> steps, IReadOnlyCollection<Fund> funds)
+        => AddAllocationTemplate(name, AllocationPipeline.Restore(steps), funds);
+
+    public void EnsureUniqueTemplateNames() => EnsureUniqueNames("Allocation template", AllocationTemplates.Select(x => x.Name));
 
     public void UpdateAllocationTemplate(AllocationTemplate template, string name, IEnumerable<IAllocationStep> steps, IReadOnlyCollection<Fund> funds)
     {
@@ -171,11 +217,18 @@ public class Ledger : Entity, IAccessControlled<Ledger>
         SequencedEntity.Renumber(budgets);
     }
 
+    private AllocationTemplate AddAllocationTemplate(string name, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)
+    {
+        var template = AllocationTemplate.Create(Id, name, pipeline, funds);
+        AllocationTemplates.Add(template);
+        return template;
+    }
+
     private void EnsureAccountNameFree(string name, Guid? exceptId)
     {
         if (Accounts.Any(x => x.Id != exceptId && !x.IsArchived && x.Name == name))
         {
-            throw new DomainException($"Account with name {name} already exists in the ledger.");
+            throw NameTaken("Account", name);
         }
     }
 
@@ -183,7 +236,7 @@ public class Ledger : Entity, IAccessControlled<Ledger>
     {
         if (Budgets.Any(x => x.Id != exceptId && x.Name == name))
         {
-            throw new DomainException($"Budget with name {name} already exists in the ledger.");
+            throw NameTaken("Budget", name);
         }
     }
 
@@ -191,9 +244,24 @@ public class Ledger : Entity, IAccessControlled<Ledger>
     {
         if (AllocationTemplates.Any(x => x.Id != exceptId && x.Name == name))
         {
-            throw new DomainException($"Allocation template with name {name} already exists in the ledger.");
+            throw NameTaken("Allocation template", name);
         }
     }
+
+    private void EnsureUniqueActiveAccountNames() => EnsureUniqueNames("Account", Accounts.Where(x => !x.IsArchived).Select(x => x.Name));
+
+    private void EnsureUniqueBudgetNames() => EnsureUniqueNames("Budget", Budgets.Select(x => x.Name));
+
+    private static void EnsureUniqueNames(string item, IEnumerable<string> names)
+    {
+        var duplicate = names.GroupBy(x => x).FirstOrDefault(x => x.Count() > 1);
+        if (duplicate is not null)
+        {
+            throw NameTaken(item, duplicate.Key);
+        }
+    }
+
+    private static DomainException NameTaken(string item, string name) => new($"{item} with name {name} already exists in the ledger.");
 
     private Guid FundIdOf(string budgetName, string fundName)
         => Budgets.Single(b => b.Name == budgetName).Funds.Single(f => f.Name == fundName).Id;

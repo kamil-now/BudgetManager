@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
-using BudgetManager.Domain;
 using BudgetManager.Domain.Models;
 using Shouldly;
 using Xunit.Abstractions;
@@ -25,7 +24,7 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
 
         // Assert
         result.ShouldSatisfyAllConditions(
-            x => x.FormatVersion.ShouldBe(Constants.UserDataFormatVersion),
+            x => x.FormatVersion.ShouldBe(1),
             x => x.User.Name.ShouldBe("Test User"),
             x => x.Data.Ledgers.ShouldBeEmpty(),
             x => x.Data.Preferences.Theme.ShouldBe("system"),

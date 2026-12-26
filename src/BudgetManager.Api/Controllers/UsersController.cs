@@ -14,6 +14,8 @@ namespace BudgetManager.Api.Controllers;
 [Authorize]
 public class UsersController(IMediator mediator) : BaseController
 {
+    private const int MaxImportBytes = 10 * 1024 * 1024;
+
     [HttpGet("me")]
     public async Task<ActionResult> GetMe()
     {
@@ -36,6 +38,15 @@ public class UsersController(IMediator mediator) : BaseController
             JsonSerializer.SerializeToUtf8Bytes(file, UserDataFileDTO.JsonOptions),
             MediaTypeNames.Application.Json,
             $"budget-manager-export-{file.ExportedAt:yyyy-MM-dd}.json");
+    }
+
+    [HttpPost("me/import")]
+    [EnableRateLimiting(AuthRateLimit.PolicyName)]
+    [RequestSizeLimit(MaxImportBytes)]
+    public async Task<ActionResult> ImportData([FromBody] ImportUserDataCommand request)
+    {
+        await mediator.Send(request);
+        return NoContent();
     }
 
     [HttpPut("me/preferences")]

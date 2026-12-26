@@ -35,6 +35,15 @@ public static class ValidationExtensions
         return val;
     }
 
+    public static decimal EnsurePositive(this decimal val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
+    {
+        if (val <= 0)
+        {
+            throw new ValidationException($"{paramName?.TrimName()} must be greater than zero.");
+        }
+        return val;
+    }
+
     public static IEnumerable<CreateFundDTO> EnsureValidFunds(this IEnumerable<CreateFundDTO> funds)
     {
         foreach (var fund in funds)
@@ -130,7 +139,7 @@ public static class ValidationExtensions
                 break;
 
             case AllocationStepType.Percent:
-                value?.EnsureNotMorePreciseThan(PercentDecimalPlaces, $"{name} percent");
+                value?.EnsureValidPercent($"{name} percent");
                 break;
 
             case AllocationStepType.Remainder:
@@ -184,6 +193,9 @@ public static class ValidationExtensions
         }
         return val;
     }
+
+    public static decimal EnsureValidPercent(this decimal val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
+        => val.EnsureNotMorePreciseThan(PercentDecimalPlaces, paramName);
 
     public static string EnsureValidCurrency(this string val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {

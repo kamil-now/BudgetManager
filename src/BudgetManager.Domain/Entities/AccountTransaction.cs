@@ -41,6 +41,16 @@ public sealed class AccountTransaction : Entity, IAccessControlled<AccountTransa
         IsInitial = true
     };
 
+    public static AccountTransaction RestoreInitialBalance(Account account, Money value, string? title) => new()
+    {
+        AccountId = account.Id,
+        Account = account,
+        Value = value,
+        Date = default,
+        Title = title,
+        IsInitial = true
+    };
+
     /// <summary>
     /// Needs <see cref="Account"/>, <see cref="Fund"/>, <see cref="InTransfer"/> and <see cref="OutTransfer"/> loaded.
     /// </summary>

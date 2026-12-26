@@ -123,6 +123,23 @@ public class AccountTransactionTests
         ex.Message.ShouldBe("Transaction is not an initial balance.");
     }
 
+    [Fact]
+    public void RestoreInitialBalance_WhenAmountIsZero_ShouldCreateInitialTransaction()
+    {
+        // Arrange
+        var account = NewAccount();
+
+        // Act
+        var transaction = AccountTransaction.RestoreInitialBalance(account, new Money(0, "EUR"), "Opening");
+
+        // Assert
+        transaction.ShouldSatisfyAllConditions(
+            x => x.AccountId.ShouldBe(account.Id),
+            x => x.IsInitial.ShouldBeTrue(),
+            x => x.Value.ShouldBe(new Money(0, "EUR")),
+            x => x.Title.ShouldBe("Opening"));
+    }
+
     private static Account NewAccount()
         => Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", new Money(100, "EUR"))], []).Accounts.Single();
 

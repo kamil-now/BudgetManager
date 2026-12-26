@@ -15,19 +15,23 @@ public class Budget : SequencedEntity, IAccessControlled<Budget>
 
     internal static Budget Create(Guid ledgerId, string name, int sequence, IEnumerable<string> fundNames)
     {
+        var budget = Restore(ledgerId, name, sequence, fundNames);
+        budget.EnsureUniqueActiveFundNames();
+        return budget;
+    }
+
+    internal static Budget Restore(Guid ledgerId, string name, int sequence, IEnumerable<string> fundNames)
+    {
         var budget = new Budget { LedgerId = ledgerId, Name = name, Sequence = sequence };
         foreach (var fundName in fundNames)
         {
-            budget.AddFund(fundName);
+            budget.NewFund(fundName);
         }
         return budget;
     }
 
-    public Fund AddFund(string name)
-    {
-        EnsureUniqueActiveNames([.. Funds.Where(x => !x.IsArchived).Select(x => x.Name), name]);
-        return NewFund(name);
-    }
+    internal void EnsureUniqueActiveFundNames()
+        => EnsureUniqueActiveNames([.. Funds.Where(x => !x.IsArchived).Select(x => x.Name)]);
 
     public IReadOnlyList<Fund> ReplaceFunds(IReadOnlyList<(Guid? Id, string Name, bool IsArchived)> funds)
     {
@@ -101,6 +105,7 @@ public class Budget : SequencedEntity, IAccessControlled<Budget>
     {
         var fund = new Fund
         {
+            Budget = this,
             BudgetId = Id,
             Name = name,
             Sequence = Funds.Count

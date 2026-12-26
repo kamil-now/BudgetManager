@@ -12,6 +12,9 @@ public class AllocationPipelineTests
     private static readonly Guid FundB = Guid.Parse("b2b2b2b2-0000-0000-0000-000000000002");
     private static readonly Guid FundC = Guid.Parse("c3c3c3c3-0000-0000-0000-000000000003");
 
+    private const string InvalidPercents = "Percent steps in a row share what was left before them, so together they cannot take more than 100%.";
+    private const string AboveMaximum = "The steps need more than the maximum amount to fund every fixed step.";
+
     public sealed class InvalidSteps : TheoryData<AllocationStepDTO[], string>
     {
         public InvalidSteps()
@@ -22,7 +25,6 @@ public class AllocationPipelineTests
             const string invalidValue = "A fixed or percent allocation step needs a value and the remainder step cannot have one.";
             const string invalidRemainder = "The last step, and only the last step, is the remainder.";
             const string invalidTakingBack = "Allocation steps that take money out of a fund can only be combined with fixed amounts.";
-            const string invalidPercents = "Percent steps in a row share what was left before them, so together they cannot take more than 100%.";
 
             Add([], "Allocation steps cannot be empty.");
             Add([fixedStep with { Value = null }, remainder], invalidValue);
@@ -35,10 +37,10 @@ public class AllocationPipelineTests
             Add([fixedStep], invalidRemainder);
             Add([remainder with { Sequence = 0 }, fixedStep with { Sequence = 1 }], invalidRemainder);
             Add([remainder with { Sequence = 0 }, remainder with { Sequence = 1 }], invalidRemainder);
-            Add([percentStep with { Value = 100.01m }, remainder], invalidPercents);
-            Add([percentStep with { Sequence = 0, Value = 60 }, percentStep with { Value = 60 }, remainder], invalidPercents);
-            Add([percentStep with { Sequence = 0, Value = 50 }, fixedStep with { Sequence = 1, Value = Constants.MaxMoneyAmount }, remainder], "The steps need more than the maximum amount to fund every fixed step.");
-            Add([percentStep with { Sequence = 0, Value = 100 }, fixedStep with { Sequence = 1, Value = 1 }, remainder], "The steps need more than the maximum amount to fund every fixed step.");
+            Add([percentStep with { Value = 100.01m }, remainder], InvalidPercents);
+            Add([percentStep with { Sequence = 0, Value = 60 }, percentStep with { Value = 60 }, remainder], InvalidPercents);
+            Add([percentStep with { Sequence = 0, Value = 50 }, fixedStep with { Sequence = 1, Value = Constants.MaxMoneyAmount }, remainder], AboveMaximum);
+            Add([percentStep with { Sequence = 0, Value = 100 }, fixedStep with { Sequence = 1, Value = 1 }, remainder], AboveMaximum);
         }
     }
 
@@ -49,6 +51,40 @@ public class AllocationPipelineTests
         // Act & Assert
         var ex = Should.Throw<DomainException>(() => new AllocationPipeline(steps));
         ex.Message.ShouldBe(expectedException);
+    }
+
+    /// <summary>
+    /// Every row of <see cref="InvalidSteps"/> but those that only lack the closing remainder or break the percent or minimum rule, which a restore keeps.
+    /// </summary>
+    public sealed class InvalidRestoredSteps : TheoryData<AllocationStepDTO[], string>
+    {
+        public InvalidRestoredSteps()
+        {
+            foreach (var row in new InvalidSteps().Where(x => x[0] is not AllocationStepDTO[] { Length: 1 } && (string)x[1] is not (InvalidPercents or AboveMaximum)))
+            {
+                Add((AllocationStepDTO[])row[0], (string)row[1]);
+            }
+        }
+    }
+
+    public sealed class StepsWithoutRemainder : TheoryData<AllocationStepDTO[]>
+    {
+        public StepsWithoutRemainder()
+        {
+            Add([new(FundA, 0, AllocationStepType.Fixed, 100)]);
+            Add([new(FundA, 0, AllocationStepType.Fixed, 100), new(FundB, 1, AllocationStepType.Percent, 10)]);
+        }
+    }
+
+    public sealed class StepsBreakingSplitRules : TheoryData<AllocationStepDTO[]>
+    {
+        public StepsBreakingSplitRules()
+        {
+            Add([new(FundA, 0, AllocationStepType.Percent, 50), new(FundB, 1, AllocationStepType.Percent, 60), new(FundC, 2, AllocationStepType.Remainder, null)]);
+            Add([new(FundA, 0, AllocationStepType.Percent, 50), new(FundB, 1, AllocationStepType.Percent, 50), new(FundC, 2, AllocationStepType.Fixed, 10), new(FundA, 3, AllocationStepType.Remainder, null)]);
+            Add([new(FundA, 0, AllocationStepType.Percent, 50), new(FundB, 1, AllocationStepType.Fixed, Constants.MaxMoneyAmount), new(FundC, 2, AllocationStepType.Remainder, null)]);
+            Add([new(FundA, 0, AllocationStepType.Percent, 100), new(FundB, 1, AllocationStepType.Fixed, 1), new(FundC, 2, AllocationStepType.Remainder, null)]);
+        }
     }
 
     public sealed class ValidSteps : TheoryData<AllocationStepDTO[]>
@@ -75,6 +111,37 @@ public class AllocationPipelineTests
 
         // Assert
         pipeline.Steps.ShouldBe(steps.OrderBy(x => x.Sequence));
+    }
+
+    [Theory]
+    [ClassData(typeof(StepsWithoutRemainder))]
+    public void Restore_WhenLastStepIsNotRemainder_ShouldKeepSteps(AllocationStepDTO[] steps)
+    {
+        // Act
+        var pipeline = AllocationPipeline.Restore(steps);
+
+        // Assert
+        pipeline.Steps.ShouldBe(steps);
+    }
+
+    [Theory]
+    [ClassData(typeof(StepsBreakingSplitRules))]
+    public void Restore_WhenStepsBreakPercentRule_Or_MinimumRule_ShouldKeepSteps(AllocationStepDTO[] steps)
+    {
+        // Act
+        var pipeline = AllocationPipeline.Restore(steps);
+
+        // Assert
+        pipeline.Steps.ShouldBe(steps);
+    }
+
+    [Theory]
+    [ClassData(typeof(InvalidRestoredSteps))]
+    public void Restore_WhenStepsAreInvalid_ShouldThrowDomainException(AllocationStepDTO[] steps, string expectedException)
+    {
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => AllocationPipeline.Restore(steps));
+        ex.Message.ShouldBe(expectedException);
     }
 
     [Fact]

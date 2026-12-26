@@ -1,30 +1,31 @@
 using BudgetManager.Application.Models;
-using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
 using static BudgetManager.Application.Models.UserDataDTO;
 
-namespace BudgetManager.Infrastructure.Persistence;
+namespace BudgetManager.Application.Mappers;
 
-internal static class UserDataMapper
+internal static class UserDataExportMapper
 {
-    public static UserDataFileDTO ToFile(User user, IEnumerable<Ledger> ledgers, IEnumerable<AccountTransfer> transfers, IEnumerable<Allocation> allocations)
+    private const int FormatVersion = 1;
+
+    public static UserDataFileDTO ToFile(string? name, string email, UserData data)
     {
-        var transfersByLedger = transfers.ToLookup(x => x.Expense.Account.LedgerId);
-        var allocationsByLedger = allocations.ToLookup(x => x.LedgerId);
+        var transfersByLedger = data.Transfers.ToLookup(x => x.Expense.Account.LedgerId);
+        var allocationsByLedger = data.Allocations.ToLookup(x => x.LedgerId);
 
         return new UserDataFileDTO(
-            Constants.UserDataFormatVersion,
+            FormatVersion,
             DateTimeOffset.UtcNow,
-            new UserDataFileDTO.UserInfo(user.Name, user.Email),
+            new UserDataFileDTO.UserInfo(name, email),
             new UserDataDTO(
-                ToPreferences(user.Preferences),
-                [.. ledgers.Select(x => ToLedger(x, transfersByLedger[x.Id], allocationsByLedger[x.Id]))]));
+                ToPreferencesData(data.Preferences),
+                [.. data.Ledgers.Select(x => ToLedger(x, transfersByLedger[x.Id], allocationsByLedger[x.Id]))]));
     }
 
-    private static PreferencesData ToPreferences(UserPreferences preferences)
+    private static PreferencesData ToPreferencesData(UserPreferences preferences)
         => new(
             preferences.Theme,
             preferences.DateFormat,

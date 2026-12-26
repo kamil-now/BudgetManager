@@ -82,6 +82,16 @@ public class ValidatorsTests
         result.ShouldBeEquivalentTo(input);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void EnsurePositive_WhenValueIsNotPositive_ShouldThrowValidationException(decimal input)
+    {
+        // Act & Assert
+        var ex = Should.Throw<ValidationException>(() => input.EnsurePositive("ParamName"));
+        ex.Message.ShouldBeEquivalentTo("ParamName must be greater than zero.");
+    }
+
     [Fact]
     public void EnsureNotEmpty_WhenCollectionIsEmpty_ShouldThrowValidationException()
     {

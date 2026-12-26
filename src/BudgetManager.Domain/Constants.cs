@@ -11,6 +11,4 @@ public static class Constants
     public const int MaxEmailLength = 254;  // RFC 5321 limit
     public const int MaxTitleLength = 200;
     public const int MaxFavoriteCurrencies = 10;
-
-    public const int UserDataFormatVersion = 1;
 }

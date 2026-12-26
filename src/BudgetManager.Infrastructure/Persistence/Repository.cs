@@ -1103,7 +1103,19 @@ public sealed class Repository(
             preferences.Dashboard);
     }
 
-    public async Task<UserDataFileDTO> GetCurrentUserDataAsync(CancellationToken cancellationToken)
+    public async Task ImportCurrentUserDataAsync(UserData data, CancellationToken cancellationToken)
+    {
+        var user = await dbContext.GetAsync<User>(currentUser.UserId, cancellationToken);
+
+        user.Preferences = data.Preferences;
+        await dbContext.AddRangeAsync(data.Ledgers, cancellationToken);
+        await dbContext.AddRangeAsync(data.Transfers, cancellationToken);
+        await dbContext.AddRangeAsync(data.Allocations, cancellationToken);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<(string? Name, string Email, UserData Data)> GetCurrentUserDataAsync(CancellationToken cancellationToken)
     {
         // the queries below must see the same data even when the user changes it in another tab
         await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
@@ -1127,7 +1139,7 @@ public sealed class Repository(
             .OrderBy(x => x.CreatedAt).ThenBy(x => x.Id)
             .ToArrayAsync(cancellationToken);
 
-        return UserDataMapper.ToFile(user, ledgers, transfers, allocations);
+        return (user.Name, user.Email, new UserData(user.Preferences, ledgers, transfers, allocations));
     }
 
     private static CurrentUserDTO ToCurrentUser(User user) => new(user.Name ?? user.Email, user.Email);

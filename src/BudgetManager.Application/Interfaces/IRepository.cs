@@ -30,6 +30,8 @@ public interface IRepository
     Task DeleteBudgetAsync(DeleteBudgetCommand command, CancellationToken cancellationToken);
     Task DeleteCurrentUserAsync(DeleteUserCommand command, CancellationToken cancellationToken);
 
+    Task ImportCurrentUserDataAsync(UserData data, CancellationToken cancellationToken);
+
     Task<SessionDTO?> TryLoginAsync(LoginCommand command, CancellationToken cancellationToken);
     Task LogoutAsync(LogoutCommand command, CancellationToken cancellationToken);
 
@@ -60,5 +62,5 @@ public interface IRepository
     Task<IEnumerable<LedgerListItemDTO>> GetCurrentUserLedgersAsync(GetLedgersQuery query, CancellationToken cancellationToken);
     Task<LedgerStatisticsDTO> GetLedgerStatisticsAsync(GetLedgerStatisticsQuery query, CancellationToken cancellationToken);
     Task<UserPreferencesDTO> GetCurrentUserPreferencesAsync(GetUserPreferencesQuery query, CancellationToken cancellationToken);
-    Task<UserDataFileDTO> GetCurrentUserDataAsync(CancellationToken cancellationToken);
+    Task<(string? Name, string Email, UserData Data)> GetCurrentUserDataAsync(CancellationToken cancellationToken);
 }

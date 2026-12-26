@@ -66,27 +66,44 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
     public static Allocation CreateForIncome(AccountTransaction income, IEnumerable<IAllocationStep> steps, IReadOnlyCollection<Fund> funds)
     {
         var pipeline = new AllocationPipeline(steps);
-        if (income.Value.Amount <= 0)
-        {
-            throw new DomainException("Only an income can be allocated to funds.");
-        }
-        if (income.IsInitial)
-        {
-            throw new DomainException("Initial balance cannot be allocated to funds.");
-        }
-        if (pipeline.Steps.Any(x => x.Value < 0))
-        {
-            throw new DomainException("Allocation step amount must be greater than zero.");
-        }
+        EnsureCanAllocate(income, pipeline);
 
-        var allocation = new Allocation
-        {
-            LedgerId = income.Account.LedgerId,
-            Currency = income.Value.Currency,
-            Date = income.Date,
-            IncomeId = income.Id
-        };
+        var allocation = NewForIncome(income);
         allocation.Split(income.Value, pipeline, funds);
+        return allocation;
+    }
+
+    /// <summary>
+    /// Stored amounts are kept as they are instead of being split again.
+    /// </summary>
+    public static Allocation Restore(Guid ledgerId, string currency, DateTimeOffset date, string? title, IEnumerable<IAllocationStep> steps, IReadOnlyList<FundAmount> amounts, IReadOnlyCollection<Fund> funds)
+    {
+        var allocation = new Allocation { LedgerId = ledgerId, Currency = currency, Date = date, Title = title };
+        allocation.Keep(AllocationPipeline.Restore(steps), amounts, funds);
+        return allocation;
+    }
+
+    public static Allocation RestoreInitial(Guid ledgerId, string currency, string? title, IEnumerable<IAllocationStep> steps, IReadOnlyList<FundAmount> amounts, IReadOnlyCollection<Fund> funds)
+    {
+        var allocation = new Allocation { LedgerId = ledgerId, Currency = currency, Title = title, IsInitial = true };
+        allocation.Keep(AllocationPipeline.Restore(steps), amounts, funds);
+        return allocation;
+    }
+
+    /// <summary>
+    /// Needs the income's <see cref="AccountTransaction.Account"/> loaded.
+    /// </summary>
+    public static Allocation RestoreForIncome(AccountTransaction income, IEnumerable<IAllocationStep> steps, IReadOnlyList<FundAmount> amounts, IReadOnlyCollection<Fund> funds)
+    {
+        var pipeline = AllocationPipeline.Restore(steps);
+        EnsureCanAllocate(income, pipeline);
+
+        var allocation = NewForIncome(income);
+        allocation.Keep(pipeline, amounts, funds);
+        if (allocation.Total > income.Value.Amount)
+        {
+            throw new DomainException("Allocated amounts cannot be more than the income.");
+        }
         return allocation;
     }
 
@@ -130,6 +147,57 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
         }
 
         Date = income.Date;
+    }
+
+    private static void EnsureCanAllocate(AccountTransaction income, AllocationPipeline pipeline)
+    {
+        if (income.Value.Amount <= 0)
+        {
+            throw new DomainException("Only an income can be allocated to funds.");
+        }
+        if (income.IsInitial)
+        {
+            throw new DomainException("Initial balance cannot be allocated to funds.");
+        }
+        if (pipeline.Steps.Any(x => x.Value < 0))
+        {
+            throw new DomainException("Allocation step amount must be greater than zero.");
+        }
+    }
+
+    private static Allocation NewForIncome(AccountTransaction income) => new()
+    {
+        LedgerId = income.Account.LedgerId,
+        Currency = income.Value.Currency,
+        Date = income.Date,
+        IncomeId = income.Id
+    };
+
+    private void Keep(AllocationPipeline pipeline, IReadOnlyList<FundAmount> amounts, IReadOnlyCollection<Fund> funds)
+    {
+        pipeline.EnsureFundsOfLedger(LedgerId, funds);
+        if (amounts.Count == 0)
+        {
+            throw new DomainException("Allocation does not allocate anything to funds.");
+        }
+        if (amounts.Any(x => x.Amount == 0))
+        {
+            throw new DomainException("Allocated amount cannot be zero.");
+        }
+
+        var fundsWithStep = pipeline.Steps.Select(x => x.FundId).ToHashSet();
+        if (amounts.Any(x => !fundsWithStep.Contains(x.FundId)))
+        {
+            throw new DomainException("Every allocated amount needs a step of its fund.");
+        }
+        var fundsWithNegativeStep = pipeline.Steps.Where(x => x.Value < 0).Select(x => x.FundId).ToHashSet();
+        if (amounts.Any(x => x.Amount < 0 && !fundsWithNegativeStep.Contains(x.FundId)))
+        {
+            throw new DomainException("An amount taken out of a fund needs a step that takes money out of it.");
+        }
+
+        Steps = [.. pipeline.Steps.Select(x => AllocationStep.Create(Id, x))];
+        Transactions = [.. amounts.Select(x => FundTransaction.Allocate(x.FundId, x.Amount, this))];
     }
 
     private void Split(Money total, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)

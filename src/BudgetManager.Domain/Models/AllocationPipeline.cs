@@ -17,7 +17,11 @@ public sealed class AllocationPipeline
     /// </summary>
     public decimal Minimum { get; }
 
-    public AllocationPipeline(IEnumerable<IAllocationStep> steps)
+    public AllocationPipeline(IEnumerable<IAllocationStep> steps) : this(steps, strict: true)
+    {
+    }
+
+    private AllocationPipeline(IEnumerable<IAllocationStep> steps, bool strict)
     {
         Steps = [.. steps.OrderBy(x => x.Sequence)];
 
@@ -39,7 +43,7 @@ public sealed class AllocationPipeline
         {
             throw new DomainException("Allocation steps that take money out of a fund can only be combined with fixed amounts.");
         }
-        if (!hasNegativeStep && (Steps[^1].Type != AllocationStepType.Remainder || Steps.SkipLast(1).Any(x => x.Type == AllocationStepType.Remainder)))
+        if (!hasNegativeStep && ((strict && Steps[^1].Type != AllocationStepType.Remainder) || Steps.SkipLast(1).Any(x => x.Type == AllocationStepType.Remainder)))
         {
             throw new DomainException("The last step, and only the last step, is the remainder.");
         }
@@ -48,18 +52,23 @@ public sealed class AllocationPipeline
         foreach (var step in Steps)
         {
             run = step.Type == AllocationStepType.Percent ? run + step.Value.GetValueOrDefault() : 0;
-            if (run > MaxAllocationPercent)
+            if (strict && run > MaxAllocationPercent)
             {
                 throw new DomainException("Percent steps in a row share what was left before them, so together they cannot take more than 100%.");
             }
         }
 
         Minimum = MinimumOf(Steps);
-        if (Minimum > Constants.MaxMoneyAmount)
+        if (strict && Minimum > Constants.MaxMoneyAmount)
         {
             throw new DomainException("The steps need more than the maximum amount to fund every fixed step.");
         }
     }
+
+    /// <summary>
+    /// Steps as they were stored. Older data does not end with a remainder, and breaks the percent and minimum rules, which matter only when an amount is split.
+    /// </summary>
+    public static AllocationPipeline Restore(IEnumerable<IAllocationStep> steps) => new(steps, strict: false);
 
     public void EnsureFundsOfLedger(Guid ledgerId, IReadOnlyCollection<Fund> funds)
     {

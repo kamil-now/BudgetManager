@@ -7,30 +7,10 @@ namespace BudgetManager.UnitTests.Domain;
 public class BudgetTests
 {
     [Fact]
-    public void AddFund_WhenBudgetHasFunds_ShouldPlaceItAfterThem()
+    public void Create_WhenFundNamesAreNotUnique_ShouldThrowDomainException()
     {
-        // Arrange
-        var budget = NewBudget("First", "Second");
-
-        // Act
-        var result = budget.AddFund("Third");
-
-        // Assert
-        result.ShouldSatisfyAllConditions(
-            x => x.ShouldBeSameAs(budget.Funds.Last()),
-            x => x.BudgetId.ShouldBe(budget.Id),
-            x => x.Name.ShouldBe("Third"),
-            x => x.Sequence.ShouldBe(2));
-    }
-
-    [Fact]
-    public void AddFund_WhenNameIsTaken_ShouldThrowDomainException()
-    {
-        // Arrange
-        var budget = NewBudget("Food");
-
         // Act & Assert
-        var ex = Should.Throw<DomainException>(() => budget.AddFund("Food"));
+        var ex = Should.Throw<DomainException>(() => NewBudget("Food", "Food"));
         ex.Message.ShouldBe("Fund names in a budget must be unique.");
     }
 
