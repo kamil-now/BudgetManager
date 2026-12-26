@@ -6,6 +6,11 @@ on:
     types: [ completed ]
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      overwrite_presets:
+        description: Overwrite the preset files on the server
+        type: boolean
+        default: false
 
 concurrency: deploy
 
@@ -38,4 +43,5 @@ jobs:
         DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
         DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        OVERWRITE_PRESETS: ${{ inputs.overwrite_presets }}
       run: bash infra/deploy.sh

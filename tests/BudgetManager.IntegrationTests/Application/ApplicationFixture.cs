@@ -6,6 +6,7 @@ using BudgetManager.Infrastructure.Auth.Models;
 using BudgetManager.Infrastructure.Auth.Services;
 using BudgetManager.Infrastructure.Configuration;
 using BudgetManager.Infrastructure.Persistence;
+using BudgetManager.Infrastructure.Presets;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,16 @@ namespace BudgetManager.IntegrationTests.Application;
 
 public class ApplicationFixture : TestBedFixture
 {
+    public string PresetsPath { get; } = Directory.CreateTempSubdirectory("presets-").FullName;
+
+    public ApplicationFixture()
+    {
+        foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "presets")))
+        {
+            File.Copy(file, Path.Combine(PresetsPath, Path.GetFileName(file)));
+        }
+    }
+
     protected override void AddServices(IServiceCollection services, IConfiguration? configuration)
     {
         var connectionString = TestDatabase.CreateMigratedDatabase();
@@ -35,12 +46,17 @@ public class ApplicationFixture : TestBedFixture
         services.AddSingleton<IRegistrationAllowlist, FileRegistrationAllowlist>();
         services.AddSingleton<ISessionTokenGenerator>(new SessionTokenGenerator(Options.Create(new SessionSettings(30))));
 
+        services.AddSingleton<IPresets>(new JsonPresets(Options.Create(new PresetsSettings { Path = PresetsPath })));
+
         services.AddScoped<IRepository, Repository>();
         services.UseMediator();
     }
 
     protected override ValueTask DisposeAsyncCore()
-        => new();
+    {
+        Directory.Delete(PresetsPath, true);
+        return new();
+    }
 
     protected override IEnumerable<TestAppSettings> GetTestAppSettings()
     {

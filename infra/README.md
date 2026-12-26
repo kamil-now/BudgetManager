@@ -12,7 +12,20 @@ The server runs `compose.yaml`: Caddy (HTTPS), API, UI and postgres.
 
 ## Deploy
 
-Every push to `main` deploys once `Run Tests` passes. To deploy without a push: GitHub > Actions > Deploy > Run workflow.
+Every push to `main` deploys once `Run Tests` passes. To deploy without a push: GitHub > Actions > Deploy > Run workflow. A deploy adds preset files that are missing on the server and never changes existing ones; tick "Overwrite the preset files on the server" to replace them with the originals of the deployed commit.
+
+## Edit the preset files
+
+`infra/presets/` holds files that define data of the app, one per language. The deploy copies them to `/opt/budget-manager/config/presets` on the server. The API reads them on every use, so an edit there works at once, without a deploy:
+
+```powershell
+ssh -t -i infra/hetzner/budget-manager-deploy deploy@<ip> "nano /opt/budget-manager/config/presets/new-ledger.en.json"
+```
+
+- `new-ledger.<language>.json` holds the names that prefill the new-ledger wizard of a user who selected that language: a ledger name, budgets with their funds, and account names.
+- Comments and trailing commas are allowed. A property that is unknown or missing, or a `null`, makes the file invalid.
+- A file that is missing or invalid is a server fault: the request fails with 500 and the API log names the file and the place in it.
+- The folder is set by `Presets__Path`.
 
 ## Allow an email to register
 

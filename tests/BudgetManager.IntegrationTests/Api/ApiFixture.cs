@@ -41,6 +41,7 @@ public class ApiFixture : TestBedFixture
                     });
 
                     builder.UseEnvironment("Test");
+                    builder.UseSetting("Presets:Path", Path.Combine(AppContext.BaseDirectory, "presets"));
                 });
 
             Browser = new BrowserCookieHandler();

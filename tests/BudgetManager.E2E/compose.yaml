@@ -17,11 +17,13 @@ services:
         "dotnet bin/Debug/net10.0/BudgetManager.Api.dll --urls http://+:8080"
     volumes:
       - ./coverage:/coverage
+      - ../../infra/presets:/presets:ro
     ports:
       - "5300:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       AuthRateLimit__PermitLimit: 10000
+      Presets__Path: /presets
       ConnectionStrings__DefaultConnection: Host=budget-manager-db;Database=budgetmanager;Username=postgres;Password=postgres
     depends_on:
       budget-manager-db:

@@ -31,6 +31,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__DefaultConnection: Host=budget-manager-db;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}
       Registration__AllowedEmailsFile: /config/allowed-emails.txt
+      Presets__Path: /config/presets
       DataProtection__KeysPath: /data-protection-keys
     # the folder, because a mount of the file alone goes stale when an editor replaces it
     volumes:

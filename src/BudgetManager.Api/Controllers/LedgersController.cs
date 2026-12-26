@@ -23,6 +23,13 @@ public class LedgersController(IMediator mediator) : BaseController
         return Ok(ledgers);
     }
 
+    [HttpGet("defaults")]
+    public async Task<ActionResult> GetLedgerDefaults()
+    {
+        var defaults = await mediator.Send(new GetLedgerDefaultsQuery());
+        return Ok(defaults);
+    }
+
     [HttpGet("{id}")]
     public async Task<ActionResult> GetLedger([FromRoute] Guid id)
     {

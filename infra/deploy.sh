@@ -2,6 +2,7 @@
 # Copies the stack definition to the server and starts the images publish.sh pushed.
 # Inputs: IMAGE_PREFIX and IMAGE_TAG (as for publish.sh), REGISTRY_USER and REGISTRY_TOKEN (pull access),
 # DEPLOY_HOST, DEPLOY_SSH_KEY (private key of the deploy user) and DEPLOY_KNOWN_HOSTS (the server's host key line).
+# Optional: OVERWRITE_PRESETS=true replaces the preset files on the server with the ones in the repository; otherwise only missing ones are added.
 set -euo pipefail
 cd "$(dirname "$0")"
 registry=${IMAGE_PREFIX%%/*}
@@ -13,7 +14,7 @@ chmod 600 "$ssh_dir/key"
 printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
 ssh_options=(-i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts")
 
-scp "${ssh_options[@]}" compose.yaml Caddyfile "deploy@$DEPLOY_HOST:/opt/budget-manager/"
+scp -r "${ssh_options[@]}" compose.yaml Caddyfile presets "deploy@$DEPLOY_HOST:/opt/budget-manager/"
 # the script is expanded here and sent over stdin, so the token never shows up in a command line
 ssh "${ssh_options[@]}" "deploy@$DEPLOY_HOST" bash -s <<EOF
 set -eo pipefail
@@ -31,7 +32,10 @@ if [ -n "\$(docker compose ps -aq budget-manager-db)" ]; then
   ls backups/*.sql.gz | head -n -10 | xargs -r rm --
 fi
 # docker would create the missing folder as root, and allowed-emails.txt is edited by the deploy user
-mkdir -p config
+mkdir -p config/presets
+# existing files stay, because they are edited by hand on the server
+if [ '${OVERWRITE_PRESETS:-false}' = true ]; then cp presets/*.json config/presets/
+else cp --update=none presets/*.json config/presets/; fi
 docker compose up -d --remove-orphans
 # up does not notice a changed Caddyfile, because only the mounted file's contents differ
 docker compose restart budget-manager-proxy

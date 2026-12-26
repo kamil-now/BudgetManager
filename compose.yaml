@@ -12,6 +12,9 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT}"
       ConnectionStrings__DefaultConnection: Host=budget-manager-db;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}
+      Presets__Path: /presets
+    volumes:
+      - ./infra/presets:/presets:ro
     depends_on:
       budget-manager-db:
         condition: service_healthy

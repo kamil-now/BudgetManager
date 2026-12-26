@@ -2,6 +2,7 @@ using BudgetManager.Application.Interfaces;
 using BudgetManager.Infrastructure.Auth.Models;
 using BudgetManager.Infrastructure.Auth.Services;
 using BudgetManager.Infrastructure.Persistence;
+using BudgetManager.Infrastructure.Presets;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,13 @@ public static class ServiceCollectionExtensions
 
         services.Configure<SessionSettings>(sessionSection);
         services.AddSingleton<ISessionTokenGenerator, SessionTokenGenerator>();
+        return services;
+    }
+
+    public static IServiceCollection UsePresets(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<PresetsSettings>(configuration.GetSection(PresetsSettings.SectionName));
+        services.AddSingleton<IPresets, JsonPresets>();
         return services;
     }
 

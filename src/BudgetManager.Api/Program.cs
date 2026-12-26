@@ -90,6 +90,7 @@ try
 
     builder.Services.UseMediator();
     builder.Services.UsePostgreSQL(builder.Configuration);
+    builder.Services.UsePresets(builder.Configuration);
 
     builder.Services.AddControllers();
 
