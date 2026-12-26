@@ -3,6 +3,7 @@ import { translate } from '../i18n/i18n';
 
 export interface HttpErrorMessages {
   invalid: string;
+  malformed?: string;
   gone?: string;
   conflict?: string;
   fallback: string;
@@ -14,6 +15,9 @@ export function httpErrorMessage(response: HttpErrorResponse, messages: HttpErro
     const detail =
       typeof body === 'string' ? body : (body?.detail ?? body?.message ?? body?.title ?? '');
     return detail || messages.invalid;
+  }
+  if (response.status === 400 && messages.malformed) {
+    return messages.malformed;
   }
   if ((response.status === 403 || response.status === 404) && messages.gone) {
     return messages.gone;

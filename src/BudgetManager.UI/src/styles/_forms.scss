@@ -57,6 +57,9 @@
 .input input[type='date'] {
   color-scheme: inherit;
 }
+.input input[type='file'] {
+  min-height: 0;
+}
 
 .input select {
   appearance: none;

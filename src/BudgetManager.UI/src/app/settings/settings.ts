@@ -7,19 +7,21 @@ import { TranslatePipe } from '../i18n/t.pipe';
 import { httpErrorMessage } from '../shared/http-error';
 import { PreferencesForm } from '../shared/preferences-form/preferences-form';
 import { DEFAULT_PREFERENCES, PreferencesService, UserPreferences } from '../shared/preferences';
-import { USER_DATA_EXPORT_URL } from '../shared/user-data';
+import { USER_DATA_EXPORT_URL, UserDataService } from '../shared/user-data';
 import { DeleteAccount } from './delete-account/delete-account';
+import { ImportData } from './import-data/import-data';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 @Component({
   selector: 'app-settings',
-  imports: [DeleteAccount, FormsModule, PreferencesForm, TranslatePipe],
+  imports: [DeleteAccount, FormsModule, ImportData, PreferencesForm, TranslatePipe],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })
 export class Settings {
   private readonly prefs = inject(PreferencesService);
+  private readonly userData = inject(UserDataService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly exportUrl = USER_DATA_EXPORT_URL;
@@ -47,6 +49,22 @@ export class Settings {
         next: (preferences) => {
           this.draft.set(preferences);
           this.state.set('ready');
+        },
+        error: () => this.state.set('error'),
+      });
+  }
+
+  /** Skips the loading state of `load`, which would scroll the result of the import out of view. */
+  protected showImported(): void {
+    const language = this.prefs.language();
+    this.changed();
+    this.prefs
+      .load()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (preferences) => {
+          if (preferences.language !== language) this.userData.importedNotice.set(true);
+          this.draft.set(preferences);
         },
         error: () => this.state.set('error'),
       });

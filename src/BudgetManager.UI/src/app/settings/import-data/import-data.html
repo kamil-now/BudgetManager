@@ -1,0 +1,28 @@
+<form (ngSubmit)="submit(picker)" novalidate>
+  <div class="field">
+    <label for="import-file">{{ 'userData.file' | t }}</label>
+    <div class="input">
+      <input
+        #picker
+        id="import-file"
+        type="file"
+        accept=".json,application/json"
+        aria-describedby="import-hint"
+        [disabled]="submitting()"
+        (change)="changed()"
+      />
+    </div>
+    <span class="hint" id="import-hint">{{ 'userData.importHint' | t }}</span>
+  </div>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (done()) {
+    <p class="done" role="status">{{ 'userData.imported' | t }}</p>
+  }
+  <div>
+    <button type="submit" class="btn btn-secondary btn-sm" [disabled]="submitting()">
+      {{ (submitting() ? 'userData.importing' : 'userData.import') | t }}
+    </button>
+  </div>
+</form>
