@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Shouldly;
 
 namespace BudgetManager.E2E;
 
@@ -34,6 +35,19 @@ public class SettingsTests(SettingsTests.SettingsFixture fixture) : IClassFixtur
         await Expect(Page.GetByLabel("Date format", new() { Exact = true })).ToHaveValueAsync("yyyy-MM-dd");
         await Expect(Page.GetByLabel("Language", new() { Exact = true })).ToHaveValueAsync("en");
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Delete account", Exact = true })).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task ExportData_WhenClicked_ShouldDownloadFile()
+    {
+        // Arrange
+        await Page.GotoAsync("/settings");
+
+        // Act
+        var download = await Page.RunAndWaitForDownloadAsync(() => Page.GetByRole(AriaRole.Link, new() { Name = "Export data", Exact = true }).ClickAsync());
+
+        // Assert
+        download.SuggestedFilename.ShouldMatch(@"^budget-manager-export-\d{4}-\d{2}-\d{2}\.json$");
     }
 
     [Fact]

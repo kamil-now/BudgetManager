@@ -7,6 +7,7 @@ import { TranslatePipe } from '../i18n/t.pipe';
 import { httpErrorMessage } from '../shared/http-error';
 import { PreferencesForm } from '../shared/preferences-form/preferences-form';
 import { DEFAULT_PREFERENCES, PreferencesService, UserPreferences } from '../shared/preferences';
+import { USER_DATA_EXPORT_URL } from '../shared/user-data';
 import { DeleteAccount } from './delete-account/delete-account';
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -21,6 +22,7 @@ export class Settings {
   private readonly prefs = inject(PreferencesService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly exportUrl = USER_DATA_EXPORT_URL;
   protected readonly state = signal<LoadState>('loading');
   protected readonly submitting = signal(false);
   protected readonly error = signal('');

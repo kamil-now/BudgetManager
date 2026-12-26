@@ -10,6 +10,10 @@
   (submitted)="confirm()"
 >
   <p class="muted small">{{ 'deleteAccount.warning' | t }} {{ 'delete.cannotUndo' | t }}</p>
+  <p class="muted small">{{ 'deleteAccount.exportFirst' | t }}</p>
+  <div>
+    <a class="btn btn-secondary btn-sm" [href]="exportUrl" download>{{ 'settings.export' | t }}</a>
+  </div>
   <div class="field">
     <label for="da-password">{{ 'deleteAccount.password' | t }}</label>
     <div class="input">

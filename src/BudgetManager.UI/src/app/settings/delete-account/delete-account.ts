@@ -9,6 +9,7 @@ import { TranslatePipe } from '../../i18n/t.pipe';
 import { httpErrorMessage } from '../../shared/http-error';
 import { Modal } from '../../shared/modal';
 import { PreferencesService } from '../../shared/preferences';
+import { USER_DATA_EXPORT_URL } from '../../shared/user-data';
 
 @Component({
   selector: 'app-delete-account',
@@ -23,6 +24,7 @@ export class DeleteAccount {
 
   readonly closed = output<void>();
 
+  protected readonly exportUrl = USER_DATA_EXPORT_URL;
   protected readonly password = signal('');
   protected readonly submitting = signal(false);
   protected readonly error = signal('');

@@ -42,4 +42,21 @@ public class DeleteAccountTests(BrowserFixture browser) : PageTest(browser)
         await Page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("Wrong email or password.");
     }
+
+    [Fact]
+    public async Task DeleteAccount_WhenExportIsClicked_ShouldDownloadFile_And_KeepDialogOpen()
+    {
+        // Arrange
+        await Page.RegisterUserAsync();
+        await Page.GotoAsync("/settings");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Delete account…" }).ClickAsync();
+        var dialog = Page.GetByRole(AriaRole.Dialog, new() { Name = "Delete your account?" });
+
+        // Act
+        var download = await Page.RunAndWaitForDownloadAsync(() => dialog.GetByRole(AriaRole.Link, new() { Name = "Export data", Exact = true }).ClickAsync());
+
+        // Assert
+        download.SuggestedFilename.ShouldEndWith(".json");
+        await Expect(dialog).ToBeVisibleAsync();
+    }
 }

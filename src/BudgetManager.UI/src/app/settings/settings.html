@@ -28,6 +28,14 @@
         </div>
       </form>
 
+      <section class="card group" aria-labelledby="s-data">
+        <h2 class="section-title" id="s-data">{{ 'settings.data' | t }}</h2>
+        <p class="muted small">{{ 'settings.exportHint' | t }}</p>
+        <div>
+          <a class="btn btn-secondary btn-sm" [href]="exportUrl" download>{{ 'settings.export' | t }}</a>
+        </div>
+      </section>
+
       <section class="card group danger-zone" aria-labelledby="s-delete-account">
         <h2 class="section-title" id="s-delete-account">{{ 'settings.deleteAccount' | t }}</h2>
         <p class="muted small">{{ 'settings.deleteAccountHint' | t }}</p>
