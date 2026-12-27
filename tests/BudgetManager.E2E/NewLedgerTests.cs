@@ -40,6 +40,7 @@ public class NewLedgerTests(UserFixture fixture) : IClassFixture<UserFixture>
         await second.GetByLabel("Fund name").First.FillAsync("Emergency");
         await Continue.ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Add your accounts" })).ToBeVisibleAsync();
+        await Page.FillDefaultBalancesAsync();
         await Continue.ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Allocate your balances" })).ToBeVisibleAsync();
         await RestInto("EUR: Main budget / Savings").ClickAsync();
@@ -137,11 +138,8 @@ public class NewLedgerTests(UserFixture fixture) : IClassFixture<UserFixture>
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Set up your budgets" })).ToBeVisibleAsync();
         await Continue.ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Add your accounts" })).ToBeVisibleAsync();
-        if (accounts is not null)
-        {
-            await accounts();
-        }
-
+        accounts ??= Page.FillDefaultBalancesAsync;
+        await accounts();
         await Continue.ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Allocate your balances" })).ToBeVisibleAsync();
     }

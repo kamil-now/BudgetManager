@@ -50,6 +50,7 @@ public class PhoneSignUpTests(PhoneSignUpTests.PhoneFixture fixture) : IClassFix
         await Continue.ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Add your accounts" })).ToBeVisibleAsync();
         await Page.ExpectNoHorizontalScrollAsync();
+        await Page.FillDefaultBalancesAsync();
         await Continue.ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Allocate your balances" })).ToBeVisibleAsync();
         await Page.ExpectNoHorizontalScrollAsync();

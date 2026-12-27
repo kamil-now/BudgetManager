@@ -62,14 +62,9 @@ public static class PageExtensions
         await page.GetByRole(AriaRole.Button, new() { Name = "Continue" }).ClickAsync();
 
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Add your accounts" })).ToBeVisibleAsync();
-        if (zeroBalances)
+        if (!zeroBalances)
         {
-            var balances = page.Locator("input[id^=\"a-bal-\"]");
-            var count = await balances.CountAsync();
-            for (var i = 0; i < count; i++)
-            {
-                await balances.Nth(i).FillAsync("0");
-            }
+            await page.FillDefaultBalancesAsync();
         }
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Continue" }).ClickAsync();
@@ -91,6 +86,16 @@ public static class PageExtensions
         var email = await page.RegisterUserAsync();
         await page.CreateLedgerAsync(zeroBalances: zeroBalances);
         return email;
+    }
+
+    // One balance for each account of presets/new-ledger.en.json.
+    public static async Task FillDefaultBalancesAsync(this IPage page)
+    {
+        string[] balances = ["256", "2048", "4096"];
+        for (var i = 0; i < balances.Length; i++)
+        {
+            await page.Locator($"#a-bal-{i}").FillAsync(balances[i]);
+        }
     }
 
     // Splits the default 6,400.00 EUR of the wizard's allocate step between the funds of the main budget.

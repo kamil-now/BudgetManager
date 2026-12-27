@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, viewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { SessionService } from '../auth/session';
@@ -8,7 +8,7 @@ import { TranslatePipe } from '../i18n/t.pipe';
 import { InitialFundAmount } from '../shared/allocation-models';
 import { httpErrorMessage } from '../shared/http-error';
 import { LedgerService } from '../shared/ledger';
-import { CreateLedgerCommand } from '../shared/models';
+import { CreateLedgerCommand, LedgerDefaults } from '../shared/models';
 import { formatMoney, hasAtMostTwoDecimals } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 import { AllocateStep } from './allocate-step';
@@ -46,24 +46,7 @@ let fundSeq = 0;
 
 const blankFund = (name = ''): FundForm => ({ id: ++fundSeq, name });
 
-const defaultBudgets = (): BudgetForm[] => [
-  {
-    name: translate('wizard.default.budget'),
-    funds: [
-      translate('wizard.default.rent'),
-      translate('wizard.default.utilities'),
-      translate('wizard.default.food'),
-      translate('wizard.default.entertainment'),
-      translate('wizard.default.savings'),
-    ].map((name) => blankFund(name)),
-  },
-];
-
-const defaultAccounts = (currency: string): AccountForm[] => [
-  { name: translate('wizard.default.cash'), amount: 256, currency },
-  { name: translate('wizard.default.mainAccount'), amount: 2048, currency },
-  { name: translate('wizard.default.savingsAccount'), amount: 4096, currency },
-];
+const blankBudget = (): BudgetForm => ({ name: '', funds: [blankFund()] });
 
 const stepLabels: readonly TranslationKey[] = [
   'wizard.step.ledger',
@@ -101,18 +84,41 @@ export class NewLedger {
     this.session.signOut();
   }
 
-  protected readonly ledgerName = signal(translate('wizard.default.ledger'));
+  protected readonly loading = signal(true);
+  protected readonly ledgerName = signal('');
   private nameEdited = false;
 
-  protected readonly budgets = signal<BudgetForm[]>(defaultBudgets());
-  protected readonly accounts = signal<AccountForm[]>(defaultAccounts(this.defaultCurrency));
+  protected readonly budgets = signal<BudgetForm[]>([blankBudget()]);
+  protected readonly accounts = signal<AccountForm[]>([this.blankAccount()]);
+  private readonly balanceInputs = viewChildren<ElementRef<HTMLInputElement>>('balanceInput');
   protected readonly plans = signal<AllocationPlan[]>([]);
 
   constructor() {
     this.ledgers.refreshLedgers();
+    this.ledgers.getDefaults().subscribe({
+      next: (defaults) => this.applyDefaults(defaults),
+      error: () => this.loading.set(false),
+    });
     effect(() => {
       if (this.hasLedgers() && !this.nameEdited) this.ledgerName.set('');
     });
+  }
+
+  private applyDefaults(defaults: LedgerDefaults): void {
+    if (!this.hasLedgers()) this.ledgerName.set(defaults.name);
+    if (defaults.budgets.length > 0) {
+      this.budgets.set(
+        defaults.budgets.map((b) => ({ name: b.name, funds: b.funds.map((f) => blankFund(f)) })),
+      );
+    }
+    if (defaults.accounts.length > 0) {
+      this.accounts.set(defaults.accounts.map((name) => this.blankAccount(name)));
+    }
+    this.loading.set(false);
+  }
+
+  private blankAccount(name = ''): AccountForm {
+    return { name, amount: null, currency: this.defaultCurrency };
   }
 
   protected setLedgerName(name: string): void {
@@ -150,8 +156,7 @@ export class NewLedger {
   }
 
   protected addBudget(): void {
-    const funds = [blankFund()];
-    this.budgets.update((list) => [...list, { name: '', funds }]);
+    this.budgets.update((list) => [...list, blankBudget()]);
   }
 
   protected removeBudget(index: number): void {
@@ -173,10 +178,7 @@ export class NewLedger {
   }
 
   protected addAccount(): void {
-    this.accounts.update((list) => [
-      ...list,
-      { name: '', amount: 0, currency: this.defaultCurrency },
-    ]);
+    this.accounts.update((list) => [...list, this.blankAccount()]);
   }
 
   protected removeAccount(index: number): void {
@@ -203,7 +205,10 @@ export class NewLedger {
     }
     if (step === 3) {
       if (this.accounts().some((a) => !a.name.trim())) return translate('wizard.err.accountName');
-      if (this.accounts().some((a) => a.amount === null || !hasAtMostTwoDecimals(a.amount))) {
+      if (this.balanceInputs().some((input) => input.nativeElement.validity.badInput)) {
+        return translate('account.invalidBalance');
+      }
+      if (this.accounts().some((a) => a.amount !== null && !hasAtMostTwoDecimals(a.amount))) {
         return translate('wizard.err.accountBalance');
       }
       return '';

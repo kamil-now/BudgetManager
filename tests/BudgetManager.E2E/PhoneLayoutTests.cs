@@ -16,6 +16,7 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : ICl
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Set up your budgets" })).ToBeVisibleAsync();
             await page.GetByRole(AriaRole.Button, new() { Name = "Continue" }).ClickAsync();
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Add your accounts" })).ToBeVisibleAsync();
+            await page.FillDefaultBalancesAsync();
             await page.GetByRole(AriaRole.Button, new() { Name = "Continue" }).ClickAsync();
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Allocate your balances" })).ToBeVisibleAsync();
             await page.AllocateDefaultBalancesAsync();

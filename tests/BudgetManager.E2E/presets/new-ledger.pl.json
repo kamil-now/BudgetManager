@@ -1,0 +1,7 @@
+{
+  "name": "Domyślna księga",
+  "budgets": [
+    { "name": "Budżet główny", "funds": ["Czynsz", "Media", "Jedzenie", "Rozrywka", "Oszczędności"] }
+  ],
+  "accounts": ["Gotówka", "Konto główne", "Konto oszczędnościowe"]
+}

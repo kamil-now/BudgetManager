@@ -6,6 +6,7 @@ import {
   AllocationTemplateDTO,
   CreateAllocationTemplateBody,
   CreateLedgerCommand,
+  LedgerDefaults,
   LedgerDTO,
   LedgerListItem,
   LedgerStatisticsDTO,
@@ -67,6 +68,10 @@ export class LedgerService {
 
   listLedgers(): Observable<LedgerListItem[]> {
     return this.http.get<LedgerListItem[]>('/api/ledgers');
+  }
+
+  getDefaults(): Observable<LedgerDefaults> {
+    return this.http.get<LedgerDefaults>('/api/ledgers/defaults');
   }
 
   ensureLedgerSelected(): Observable<string | null> {

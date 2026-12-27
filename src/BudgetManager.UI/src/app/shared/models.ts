@@ -151,6 +151,12 @@ export interface CreateBudgetInput {
   funds: CreateFundInput[];
 }
 
+export interface LedgerDefaults {
+  name: string;
+  budgets: { name: string; funds: string[] }[];
+  accounts: string[];
+}
+
 export interface CreateLedgerCommand {
   name: string;
   budgets: CreateBudgetInput[];

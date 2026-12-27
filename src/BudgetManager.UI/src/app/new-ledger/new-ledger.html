@@ -69,19 +69,23 @@
               <span class="chip chip--accent">{{ 'wizard.stepOf' | t: { n: 1, total: lastStep() } }}</span>
             </div>
             <p class="muted small intro">{{ 'wizard.intro1' | t }}</p>
-            <div class="field">
-              <label for="l-name">{{ 'common.name' | t }}</label>
-              <div class="input">
-                <input
-                  id="l-name"
-                  autocomplete="off"
-                  [placeholder]="'wizard.namePlaceholder' | t"
-                  [maxLength]="maxNameLength"
-                  [ngModel]="ledgerName()"
-                  (ngModelChange)="setLedgerName($event)"
-                />
+            @if (loading()) {
+              <p class="muted small" role="status">{{ 'wizard.loading' | t }}</p>
+            } @else {
+              <div class="field">
+                <label for="l-name">{{ 'common.name' | t }}</label>
+                <div class="input">
+                  <input
+                    id="l-name"
+                    autocomplete="off"
+                    [placeholder]="'wizard.namePlaceholder' | t"
+                    [maxLength]="maxNameLength"
+                    [ngModel]="ledgerName()"
+                    (ngModelChange)="setLedgerName($event)"
+                  />
+                </div>
               </div>
-            </div>
+            }
           </section>
         }
         @case (2) {
@@ -225,6 +229,7 @@
                         </optgroup>
                       </select>
                       <input
+                        #balanceInput
                         [id]="'a-bal-' + i"
                         class="num-in"
                         type="number"
@@ -283,7 +288,7 @@
             {{ 'wizard.back' | t }}
           </button>
         }
-        <button type="button" class="btn btn-primary" [disabled]="submitting()" (click)="next()">
+        <button type="button" class="btn btn-primary" [disabled]="loading() || submitting()" (click)="next()">
           @if (step() < lastStep()) {
             {{ 'wizard.continue' | t }}
             <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">

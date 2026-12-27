@@ -15,9 +15,9 @@ namespace BudgetManager.IntegrationTests.Application;
 public class CreateLedgerTests(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task CreateLedger_WithWizardDefaults_ShouldCreateBudgetFundsAndAccounts()
+    public async Task CreateLedger_WhenBudgetsAccountsAndInitialAmountsAreGiven_ShouldCreateBudgetFundsAndAccounts()
     {
-        // Arrange — the exact funds/accounts the new-ledger wizard pre-fills and POSTs.
+        // Arrange
         await MockAuthenticatedUserAsync();
         var command = new CreateLedgerCommand(
           "Default Ledger",

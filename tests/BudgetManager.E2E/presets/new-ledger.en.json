@@ -1,0 +1,20 @@
+{
+  "name": "Default Ledger",
+  "budgets": [
+    {
+      "name": "Main budget",
+      "funds": [
+        "Rent",
+        "Utilities",
+        "Food",
+        "Entertainment",
+        "Savings"
+      ]
+    }
+  ],
+  "accounts": [
+    "Cash",
+    "Main Account",
+    "Savings Account"
+  ]
+}
