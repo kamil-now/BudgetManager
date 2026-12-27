@@ -39,6 +39,16 @@ export class UiState {
     });
   }
 
+  clear(): void {
+    try {
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith(this.prefix))
+        .forEach((key) => localStorage.removeItem(key));
+    } catch {
+      // storage unavailable; nothing stored to clear
+    }
+  }
+
   read<T>(key: string): T | null {
     try {
       const text = localStorage.getItem(this.prefix + key);

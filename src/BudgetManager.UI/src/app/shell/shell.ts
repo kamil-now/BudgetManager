@@ -17,11 +17,14 @@ import { AuthService } from '../auth/auth';
 import { SessionService } from '../auth/session';
 import { ConfirmDelete } from '../dashboard/confirm-delete/confirm-delete';
 import { ConfirmDeleteBudget } from '../dashboard/confirm-delete-budget/confirm-delete-budget';
+import { DemoService } from '../demo/demo';
+import { SwitchProfile } from '../demo/switch-profile/switch-profile';
 import { Exchange } from '../exchange/exchange';
-import { TranslationKey, translate } from '../i18n/i18n';
+import { TranslationKey, currentLocale, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { NewBudget } from '../new-budget/new-budget';
 import { NewTransaction } from '../new-transaction/new-transaction';
+import { formatDate, toIso } from '../shared/date';
 import { LedgerService } from '../shared/ledger';
 import { LedgerStore } from '../shared/ledger-store';
 import { MenuButton, MenuEntry } from '../shared/menu-button';
@@ -60,6 +63,7 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
+    SwitchProfile,
     TranslatePipe,
     Transfer,
   ],
@@ -84,6 +88,15 @@ export class Shell {
     translate('theme.current', { theme: translate(themeNames[this.theme()]) }),
   );
   protected readonly menuOpen = signal(false);
+  protected readonly switchingProfile = signal(false);
+  protected readonly demo = inject(DemoService).demo;
+  protected readonly demoEnd = computed(() => {
+    const expiresAt = this.demo()?.expiresAt;
+    if (!expiresAt) return null;
+    const end = new Date(expiresAt);
+    const day = formatDate(toIso(end.toLocaleDateString('sv-SE')));
+    return `${day}, ${end.toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })}`;
+  });
 
   protected readonly ledgers = computed(() => {
     const current = this.ledger.currentLedgerId();

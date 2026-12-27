@@ -59,7 +59,10 @@ export class Login {
     this.submitting.set(true);
 
     this.auth.login(this.draft.email().trim(), this.draft.password(), this.draft.rememberMe()).subscribe({
-      next: () => this.enter(),
+      next: () => {
+        this.draft.reset();
+        this.session.enter();
+      },
       error: (response) => {
         this.submitting.set(false);
         this.error.set(
@@ -84,16 +87,10 @@ export class Login {
     this.starting.set(true);
 
     this.demo.start(this.draft.language()).subscribe({
-      next: () => this.enter(),
       error: (response) => {
         this.starting.set(false);
         this.error.set(translate(response.status === 429 ? 'login.demoLimit' : 'login.demoFallback'));
       },
     });
-  }
-
-  private enter(): void {
-    this.draft.reset();
-    this.session.enter();
   }
 }

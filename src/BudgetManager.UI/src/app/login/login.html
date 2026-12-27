@@ -37,6 +37,18 @@
   </svg>
 </button>
 
+<select
+  class="language"
+  [attr.aria-label]="'settings.language' | t"
+  [disabled]="busy()"
+  [ngModel]="draft.language()"
+  (ngModelChange)="changeLanguage($event)"
+>
+  @for (option of languages; track option.value) {
+    <option [value]="option.value" [attr.lang]="option.value">{{ option.name }}</option>
+  }
+</select>
+
 <main class="card">
   <div class="head">
     <h1>{{ 'login.title' | t }}</h1>
@@ -131,22 +143,6 @@
   <button type="button" class="demo" [disabled]="busy()" (click)="startDemo()">
     {{ (starting() ? 'login.demoStarting' : 'login.demo') | t }}
   </button>
-
-  <div class="field language">
-    <label for="language">{{ 'settings.language' | t }}</label>
-    <div class="input">
-      <select
-        id="language"
-        [disabled]="busy()"
-        [ngModel]="draft.language()"
-        (ngModelChange)="changeLanguage($event)"
-      >
-        @for (option of languages; track option.value) {
-          <option [value]="option.value" [attr.lang]="option.value">{{ option.name }}</option>
-        }
-      </select>
-    </div>
-  </div>
 
   <p class="foot">
     {{ 'login.noAccount' | t }} <a class="link" routerLink="/register">{{ 'login.createOne' | t }}</a>

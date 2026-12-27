@@ -131,7 +131,7 @@ export class TransactionsPanel {
   );
   protected readonly searchText = this.uiState.persisted('tx.search', '', asString);
   private readonly search = signal(this.searchText().trim());
-  protected readonly showDays = this.uiState.persisted('tx.showDays', true, (raw) =>
+  protected readonly showDays = this.uiState.persisted('tx.showDays', false, (raw) =>
     typeof raw === 'boolean' ? raw : undefined,
   );
 

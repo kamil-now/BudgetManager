@@ -11,6 +11,7 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from './auth/auth';
 import { authInterceptor } from './auth/auth.interceptor';
 import { routes } from './app.routes';
+import { DemoService } from './demo/demo';
 import { PreferencesService } from './shared/preferences';
 
 export const appConfig: ApplicationConfig = {
@@ -22,7 +23,12 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor])),
     provideAppInitializer(() => {
       const preferences = inject(PreferencesService);
-      return firstValueFrom(inject(AuthService).load()).then(() => preferences.refresh());
+      const auth = inject(AuthService);
+      const demo = inject(DemoService);
+      return firstValueFrom(auth.load()).then(() => {
+        preferences.refresh();
+        return auth.isAuthenticated ? firstValueFrom(demo.load()) : undefined;
+      });
     }),
   ],
 };

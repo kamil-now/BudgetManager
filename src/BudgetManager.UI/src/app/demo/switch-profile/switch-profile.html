@@ -1,0 +1,27 @@
+<app-modal
+  size="sm"
+  [hideSubmit]="true"
+  [title]="'demo.switch' | t"
+  [submitting]="switching()"
+  [error]="error()"
+  (closed)="closed.emit()"
+>
+  <ul class="profiles">
+    @for (user of demo()?.users; track user.userId) {
+      @let current = user.userId === demo()?.currentUserId;
+      <li>
+        <button
+          type="button"
+          class="profile"
+          [attr.aria-current]="current ? 'true' : null"
+          [disabled]="switching() || current"
+          (click)="pick(user.userId)"
+        >
+          <span class="title">{{ user.title }}</span>
+          <span class="small">{{ user.description }}</span>
+          <span class="tiny muted">{{ 'demo.aiNote' | t }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+</app-modal>

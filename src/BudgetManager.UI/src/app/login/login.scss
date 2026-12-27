@@ -25,5 +25,33 @@ button.demo {
 }
 
 .language {
-  margin-top: 16px;
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top, 0px));
+  right: calc(max(16px, env(safe-area-inset-right, 0px)) + 38px + 8px);
+  z-index: 20;
+  height: 38px;
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field) var(--select-chevron) no-repeat right 8px center / 16px 16px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  appearance: none;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+@media (max-height: 640px) {
+  :host {
+    padding-top: 70px;
+  }
 }

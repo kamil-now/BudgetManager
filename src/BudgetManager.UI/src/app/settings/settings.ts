@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { DemoService } from '../demo/demo';
 import { translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { httpErrorMessage } from '../shared/http-error';
@@ -24,6 +25,7 @@ export class Settings {
   private readonly userData = inject(UserDataService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly demo = inject(DemoService).demo;
   protected readonly exportUrl = USER_DATA_EXPORT_URL;
   protected readonly state = signal<LoadState>('loading');
   protected readonly submitting = signal(false);

@@ -34,18 +34,22 @@
         <div>
           <a class="btn btn-secondary btn-sm" [href]="exportUrl" download>{{ 'settings.export' | t }}</a>
         </div>
-        <app-import-data (imported)="showImported()" />
+        @if (!demo()) {
+          <app-import-data (imported)="showImported()" />
+        }
       </section>
 
-      <section class="card group danger-zone" aria-labelledby="s-delete-account">
-        <h2 class="section-title" id="s-delete-account">{{ 'settings.deleteAccount' | t }}</h2>
-        <p class="muted small">{{ 'settings.deleteAccountHint' | t }}</p>
-        <div>
-          <button type="button" class="btn btn-danger btn-sm" (click)="deletingAccount.set(true)">
-            {{ 'settings.deleteAccountOpen' | t }}
-          </button>
-        </div>
-      </section>
+      @if (!demo()) {
+        <section class="card group danger-zone" aria-labelledby="s-delete-account">
+          <h2 class="section-title" id="s-delete-account">{{ 'settings.deleteAccount' | t }}</h2>
+          <p class="muted small">{{ 'settings.deleteAccountHint' | t }}</p>
+          <div>
+            <button type="button" class="btn btn-danger btn-sm" (click)="deletingAccount.set(true)">
+              {{ 'settings.deleteAccountOpen' | t }}
+            </button>
+          </div>
+        </section>
+      }
     </div>
 
     @if (deletingAccount()) {

@@ -82,7 +82,9 @@
         <span class="avatar" aria-hidden="true">{{ initials() }}</span>
         <div class="user-text">
           <div class="small name">{{ user()?.name }}</div>
-          <div class="tiny muted email">{{ user()?.email }}</div>
+          @if (!demo()) {
+            <div class="tiny muted email">{{ user()?.email }}</div>
+          }
         </div>
       </div>
       <button type="button" class="btn-icon" [attr.aria-label]="'shell.signOut' | t" (click)="signOut()">
@@ -92,6 +94,15 @@
           <path d="M21 12H9" />
         </svg>
       </button>
+      @if (demo()) {
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm switch-profile"
+          (click)="switchingProfile.set(true)"
+        >
+          {{ 'demo.switch' | t }}
+        </button>
+      }
     </div>
   </aside>
   @if (menuOpen()) {
@@ -103,6 +114,9 @@
     ></button>
   }
   <div class="main">
+    @if (demoEnd(); as time) {
+      <p class="demo-banner small" role="status">{{ 'shell.demoBanner' | t: { time } }}</p>
+    }
     <header class="topbar">
       <button
         type="button"
@@ -171,6 +185,10 @@
     </main>
   </div>
 </div>
+
+@if (switchingProfile()) {
+  <app-switch-profile (closed)="switchingProfile.set(false)" />
+}
 
 @let active = ui.active();
 <app-new-transaction
