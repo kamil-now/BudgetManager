@@ -33,6 +33,11 @@ public interface IRepository
     Task ImportCurrentUserDataAsync(UserData data, CancellationToken cancellationToken);
 
     Task<SessionDTO?> TryLoginAsync(LoginCommand command, CancellationToken cancellationToken);
+    Task<SessionDTO> CreateDemoAsync(DemoData demo, CancellationToken cancellationToken);
+    Task<DemoDTO?> TryGetCurrentDemoAsync(CancellationToken cancellationToken);
+    Task<CurrentUserDTO> SwitchDemoUserAsync(SwitchDemoUserCommand command, CancellationToken cancellationToken);
+    Task<Guid?> TryGetDemoIdAsync(Guid userId, CancellationToken cancellationToken);
+    Task DeleteExpiredDemosAsync(CancellationToken cancellationToken);
     Task LogoutAsync(LogoutCommand command, CancellationToken cancellationToken);
 
     Task MoveAccountAsync(MoveAccountCommand command, CancellationToken cancellationToken);

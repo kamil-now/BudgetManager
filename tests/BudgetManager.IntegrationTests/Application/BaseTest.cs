@@ -46,6 +46,23 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
         return userId;
     }
 
+    /// <summary>
+    /// Starts a demo from the shipped file and signs in as its first user.
+    /// </summary>
+    protected async Task<SessionDTO> StartDemoAsync()
+    {
+        MockUnauthenticatedUser();
+        var session = await Mediator.Send(new StartDemoCommand("en"));
+        MockCurrentUserService.SignInAs(session.UserId);
+        return session;
+    }
+
+    protected async Task<Guid[]> DemoUserIdsAsync(Guid demoUserId)
+    {
+        var demoId = await DbContext.DemoUsers.AsNoTracking().Where(x => x.UserId == demoUserId).Select(x => x.DemoId).SingleAsync();
+        return await DbContext.DemoUsers.AsNoTracking().Where(x => x.DemoId == demoId).OrderBy(x => x.Sequence).Select(x => x.UserId).ToArrayAsync();
+    }
+
     protected void MockUnauthenticatedUser()
     {
         MockCurrentUserService.MockUserId = null;

@@ -291,15 +291,7 @@ public sealed class Repository(
             throw new ValidationException("Password is incorrect.");
         }
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-
-        // Transfers go first: their Restrict keys block the cascade that deletes the rest of the user's data.
-        await dbContext.AccountTransfers
-            .Where(x => x.Expense.Account.Ledger.OwnerId == user.Id)
-            .ExecuteDeleteAsync(cancellationToken);
-        await dbContext.Users.Where(x => x.Id == user.Id).ExecuteDeleteAsync(cancellationToken);
-
-        await transaction.CommitAsync(cancellationToken);
+        await DeleteUsersAsync([user.Id], cancellationToken);
     }
 
     public async Task<SessionDTO?> TryLoginAsync(LoginCommand command, CancellationToken cancellationToken)
@@ -318,8 +310,6 @@ public sealed class Repository(
             return null;
         }
         var now = DateTimeOffset.UtcNow;
-        var token = sessionTokenGenerator.Generate();
-        var expiresAt = now + sessionTokenGenerator.Lifetime;
 
         var openSessions = await dbContext.Sessions
             .Where(x => x.UserId == user.Id && x.ExpiresAt <= now)
@@ -327,18 +317,11 @@ public sealed class Repository(
 
         dbContext.RemoveRange(openSessions);
 
-        var newSession = new Session
-        {
-            UserId = user.Id,
-            TokenHash = sessionTokenGenerator.Hash(token),
-            ExpiresAt = expiresAt,
-        };
-
-        dbContext.Add(newSession);
+        var session = AddSession(user, now + sessionTokenGenerator.Lifetime);
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return new SessionDTO(token, expiresAt, user.Id, ToCurrentUser(user));
+        return session;
     }
 
     public async Task LogoutAsync(LogoutCommand command, CancellationToken cancellationToken)
@@ -350,9 +333,87 @@ public sealed class Repository(
             return;
         }
 
+        var demoId = await TryGetDemoIdAsync(session.UserId, cancellationToken);
+        if (demoId is not null)
+        {
+            var demoUserIds = await dbContext.DemoUsers.Where(x => x.DemoId == demoId).Select(x => x.UserId).ToArrayAsync(cancellationToken);
+            await DeleteUsersAsync(demoUserIds, cancellationToken);
+            return;
+        }
+
         dbContext.Remove(session);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<SessionDTO> CreateDemoAsync(DemoData demo, CancellationToken cancellationToken)
+    {
+        foreach (var item in demo.Users)
+        {
+            dbContext.Add(item.User);
+            dbContext.Add(item.Demo);
+            dbContext.AddRange(item.Ledgers);
+            dbContext.AddRange(item.Transfers);
+            dbContext.AddRange(item.Allocations);
+        }
+
+        var first = demo.Users.First();
+        var session = AddSession(first.User, first.Demo.ExpiresAt);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return session;
+    }
+
+    public async Task<DemoDTO?> TryGetCurrentDemoAsync(CancellationToken cancellationToken)
+    {
+        var demoId = await TryGetDemoIdAsync(currentUser.UserId, cancellationToken);
+        if (demoId is null)
+        {
+            return null;
+        }
+
+        var users = await dbContext.DemoUsers
+            .Where(x => x.DemoId == demoId)
+            .OrderBy(x => x.Sequence)
+            .Select(x => new { x.UserId, x.User.Name, x.Description, x.ExpiresAt })
+            .ToArrayAsync(cancellationToken);
+
+        return new DemoDTO(
+            users[0].ExpiresAt,
+            currentUser.UserId,
+            [.. users.Select(x => new DemoDTO.User(x.UserId, x.Name!, x.Description))]);
+    }
+
+    public async Task<CurrentUserDTO> SwitchDemoUserAsync(SwitchDemoUserCommand command, CancellationToken cancellationToken)
+    {
+        var target = await dbContext.Users.SingleAsync(x => x.Id == command.UserId, cancellationToken);
+
+        // Nobody knows the password of a demo user, so its one session is the only way in.
+        var session = await dbContext.Sessions.SingleAsync(x => x.UserId == currentUser.UserId, cancellationToken);
+        session.UserId = target.Id;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return ToCurrentUser(target);
+    }
+
+    public async Task<Guid?> TryGetDemoIdAsync(Guid userId, CancellationToken cancellationToken)
+        => await dbContext.DemoUsers.Where(x => x.UserId == userId).Select(x => (Guid?)x.DemoId).SingleOrDefaultAsync(cancellationToken);
+
+    public async Task DeleteExpiredDemosAsync(CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var demos = await dbContext.DemoUsers
+            .Where(x => x.ExpiresAt <= now)
+            .GroupBy(x => x.DemoId)
+            .Select(x => x.Select(d => d.UserId).ToArray())
+            .ToArrayAsync(cancellationToken);
+
+        foreach (var userIds in demos)
+        {
+            await DeleteUsersAsync(userIds, cancellationToken);
+        }
     }
 
     public async Task MoveAccountAsync(MoveAccountCommand command, CancellationToken cancellationToken)
@@ -1140,6 +1201,32 @@ public sealed class Repository(
             .ToArrayAsync(cancellationToken);
 
         return (user.Name, user.Email, new UserData(user.Preferences, ledgers, transfers, allocations));
+    }
+
+    private SessionDTO AddSession(User user, DateTimeOffset expiresAt)
+    {
+        var token = sessionTokenGenerator.Generate();
+        dbContext.Add(new Session
+        {
+            UserId = user.Id,
+            TokenHash = sessionTokenGenerator.Hash(token),
+            ExpiresAt = expiresAt,
+        });
+
+        return new SessionDTO(token, expiresAt, user.Id, ToCurrentUser(user));
+    }
+
+    private async Task DeleteUsersAsync(Guid[] userIds, CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        // Transfers go first: their Restrict keys block the cascade that deletes the rest of the users' data.
+        await dbContext.AccountTransfers
+            .Where(x => userIds.Contains(x.Expense.Account.Ledger.OwnerId))
+            .ExecuteDeleteAsync(cancellationToken);
+        await dbContext.Users.Where(x => userIds.Contains(x.Id)).ExecuteDeleteAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static CurrentUserDTO ToCurrentUser(User user) => new(user.Name ?? user.Email, user.Email);

@@ -45,6 +45,17 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
     }
 
     [Fact]
+    public async Task ImportUserData_WhenUserIsDemoUser_ShouldThrowAuthorizationException()
+    {
+        // Arrange
+        await StartDemoAsync();
+        var command = new ImportUserDataCommand(1, JsonDocument.Parse("{}").RootElement);
+
+        // Act & Assert
+        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(command));
+    }
+
+    [Fact]
     public async Task ImportUserData_WhenAllocationHasOnlyFixedSteps_ShouldRestoreIt()
     {
         // Arrange

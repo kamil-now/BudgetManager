@@ -73,8 +73,6 @@ export const pl: Record<TranslationKey, string> = {
   'shell.menu': 'Menu',
   'shell.new': 'Nowy',
   'shell.allLedgers': 'Wszystkie księgi',
-  'shell.demoBanner':
-    'To jest wersja demo. Twoje zmiany widzisz tylko Ty, a to konto ze wszystkimi danymi zostanie usunięte po {time}.',
   'new.transfer': 'Przelew',
   'new.exchange': 'Wymiana',
   'new.allocate': 'Przydział',
@@ -428,8 +426,6 @@ export const pl: Record<TranslationKey, string> = {
   'login.fallback': 'Nie udało się zalogować. Spróbuj ponownie.',
   'login.demo': 'Wypróbuj demo',
   'login.demoStarting': 'Przygotowywanie demo…',
-  'login.demoLimit': 'Zbyt wiele wersji demo uruchomiono z tego adresu. Spróbuj później.',
-  'login.demoFallback': 'Nie udało się uruchomić demo. Spróbuj ponownie.',
   'register.title': 'Załóż konto',
   'register.sub': 'Zacznij śledzić swój budżet.',
   'register.name': 'Imię',

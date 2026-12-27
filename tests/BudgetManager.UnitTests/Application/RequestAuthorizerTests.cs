@@ -21,6 +21,16 @@ public class RequestAuthorizerTests
         IEnumerable<Resource> IRequiresAccess.Resources => [];
     }
 
+    private record BlockDemoUserRequest : IRequiresAccess, IBlockDemoUser
+    {
+        IEnumerable<Resource> IRequiresAccess.Resources => [];
+    }
+
+    private record DemoUserRequest(Guid UserId) : IRequiresAccess
+    {
+        IEnumerable<Resource> IRequiresAccess.Resources => [Resource.DemoUser(UserId)];
+    }
+
     private record AccountRequest(params Guid[] AccountIds) : IRequiresAccess
     {
         IEnumerable<Resource> IRequiresAccess.Resources => [.. AccountIds.Select(Resource.Of<Account>)];
@@ -140,6 +150,67 @@ public class RequestAuthorizerTests
 
         // Assert
         await repository.Received(1).TryGetOwnerIdAsync(userId, Arg.Any<Expression<Func<User, Guid>>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AuthorizeAsync_WhenDemoUserSendsBlockDemoUserRequest_ShouldThrowAuthorizationException()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var authorizer = CreateAuthorizer(userId, out var repository);
+        repository.TryGetDemoIdAsync(userId, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+
+        // Act & Assert
+        await Should.ThrowAsync<AuthorizationException>(() => authorizer.AuthorizeAsync(new BlockDemoUserRequest(), default));
+    }
+
+    [Fact]
+    public async Task AuthorizeAsync_WhenRealUserSendsBlockDemoUserRequest_ShouldNotThrow()
+    {
+        // Arrange
+        var authorizer = CreateAuthorizer(Guid.NewGuid(), out _);
+
+        // Act & Assert
+        await Should.NotThrowAsync(() => authorizer.AuthorizeAsync(new BlockDemoUserRequest(), default));
+    }
+
+    [Fact]
+    public async Task AuthorizeAsync_WhenResourceIsUserOfAnotherDemo_ShouldThrowAuthorizationException()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var otherId = Guid.NewGuid();
+        var authorizer = CreateAuthorizer(userId, out var repository);
+        repository.TryGetDemoIdAsync(userId, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+        repository.TryGetDemoIdAsync(otherId, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+
+        // Act & Assert
+        await Should.ThrowAsync<AuthorizationException>(() => authorizer.AuthorizeAsync(new DemoUserRequest(otherId), default));
+    }
+
+    [Fact]
+    public async Task AuthorizeAsync_WhenResourceIsUserOfTheCallersDemo_ShouldNotThrow()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var otherId = Guid.NewGuid();
+        var demoId = Guid.NewGuid();
+        var authorizer = CreateAuthorizer(userId, out var repository);
+        repository.TryGetDemoIdAsync(userId, Arg.Any<CancellationToken>()).Returns(demoId);
+        repository.TryGetDemoIdAsync(otherId, Arg.Any<CancellationToken>()).Returns(demoId);
+
+        // Act & Assert
+        await Should.NotThrowAsync(() => authorizer.AuthorizeAsync(new DemoUserRequest(otherId), default));
+    }
+
+    [Fact]
+    public async Task AuthorizeAsync_WhenCallerAndResourceUserAreBothReal_ShouldThrowAuthorizationException()
+    {
+        // Arrange
+        var authorizer = CreateAuthorizer(Guid.NewGuid(), out _);
+
+        // Act & Assert
+        await Should.ThrowAsync<AuthorizationException>(() => authorizer.AuthorizeAsync(new DemoUserRequest(Guid.NewGuid()), default));
     }
 
     private static RequestAuthorizer CreateAuthorizer(Guid? userId, out IRepository repository)

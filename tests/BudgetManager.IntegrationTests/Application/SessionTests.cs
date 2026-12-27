@@ -126,6 +126,37 @@ public class SessionTests(ITestOutputHelper testOutputHelper, ApplicationFixture
     }
 
     [Fact]
+    public async Task Logout_WhenSessionIsOfDemoUser_ShouldDeleteEveryUserOfTheDemo()
+    {
+        // Arrange
+        var session = await StartDemoAsync();
+        var userIds = await DemoUserIdsAsync(session.UserId);
+
+        // Act
+        await Mediator.Send(new LogoutCommand(session.Token));
+
+        // Assert
+        (await DbContext.Users.AsNoTracking().CountAsync(x => userIds.Contains(x.Id))).ShouldBe(0);
+        (await DbContext.DemoUsers.AsNoTracking().CountAsync(x => userIds.Contains(x.UserId))).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Logout_WhenSessionIsOfDemoUser_ShouldKeepAnotherDemo()
+    {
+        // Arrange
+        var other = await StartDemoAsync();
+        var otherUserIds = await DemoUserIdsAsync(other.UserId);
+        var session = await StartDemoAsync();
+
+        // Act
+        await Mediator.Send(new LogoutCommand(session.Token));
+
+        // Assert
+        (await DbContext.Users.AsNoTracking().CountAsync(x => otherUserIds.Contains(x.Id))).ShouldBe(otherUserIds.Length);
+        (await DbContext.Sessions.AsNoTracking().AnyAsync(x => x.UserId == other.UserId)).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Logout_WhenTokenIsEmpty_ShouldThrowValidationException()
     {
         // Act & Assert

@@ -25,7 +25,6 @@ export class Login {
 
   protected readonly showPassword = signal(false);
   protected readonly submitting = signal(false);
-  protected readonly demoStarting = signal(false);
   protected readonly error = signal('');
 
   protected email = '';
@@ -61,25 +60,6 @@ export class Login {
                 : 'login.fallback',
           ),
         );
-      },
-    });
-  }
-
-  protected startDemo(): void {
-    if (this.submitting()) {
-      return;
-    }
-
-    this.error.set('');
-    this.submitting.set(true);
-    this.demoStarting.set(true);
-
-    this.auth.demo().subscribe({
-      next: () => this.session.enter(),
-      error: (response) => {
-        this.submitting.set(false);
-        this.demoStarting.set(false);
-        this.error.set(translate(response.status === 429 ? 'login.demoLimit' : 'login.demoFallback'));
       },
     });
   }

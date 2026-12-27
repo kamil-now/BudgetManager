@@ -21,6 +21,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Allocation> Allocations { get; set; }
     public DbSet<AllocationStep> AllocationSteps { get; set; }
     public DbSet<Session> Sessions { get; set; }
+    public DbSet<DemoUser> DemoUsers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

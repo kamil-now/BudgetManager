@@ -248,9 +248,12 @@ public static class ValidationExtensions
         preferences.DateFormat.EnsureOneOf(["yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy", "MM/dd/yyyy"]);
         preferences.DefaultCurrency.EnsureValidCurrency();
         preferences.FavoriteCurrencies.EnsureValidFavoriteCurrencies();
-        preferences.Language.EnsureOneOf(["en", "pl"]);
+        preferences.Language.EnsureValidLanguage();
         preferences.Dashboard.EnsureValidDashboard();
     }
+
+    public static string EnsureValidLanguage(this string language, [CallerArgumentExpression(nameof(language))] string? paramName = null)
+        => language.EnsureOneOf(["en", "pl"], paramName);
 
     public static string NormalizeEmail(this string email)
      => email.Trim().ToLowerInvariant();

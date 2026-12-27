@@ -343,6 +343,50 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.ToTable("Budgets", (string)null);
                 });
 
+            modelBuilder.Entity("BudgetManager.Domain.Entities.DemoUser", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DemoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DemoId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Demo", (string)null);
+                });
+
             modelBuilder.Entity("BudgetManager.Domain.Entities.Fund", b =>
                 {
                     b.Property<Guid>("Id")
@@ -547,7 +591,7 @@ namespace BudgetManager.Infrastructure.Migrations
                         .IsRequired();
 
                     b.HasOne("BudgetManager.Domain.Entities.Fund", "Fund")
-                        .WithMany()
+                        .WithMany("Expenses")
                         .HasForeignKey("FundId")
                         .OnDelete(DeleteBehavior.SetNull);
 
@@ -678,6 +722,17 @@ namespace BudgetManager.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Ledger");
+                });
+
+            modelBuilder.Entity("BudgetManager.Domain.Entities.DemoUser", b =>
+                {
+                    b.HasOne("BudgetManager.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("BudgetManager.Domain.Entities.Fund", b =>
@@ -820,6 +875,8 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Navigation("AllocationSteps");
 
                     b.Navigation("AllocationTemplateSteps");
+
+                    b.Navigation("Expenses");
 
                     b.Navigation("Transactions");
                 });

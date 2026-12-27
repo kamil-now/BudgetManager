@@ -11,7 +11,7 @@ namespace BudgetManager.Application.Commands;
 /// <summary>
 /// <paramref name="Data"/> stays raw because <paramref name="FormatVersion"/> decides how it is read. Every released version stays readable.
 /// </summary>
-public record ImportUserDataCommand(int FormatVersion, JsonElement Data) : IRequest, IRequiresAccess
+public record ImportUserDataCommand(int FormatVersion, JsonElement Data) : IRequest, IRequiresAccess, IBlockDemoUser
 {
     IEnumerable<Resource> IRequiresAccess.Resources => [];
 }

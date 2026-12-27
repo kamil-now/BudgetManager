@@ -17,11 +17,17 @@ public class JsonPresets(IOptions<PresetsSettings> options) : IPresets
         TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { RefuseNullItems } },
     };
 
-    public async Task<LedgerDefaultsDTO> ReadLedgerDefaultsAsync(string language, CancellationToken cancellationToken)
+    public Task<LedgerDefaultsDTO> ReadLedgerDefaultsAsync(string language, CancellationToken cancellationToken)
+        => ReadAsync<LedgerDefaultsDTO>($"new-ledger.{language}.json", cancellationToken);
+
+    public Task<DemoUsersPreset> ReadDemoUsersAsync(string language, CancellationToken cancellationToken)
+        => ReadAsync<DemoUsersPreset>($"demo-users.{language}.json", cancellationToken);
+
+    private async Task<T> ReadAsync<T>(string fileName, CancellationToken cancellationToken)
     {
         var folder = options.Value.Path
             ?? throw new InvalidOperationException($"{PresetsSettings.SectionName}:Path is not set");
-        var file = Path.Combine(folder, $"new-ledger.{language}.json");
+        var file = Path.Combine(folder, fileName);
         if (!File.Exists(file))
         {
             throw new InvalidOperationException($"Preset file '{file}' does not exist");
@@ -30,7 +36,7 @@ public class JsonPresets(IOptions<PresetsSettings> options) : IPresets
         await using var stream = File.OpenRead(file);
         try
         {
-            return await JsonSerializer.DeserializeAsync<LedgerDefaultsDTO>(stream, JsonOptions, cancellationToken)
+            return await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions, cancellationToken)
                 ?? throw new InvalidOperationException($"Preset file '{file}' is empty");
         }
         catch (JsonException ex)

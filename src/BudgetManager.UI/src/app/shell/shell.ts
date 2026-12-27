@@ -18,7 +18,7 @@ import { SessionService } from '../auth/session';
 import { ConfirmDelete } from '../dashboard/confirm-delete/confirm-delete';
 import { ConfirmDeleteBudget } from '../dashboard/confirm-delete-budget/confirm-delete-budget';
 import { Exchange } from '../exchange/exchange';
-import { TranslationKey, currentLocale, translate } from '../i18n/i18n';
+import { TranslationKey, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { NewBudget } from '../new-budget/new-budget';
 import { NewTransaction } from '../new-transaction/new-transaction';
@@ -79,12 +79,6 @@ export class Shell {
 
   protected readonly user = this.auth.user;
   protected readonly initials = computed(() => initialsOf(this.user()?.name ?? ''));
-  protected readonly demoEndsAt = computed(() => {
-    const expiresAt = this.user()?.expiresAt;
-    return expiresAt
-      ? new Date(expiresAt).toLocaleString(currentLocale(), { dateStyle: 'medium', timeStyle: 'short' })
-      : null;
-  });
   protected readonly theme = this.prefs.theme;
   protected readonly themeLabel = computed(() =>
     translate('theme.current', { theme: translate(themeNames[this.theme()]) }),

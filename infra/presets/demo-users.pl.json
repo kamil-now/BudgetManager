@@ -1,0 +1,565 @@
+{
+  "currency": "PLN",
+  "favoriteCurrencies": ["PLN", "EUR", "USD"],
+  "dateFormat": "dd.MM.yyyy",
+  "months": 6,
+  "users": [
+    {
+      "title": "Jedna osoba z Sandomierza",
+      "description": "Praca na etacie, małe miasto. Jedna pensja podzielona na rachunki, codzienne wydatki i cele, takie jak wyjazd i nowy laptop.",
+      "ledgers": [
+        {
+          "name": "Dom",
+          "accounts": [
+            {"name": "Konto osobiste", "balance": 4000},
+            {"name": "Konto oszczędnościowe", "balance": 8000},
+            {"name": "Gotówka", "balance": 200}
+          ],
+          "budgets": [
+            {
+              "name": "Mieszkanie",
+              "funds": [
+                {"name": "Najem", "balance": 0},
+                {"name": "Czynsz administracyjny", "balance": 0},
+                {"name": "Prąd i gaz", "balance": 0},
+                {"name": "Internet i telefon", "balance": 0}
+              ]
+            },
+            {
+              "name": "Na co dzień",
+              "funds": [
+                {"name": "Jedzenie", "balance": 90},
+                {"name": "Samochód", "balance": 30},
+                {"name": "Zdrowie", "balance": 30},
+                {"name": "Ubrania", "balance": 0},
+                {"name": "Wyjścia", "balance": 0}
+              ]
+            },
+            {
+              "name": "Cele",
+              "funds": [
+                {"name": "Poduszka finansowa", "balance": 10050},
+                {"name": "Wyjazdy", "balance": 1200},
+                {"name": "Nowy laptop", "balance": 800}
+              ]
+            }
+          ],
+          "incomes": [
+            {"day": 1, "title": "Wynagrodzenie", "amount": 5200, "account": "Konto osobiste", "split": {"Najem": 1500, "Czynsz administracyjny": 450, "Prąd i gaz": 230, "Internet i telefon": 100, "Jedzenie": 1150, "Samochód": 350, "Zdrowie": 150, "Ubrania": 200, "Wyjścia": 400, "Wyjazdy": 200, "Nowy laptop": 200}, "rest": "Poduszka finansowa"}
+          ],
+          "expenses": [
+            {"day": 2, "title": "Czynsz najmu", "amount": 1500, "account": "Konto osobiste", "fund": "Najem"},
+            {"day": 4, "title": "Opłata administracyjna", "amount": 450, "account": "Konto osobiste", "fund": "Czynsz administracyjny"},
+            {"day": 6, "title": "Prąd i gaz", "amount": 230, "account": "Konto osobiste", "fund": "Prąd i gaz"},
+            {"day": 7, "title": "Internet i telefon", "amount": 100, "account": "Konto osobiste", "fund": "Internet i telefon"},
+            {"month": -5, "day": 3, "title": "Zakupy spożywcze", "amount": 226.32, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -5, "day": 11, "title": "Zakupy spożywcze", "amount": 264.96, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -5, "day": 15, "title": "Zakupy spożywcze", "amount": 189.89, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -5, "day": 26, "title": "Zakupy spożywcze", "amount": 231.84, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -5, "day": 26, "title": "Zakupy spożywcze", "amount": 190.99, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -4, "day": 5, "title": "Zakupy spożywcze", "amount": 287.04, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -4, "day": 8, "title": "Zakupy spożywcze", "amount": 205.71, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -4, "day": 19, "title": "Zakupy spożywcze", "amount": 251.16, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -4, "day": 21, "title": "Zakupy spożywcze", "amount": 206.91, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -4, "day": 28, "title": "Zakupy spożywcze", "amount": 245.18, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -3, "day": 2, "title": "Zakupy spożywcze", "amount": 211.65, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -3, "day": 12, "title": "Zakupy spożywcze", "amount": 258.4, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -3, "day": 14, "title": "Zakupy spożywcze", "amount": 212.88, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -3, "day": 24, "title": "Zakupy spożywcze", "amount": 252.25, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -3, "day": 28, "title": "Zakupy spożywcze", "amount": 295.32, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -2, "day": 6, "title": "Zakupy spożywcze", "amount": 224.6, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -2, "day": 7, "title": "Zakupy spożywcze", "amount": 185.02, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -2, "day": 17, "title": "Zakupy spożywcze", "amount": 219.25, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -2, "day": 23, "title": "Zakupy spożywcze", "amount": 256.68, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -2, "day": 28, "title": "Zakupy spożywcze", "amount": 183.95, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -1, "day": 1, "title": "Zakupy spożywcze", "amount": 202.93, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -1, "day": 10, "title": "Zakupy spożywcze", "amount": 240.46, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -1, "day": 16, "title": "Zakupy spożywcze", "amount": 281.52, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -1, "day": 25, "title": "Zakupy spożywcze", "amount": 201.76, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -1, "day": 27, "title": "Zakupy spożywcze", "amount": 246.33, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": 0, "day": 4, "title": "Zakupy spożywcze", "amount": 231.04, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": 0, "day": 9, "title": "Zakupy spożywcze", "amount": 270.48, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": 0, "day": 18, "title": "Zakupy spożywcze", "amount": 193.84, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": 0, "day": 22, "title": "Zakupy spożywcze", "amount": 236.67, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": 0, "day": 28, "title": "Zakupy spożywcze", "amount": 194.97, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -5, "day": 7, "title": "Paliwo", "amount": 172.27, "account": "Konto osobiste", "fund": "Samochód"},
+            {"month": -5, "day": 25, "title": "Paliwo", "amount": 202.23, "account": "Konto osobiste", "fund": "Samochód"},
+            {"month": -4, "day": 11, "title": "Paliwo", "amount": 175.77, "account": "Konto osobiste", "fund": "Samochód"},
+            {"month": -4, "day": 20, "title": "Paliwo", "amount": 149.73, "account": "Konto osobiste", "fund": "Samochód"},
+            {"month": -3, "day": 6, "title": "Paliwo", "amount": 164.22, "account": "Konto osobiste", "fund": "Samochód"},
+            {"month": -3, "day": 23, "title": "Paliwo", "amount": 192.78, "account": "Konto osobiste", "fund": "Samochód"},
+            {"month": -2, "day": 9, "title": "Paliwo", "amount": 185.22, "account": "Konto osobiste", "fund": "Samochód"},
+            {"month": -2, "day": 22, "title": "Paliwo", "amount": 157.78, "account": "Konto osobiste", "fund": "Samochód"},
+            {"month": -1, "day": 8, "title": "Paliwo", "amount": 154.56, "account": "Konto osobiste", "fund": "Samochód"},
+            {"month": -1, "day": 24, "title": "Paliwo", "amount": 181.44, "account": "Konto osobiste", "fund": "Samochód"},
+            {"month": 0, "day": 10, "title": "Paliwo", "amount": 196.56, "account": "Konto osobiste", "fund": "Samochód"},
+            {"month": 0, "day": 21, "title": "Paliwo", "amount": 167.44, "account": "Konto osobiste", "fund": "Samochód"},
+            {"month": -5, "day": 10, "title": "Apteka", "amount": 53.55, "account": "Konto osobiste", "fund": "Zdrowie"},
+            {"month": -4, "day": 13, "title": "Apteka", "amount": 51.45, "account": "Konto osobiste", "fund": "Zdrowie"},
+            {"month": -3, "day": 12, "title": "Apteka", "amount": 50.4, "account": "Konto osobiste", "fund": "Zdrowie"},
+            {"month": -2, "day": 14, "title": "Apteka", "amount": 54.6, "account": "Konto osobiste", "fund": "Zdrowie"},
+            {"month": -1, "day": 11, "title": "Apteka", "amount": 56.18, "account": "Konto osobiste", "fund": "Zdrowie"},
+            {"month": 0, "day": 15, "title": "Apteka", "amount": 48.82, "account": "Konto osobiste", "fund": "Zdrowie"},
+            {"month": -4, "day": 24, "title": "Wizyta u lekarza", "amount": 210, "account": "Konto osobiste", "fund": "Zdrowie"},
+            {"month": -2, "day": 24, "title": "Wizyta u lekarza", "amount": 180, "account": "Konto osobiste", "fund": "Zdrowie"},
+            {"month": -1, "day": 20, "title": "Wizyta u lekarza", "amount": 120, "account": "Konto osobiste", "fund": "Zdrowie"},
+            {"month": -4, "day": 14, "title": "Ubrania", "amount": 320, "account": "Konto osobiste", "fund": "Ubrania"},
+            {"month": -2, "day": 14, "title": "Ubrania", "amount": 340, "account": "Konto osobiste", "fund": "Ubrania"},
+            {"month": -1, "day": 14, "title": "Ubrania", "amount": 280, "account": "Konto osobiste", "fund": "Ubrania"},
+            {"month": 0, "day": 14, "title": "Ubrania", "amount": 240, "account": "Konto osobiste", "fund": "Ubrania"},
+            {"month": -5, "day": 14, "title": "Restauracja", "amount": 186, "account": "Gotówka", "fund": "Wyjścia"},
+            {"month": -5, "day": 19, "title": "Restauracja", "amount": 186, "account": "Gotówka", "fund": "Wyjścia"},
+            {"month": -4, "day": 9, "title": "Restauracja", "amount": 204, "account": "Gotówka", "fund": "Wyjścia"},
+            {"month": -4, "day": 22, "title": "Restauracja", "amount": 204, "account": "Gotówka", "fund": "Wyjścia"},
+            {"month": -3, "day": 12, "title": "Restauracja", "amount": 196, "account": "Gotówka", "fund": "Wyjścia"},
+            {"month": -3, "day": 21, "title": "Restauracja", "amount": 196, "account": "Gotówka", "fund": "Wyjścia"},
+            {"month": -2, "day": 11, "title": "Restauracja", "amount": 192, "account": "Gotówka", "fund": "Wyjścia"},
+            {"month": -2, "day": 23, "title": "Restauracja", "amount": 192, "account": "Gotówka", "fund": "Wyjścia"},
+            {"month": -1, "day": 13, "title": "Restauracja", "amount": 208, "account": "Gotówka", "fund": "Wyjścia"},
+            {"month": -1, "day": 20, "title": "Restauracja", "amount": 208, "account": "Gotówka", "fund": "Wyjścia"},
+            {"month": 0, "day": 10, "title": "Restauracja", "amount": 214, "account": "Gotówka", "fund": "Wyjścia"},
+            {"month": 0, "day": 24, "title": "Restauracja", "amount": 214, "account": "Gotówka", "fund": "Wyjścia"},
+            {"month": -3, "day": 10, "title": "Tydzień nad morzem", "amount": 1650, "account": "Konto osobiste", "fund": "Wyjazdy"},
+            {"month": -1, "day": 8, "title": "Nowy laptop", "amount": 1699, "account": "Konto osobiste", "fund": "Nowy laptop"},
+            {"month": -1, "day": 15, "title": "Prezent weselny", "amount": 900, "account": "Konto osobiste", "fund": "Wyjścia"}
+          ],
+          "transfers": [
+            {"day": 3, "title": "Gotówka na miesiąc", "amount": 400, "from": "Konto osobiste", "to": "Gotówka"},
+            {"day": 5, "title": "Odkładanie", "amount": 270, "from": "Konto osobiste", "to": "Konto oszczędnościowe"}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Rodzina z dwójką dzieci z Lubonia",
+      "description": "Przedmieścia Poznania. Dwie pensje, 800+, kredyt hipoteczny, dwa samochody i odkładanie euro na wakacje w Chorwacji. Osobna księga na mieszkanie na wynajem.",
+      "ledgers": [
+        {
+          "name": "Dom",
+          "accounts": [
+            {"name": "Konto wspólne", "balance": 6000},
+            {"name": "Oszczędności", "balance": 20000},
+            {"name": "Gotówka", "balance": 400},
+            {"name": "Konto walutowe", "currency": "EUR", "balance": 0},
+            {"name": "Stare konto", "balance": 500, "archived": true}
+          ],
+          "budgets": [
+            {
+              "name": "Dom",
+              "funds": [
+                {"name": "Kredyt hipoteczny", "balance": 0},
+                {"name": "Opłaty", "balance": 0},
+                {"name": "Naprawy i sprzęty", "balance": 1500},
+                {"name": "Ubezpieczenia", "balance": 1800}
+              ]
+            },
+            {
+              "name": "Rodzina",
+              "funds": [
+                {"name": "Jedzenie", "balance": 310},
+                {"name": "Dzieci", "balance": 0},
+                {"name": "Samochody", "balance": 1000},
+                {"name": "Zdrowie", "balance": 0},
+                {"name": "Ubrania", "balance": 0},
+                {"name": "Czas wolny", "balance": 40}
+              ]
+            },
+            {
+              "name": "Plany",
+              "funds": [
+                {"name": "Wakacje w Chorwacji", "balance": 3000},
+                {"name": "Poduszka finansowa", "balance": 19250}
+              ]
+            }
+          ],
+          "incomes": [
+            {"day": 1, "title": "Wynagrodzenie, pierwsza osoba", "amount": 8200, "account": "Konto wspólne", "split": {"Kredyt hipoteczny": 3400, "Opłaty": 1050, "Naprawy i sprzęty": 300, "Ubezpieczenia": 250, "Jedzenie": 2800}, "rest": "Dzieci"},
+            {"day": 1, "title": "Wynagrodzenie, druga osoba", "amount": 5600, "account": "Konto wspólne", "split": {"Dzieci": 970, "Samochody": 1340, "Zdrowie": 400, "Ubrania": 500, "Czas wolny": 800, "Wakacje w Chorwacji": 1300}, "rest": "Poduszka finansowa"},
+            {"day": 10, "title": "800+", "amount": 1600, "account": "Konto wspólne", "rest": "Poduszka finansowa"}
+          ],
+          "expenses": [
+            {"day": 5, "title": "Rata kredytu", "amount": 3400, "account": "Konto wspólne", "fund": "Kredyt hipoteczny"},
+            {"day": 6, "title": "Czynsz i media", "amount": 620, "account": "Konto wspólne", "fund": "Opłaty"},
+            {"day": 8, "title": "Internet i telefon", "amount": 180, "account": "Konto wspólne", "fund": "Opłaty"},
+            {"day": 9, "title": "Woda i ogrzewanie", "amount": 250, "account": "Konto wspólne", "fund": "Opłaty"},
+            {"month": -5, "day": 4, "title": "Zakupy spożywcze", "amount": 495.04, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -5, "day": 6, "title": "Zakupy spożywcze", "amount": 436.8, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -5, "day": 15, "title": "Zakupy spożywcze", "amount": 524.16, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -5, "day": 15, "title": "Zakupy spożywcze", "amount": 495.04, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -5, "day": 23, "title": "Zakupy spożywcze", "amount": 495.04, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -5, "day": 27, "title": "Zakupy spożywcze", "amount": 465.92, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -4, "day": 1, "title": "Zakupy spożywcze", "amount": 449.4, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -4, "day": 10, "title": "Zakupy spożywcze", "amount": 539.28, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -4, "day": 10, "title": "Zakupy spożywcze", "amount": 509.32, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -4, "day": 18, "title": "Zakupy spożywcze", "amount": 509.32, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -4, "day": 22, "title": "Zakupy spożywcze", "amount": 479.36, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -4, "day": 28, "title": "Zakupy spożywcze", "amount": 509.32, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -3, "day": 5, "title": "Zakupy spożywcze", "amount": 468.72, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -3, "day": 5, "title": "Zakupy spożywcze", "amount": 442.68, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -3, "day": 13, "title": "Zakupy spożywcze", "amount": 442.68, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -3, "day": 17, "title": "Zakupy spożywcze", "amount": 416.64, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -3, "day": 24, "title": "Zakupy spożywcze", "amount": 442.68, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -3, "day": 26, "title": "Zakupy spożywcze", "amount": 390.6, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -2, "day": 1, "title": "Zakupy spożywcze", "amount": 485.52, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -2, "day": 8, "title": "Zakupy spożywcze", "amount": 485.52, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -2, "day": 12, "title": "Zakupy spożywcze", "amount": 456.96, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -2, "day": 19, "title": "Zakupy spożywcze", "amount": 485.52, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -2, "day": 21, "title": "Zakupy spożywcze", "amount": 428.4, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -2, "day": 28, "title": "Zakupy spożywcze", "amount": 514.08, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -1, "day": 3, "title": "Zakupy spożywcze", "amount": 466.48, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -1, "day": 7, "title": "Zakupy spożywcze", "amount": 439.04, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -1, "day": 14, "title": "Zakupy spożywcze", "amount": 466.48, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -1, "day": 16, "title": "Zakupy spożywcze", "amount": 411.6, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -1, "day": 25, "title": "Zakupy spożywcze", "amount": 493.92, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": -1, "day": 25, "title": "Zakupy spożywcze", "amount": 466.48, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": 0, "day": 2, "title": "Zakupy spożywcze", "amount": 430.08, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": 0, "day": 9, "title": "Zakupy spożywcze", "amount": 456.96, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": 0, "day": 11, "title": "Zakupy spożywcze", "amount": 403.2, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": 0, "day": 20, "title": "Zakupy spożywcze", "amount": 483.84, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": 0, "day": 20, "title": "Zakupy spożywcze", "amount": 456.96, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"month": 0, "day": 28, "title": "Zakupy spożywcze", "amount": 456.96, "account": "Konto wspólne", "fund": "Jedzenie"},
+            {"day": 3, "title": "Przedszkole", "amount": 650, "account": "Konto wspólne", "fund": "Dzieci"},
+            {"day": 14, "title": "Zajęcia dodatkowe", "amount": 320, "account": "Konto wspólne", "fund": "Dzieci"},
+            {"day": 19, "title": "Przybory szkolne i ubranka", "amount": 400, "account": "Konto wspólne", "fund": "Dzieci"},
+            {"month": -5, "day": 7, "title": "Paliwo", "amount": 201.07, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -5, "day": 11, "title": "Paliwo", "amount": 236.03, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -5, "day": 22, "title": "Paliwo", "amount": 209.81, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -5, "day": 28, "title": "Paliwo", "amount": 227.29, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -4, "day": 2, "title": "Paliwo", "amount": 258.88, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -4, "day": 14, "title": "Paliwo", "amount": 230.11, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -4, "day": 21, "title": "Paliwo", "amount": 249.29, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -4, "day": 28, "title": "Paliwo", "amount": 220.52, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -3, "day": 5, "title": "Paliwo", "amount": 221.09, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -3, "day": 13, "title": "Paliwo", "amount": 239.51, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -3, "day": 23, "title": "Paliwo", "amount": 211.88, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -3, "day": 27, "title": "Paliwo", "amount": 248.72, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -2, "day": 4, "title": "Paliwo", "amount": 234.62, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -2, "day": 15, "title": "Paliwo", "amount": 207.55, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -2, "day": 20, "title": "Paliwo", "amount": 243.65, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -2, "day": 28, "title": "Paliwo", "amount": 216.58, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -1, "day": 6, "title": "Paliwo", "amount": 224.85, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -1, "day": 12, "title": "Paliwo", "amount": 263.95, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -1, "day": 24, "title": "Paliwo", "amount": 234.62, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -1, "day": 26, "title": "Paliwo", "amount": 254.18, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": 0, "day": 3, "title": "Paliwo", "amount": 271.57, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": 0, "day": 16, "title": "Paliwo", "amount": 241.39, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": 0, "day": 19, "title": "Paliwo", "amount": 261.51, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": 0, "day": 28, "title": "Paliwo", "amount": 231.33, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -5, "day": 10, "title": "Apteka", "amount": 171.2, "account": "Konto wspólne", "fund": "Zdrowie"},
+            {"month": -4, "day": 14, "title": "Apteka", "amount": 148.8, "account": "Konto wspólne", "fund": "Zdrowie"},
+            {"month": -3, "day": 9, "title": "Apteka", "amount": 163.2, "account": "Konto wspólne", "fund": "Zdrowie"},
+            {"month": -2, "day": 12, "title": "Apteka", "amount": 156.8, "account": "Konto wspólne", "fund": "Zdrowie"},
+            {"month": -1, "day": 11, "title": "Apteka", "amount": 153.6, "account": "Konto wspólne", "fund": "Zdrowie"},
+            {"month": 0, "day": 13, "title": "Apteka", "amount": 166.4, "account": "Konto wspólne", "fund": "Zdrowie"},
+            {"month": -4, "day": 24, "title": "Wizyta lekarska", "amount": 480, "account": "Konto wspólne", "fund": "Zdrowie"},
+            {"month": -2, "day": 24, "title": "Wizyta lekarska", "amount": 400, "account": "Konto wspólne", "fund": "Zdrowie"},
+            {"month": -1, "day": 18, "title": "Wizyta lekarska", "amount": 320, "account": "Konto wspólne", "fund": "Zdrowie"},
+            {"month": -4, "day": 16, "title": "Ubrania", "amount": 800, "account": "Konto wspólne", "fund": "Ubrania"},
+            {"month": -2, "day": 16, "title": "Ubrania", "amount": 850, "account": "Konto wspólne", "fund": "Ubrania"},
+            {"month": -1, "day": 16, "title": "Ubrania", "amount": 700, "account": "Konto wspólne", "fund": "Ubrania"},
+            {"month": 0, "day": 16, "title": "Ubrania", "amount": 600, "account": "Konto wspólne", "fund": "Ubrania"},
+            {"month": -5, "day": 10, "title": "Kino, basen i wyjazdy", "amount": 470.4, "account": "Konto wspólne", "fund": "Czas wolny"},
+            {"month": -5, "day": 25, "title": "Kino, basen i wyjazdy", "amount": 313.6, "account": "Konto wspólne", "fund": "Czas wolny"},
+            {"month": -4, "day": 9, "title": "Kino, basen i wyjazdy", "amount": 307.2, "account": "Konto wspólne", "fund": "Czas wolny"},
+            {"month": -4, "day": 27, "title": "Kino, basen i wyjazdy", "amount": 460.8, "account": "Konto wspólne", "fund": "Czas wolny"},
+            {"month": -3, "day": 11, "title": "Kino, basen i wyjazdy", "amount": 499.2, "account": "Konto wspólne", "fund": "Czas wolny"},
+            {"month": -3, "day": 24, "title": "Kino, basen i wyjazdy", "amount": 332.8, "account": "Konto wspólne", "fund": "Czas wolny"},
+            {"month": -2, "day": 8, "title": "Kino, basen i wyjazdy", "amount": 342.4, "account": "Konto wspólne", "fund": "Czas wolny"},
+            {"month": -2, "day": 28, "title": "Kino, basen i wyjazdy", "amount": 513.6, "account": "Konto wspólne", "fund": "Czas wolny"},
+            {"month": -1, "day": 12, "title": "Kino, basen i wyjazdy", "amount": 446.4, "account": "Konto wspólne", "fund": "Czas wolny"},
+            {"month": -1, "day": 23, "title": "Kino, basen i wyjazdy", "amount": 297.6, "account": "Konto wspólne", "fund": "Czas wolny"},
+            {"month": 0, "day": 7, "title": "Kino, basen i wyjazdy", "amount": 326.4, "account": "Konto wspólne", "fund": "Czas wolny"},
+            {"month": 0, "day": 26, "title": "Kino, basen i wyjazdy", "amount": 489.6, "account": "Konto wspólne", "fund": "Czas wolny"},
+            {"month": -3, "day": 12, "title": "Opony", "amount": 1680, "account": "Konto wspólne", "fund": "Samochody"},
+            {"month": -1, "day": 11, "title": "Pralka", "amount": 2199, "account": "Konto wspólne", "fund": "Naprawy i sprzęty"},
+            {"month": -4, "day": 5, "title": "Ubezpieczenie samochodów", "amount": 2150, "account": "Konto wspólne", "fund": "Ubezpieczenia"}
+          ],
+          "transfers": [
+            {"day": 10, "title": "Odkładanie", "amount": 1890, "from": "Konto wspólne", "to": "Oszczędności"},
+            {"month": -4, "day": 2, "title": "Przeniesienie środków ze starego konta", "amount": 500, "from": "Stare konto", "to": "Konto wspólne"}
+          ],
+          "exchanges": [
+            {"month": -2, "day": 15, "title": "Zakup euro na wakacje", "from": "Konto wspólne", "sell": 7740, "to": "Konto walutowe", "buy": 1800, "fund": "Wakacje w Chorwacji"}
+          ]
+        },
+        {
+          "name": "Mieszkanie na wynajem",
+          "accounts": [
+            {"name": "Najem", "balance": 1500},
+            {"name": "Kaucja najemcy", "balance": 2600}
+          ],
+          "budgets": [
+            {
+              "name": "Wynajem",
+              "funds": [
+                {"name": "Kredyt", "balance": 0},
+                {"name": "Czynsz do wspólnoty", "balance": 0},
+                {"name": "Podatek od najmu", "balance": 0},
+                {"name": "Naprawy i ubezpieczenie", "balance": 600},
+                {"name": "Kaucja do zwrotu", "balance": 2600},
+                {"name": "Zysk", "balance": 900}
+              ]
+            }
+          ],
+          "incomes": [
+            {"day": 5, "title": "Czynsz od najemcy", "amount": 3320, "account": "Najem", "split": {"Kredyt": 1450, "Czynsz do wspólnoty": 620, "Podatek od najmu": 282.2, "Naprawy i ubezpieczenie": 300}, "rest": "Zysk"}
+          ],
+          "expenses": [
+            {"day": 10, "title": "Rata kredytu", "amount": 1450, "account": "Najem", "fund": "Kredyt"},
+            {"day": 12, "title": "Czynsz do wspólnoty", "amount": 620, "account": "Najem", "fund": "Czynsz do wspólnoty"},
+            {"day": 20, "title": "Podatek od najmu", "amount": 282.2, "account": "Najem", "fund": "Podatek od najmu"},
+            {"month": -3, "day": 18, "title": "Naprawa instalacji", "amount": 540, "account": "Najem", "fund": "Naprawy i ubezpieczenie"},
+            {"month": -1, "day": 9, "title": "Ubezpieczenie mieszkania", "amount": 780, "account": "Najem", "fund": "Naprawy i ubezpieczenie"}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Freelancer z Warszawy",
+      "description": "Usługi IT na własnej działalności, sklep internetowy w spółce z o.o. i życie prywatne w osobnych księgach. Nieregularne faktury, podatki, ZUS i miesiąc bez zleceń.",
+      "ledgers": [
+        {
+          "name": "Usługi IT",
+          "accounts": [
+            {"name": "Konto firmowe", "balance": 21940},
+            {"name": "Podatki", "balance": 0},
+            {"name": "Konto walutowe", "currency": "EUR", "balance": 0}
+          ],
+          "budgets": [
+            {
+              "name": "Podatki i składki",
+              "funds": [
+                {"name": "VAT", "balance": 0},
+                {"name": "Ryczałt", "balance": 0},
+                {"name": "ZUS", "balance": 5000}
+              ]
+            },
+            {
+              "name": "Koszty firmy",
+              "funds": [
+                {"name": "Księgowość", "balance": 640},
+                {"name": "Coworking", "balance": 1500},
+                {"name": "Oprogramowanie", "balance": 300},
+                {"name": "Sprzęt", "balance": 5000}
+              ]
+            },
+            {
+              "name": "Dla mnie",
+              "funds": [
+                {"name": "Wypłata", "balance": 5500},
+                {"name": "Na miesiąc bez zleceń", "balance": 4000}
+              ]
+            }
+          ],
+          "incomes": [
+            {"month": -5, "day": 12, "title": "Faktura dla klienta 1", "amount": 18450, "account": "Konto firmowe", "split": {"VAT": 3450, "Ryczałt": 1800, "ZUS": 2757, "Księgowość": 320, "Coworking": 750, "Oprogramowanie": 150, "Sprzęt": 300, "Na miesiąc bez zleceń": 1500}, "rest": "Wypłata"},
+            {"month": -4, "day": 14, "title": "Faktura dla klienta 2", "amount": 22100, "account": "Konto firmowe", "split": {"VAT": 4132.52, "Ryczałt": 2156.1, "ZUS": 2757, "Księgowość": 320, "Coworking": 750, "Oprogramowanie": 150, "Sprzęt": 300, "Na miesiąc bez zleceń": 1500}, "rest": "Wypłata"},
+            {"month": -2, "day": 11, "title": "Faktura dla klienta 3", "amount": 24600, "account": "Konto firmowe", "split": {"VAT": 4600, "Ryczałt": 2400, "ZUS": 2757, "Księgowość": 320, "Coworking": 750, "Oprogramowanie": 150, "Sprzęt": 300, "Na miesiąc bez zleceń": 1500}, "rest": "Wypłata"},
+            {"month": -1, "day": 13, "title": "Faktura dla klienta 4", "amount": 20300, "account": "Konto firmowe", "split": {"VAT": 3795.93, "Ryczałt": 1980.49, "ZUS": 2757, "Księgowość": 320, "Coworking": 750, "Oprogramowanie": 150, "Sprzęt": 300, "Na miesiąc bez zleceń": 1500}, "rest": "Wypłata"},
+            {"month": 0, "day": 9, "title": "Faktura dla klienta 5", "amount": 19800, "account": "Konto firmowe", "split": {"VAT": 3702.44, "Ryczałt": 1931.71, "ZUS": 2757, "Księgowość": 320, "Coworking": 750, "Oprogramowanie": 150, "Sprzęt": 300, "Na miesiąc bez zleceń": 1500}, "rest": "Wypłata"},
+            {"month": -1, "day": 20, "title": "Faktura w euro", "amount": 3500, "account": "Konto walutowe", "split": {"Ryczałt": 420}, "rest": "Na miesiąc bez zleceń"}
+          ],
+          "expenses": [
+            {"month": -5, "day": 20, "title": "Zapłata VAT", "amount": 3450, "account": "Podatki", "fund": "VAT"},
+            {"month": -5, "day": 21, "title": "Zaliczka na podatek dochodowy", "amount": 1800, "account": "Podatki", "fund": "Ryczałt"},
+            {"month": -4, "day": 22, "title": "Zapłata VAT", "amount": 4132.52, "account": "Podatki", "fund": "VAT"},
+            {"month": -4, "day": 23, "title": "Zaliczka na podatek dochodowy", "amount": 2156.1, "account": "Podatki", "fund": "Ryczałt"},
+            {"month": -2, "day": 19, "title": "Zapłata VAT", "amount": 4600, "account": "Podatki", "fund": "VAT"},
+            {"month": -2, "day": 20, "title": "Zaliczka na podatek dochodowy", "amount": 2400, "account": "Podatki", "fund": "Ryczałt"},
+            {"month": -1, "day": 21, "title": "Zapłata VAT", "amount": 3795.93, "account": "Podatki", "fund": "VAT"},
+            {"month": -1, "day": 22, "title": "Zaliczka na podatek dochodowy", "amount": 1980.49, "account": "Podatki", "fund": "Ryczałt"},
+            {"month": 0, "day": 17, "title": "Zapłata VAT", "amount": 3702.44, "account": "Podatki", "fund": "VAT"},
+            {"month": 0, "day": 18, "title": "Zaliczka na podatek dochodowy", "amount": 1931.71, "account": "Podatki", "fund": "Ryczałt"},
+            {"day": 20, "title": "Składka ZUS", "amount": 2757, "account": "Konto firmowe", "fund": "ZUS"},
+            {"day": 3, "title": "Coworking", "amount": 750, "account": "Konto firmowe", "fund": "Coworking"},
+            {"day": 6, "title": "Subskrypcje oprogramowania", "amount": 150, "account": "Konto firmowe", "fund": "Oprogramowanie"},
+            {"day": 8, "title": "Księgowość", "amount": 320, "account": "Konto firmowe", "fund": "Księgowość"},
+            {"day": 1, "title": "Wypłata dla mnie", "amount": 5500, "account": "Konto firmowe", "fund": "Wypłata"},
+            {"month": -4, "day": 16, "title": "Nowy laptop", "amount": 5299, "account": "Konto firmowe", "fund": "Sprzęt"}
+          ],
+          "transfers": [
+            {"month": -5, "day": 13, "title": "Odłożone na podatki", "amount": 5250, "from": "Konto firmowe", "to": "Podatki"},
+            {"month": -4, "day": 15, "title": "Odłożone na podatki", "amount": 6288.62, "from": "Konto firmowe", "to": "Podatki"},
+            {"month": -2, "day": 12, "title": "Odłożone na podatki", "amount": 7000, "from": "Konto firmowe", "to": "Podatki"},
+            {"month": -1, "day": 14, "title": "Odłożone na podatki", "amount": 5776.42, "from": "Konto firmowe", "to": "Podatki"},
+            {"month": 0, "day": 10, "title": "Odłożone na podatki", "amount": 5634.15, "from": "Konto firmowe", "to": "Podatki"}
+          ],
+          "exchanges": [
+            {"month": -1, "day": 27, "title": "Wymiana euro na złote", "from": "Konto walutowe", "sell": 3080, "to": "Konto firmowe", "buy": 13370, "fund": "Na miesiąc bez zleceń"}
+          ],
+          "moves": [
+            {"month": -3, "day": 1, "title": "Z rezerwy na wypłatę", "amount": 5500, "from": "Na miesiąc bez zleceń", "to": "Wypłata"}
+          ]
+        },
+        {
+          "name": "Sklep internetowy",
+          "accounts": [
+            {"name": "Konto firmowe", "balance": 14215},
+            {"name": "Podatki", "balance": 1890}
+          ],
+          "budgets": [
+            {
+              "name": "Sklep",
+              "funds": [
+                {"name": "Towar", "balance": 6000},
+                {"name": "Wysyłka", "balance": 1000},
+                {"name": "Reklama", "balance": 1365},
+                {"name": "Koszty stałe", "balance": 850},
+                {"name": "VAT", "balance": 1290},
+                {"name": "CIT", "balance": 600},
+                {"name": "Rezerwa spółki", "balance": 5000}
+              ]
+            }
+          ],
+          "incomes": [
+            {"month": -5, "day": 9, "title": "Sprzedaż tygodniowa", "amount": 4548.96, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -5, "day": 13, "title": "Sprzedaż tygodniowa", "amount": 3875.04, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -5, "day": 24, "title": "Sprzedaż tygodniowa", "amount": 4380.48, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -5, "day": 26, "title": "Sprzedaż tygodniowa", "amount": 4043.52, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -4, "day": 6, "title": "Sprzedaż tygodniowa", "amount": 3986.82, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -4, "day": 17, "title": "Sprzedaż tygodniowa", "amount": 4506.84, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -4, "day": 19, "title": "Sprzedaż tygodniowa", "amount": 4160.16, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -4, "day": 28, "title": "Sprzedaż tygodniowa", "amount": 4680.18, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -3, "day": 10, "title": "Sprzedaż tygodniowa", "amount": 3917.16, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -3, "day": 12, "title": "Sprzedaż tygodniowa", "amount": 3615.84, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -3, "day": 22, "title": "Sprzedaż tygodniowa", "amount": 4067.82, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -3, "day": 28, "title": "Sprzedaż tygodniowa", "amount": 3465.18, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -2, "day": 5, "title": "Sprzedaż tygodniowa", "amount": 3965.76, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -2, "day": 15, "title": "Sprzedaż tygodniowa", "amount": 4461.48, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -2, "day": 21, "title": "Sprzedaż tygodniowa", "amount": 3800.52, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -2, "day": 28, "title": "Sprzedaż tygodniowa", "amount": 4296.24, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -1, "day": 8, "title": "Sprzedaż tygodniowa", "amount": 4286.52, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -1, "day": 14, "title": "Sprzedaż tygodniowa", "amount": 3651.48, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -1, "day": 23, "title": "Sprzedaż tygodniowa", "amount": 4127.76, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": -1, "day": 27, "title": "Sprzedaż tygodniowa", "amount": 3810.24, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": 0, "day": 7, "title": "Sprzedaż tygodniowa", "amount": 3576.96, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": 0, "day": 16, "title": "Sprzedaż tygodniowa", "amount": 4043.52, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": 0, "day": 20, "title": "Sprzedaż tygodniowa", "amount": 3732.48, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
+            {"month": 0, "day": 28, "title": "Sprzedaż tygodniowa", "amount": 4199.04, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"}
+          ],
+          "expenses": [
+            {"day": 10, "title": "Zamówienie towaru", "amount": 7350, "account": "Konto firmowe", "fund": "Towar"},
+            {"month": -5, "day": 11, "title": "Kurier", "amount": 418.5, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -5, "day": 13, "title": "Kurier", "amount": 502.2, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -5, "day": 23, "title": "Kurier", "amount": 474.3, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -4, "day": 6, "title": "Kurier", "amount": 550.8, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -4, "day": 16, "title": "Kurier", "amount": 520.2, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -4, "day": 22, "title": "Kurier", "amount": 459, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -3, "day": 9, "title": "Kurier", "amount": 499.8, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -3, "day": 15, "title": "Kurier", "amount": 441, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -3, "day": 24, "title": "Kurier", "amount": 529.2, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -2, "day": 8, "title": "Kurier", "amount": 432, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -2, "day": 17, "title": "Kurier", "amount": 518.4, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -2, "day": 21, "title": "Kurier", "amount": 489.6, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -1, "day": 10, "title": "Kurier", "amount": 561.6, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -1, "day": 14, "title": "Kurier", "amount": 530.4, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": -1, "day": 25, "title": "Kurier", "amount": 468, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": 0, "day": 7, "title": "Kurier", "amount": 545.7, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": 0, "day": 18, "title": "Kurier", "amount": 481.5, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"month": 0, "day": 20, "title": "Kurier", "amount": 577.8, "account": "Konto firmowe", "fund": "Wysyłka"},
+            {"day": 3, "title": "Reklama w internecie", "amount": 1365, "account": "Konto firmowe", "fund": "Reklama"},
+            {"day": 5, "title": "Księgowość", "amount": 850, "account": "Konto firmowe", "fund": "Koszty stałe"},
+            {"day": 25, "title": "Zapłata VAT", "amount": 1290, "account": "Podatki", "fund": "VAT"},
+            {"day": 26, "title": "Zapłata CIT", "amount": 600, "account": "Podatki", "fund": "CIT"},
+            {"day": 2, "title": "Wypłata ze spółki", "amount": 3000, "account": "Konto firmowe", "fund": "Rezerwa spółki"}
+          ],
+          "transfers": [
+            {"day": 24, "title": "Odłożone na podatki", "amount": 1890, "from": "Konto firmowe", "to": "Podatki"}
+          ]
+        },
+        {
+          "name": "Prywatne",
+          "accounts": [
+            {"name": "Konto osobiste", "balance": 8000},
+            {"name": "Oszczędności", "balance": 15000}
+          ],
+          "budgets": [
+            {
+              "name": "Życie",
+              "funds": [
+                {"name": "Mieszkanie", "balance": 0},
+                {"name": "Jedzenie", "balance": 110},
+                {"name": "Restauracje i wyjścia", "balance": 40},
+                {"name": "Transport", "balance": 0},
+                {"name": "Zdrowie i sport", "balance": 40}
+              ]
+            },
+            {
+              "name": "Przyszłość",
+              "funds": [
+                {"name": "Wyjazdy", "balance": 1500},
+                {"name": "Emerytura", "balance": 2000},
+                {"name": "Poduszka finansowa", "balance": 19310}
+              ]
+            }
+          ],
+          "incomes": [
+            {"day": 1, "title": "Wypłata z Usług IT", "amount": 5500, "account": "Konto osobiste", "split": {"Mieszkanie": 4420}, "rest": "Jedzenie"},
+            {"day": 2, "title": "Wypłata ze sklepu", "amount": 3000, "account": "Konto osobiste", "split": {"Jedzenie": 420, "Restauracje i wyjścia": 500, "Transport": 300, "Zdrowie i sport": 200, "Wyjazdy": 600, "Emerytura": 500}, "rest": "Poduszka finansowa"}
+          ],
+          "expenses": [
+            {"day": 3, "title": "Czynsz najmu", "amount": 3500, "account": "Konto osobiste", "fund": "Mieszkanie"},
+            {"day": 10, "title": "Rachunki", "amount": 920, "account": "Konto osobiste", "fund": "Mieszkanie"},
+            {"month": -5, "day": 3, "title": "Zakupy spożywcze", "amount": 304.95, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -5, "day": 12, "title": "Zakupy spożywcze", "amount": 337.05, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -5, "day": 13, "title": "Zakupy spożywcze", "amount": 288.9, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -5, "day": 22, "title": "Zakupy spożywcze", "amount": 321, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -5, "day": 27, "title": "Zakupy spożywcze", "amount": 353.1, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -4, "day": 7, "title": "Zakupy spożywcze", "amount": 292.95, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -4, "day": 7, "title": "Zakupy spożywcze", "amount": 251.1, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -4, "day": 16, "title": "Zakupy spożywcze", "amount": 279, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -4, "day": 21, "title": "Zakupy spożywcze", "amount": 306.9, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -4, "day": 28, "title": "Zakupy spożywcze", "amount": 265.05, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -3, "day": 2, "title": "Zakupy spożywcze", "amount": 275.4, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -3, "day": 10, "title": "Zakupy spożywcze", "amount": 306, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -3, "day": 15, "title": "Zakupy spożywcze", "amount": 336.6, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -3, "day": 23, "title": "Zakupy spożywcze", "amount": 290.7, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -3, "day": 26, "title": "Zakupy spożywcze", "amount": 321.3, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -2, "day": 5, "title": "Zakupy spożywcze", "amount": 294, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -2, "day": 9, "title": "Zakupy spożywcze", "amount": 323.4, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -2, "day": 17, "title": "Zakupy spożywcze", "amount": 279.3, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -2, "day": 20, "title": "Zakupy spożywcze", "amount": 308.7, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -2, "day": 28, "title": "Zakupy spożywcze", "amount": 264.6, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -1, "day": 4, "title": "Zakupy spożywcze", "amount": 316.8, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -1, "day": 11, "title": "Zakupy spożywcze", "amount": 273.6, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -1, "day": 14, "title": "Zakupy spożywcze", "amount": 302.4, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -1, "day": 24, "title": "Zakupy spożywcze", "amount": 259.2, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -1, "day": 25, "title": "Zakupy spożywcze", "amount": 288, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": 0, "day": 6, "title": "Zakupy spożywcze", "amount": 296.4, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": 0, "day": 8, "title": "Zakupy spożywcze", "amount": 327.6, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": 0, "day": 18, "title": "Zakupy spożywcze", "amount": 280.8, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": 0, "day": 19, "title": "Zakupy spożywcze", "amount": 312, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": 0, "day": 28, "title": "Zakupy spożywcze", "amount": 343.2, "account": "Konto osobiste", "fund": "Jedzenie"},
+            {"month": -5, "day": 10, "title": "Restauracja", "amount": 178.5, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -5, "day": 20, "title": "Restauracja", "amount": 178.5, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -5, "day": 26, "title": "Restauracja", "amount": 153, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -4, "day": 13, "title": "Restauracja", "amount": 171.5, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -4, "day": 19, "title": "Restauracja", "amount": 147, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -4, "day": 28, "title": "Restauracja", "amount": 171.5, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -3, "day": 12, "title": "Restauracja", "amount": 144, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -3, "day": 21, "title": "Restauracja", "amount": 168, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -3, "day": 25, "title": "Restauracja", "amount": 168, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -2, "day": 14, "title": "Restauracja", "amount": 182, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -2, "day": 18, "title": "Restauracja", "amount": 182, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -2, "day": 28, "title": "Restauracja", "amount": 156, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -1, "day": 11, "title": "Restauracja", "amount": 187.25, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -1, "day": 22, "title": "Restauracja", "amount": 160.5, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": -1, "day": 24, "title": "Restauracja", "amount": 187.25, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": 0, "day": 15, "title": "Restauracja", "amount": 139.5, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": 0, "day": 17, "title": "Restauracja", "amount": 162.75, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"month": 0, "day": 27, "title": "Restauracja", "amount": 162.75, "account": "Konto osobiste", "fund": "Restauracje i wyjścia"},
+            {"day": 6, "title": "Bilet miesięczny", "amount": 150, "account": "Konto osobiste", "fund": "Transport"},
+            {"day": 22, "title": "Przejazdy", "amount": 150, "account": "Konto osobiste", "fund": "Transport"},
+            {"day": 8, "title": "Karnet na siłownię", "amount": 120, "account": "Konto osobiste", "fund": "Zdrowie i sport"},
+            {"month": -4, "day": 17, "title": "Apteka", "amount": 200, "account": "Konto osobiste", "fund": "Zdrowie i sport"},
+            {"month": -1, "day": 17, "title": "Apteka", "amount": 200, "account": "Konto osobiste", "fund": "Zdrowie i sport"},
+            {"month": -2, "day": 20, "title": "Wyjazd", "amount": 3200, "account": "Konto osobiste", "fund": "Wyjazdy"}
+          ],
+          "transfers": [
+            {"day": 10, "title": "Odkładanie", "amount": 1580, "from": "Konto osobiste", "to": "Oszczędności"}
+          ]
+        }
+      ]
+    }
+  ]
+}

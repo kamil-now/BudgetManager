@@ -1,11 +1,11 @@
 namespace BudgetManager.Api.Configuration;
 
-public class DemoRateLimit
+public class DemoConfiguration
 {
-    public const string SectionName = "DemoRateLimit";
+    public const string SectionName = "Demo";
     public const string PolicyName = "demo";
 
     public int PermitLimit { get; set; }
-    public int GlobalPermitLimit { get; set; }
     public int WindowSeconds { get; set; }
+    public int CleanupIntervalMinutes { get; set; }
 }

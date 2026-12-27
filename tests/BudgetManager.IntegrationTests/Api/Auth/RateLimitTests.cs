@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Threading.RateLimiting;
 using BudgetManager.Application.Commands;
 using Microsoft.AspNetCore.Hosting;
 using Shouldly;
@@ -27,18 +26,17 @@ public class RateLimitTests(ITestOutputHelper testOutputHelper, ApiFixture fixtu
     }
 
     [Fact]
-    public void ChainedLimiter_WhenDisposed_ShouldKeepTheSharedLimiterUsable()
+    public async Task StartDemo_WhenLimitIsExceeded_ShouldReturnTooManyRequests()
     {
         // Arrange
-        var options = new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromHours(1), QueueLimit = 0 };
-        using var shared = new FixedWindowRateLimiter(options);
-        var chained = RateLimiter.CreateChained(new FixedWindowRateLimiter(options), shared);
+        using var client = _fixture.CreateClient(builder => builder.UseSetting("Demo:PermitLimit", "1"));
+        await client.PostAsJsonAsync("/api/demo", new StartDemoCommand("xx"));
 
         // Act
-        chained.Dispose();
+        var response = await client.PostAsJsonAsync("/api/demo", new StartDemoCommand("xx"));
 
         // Assert
-        Should.NotThrow(() => shared.AttemptAcquire().Dispose());
+        response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
     }
 
     [Fact]

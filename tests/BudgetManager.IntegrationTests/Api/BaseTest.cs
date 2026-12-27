@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using BudgetManager.Api.Controllers;
 using BudgetManager.Api.Services;
 using BudgetManager.Application.Commands;
 using BudgetManager.Infrastructure.Persistence;
@@ -24,7 +23,7 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApiFixture fi
     protected void UseInvalidSession()
     {
         SignOut();
-        Browser.Cookies.Add(new Cookie(SessionAuthenticationHandler.CookieName, "invalid_session", AuthController.SessionCookiePath, Client.BaseAddress!.Host));
+        Browser.Cookies.Add(new Cookie(SessionAuthenticationHandler.CookieName, "invalid_session", SessionCookie.Path, Client.BaseAddress!.Host));
     }
 
     protected async Task<Guid> RegisterAndLogin()
@@ -54,7 +53,7 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApiFixture fi
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        Browser.Cookies.GetCookies(new Uri(Client.BaseAddress!, AuthController.SessionCookiePath))[SessionAuthenticationHandler.CookieName].ShouldNotBeNull();
+        Browser.Cookies.GetCookies(new Uri(Client.BaseAddress!, SessionCookie.Path))[SessionAuthenticationHandler.CookieName].ShouldNotBeNull();
 
         return response;
     }

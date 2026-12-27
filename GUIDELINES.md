@@ -25,6 +25,7 @@
 2. No unused code, parameters, files, abstractions.
 3. Code should explain itself through its names and structure. Add a comment or `<summary>`, only for what the code cannot express; never narrate what it does. A multi-line comment is a `/* */` block without a leading `*` on each line, and do not wrap long comment lines - configure your IDE to do it for you.
 4. A constant used by one class is private on that class. Constants shared by several classes go in `Domain/Constants`
+5. Always use the simplest type construct that can possibly express your code.
 
 ## AI
 
@@ -92,6 +93,7 @@ Merged code coverage report can be generated using `dotnet-reportgenerator-globa
 ## API & Application
 - use commands/queries models as request models
 - use DTOs as response models
+- a DTO used only inside one other DTO is nested in it, without the `DTO` suffix (`DemoDTO.User`)
 - use `records` for commands/queries/DTOs
 - controllers only check that the ids in the route and the body match
 - handlers check only what no domain type enforces, with `ValidationExtensions` and `ValidationException`

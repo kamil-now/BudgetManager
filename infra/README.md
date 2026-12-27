@@ -23,6 +23,7 @@ ssh -t -i infra/hetzner/budget-manager-deploy deploy@<ip> "nano /opt/budget-mana
 ```
 
 - `new-ledger.<language>.json` holds the names that prefill the new-ledger wizard of a user who selected that language: a ledger name, budgets with their funds, and account names.
+- `demo-users.<language>.json` holds the demo users: their titles and descriptions, and per ledger the accounts, budgets with funds and the history of incomes, expenses, transfers, exchanges and moves between funds. A row without `month` repeats every month of the history (`months`), `month: 0` is the current month and `-1` the previous one; a day past the end of a month is its last day, and a row dated after the start of the demo is left out. A currency is the one of the file unless an account names its own. The opening balances of the funds must add up to those of the accounts, and an account in another currency opens at 0.
 - Comments and trailing commas are allowed. A property that is unknown or missing, or a `null`, makes the file invalid.
 - A file that is missing or invalid is a server fault: the request fails with 500 and the API log names the file and the place in it.
 - The folder is set by `Presets__Path`.
@@ -39,8 +40,11 @@ It takes effect immediately. Removing an email from `allowed-emails.txt` does no
 
 ## Demo
 
-- Anyone can start a demo from the login page.
-- Each demo is its own user. Its session ends 24 h after creation, and it is deleted with its data at a later demo start (each start deletes at most the 10 oldest expired demos). A demo start either completes or leaves nothing behind.
+- `POST /api/demo` starts a demo without a sign-in. It builds every user of `demo-users.<language>.json` with their ledgers and signs the visitor in as the first one; the session ends after 24 hours.
+- A visitor switches between the users of their demo (`POST /api/demo/switch`); nobody sees the data of another demo.
+- A demo ends when the visitor signs out, or after 24 hours: the API deletes every expired demo with its data at start and then every `Demo:CleanupIntervalMinutes` (60).
+- Starting demos is limited per IP address: `Demo:PermitLimit` (10) per `Demo:WindowSeconds` (3600).
+- These settings are in `src/BudgetManager.Api/appsettings.json`.
 
 ## Backups
 
