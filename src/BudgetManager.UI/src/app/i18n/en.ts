@@ -424,6 +424,8 @@ export const en = {
   'login.fallback': 'Could not sign in. Try again.',
   'login.demo': 'Try the demo',
   'login.demoStarting': 'Preparing the demo…',
+  'login.demoLimit': 'Too many demos started from this address. Try again later.',
+  'login.demoFallback': 'Could not start the demo. Try again.',
   'register.title': 'Create account',
   'register.sub': 'Start tracking your budget.',
   'register.name': 'Name',

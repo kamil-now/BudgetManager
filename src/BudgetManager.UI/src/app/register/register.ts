@@ -12,6 +12,7 @@ import { PreferencesService, UserPreferences } from '../shared/preferences';
 import { followDefaultCurrency } from '../shared/preferences-suggest';
 import { MAX_IMPORT_BYTES, UserDataService, importErrorMessage } from '../shared/user-data';
 import { PreferencesForm } from '../shared/preferences-form/preferences-form';
+import { LoginDraft } from '../login/login-draft';
 import { RegisterDraft } from './register-draft';
 
 // matches Constants.MinPasswordLength in the API
@@ -32,6 +33,7 @@ export class Register {
   private readonly session = inject(SessionService);
   private readonly userData = inject(UserDataService);
   protected readonly draft = inject(RegisterDraft);
+  private readonly loginDraft = inject(LoginDraft);
 
   protected readonly minPasswordLength = minPasswordLength;
   protected readonly showPassword = signal(false);
@@ -132,6 +134,7 @@ export class Register {
     const draft = this.draft;
     this.auth.login(draft.email(), draft.password(), true).subscribe({
       next: () => {
+        this.loginDraft.reset();
         const preferences = draft.preferences();
         this.ledgers.clearCurrentLedger();
         this.prefs.adopt(preferences);

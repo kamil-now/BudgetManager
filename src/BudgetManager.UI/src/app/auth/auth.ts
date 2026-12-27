@@ -60,6 +60,10 @@ export class AuthService {
     return this._user() !== null;
   }
 
+  set(user: CurrentUser): void {
+    this._user.set(user);
+  }
+
   clear(): void {
     this._user.set(null);
   }

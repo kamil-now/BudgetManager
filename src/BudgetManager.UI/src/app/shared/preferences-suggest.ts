@@ -33,6 +33,12 @@ export function languageOf(locales: readonly string[]): Language {
   return 'en';
 }
 
+export function browserLocales(): readonly string[] {
+  if (typeof navigator === 'undefined') return [];
+  if (navigator.languages?.length) return navigator.languages;
+  return navigator.language ? [navigator.language] : [];
+}
+
 export function dateFormatOf(locale: string): DateFormat {
   try {
     const parts = new Intl.DateTimeFormat(locale, {

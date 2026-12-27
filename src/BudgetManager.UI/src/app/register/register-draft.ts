@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { LoginDraft } from '../login/login-draft';
 import { UserPreferences } from '../shared/preferences';
-import { suggestPreferences } from '../shared/preferences-suggest';
+import { browserLocales, suggestPreferences } from '../shared/preferences-suggest';
 import { ThemeService } from '../shared/theme';
 
 /**
@@ -11,6 +12,7 @@ import { ThemeService } from '../shared/theme';
 @Injectable({ providedIn: 'root' })
 export class RegisterDraft {
   private readonly themes = inject(ThemeService);
+  private readonly login = inject(LoginDraft);
 
   readonly step = signal<1 | 2>(1);
   readonly name = signal('');
@@ -33,12 +35,6 @@ export class RegisterDraft {
   }
 
   private suggest(): UserPreferences {
-    return suggestPreferences(browserLocales(), this.themes.preference());
+    return { ...suggestPreferences(browserLocales(), this.themes.preference()), language: this.login.language() };
   }
-}
-
-function browserLocales(): readonly string[] {
-  if (typeof navigator === 'undefined') return [];
-  if (navigator.languages?.length) return navigator.languages;
-  return navigator.language ? [navigator.language] : [];
 }

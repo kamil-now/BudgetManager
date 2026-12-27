@@ -56,7 +56,8 @@
           autocapitalize="off"
           spellcheck="false"
           placeholder="you@example.com"
-          [(ngModel)]="email"
+          [ngModel]="draft.email()"
+          (ngModelChange)="draft.email.set($event)"
         />
       </div>
     </div>
@@ -70,7 +71,8 @@
           name="password"
           autocomplete="current-password"
           [placeholder]="'login.passwordPlaceholder' | t"
-          [(ngModel)]="password"
+          [ngModel]="draft.password()"
+          (ngModelChange)="draft.password.set($event)"
         />
         <button
           type="button"
@@ -107,7 +109,12 @@
 
     <div class="row-between">
       <label class="remember">
-        <input type="checkbox" name="rememberMe" [(ngModel)]="rememberMe" />
+        <input
+          type="checkbox"
+          name="rememberMe"
+          [ngModel]="draft.rememberMe()"
+          (ngModelChange)="draft.rememberMe.set($event)"
+        />
         {{ 'login.remember' | t }}
       </label>
     </div>
@@ -116,14 +123,30 @@
       <p class="error" role="alert">{{ error() }}</p>
     }
 
-    <button type="submit" class="submit" [disabled]="submitting()">
+    <button type="submit" class="submit" [disabled]="busy()">
       {{ (submitting() ? 'login.submitting' : 'login.title') | t }}
     </button>
   </form>
 
-  <!-- <button type="button" class="demo" [disabled]="submitting()" (click)="startDemo()">
-    {{ (demoStarting() ? 'login.demoStarting' : 'login.demo') | t }}
-  </button> -->
+  <button type="button" class="demo" [disabled]="busy()" (click)="startDemo()">
+    {{ (starting() ? 'login.demoStarting' : 'login.demo') | t }}
+  </button>
+
+  <div class="field language">
+    <label for="language">{{ 'settings.language' | t }}</label>
+    <div class="input">
+      <select
+        id="language"
+        [disabled]="busy()"
+        [ngModel]="draft.language()"
+        (ngModelChange)="changeLanguage($event)"
+      >
+        @for (option of languages; track option.value) {
+          <option [value]="option.value" [attr.lang]="option.value">{{ option.name }}</option>
+        }
+      </select>
+    </div>
+  </div>
 
   <p class="foot">
     {{ 'login.noAccount' | t }} <a class="link" routerLink="/register">{{ 'login.createOne' | t }}</a>

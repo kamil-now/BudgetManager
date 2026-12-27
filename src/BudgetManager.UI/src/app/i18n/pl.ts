@@ -426,6 +426,8 @@ export const pl: Record<TranslationKey, string> = {
   'login.fallback': 'Nie udało się zalogować. Spróbuj ponownie.',
   'login.demo': 'Wypróbuj demo',
   'login.demoStarting': 'Przygotowywanie demo…',
+  'login.demoLimit': 'Zbyt wiele wersji demo uruchomiono z tego adresu. Spróbuj później.',
+  'login.demoFallback': 'Nie udało się uruchomić demo. Spróbuj ponownie.',
   'register.title': 'Załóż konto',
   'register.sub': 'Zacznij śledzić swój budżet.',
   'register.name': 'Imię',
