@@ -56,6 +56,7 @@ public class SettingsTests(SettingsTests.SettingsFixture fixture) : IClassFixtur
         // Arrange
         var (y, m, d) = (DateTime.Today.ToString("yyyy"), DateTime.Today.ToString("MM"), DateTime.Today.ToString("dd"));
         await Page.GotoAsync("/dashboard");
+        await Transactions.GetByLabel("Group days", new() { Exact = true }).CheckAsync();
         await Expect(DayHeader($"{TestData.Weekday()}, {y}-{m}-{d}")).ToBeVisibleAsync();
         await Page.GotoAsync("/settings");
         await Page.GetByLabel("Date format", new() { Exact = true }).SelectOptionAsync("dd.MM.yyyy");

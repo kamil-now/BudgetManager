@@ -41,10 +41,13 @@ public class TransactionsListTests(TransactionsListTests.TransactionsListFixture
     private ILocator Dialog => Page.GetByRole(AriaRole.Dialog);
 
     [Fact]
-    public async Task Feed_WhenOpened_ShouldShowDayHeadersWithNet_And_RowPerTransaction()
+    public async Task Feed_WhenDaysAreGrouped_ShouldShowDayHeadersWithNet_And_RowPerTransaction()
     {
-        // Act
+        // Arrange
         await Page.GotoAsync("/dashboard");
+
+        // Act
+        await Transactions.GetByLabel("Group days", new() { Exact = true }).CheckAsync();
 
         // Assert
         var today = Transactions.GetByRole(AriaRole.Row).Filter(new() { Has = Page.GetByRole(AriaRole.Rowheader, new() { Name = DayHeader(0), Exact = true }) });
