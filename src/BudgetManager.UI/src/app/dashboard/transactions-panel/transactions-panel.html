@@ -14,9 +14,11 @@
     <div class="field period">
       <label class="sr-only" for="tx-period">{{ 'tx.period' | t }}</label>
       <div class="input">
-        <select id="tx-period" [ngModel]="period()" (ngModelChange)="period.set($event)">
+        <select id="tx-period" [ngModel]="period()" (ngModelChange)="fillPeriod($event)">
           @for (option of periodOptions; track option.value) {
-            <option [value]="option.value">{{ option.label | t }}</option>
+            <option [value]="option.value" [disabled]="option.value === 'custom'">
+              {{ option.label | t }}
+            </option>
           }
         </select>
       </div>
@@ -33,30 +35,33 @@
         </div>
       </div>
     }
-    @if (period() === 'custom') {
-      <div class="field inline range">
-        <label for="tx-from">{{ 'common.from' | t }}</label>
-        <div class="input">
-          <input
-            id="tx-from"
-            type="date"
-            [ngModel]="customFrom()"
-            (ngModelChange)="customFrom.set($event ?? '')"
-          />
-        </div>
+    <div class="field inline range">
+      <label for="tx-from">{{ 'common.from' | t }}</label>
+      <div class="input">
+        <!-- A partly typed date reads as empty, so nothing else would remove its text. -->
+        <input
+          #fromInput
+          id="tx-from"
+          type="date"
+          [ngModel]="from()"
+          (ngModelChange)="from.set($event ?? '')"
+          (blur)="fromInput.value = from()"
+        />
       </div>
-      <div class="field inline range">
-        <label for="tx-to">{{ 'common.to' | t }}</label>
-        <div class="input">
-          <input
-            id="tx-to"
-            type="date"
-            [ngModel]="customTo()"
-            (ngModelChange)="customTo.set($event ?? '')"
-          />
-        </div>
+    </div>
+    <div class="field inline range">
+      <label for="tx-to">{{ 'common.to' | t }}</label>
+      <div class="input">
+        <input
+          #toInput
+          id="tx-to"
+          type="date"
+          [ngModel]="to()"
+          (ngModelChange)="to.set($event ?? '')"
+          (blur)="toInput.value = to()"
+        />
       </div>
-    }
+    </div>
     @if (!compact()) {
       <div class="segment-wrap">
         <div class="segment" role="group" [attr.aria-label]="'tx.type' | t">
@@ -130,7 +135,7 @@
     <div class="empty fill">
       <p>{{ 'tx.noMatch' | t }}</p>
       <div class="empty-actions">
-        @if (period() !== 'all') {
+        @if (from() || to()) {
           <button type="button" class="btn btn-secondary btn-sm" (click)="showAllTime()">
             {{ 'tx.showAllTime' | t }}
           </button>

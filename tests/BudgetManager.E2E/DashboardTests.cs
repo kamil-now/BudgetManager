@@ -152,12 +152,14 @@ public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture
     }
 
     [Fact]
-    public async Task Period_WhenPicked_ShouldShowOnlyTransactionsInIt()
+    public async Task Period_WhenPicked_ShouldFillDates_And_ShowOnlyTransactionsInThem()
     {
         // Arrange
         await Page.GotoAsync("/dashboard");
         await AddTransactionAsync("Main Account", "300", "Old Bonus E2E", date: TestData.Day(60));
         var period = Transactions.GetByLabel("Period");
+        var from = Transactions.GetByLabel("From", new() { Exact = true });
+        var to = Transactions.GetByLabel("To", new() { Exact = true });
         await Expect(period).ToHaveValueAsync("all");
         await Expect(Transactions.GetByText("Salary E2E")).ToBeVisibleAsync();
         await Expect(Transactions.GetByText("Old Bonus E2E")).ToBeVisibleAsync();
@@ -166,6 +168,8 @@ public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture
         await period.SelectOptionAsync(new SelectOptionValue { Label = "Last 30 days" });
 
         // Assert
+        await Expect(from).ToHaveValueAsync(TestData.Day(29));
+        await Expect(to).ToHaveValueAsync(TestData.Day());
         await Expect(Transactions.GetByText("Salary E2E")).ToBeVisibleAsync();
         await Expect(Transactions.GetByText("Old Bonus E2E")).ToBeHiddenAsync();
 
@@ -175,18 +179,43 @@ public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture
         await period.SelectOptionAsync(new SelectOptionValue { Label = "Last 7 days" });
         await Expect(Transactions.GetByText("Old Bonus E2E")).ToBeHiddenAsync();
 
-        await period.SelectOptionAsync(new SelectOptionValue { Label = "Custom" });
-        await Transactions.GetByLabel("From", new() { Exact = true }).FillAsync(TestData.Day(61));
-        await Transactions.GetByLabel("To", new() { Exact = true }).FillAsync(TestData.Day(59));
-        await Expect(Transactions.GetByText("Old Bonus E2E")).ToBeVisibleAsync();
-        await Expect(Transactions.GetByText("Salary E2E")).ToBeHiddenAsync();
-
-        await Transactions.GetByLabel("From", new() { Exact = true }).FillAsync(TestData.Day(1));
-        await Expect(Transactions.GetByRole(AriaRole.Alert)).ToHaveTextAsync("The From date must be on or before the To date.");
-
         await period.SelectOptionAsync(new SelectOptionValue { Label = "All time" });
+        await Expect(from).ToHaveValueAsync("");
+        await Expect(to).ToHaveValueAsync("");
         await Expect(Transactions.GetByText("Old Bonus E2E")).ToBeVisibleAsync();
         await Expect(Transactions.GetByText("Salary E2E")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task Dates_WhenEdited_ShouldShowOnlyTransactionsInRange_And_SetPeriodToCustom()
+    {
+        // Arrange
+        await Page.GotoAsync("/dashboard");
+
+        // Act
+        await Transactions.GetByLabel("From", new() { Exact = true }).FillAsync(TestData.Day(61));
+        await Transactions.GetByLabel("To", new() { Exact = true }).FillAsync(TestData.Day(59));
+
+        // Assert
+        await Expect(Transactions.GetByLabel("Period")).ToHaveValueAsync("custom");
+        await Expect(Transactions.GetByText("Old Bonus E2E")).ToBeVisibleAsync();
+        await Expect(Transactions.GetByText("Salary E2E")).ToBeHiddenAsync();
+        await Transactions.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
+    }
+
+    [Fact]
+    public async Task Dates_WhenFromIsAfterTo_ShouldShowError()
+    {
+        // Arrange
+        await Page.GotoAsync("/dashboard");
+
+        // Act
+        await Transactions.GetByLabel("From", new() { Exact = true }).FillAsync(TestData.Day(1));
+        await Transactions.GetByLabel("To", new() { Exact = true }).FillAsync(TestData.Day(59));
+
+        // Assert
+        await Expect(Transactions.GetByRole(AriaRole.Alert)).ToHaveTextAsync("The From date must be on or before the To date.");
+        await Transactions.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
     }
 
     [Fact]

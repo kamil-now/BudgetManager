@@ -1,5 +1,5 @@
 import { TranslationKey, currentLocale, translate } from '../i18n/i18n';
-import { dayEndIso, formatDate, isOpeningDate, toIso } from '../shared/date';
+import { calendarDate, dayEndIso, formatDate, isOpeningDate, today, toIso } from '../shared/date';
 import {
   AllocationCopy,
   AllocationEdit,
@@ -45,8 +45,6 @@ export const PERIOD_OPTIONS: readonly { value: Period; label: TranslationKey }[]
   { value: 'all', label: 'period.all' },
   { value: 'custom', label: 'period.custom' },
 ];
-
-export const DEFAULT_PERIOD: Period = 'all';
 
 export const FEED_PAGE_SIZE = 50;
 export const COMPACT_WIDTH = 600;
@@ -559,32 +557,32 @@ const periodDays: Partial<Record<Period, number>> = {
   'last-365': 365,
 };
 
-export function periodRange(
-  period: Period,
-  now: Date = new Date(),
-  custom: { from: string; to: string } = { from: '', to: '' },
-): DateRange {
-  if (period === 'all') return {};
-  if (period === 'custom') {
-    return {
-      from: custom.from ? toIso(custom.from) : undefined,
-      to: custom.to ? dayEndIso(custom.to) : undefined,
-    };
-  }
-  const days = periodDays[period] ?? 1;
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const d = now.getDate();
-  return { from: toIso(day(y, m, d - (days - 1))), to: dayEndIso(day(y, m, d)) };
+export function periodDates(period: Period): { from: string; to: string } {
+  const days = periodDays[period];
+  if (!days) return { from: '', to: '' };
+  const to = today();
+  const start = new Date(to);
+  start.setUTCDate(start.getUTCDate() - (days - 1));
+  return { from: calendarDate(start.toISOString()), to };
+}
+
+export function periodOf(from: string, to: string): Period {
+  const preset = PERIOD_OPTIONS.find((option) => {
+    const dates = periodDates(option.value);
+    return dates.from === from && dates.to === to;
+  });
+  return preset?.value ?? 'custom';
+}
+
+export function dateRange(from: string, to: string): DateRange {
+  return {
+    from: from ? toIso(from) : undefined,
+    to: to ? dayEndIso(to) : undefined,
+  };
 }
 
 export function isValidRange(range: DateRange): boolean {
   return !range.from || !range.to || range.from <= range.to;
-}
-
-function day(year: number, month: number, date: number): string {
-  return new Date(Date.UTC(year, month, date)).toISOString()
-    .slice(0, 10);
 }
 
 function toCents(amount: number | undefined): number {

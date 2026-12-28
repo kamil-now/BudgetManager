@@ -29,6 +29,10 @@
 
 .range {
   flex: 0 1 190px;
+
+  .input {
+    flex: 1;
+  }
 }
 
 .search {

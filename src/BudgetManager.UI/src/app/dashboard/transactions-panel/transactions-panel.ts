@@ -28,7 +28,6 @@ import { UiActions } from '../../shared/ui-actions';
 import { UiState } from '../../shared/ui-state';
 import {
   COMPACT_WIDTH,
-  DEFAULT_PERIOD,
   FEED_PAGE_SIZE,
   FeedRow,
   PERIOD_OPTIONS,
@@ -38,12 +37,14 @@ import {
   Scope,
   TYPE_OPTIONS,
   TypeFilter,
+  dateRange,
   displayRows,
   feedFilters,
   isValidRange,
   metricsFor,
   pagesIn,
-  periodRange,
+  periodDates,
+  periodOf,
   rowOffsets,
   scopeLabel,
   toAllocationCopy,
@@ -117,13 +118,9 @@ export class TransactionsPanel {
   protected readonly scopeLabel = scopeLabel;
 
   private readonly uiState = inject(UiState);
-  protected readonly period = this.uiState.persisted<Period>(
-    'tx.period',
-    DEFAULT_PERIOD,
-    (raw) => PERIOD_OPTIONS.find((o) => o.value === raw)?.value,
-  );
-  protected readonly customFrom = this.uiState.persisted('tx.from', '', asString);
-  protected readonly customTo = this.uiState.persisted('tx.to', '', asString);
+  protected readonly from = this.uiState.persisted('tx.from', '', asString);
+  protected readonly to = this.uiState.persisted('tx.to', '', asString);
+  protected readonly period = computed(() => periodOf(this.from(), this.to()));
   protected readonly type = this.uiState.persisted<TypeFilter>(
     'tx.type',
     'all',
@@ -135,9 +132,7 @@ export class TransactionsPanel {
     typeof raw === 'boolean' ? raw : undefined,
   );
 
-  private readonly range = computed(() =>
-    periodRange(this.period(), new Date(), { from: this.customFrom(), to: this.customTo() }),
-  );
+  private readonly range = computed(() => dateRange(this.from(), this.to()));
   protected readonly rangeError = computed(() =>
     isValidRange(this.range()) ? '' : translate('tx.rangeError'),
   );
@@ -243,7 +238,8 @@ export class TransactionsPanel {
       this.type() === 'all' &&
       !this.searchText() &&
       !this.scope() &&
-      this.period() === DEFAULT_PERIOD,
+      !this.from() &&
+      !this.to(),
   );
 
   constructor() {
@@ -319,13 +315,17 @@ export class TransactionsPanel {
     this.searchText.set('');
     this.search.set('');
     this.scope.set(null);
-    this.period.set(DEFAULT_PERIOD);
-    this.customFrom.set('');
-    this.customTo.set('');
+    this.fillPeriod('all');
+  }
+
+  protected fillPeriod(period: Period): void {
+    const { from, to } = periodDates(period);
+    this.from.set(from);
+    this.to.set(to);
   }
 
   protected showAllTime(): void {
-    this.period.set('all');
+    this.fillPeriod('all');
   }
 
   protected newTransaction(): void {
