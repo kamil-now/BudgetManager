@@ -48,6 +48,7 @@
       }
       <div
         class="column"
+        [class.default-heights]="hasDefaultHeights(column)"
         cdkDropList
         [id]="columnListId(c)"
         [cdkDropListConnectedTo]="panelListIds()"

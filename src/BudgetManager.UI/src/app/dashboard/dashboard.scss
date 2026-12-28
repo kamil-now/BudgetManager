@@ -56,6 +56,12 @@
   min-height: 0;
 }
 
+// Until the user resizes the panels, the accounts take only the height they need, up to their share, and the funds get the rest.
+.column.default-heights > .dash-slot.accounts {
+  flex: none;
+  max-height: calc(var(--share) * 1%);
+}
+
 .dash-slot > * {
   flex: 1 1 auto;
   display: flex;

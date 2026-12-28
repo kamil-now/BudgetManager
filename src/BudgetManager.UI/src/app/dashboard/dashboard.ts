@@ -3,6 +3,8 @@ import { Component, computed, effect, inject, linkedSignal, signal, untracked } 
 import { TranslationKey } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import {
+  DEFAULT_DASHBOARD,
+  DashboardColumn,
   DashboardLayout,
   MAX_DASHBOARD_COLUMNS,
   PanelList,
@@ -105,6 +107,10 @@ export class Dashboard {
     });
   }
 
+  protected hasDefaultHeights(column: DashboardColumn): boolean {
+    return JSON.stringify(column.panels) === JSON.stringify(DEFAULT_DASHBOARD.columns[0].panels);
+  }
+
   protected dropPanel(event: CdkDragDrop<PanelList, PanelList, PanelName>): void {
     const list = event.container.data;
     this.save(
@@ -135,9 +141,12 @@ export class Dashboard {
     if (!delta) return;
     event.preventDefault();
     const index = panel ?? column;
-    const boundary = this.shares(column, panel)
-      .slice(0, index + 1)
-      .reduce((sum, s) => sum + s, 0);
+    const boundary =
+      panel !== undefined && this.hasDefaultHeights(this.layout().columns[column])
+        ? renderedBoundary(event.target as HTMLElement)
+        : this.shares(column, panel)
+          .slice(0, index + 1)
+          .reduce((sum, s) => sum + s, 0);
     this.save(this.resized(column, panel, boundary + delta));
   }
 
@@ -170,6 +179,13 @@ export class Dashboard {
       this.prefs.setDashboard(layout);
     }
   }
+}
+
+/** The percent of the column above the handle, which differs from the saved share while the panels have their default heights. */
+function renderedBoundary(handle: HTMLElement): number {
+  const column = handle.parentElement!.getBoundingClientRect();
+  const { top, height } = handle.getBoundingClientRect();
+  return ((top - column.top) / (column.height - height)) * 100;
 }
 
 function scopeExists(budget: BudgetDTO, scope: Scope | null): boolean {
