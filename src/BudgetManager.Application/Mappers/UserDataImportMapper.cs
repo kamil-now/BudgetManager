@@ -109,7 +109,7 @@ internal static class UserDataImportMapper
         public void AddAccountHistory(AccountData data, string path)
         {
             var account = accounts[data.Id];
-            if (data.InitialBalance is { } initial)
+            foreach (var initial in data.InitialBalances)
             {
                 account.Transactions.Add(Created(AccountTransaction.RestoreInitialBalance(account, new Money(initial.Amount, initial.Currency), initial.Title), initial.CreatedAt));
             }

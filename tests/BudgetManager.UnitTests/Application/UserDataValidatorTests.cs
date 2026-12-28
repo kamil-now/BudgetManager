@@ -25,10 +25,10 @@ public class UserDataValidatorTests
                         1,
                         "Bank",
                         false,
-                        new InitialBalanceData(100m, "EUR", null, Date),
+                        [new InitialBalanceData(100m, "EUR", null, Date)],
                         [new IncomeData(3000m, "EUR", Date, "Salary", Date, new IncomeAllocationData(Steps, Amounts))],
                         [new ExpenseData(45.5m, "EUR", Date, "Groceries", Date, 1)]),
-                    new AccountData(2, "Dollars", false, null, [], [])
+                    new AccountData(2, "Dollars", false, [], [], [])
                 ],
                 [new FundData(1, "Food", false), new FundData(2, "Rent", false)],
                 [new TransferData(1, 2, 200m, "EUR", Date, "Cash", Date)],
@@ -57,14 +57,14 @@ public class UserDataValidatorTests
             Add(WithBudget(x => x with { Funds = [x.Funds[0] with { Name = longName }, x.Funds[1]] }), "budgets[0].funds[0] name value is too long. Max length is 100.");
             Add(WithBudget(x => x with { AllocationTemplates = [x.AllocationTemplates[0] with { Name = longName }] }), "budgets[0].allocationTemplates[0] name value is too long. Max length is 100.");
             Add(WithIncome(x => x with { Title = longTitle }), $"{income} title value is too long. Max length is 200.");
-            Add(WithAccount(x => x with { InitialBalance = x.InitialBalance! with { Title = longTitle } }), $"{account}.initialBalance title value is too long. Max length is 200.");
+            Add(WithAccount(x => x with { InitialBalances = [x.InitialBalances[0] with { Title = longTitle }] }), $"{account}.initialBalances[0] title value is too long. Max length is 200.");
             Add(WithBudget(x => x with { Transfers = [x.Transfers[0] with { Title = longTitle }] }), $"{transfer} title value is too long. Max length is 200.");
             Add(WithBudget(x => x with { Allocations = [x.Allocations[0] with { Title = longTitle }] }), "budgets[0].allocations[0] title value is too long. Max length is 200.");
             Add(WithExpense(x => x with { Currency = "eur" }), $"{expense} currency value 'eur' is not a valid currency code.");
             Add(WithBudget(x => x with { InitialAllocations = [x.InitialAllocations[0] with { Currency = "EURO" }] }), "budgets[0].initialAllocations[0] currency value 'EURO' is not a valid currency code.");
             Add(WithBudget(x => x with { Exchanges = [x.Exchanges[0] with { Bought = new MoneyData(1m, "usd") }] }), "budgets[0].exchanges[0].bought currency value 'usd' is not a valid currency code.");
             Add(WithIncome(x => x with { Amount = 1.234m }), $"{income} amount value '1.234' cannot have more than 2 decimal places.");
-            Add(WithAccount(x => x with { InitialBalance = x.InitialBalance! with { Amount = 1e17m } }), $"{account}.initialBalance amount value '100000000000000000' is too large. Max absolute value is 9999999999999999.99.");
+            Add(WithAccount(x => x with { InitialBalances = [x.InitialBalances[0] with { Amount = 1e17m }] }), $"{account}.initialBalances[0] amount value '100000000000000000' is too large. Max absolute value is 9999999999999999.99.");
             Add(WithBudget(x => x with { Transfers = [x.Transfers[0] with { Amount = 0.001m }] }), $"{transfer} amount value '0.001' cannot have more than 2 decimal places.");
             Add(WithBudget(x => x with { Allocations = [x.Allocations[0] with { Amounts = [new(1, 0.001m)] }] }), "budgets[0].allocations[0].amounts[0] amount value '0.001' cannot have more than 2 decimal places.");
             Add(WithBudget(x => x with { AllocationTemplates = [x.AllocationTemplates[0] with { Steps = [new(2, StepType.Fixed, 1.234m)] }] }), "budgets[0].allocationTemplates[0].steps[0] amount value '1.234' cannot have more than 2 decimal places.");
@@ -73,6 +73,7 @@ public class UserDataValidatorTests
             Add(WithIncome(x => x with { Allocation = new IncomeAllocationData([new(1, StepType.Percent, 12.345m), new(2, StepType.Remainder, null)], Amounts) }), $"{income}.allocation.steps[0] percent value '12.345' cannot have more than 2 decimal places.");
             Add(WithBudget(x => x with { Accounts = [x.Accounts[0], x.Accounts[1] with { Id = 1 }] }), "budgets[0].accounts id 1 is used more than once.");
             Add(WithBudget(x => x with { Funds = [x.Funds[0], x.Funds[1] with { Id = 1 }] }), "budgets[0].funds id 1 is used more than once.");
+            Add(WithAccount(x => x with { InitialBalances = [x.InitialBalances[0], x.InitialBalances[0]] }), $"{account}.initialBalances currency EUR is used more than once.");
             Add(WithBudget(x => x with { Transfers = [x.Transfers[0] with { From = 9 }] }), $"{transfer} from account 9 does not exist in the budget.");
             Add(WithBudget(x => x with { Exchanges = [x.Exchanges[0] with { To = 9 }] }), "budgets[0].exchanges[0] to account 9 does not exist in the budget.");
             Add(WithExpense(x => x with { Fund = 9 }), $"{expense} fund 9 does not exist in the budget.");

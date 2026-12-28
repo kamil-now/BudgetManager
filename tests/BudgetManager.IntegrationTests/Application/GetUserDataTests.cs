@@ -3,7 +3,9 @@ using System.Text.Json.Nodes;
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
+using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Models;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -71,6 +73,24 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
     }
 
     [Fact]
+    public async Task GetUserData_WhenAccountHasInitialBalancesInTwoCurrencies_ShouldExportBoth()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync();
+        var account = await DbContext.Accounts.SingleAsync(x => x.BudgetId == budget.Id);
+        DbContext.Add(AccountTransaction.RestoreInitialBalance(account, new Money(50, "USD"), null));
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await Mediator.Send(new GetUserDataQuery());
+
+        // Assert
+        var balances = result.Data.Budgets.Single().Accounts.Single().InitialBalances;
+        balances.Select(x => (x.Amount, x.Currency)).ShouldBe([(0m, "EUR"), (50m, "USD")], ignoreOrder: true);
+    }
+
+    [Fact]
     public async Task GetUserData_WhenSerialized_ShouldHaveTheFieldsOfVersionOne()
     {
         // Arrange
@@ -95,8 +115,8 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
             x => FieldsOf(x["data"]!["preferences"]!["dashboard"]!["columns"]![0]).ShouldBe(["width", "panels"]),
             x => FieldsOf(x["data"]!["preferences"]!["dashboard"]!["columns"]![0]!["panels"]![0]).ShouldBe(["name", "height"]),
             x => FieldsOf(budget).ShouldBe(["name", "accounts", "funds", "transfers", "exchanges", "initialAllocations", "allocations", "allocationTemplates"]),
-            x => FieldsOf(account).ShouldBe(["id", "name", "archived", "initialBalance", "incomes", "expenses"]),
-            x => FieldsOf(account["initialBalance"]).ShouldBe(["amount", "currency", "title", "createdAt"]),
+            x => FieldsOf(account).ShouldBe(["id", "name", "archived", "initialBalances", "incomes", "expenses"]),
+            x => FieldsOf(account["initialBalances"]![0]).ShouldBe(["amount", "currency", "title", "createdAt"]),
             x => FieldsOf(income).ShouldBe(["amount", "currency", "date", "title", "createdAt", "allocation"]),
             x => FieldsOf(income["allocation"]).ShouldBe(["steps", "amounts"]),
             x => FieldsOf(income["allocation"]!["steps"]![0]).ShouldBe(["fund", "type", "value"]),

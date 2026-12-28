@@ -59,14 +59,13 @@ internal static class UserDataExportMapper
         Dictionary<Guid, Allocation> allocationsByIncome,
         Dictionary<Guid, int> fundNumbers)
     {
-        var initial = account.Transactions.SingleOrDefault(x => x.IsInitial);
         var transactions = account.Transactions.Where(x => !x.IsInitial && !transferTransactionIds.Contains(x.Id)).ToArray();
 
         return new AccountData(
             number,
             account.Name,
             account.IsArchived,
-            initial is null ? null : new InitialBalanceData(initial.Value.Amount, initial.Value.Currency, initial.Title, initial.CreatedAt),
+            [.. account.Transactions.Where(x => x.IsInitial).Select(x => new InitialBalanceData(x.Value.Amount, x.Value.Currency, x.Title, x.CreatedAt))],
             [.. transactions.Where(x => x.Value.Amount > 0).Select(x => new IncomeData(
                 x.Value.Amount,
                 x.Value.Currency,

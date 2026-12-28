@@ -4,6 +4,7 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
+using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
@@ -163,7 +164,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         var (exported, imported) = await ImportAsNewUserAsync();
 
         // Assert
-        imported.Budgets.Single().Accounts.Single().InitialBalance.ShouldBeNull();
+        imported.Budgets.Single().Accounts.Single().InitialBalances.ShouldBeEmpty();
         Normalized(imported).ShouldBe(Normalized(exported));
     }
 
@@ -180,9 +181,28 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         var (exported, imported) = await ImportAsNewUserAsync();
 
         // Assert
-        imported.Budgets.Single().Accounts.Single().InitialBalance!.ShouldSatisfyAllConditions(
+        imported.Budgets.Single().Accounts.Single().InitialBalances.Single().ShouldSatisfyAllConditions(
             x => x.Amount.ShouldBe(0),
             x => x.Title.ShouldBe("Opening"));
+        Normalized(imported).ShouldBe(Normalized(exported));
+    }
+
+    [Fact]
+    public async Task ImportUserData_WhenAccountHasInitialBalancesInTwoCurrencies_ShouldRestoreBoth()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync();
+        var account = await DbContext.Accounts.SingleAsync(x => x.BudgetId == budget.Id);
+        DbContext.Add(AccountTransaction.RestoreInitialBalance(account, new Money(50, "USD"), null));
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var (exported, imported) = await ImportAsNewUserAsync();
+
+        // Assert
+        var balances = imported.Budgets.Single().Accounts.Single().InitialBalances;
+        balances.Select(x => (x.Amount, x.Currency)).ShouldBe([(0m, "EUR"), (50m, "USD")], ignoreOrder: true);
         Normalized(imported).ShouldBe(Normalized(exported));
     }
 
@@ -463,7 +483,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         => new(file.FormatVersion, JsonSerializer.SerializeToElement(file.Data, UserDataFileDTO.JsonOptions));
 
     /// <summary>
-    /// The export without what a file does not hold: the order of fund rows inside one item and of initial allocations that share a creation time.
+    /// The export without what a file does not hold: the order of fund rows inside one item and of initial allocations or initial balances that share a creation time.
     /// </summary>
     private static string Normalized(UserDataDTO data)
     {
@@ -471,6 +491,10 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         foreach (var budget in node["budgets"]!.AsArray())
         {
             SortBy(budget!["initialAllocations"]!.AsArray(), "currency");
+            foreach (var account in budget["accounts"]!.AsArray())
+            {
+                SortBy(account!["initialBalances"]!.AsArray(), "currency");
+            }
         }
         SortAmounts(node);
         return node.ToJsonString();

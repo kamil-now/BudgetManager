@@ -17,7 +17,7 @@ public sealed record UserDataDTO(UserDataDTO.PreferencesData Preferences, IReadO
         IReadOnlyList<AllocationData> Allocations,
         IReadOnlyList<AllocationTemplateData> AllocationTemplates);
 
-    public sealed record AccountData(int Id, string Name, bool Archived, InitialBalanceData? InitialBalance, IReadOnlyList<IncomeData> Incomes, IReadOnlyList<ExpenseData> Expenses);
+    public sealed record AccountData(int Id, string Name, bool Archived, IReadOnlyList<InitialBalanceData> InitialBalances, IReadOnlyList<IncomeData> Incomes, IReadOnlyList<ExpenseData> Expenses);
     public sealed record InitialBalanceData(decimal Amount, string Currency, string? Title, DateTimeOffset CreatedAt);
     public sealed record IncomeData(decimal Amount, string Currency, DateTimeOffset Date, string? Title, DateTimeOffset CreatedAt, IncomeAllocationData? Allocation);
     public sealed record IncomeAllocationData(IReadOnlyList<StepData> Steps, IReadOnlyList<FundAmountData> Amounts);

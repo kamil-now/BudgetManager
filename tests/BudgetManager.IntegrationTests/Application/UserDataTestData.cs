@@ -36,7 +36,7 @@ public static class UserDataTestData
                     "id": 1,
                     "name": "Bank",
                     "archived": false,
-                    "initialBalance": { "amount": 100.00, "currency": "EUR", "title": null, "createdAt": "2026-10-01T08:00:00+00:00" },
+                    "initialBalances": [{ "amount": 100.00, "currency": "EUR", "title": null, "createdAt": "2026-10-01T08:00:00+00:00" }],
                     "incomes": [
                       {
                         "amount": 3000.00,
@@ -75,12 +75,12 @@ public static class UserDataTestData
                     "id": 2,
                     "name": "Dollars",
                     "archived": false,
-                    "initialBalance": { "amount": 500.00, "currency": "USD", "title": null, "createdAt": "2026-10-01T08:00:00+00:00" },
+                    "initialBalances": [{ "amount": 500.00, "currency": "USD", "title": null, "createdAt": "2026-10-01T08:00:00+00:00" }],
                     "incomes": [],
                     "expenses": []
                   },
-                  { "id": 3, "name": "Wallet", "archived": false, "initialBalance": null, "incomes": [], "expenses": [] },
-                  { "id": 4, "name": "Wallet", "archived": true, "initialBalance": null, "incomes": [], "expenses": [] }
+                  { "id": 3, "name": "Wallet", "archived": false, "initialBalances": [], "incomes": [], "expenses": [] },
+                  { "id": 4, "name": "Wallet", "archived": true, "initialBalances": [], "incomes": [], "expenses": [] }
                 ],
                 "funds": [
                   { "id": 1, "name": "Food", "archived": false },

@@ -31,8 +31,8 @@ public static class UserDataValidator
     {
         EnsureValidName(budget.Name, $"{path} name");
 
-        var accounts = EnsureUniqueIds(budget.Accounts.Select(x => x.Id), $"{path}.accounts");
-        var funds = EnsureUniqueIds(budget.Funds.Select(x => x.Id), $"{path}.funds");
+        var accounts = EnsureUnique(budget.Accounts.Select(x => x.Id), $"{path}.accounts id");
+        var funds = EnsureUnique(budget.Funds.Select(x => x.Id), $"{path}.funds id");
 
         foreach (var (index, account) in budget.Accounts.Index())
         {
@@ -78,10 +78,11 @@ public static class UserDataValidator
     private static void EnsureValidAccount(AccountData account, HashSet<int> funds, string path)
     {
         EnsureValidName(account.Name, $"{path} name");
-        if (account.InitialBalance is { } initial)
+        foreach (var (index, initial) in account.InitialBalances.Index())
         {
-            EnsureValidTransaction(initial.Amount, initial.Currency, initial.Title, $"{path}.initialBalance");
+            EnsureValidTransaction(initial.Amount, initial.Currency, initial.Title, $"{path}.initialBalances[{index}]");
         }
+        EnsureUnique(account.InitialBalances.Select(x => x.Currency), $"{path}.initialBalances currency");
 
         foreach (var (index, income) in account.Incomes.Index())
         {
@@ -154,14 +155,14 @@ public static class UserDataValidator
     private static void EnsureValidName(string name, string path)
         => name.EnsureNotEmpty(path).EnsureNotLongerThan(Constants.MaxNameLength, path);
 
-    private static HashSet<int> EnsureUniqueIds(IEnumerable<int> ids, string path)
+    private static HashSet<T> EnsureUnique<T>(IEnumerable<T> keys, string path)
     {
-        var duplicate = ids.GroupBy(x => x).FirstOrDefault(x => x.Count() > 1);
+        var duplicate = keys.GroupBy(x => x).FirstOrDefault(x => x.Count() > 1);
         if (duplicate is not null)
         {
-            throw new ValidationException($"{path} id {duplicate.Key} is used more than once.");
+            throw new ValidationException($"{path} {duplicate.Key} is used more than once.");
         }
-        return ids.ToHashSet();
+        return keys.ToHashSet();
     }
 
     private static void EnsureKnown(int id, HashSet<int> known, string path)
