@@ -1,7 +1,5 @@
 using BudgetManager.Application.Commands;
-using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
-using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
@@ -98,52 +96,6 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         ex.Message.ShouldBe("Password cannot be empty.");
         (await DbContext.Users.AsNoTracking().AnyAsync(x => x.Id == userId)).ShouldBeTrue();
     }
-
-    private sealed record RowCounts(
-        int Budgets = 0,
-        int Accounts = 0,
-        int AccountTransactions = 0,
-        int AccountTransfers = 0,
-        int Funds = 0,
-        int FundTransactions = 0,
-        int Allocations = 0,
-        int AllocationSteps = 0,
-        int AllocationTemplates = 0,
-        int AllocationTemplateSteps = 0);
-
-    /// <summary>
-    /// A budget of the current user with a row in every table that belongs to a budget; returns its id.
-    /// </summary>
-    private async Task<Guid> SeedDataAsync()
-    {
-        var budgetId = await Mediator.Send(new CreateBudgetCommand(
-            "Budget",
-            [new("Food")],
-            [new(new(10, "EUR"), "Cash"), new(new(0, "EUR"), "Bank")],
-            [new("Food", new(10, "EUR"))]));
-        var budget = await Mediator.Send(new GetBudgetQuery(budgetId));
-        var cash = budget.Accounts.Single(x => x.Name == "Cash").Id;
-        var bank = budget.Accounts.Single(x => x.Name == "Bank").Id;
-        var food = FundId(budget, "Food");
-        await SeedIncomeAsync(cash, amounts: new FundAmount(food, 100));
-        await SeedExpenseAsync(cash, food, 20);
-        await SeedAllocationAsync(budgetId, "EUR", DateTimeOffset.UtcNow, new FundAmount(food, 5));
-        await SeedTemplateAsync(budgetId, "Salary", StepsOf(new FundAmount(food, 100)));
-        await Mediator.Send(new CreateAccountTransferCommand(cash, bank, new(10, "EUR"), DateTimeOffset.UtcNow, "Transfer"));
-        return budgetId;
-    }
-
-    private async Task<RowCounts> CountRowsAsync(Guid budgetId) => new(
-        await DbContext.Budgets.CountAsync(x => x.Id == budgetId),
-        await DbContext.Accounts.CountAsync(x => x.BudgetId == budgetId),
-        await DbContext.AccountTransactions.CountAsync(x => x.Account.BudgetId == budgetId),
-        await DbContext.AccountTransfers.CountAsync(x => x.Expense.Account.BudgetId == budgetId),
-        await DbContext.Funds.CountAsync(x => x.BudgetId == budgetId),
-        await DbContext.FundTransactions.CountAsync(x => x.Allocation.BudgetId == budgetId),
-        await DbContext.Allocations.CountAsync(x => x.BudgetId == budgetId),
-        await DbContext.AllocationSteps.CountAsync(x => x.Allocation.BudgetId == budgetId),
-        await DbContext.AllocationTemplates.CountAsync(x => x.BudgetId == budgetId),
-        await DbContext.AllocationTemplateSteps.CountAsync(x => x.Fund.BudgetId == budgetId));
 
     private async Task<Guid> CreateUserAsync()
     {

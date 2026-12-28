@@ -27,6 +27,7 @@ public interface IRepository
     Task DeleteAccountTransferAsync(DeleteAccountTransferCommand command, CancellationToken cancellationToken);
     Task DeleteAllocationAsync(DeleteAllocationCommand command, CancellationToken cancellationToken);
     Task DeleteAllocationTemplateAsync(DeleteAllocationTemplateCommand command, CancellationToken cancellationToken);
+    Task DeleteBudgetAsync(DeleteBudgetCommand command, CancellationToken cancellationToken);
     Task DeleteFundAsync(DeleteFundCommand command, CancellationToken cancellationToken);
     Task DeleteCurrentUserAsync(DeleteUserCommand command, CancellationToken cancellationToken);
 

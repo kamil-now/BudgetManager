@@ -136,6 +136,20 @@
       }
       <div class="topbar-actions">
         <app-menu-button
+          triggerClass="btn-icon"
+          align="end"
+          [label]="'shell.budgetActions' | t"
+          [disabled]="store.status() !== 'ready'"
+          [items]="budgetItems()"
+          (picked)="onBudgetAction()"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="5" r="1" />
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="12" cy="19" r="1" />
+          </svg>
+        </app-menu-button>
+        <app-menu-button
           triggerClass="btn btn-primary"
           align="end"
           [disabled]="store.status() !== 'ready'"
@@ -240,6 +254,11 @@
 />
 <app-confirm-delete-fund
   [fund]="ui.of('deleteFund')?.fund ?? null"
+  (closed)="ui.close()"
+  (saved)="ui.close()"
+/>
+<app-confirm-delete-budget
+  [budget]="ui.of('deleteBudget')?.budget ?? null"
   (closed)="ui.close()"
   (saved)="ui.close()"
 />

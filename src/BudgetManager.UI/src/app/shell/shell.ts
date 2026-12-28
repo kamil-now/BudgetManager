@@ -15,6 +15,7 @@ import { AllocateFunds } from '../allocate-funds/allocate-funds';
 import { AllocationTemplates } from '../allocation-templates/allocation-templates';
 import { AuthService } from '../auth/auth';
 import { SessionService } from '../auth/session';
+import { ConfirmDeleteBudget } from '../dashboard/confirm-delete-budget/confirm-delete-budget';
 import { ConfirmDelete } from '../dashboard/confirm-delete/confirm-delete';
 import { ConfirmDeleteFund } from '../dashboard/confirm-delete-fund/confirm-delete-fund';
 import { DemoService } from '../demo/demo';
@@ -55,6 +56,7 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
     BalanceCard,
     CdkScrollable,
     ConfirmDelete,
+    ConfirmDeleteBudget,
     ConfirmDeleteFund,
     Exchange,
     FundForm,
@@ -113,6 +115,10 @@ export class Shell {
     if (list.length < 2) return null;
     return { lines: balanceLines(sumBalances(list.map((budget) => budget.balance))) };
   });
+
+  protected readonly budgetItems = computed<MenuEntry[]>(() => [
+    { type: 'item', id: 'delete', label: translate('shell.deleteBudget') },
+  ]);
 
   protected readonly newItems = computed<MenuEntry[]>(() => {
     const accounts = pickable(this.store.accounts()).length;
@@ -175,6 +181,11 @@ export class Shell {
   protected onNew(id: string): void {
     const dialog = newMenuDialogs[id];
     if (dialog) this.ui.open(dialog);
+  }
+
+  protected onBudgetAction(): void {
+    const budget = this.store.budget();
+    if (budget) this.ui.open({ kind: 'deleteBudget', budget });
   }
 
   protected pickBudget(id: string): void {

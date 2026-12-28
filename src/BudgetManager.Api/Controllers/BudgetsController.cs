@@ -23,6 +23,13 @@ public class BudgetsController(IMediator mediator) : BaseController
         return Ok(budgets);
     }
 
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> DeleteBudget([FromRoute] Guid id)
+    {
+        await mediator.Send(new DeleteBudgetCommand(id));
+        return NoContent();
+    }
+
     [HttpGet("defaults")]
     public async Task<ActionResult> GetBudgetDefaults()
     {

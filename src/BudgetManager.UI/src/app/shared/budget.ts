@@ -128,6 +128,10 @@ export class BudgetService {
     return this.http.post<string>('/api/budgets', command);
   }
 
+  deleteBudget(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/budgets/${id}`);
+  }
+
   getAllocationTemplates(budgetId: string): Observable<AllocationTemplateDTO[]> {
     return this.http.get<AllocationTemplateDTO[]>(`/api/budgets/${budgetId}/allocationTemplates`);
   }

@@ -254,6 +254,19 @@ public sealed class Repository(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task DeleteBudgetAsync(DeleteBudgetCommand command, CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        // Transfers go first: their Restrict keys block the cascade that deletes the rest of the budget.
+        await dbContext.AccountTransfers
+            .Where(x => x.Expense.Account.BudgetId == command.Id)
+            .ExecuteDeleteAsync(cancellationToken);
+        await dbContext.Budgets.Where(x => x.Id == command.Id).ExecuteDeleteAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     public async Task DeleteFundAsync(DeleteFundCommand command, CancellationToken cancellationToken)
     {
         var fund = await dbContext.Funds.AsSplitQuery()

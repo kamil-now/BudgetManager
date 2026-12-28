@@ -72,6 +72,8 @@ export const pl: Record<TranslationKey, string> = {
   'shell.menu': 'Menu',
   'shell.new': 'Nowy',
   'shell.allBudgets': 'Wszystkie budżety',
+  'shell.budgetActions': 'Akcje budżetu',
+  'shell.deleteBudget': 'Usuń budżet',
   'new.transfer': 'Przelew',
   'new.exchange': 'Wymiana',
   'new.allocate': 'Przydział',
@@ -262,6 +264,9 @@ export const pl: Record<TranslationKey, string> = {
   'split.noFunds': 'Ten budżet nie ma jeszcze funduszy. Najpierw dodaj fundusz.',
   'split.fundEveryLine': 'Wybierz fundusz dla każdego kroku.',
 
+  'budgetDelete.title': 'Usunąć budżet?',
+  'budgetDelete.body': 'Budżet {name} i wszystko, co w nim jest, zostanie usunięte.',
+  'budgetDelete.fallback': 'Nie udało się usunąć budżetu. Spróbuj ponownie.',
   'fundDelete.action': 'Usuń fundusz',
   'fundDelete.title': 'Usunąć fundusz?',
   'fundDelete.body': 'Fundusz {name} zostanie usunięty.',
