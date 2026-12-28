@@ -4,7 +4,6 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
-using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
@@ -193,9 +192,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         // Arrange
         await MockAuthenticatedUserAsync();
         var budget = await SeedBudgetAsync();
-        var account = await DbContext.Accounts.SingleAsync(x => x.BudgetId == budget.Id);
-        DbContext.Add(AccountTransaction.RestoreInitialBalance(account, new Money(50, "USD"), null));
-        await DbContext.SaveChangesAsync();
+        await SeedInitialBalanceAsync(budget.Accounts.Single().Id, new Money(50, "USD"));
 
         // Act
         var (exported, imported) = await ImportAsNewUserAsync();

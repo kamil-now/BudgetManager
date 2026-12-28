@@ -3,9 +3,7 @@ using System.Text.Json.Nodes;
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
-using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Models;
-using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -78,9 +76,7 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
         // Arrange
         await MockAuthenticatedUserAsync();
         var budget = await SeedBudgetAsync();
-        var account = await DbContext.Accounts.SingleAsync(x => x.BudgetId == budget.Id);
-        DbContext.Add(AccountTransaction.RestoreInitialBalance(account, new Money(50, "USD"), null));
-        await DbContext.SaveChangesAsync();
+        await SeedInitialBalanceAsync(budget.Accounts.Single().Id, new Money(50, "USD"));
 
         // Act
         var result = await Mediator.Send(new GetUserDataQuery());

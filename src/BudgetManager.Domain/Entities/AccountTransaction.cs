@@ -74,11 +74,18 @@ public sealed class AccountTransaction : Entity, IAccessControlled<AccountTransa
         PayFrom(fund, account);
     }
 
+    /// <summary>
+    /// Needs <see cref="Account"/> and its initial <see cref="Account.Transactions"/> loaded.
+    /// </summary>
     public void UpdateInitialBalance(Money value, string? title)
     {
         if (!IsInitial)
         {
             throw new DomainException("Transaction is not an initial balance.");
+        }
+        if (Account.Transactions.Any(x => x.IsInitial && x.Id != Id && x.Value.Currency == value.Currency))
+        {
+            throw new DomainException($"Initial balance in {value.Currency} already exists in the account.");
         }
 
         Set(Account, value, Date, title);

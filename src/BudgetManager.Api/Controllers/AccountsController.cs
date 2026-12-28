@@ -44,10 +44,10 @@ public class AccountsController(IMediator mediator) : BaseController
         return NoContent();
     }
 
-    [HttpPut("{accountId}/initialBalance")]
-    public async Task<ActionResult> UpdateInitialBalance([FromRoute] Guid accountId, [FromBody] UpdateInitialBalanceCommand request)
+    [HttpPut("{accountId}/initialBalance/{transactionId}")]
+    public async Task<ActionResult> UpdateInitialBalance([FromRoute] Guid accountId, [FromRoute] Guid transactionId, [FromBody] UpdateInitialBalanceCommand request)
     {
-        if (accountId != request.AccountId)
+        if (accountId != request.AccountId || transactionId != request.Id)
         {
             return BadRequest();
         }

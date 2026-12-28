@@ -64,8 +64,12 @@ export class AccountService {
     return this.http.put<void>(`/api/accounts/${accountId}/move`, { id: accountId, sequence });
   }
 
-  updateInitialBalance(accountId: string, body: InitialBalanceBody): Observable<void> {
-    return this.http.put<void>(`/api/accounts/${accountId}/initialBalance`, { accountId, ...body });
+  updateInitialBalance(accountId: string, id: string, body: InitialBalanceBody): Observable<void> {
+    return this.http.put<void>(`/api/accounts/${accountId}/initialBalance/${id}`, {
+      id,
+      accountId,
+      ...body,
+    });
   }
 
   getTransaction(accountId: string, id: string): Observable<AccountTransactionDTO> {

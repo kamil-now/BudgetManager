@@ -2,7 +2,6 @@ using BudgetManager.Application.Commands;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Domain.Models;
-using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -58,7 +57,7 @@ public class GetBudgetStatisticsTests(ITestOutputHelper testOutputHelper, Applic
         await MockAuthenticatedUserAsync();
         var budget = await SeedBudgetAsync();
         var accountId = await SeedAccountAsync(budget.Id, initialBalance: 100);
-        await Mediator.Send(new UpdateInitialBalanceCommand(accountId, new(100, "EUR"), "renamed"));
+        await Mediator.Send(new UpdateInitialBalanceCommand(await InitialBalanceIdAsync(accountId), accountId, new(100, "EUR"), "renamed"));
 
         // Act
         var statistics = await Mediator.Send(new GetBudgetStatisticsQuery(budget.Id, new() { IncludeInitialBalance = includeInitialBalance }));

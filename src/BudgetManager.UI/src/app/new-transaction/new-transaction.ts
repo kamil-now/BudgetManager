@@ -149,7 +149,7 @@ export class NewTransaction {
     const tx = this.transaction();
 
     if (tx && this.initialBalance()) {
-      return this.accountsApi.updateInitialBalance(tx.accountId, { value, title });
+      return this.accountsApi.updateInitialBalance(tx.accountId, tx.id, { value, title });
     }
 
     const details = { value, date: toIso(this.date), title };

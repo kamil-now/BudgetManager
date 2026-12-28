@@ -8,12 +8,17 @@ using BudgetManager.Domain.Models;
 namespace BudgetManager.Application.Commands;
 
 public record UpdateInitialBalanceCommand(
+  Guid Id,
   Guid AccountId,
   Money Value,
   string? Title
 ) : IRequest, IRequiresAccess
 {
-    IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Account>(AccountId)];
+    IEnumerable<Resource> IRequiresAccess.Resources =>
+      [
+        Resource.Of<Account>(AccountId),
+        Resource.Of<AccountTransaction>(Id)
+      ];
 }
 
 public sealed class UpdateInitialBalanceHandler(IRepository repository)

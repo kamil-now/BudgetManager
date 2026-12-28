@@ -19,9 +19,10 @@ public class UpdateInitialBalanceTests(ITestOutputHelper testOutputHelper, Appli
         await MockAuthenticatedUserAsync();
         var budget = await SeedBudgetAsync();
         var accountId = budget.Accounts.Single().Id;
+        var id = await InitialBalanceIdAsync(accountId);
 
         // Act
-        await Mediator.Send(new UpdateInitialBalanceCommand(accountId, new(amount, "USD"), "Opening"));
+        await Mediator.Send(new UpdateInitialBalanceCommand(id, accountId, new(amount, "USD"), "Opening"));
 
         // Assert
         var initialBalance = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.AccountId == accountId);
@@ -31,18 +32,18 @@ public class UpdateInitialBalanceTests(ITestOutputHelper testOutputHelper, Appli
     }
 
     [Fact]
-    public async Task UpdateInitialBalance_WhenItWasDeleted_ShouldThrowNotFoundException()
+    public async Task UpdateInitialBalance_WhenItWasDeleted_ShouldThrowAuthorizationException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var budget = await SeedBudgetAsync();
         var accountId = budget.Accounts.Single().Id;
-        var initialBalance = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.AccountId == accountId);
-        await Mediator.Send(new DeleteAccountTransactionCommand(accountId, initialBalance.Id));
+        var id = await InitialBalanceIdAsync(accountId);
+        await Mediator.Send(new DeleteAccountTransactionCommand(accountId, id));
 
         // Act & Assert
-        await Should.ThrowAsync<NotFoundException>(() =>
-            Mediator.Send(new UpdateInitialBalanceCommand(accountId, new(70, "EUR"), "Opening")));
+        await Should.ThrowAsync<AuthorizationException>(() =>
+            Mediator.Send(new UpdateInitialBalanceCommand(id, accountId, new(70, "EUR"), "Opening")));
     }
 
     [Fact]
@@ -52,11 +53,12 @@ public class UpdateInitialBalanceTests(ITestOutputHelper testOutputHelper, Appli
         await MockAuthenticatedUserAsync();
         var budget = await SeedBudgetAsync();
         var accountId = budget.Accounts.Single().Id;
+        var id = await InitialBalanceIdAsync(accountId);
         await Mediator.Send(new UpdateAccountCommand(accountId, "Archived", IsArchived: true));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
-            Mediator.Send(new UpdateInitialBalanceCommand(accountId, new(70, "EUR"), "Opening")));
+            Mediator.Send(new UpdateInitialBalanceCommand(id, accountId, new(70, "EUR"), "Opening")));
         ex.Message.ShouldBe("This operation is not allowed on an archived account.");
     }
 
@@ -66,10 +68,45 @@ public class UpdateInitialBalanceTests(ITestOutputHelper testOutputHelper, Appli
         // Arrange
         await MockAuthenticatedUserAsync();
         var otherUsersBudget = await SeedBudgetAsync();
+        var accountId = otherUsersBudget.Accounts.Single().Id;
+        var id = await InitialBalanceIdAsync(accountId);
         await MockAuthenticatedUserAsync();
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() =>
-            Mediator.Send(new UpdateInitialBalanceCommand(otherUsersBudget.Accounts.Single().Id, new(70, "EUR"), "Opening")));
+            Mediator.Send(new UpdateInitialBalanceCommand(id, accountId, new(70, "EUR"), "Opening")));
+    }
+
+    [Fact]
+    public async Task UpdateInitialBalance_WhenAccountHasAnotherInitialBalance_ShouldUpdateOnlyTheGivenOne()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
+        var id = await SeedInitialBalanceAsync(accountId, new Money(50, "USD"));
+
+        // Act
+        await Mediator.Send(new UpdateInitialBalanceCommand(id, accountId, new(70, "USD"), "Opening"));
+
+        // Assert
+        var initialBalances = await DbContext.AccountTransactions.AsNoTracking().Where(x => x.AccountId == accountId).ToArrayAsync();
+        initialBalances.Select(x => (x.Value, x.Title)).ShouldBe([(new Money(0, "EUR"), null), (new Money(70, "USD"), "Opening")], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task UpdateInitialBalance_WhenAnotherInitialBalanceHasTheCurrency_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
+        var id = await InitialBalanceIdAsync(accountId);
+        await SeedInitialBalanceAsync(accountId, new Money(50, "USD"));
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            Mediator.Send(new UpdateInitialBalanceCommand(id, accountId, new(70, "USD"), "Opening")));
+        ex.Message.ShouldBe("Initial balance in USD already exists in the account.");
     }
 }

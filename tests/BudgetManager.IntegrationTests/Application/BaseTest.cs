@@ -107,6 +107,18 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
         return accountId;
     }
 
+    protected async Task<Guid> SeedInitialBalanceAsync(Guid accountId, Money value)
+    {
+        var account = await DbContext.Accounts.SingleAsync(x => x.Id == accountId);
+        var initialBalance = AccountTransaction.RestoreInitialBalance(account, value, null);
+        DbContext.Add(initialBalance);
+        await DbContext.SaveChangesAsync();
+        return initialBalance.Id;
+    }
+
+    protected async Task<Guid> InitialBalanceIdAsync(Guid accountId)
+        => (await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.AccountId == accountId && x.IsInitial)).Id;
+
     protected Task ArchiveFundAsync(BudgetDTO budget, string fund)
         => Mediator.Send(new UpdateFundCommand(FundId(budget, fund), fund, IsArchived: true));
 

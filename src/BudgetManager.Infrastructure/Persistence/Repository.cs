@@ -553,12 +553,9 @@ public sealed class Repository(
 
     public async Task UpdateInitialBalanceAsync(UpdateInitialBalanceCommand command, CancellationToken cancellationToken)
     {
-        var initialBalance = await dbContext.AccountTransactions
-            .Include(x => x.Account)
-            .SingleOrDefaultAsync(x => x.AccountId == command.AccountId && x.IsInitial, cancellationToken)
-            ?? throw new NotFoundException($"Initial balance of account {command.AccountId} not found.");
+        var transaction = await dbContext.GetAsync<AccountTransaction>(command.Id, [x => x.Account.Transactions.Where(t => t.IsInitial)], cancellationToken);
 
-        initialBalance.UpdateInitialBalance(command.Value, command.Title);
+        transaction.UpdateInitialBalance(command.Value, command.Title);
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
