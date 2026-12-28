@@ -156,11 +156,11 @@ export class NewTransaction {
     if (isExpense) {
       const body = { ...details, fundId: this.fundId };
       return tx
-        ? this.accountsApi.updateExpense(tx.accountId, tx.id, body)
+        ? this.accountsApi.updateExpense(this.accountId, tx.id, body)
         : this.accountsApi.createExpense(this.accountId, body);
     }
     return tx
-      ? this.accountsApi.updateIncome(tx.accountId, tx.id, { ...details, allocations })
+      ? this.accountsApi.updateIncome(this.accountId, tx.id, { ...details, allocations })
       : this.accountsApi.createIncome(this.accountId, { ...details, allocations: allocations ?? [] });
   }
 

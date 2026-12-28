@@ -40,7 +40,7 @@
       <div class="field">
         <label for="tx-account">{{ 'common.account' | t }}</label>
         <div class="input">
-          <select id="tx-account" name="account" [(ngModel)]="accountId" [disabled]="isEdit">
+          <select id="tx-account" name="account" [(ngModel)]="accountId" [disabled]="initialBalance()">
             @for (a of pickable(store.accounts()); track a.id) {
               <option [value]="a.id">{{ a.name }}</option>
             }
