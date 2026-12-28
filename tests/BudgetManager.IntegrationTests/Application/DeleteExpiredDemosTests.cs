@@ -25,6 +25,21 @@ public class DeleteExpiredDemosTests(ITestOutputHelper testOutputHelper, Applica
     }
 
     [Fact]
+    public async Task DeleteExpiredDemos_WhenDemoUserHasClosedBudget_ShouldDeleteIt()
+    {
+        // Arrange
+        var userIds = await StartExpiredDemoAsync();
+        var (closed, successor) = await SeedClosedBudgetAsync();
+        MockUnauthenticatedUser();
+
+        // Act
+        await Mediator.Send(new DeleteExpiredDemosCommand());
+
+        // Assert
+        (await DbContext.Budgets.AsNoTracking().CountAsync(x => x.Id == closed || x.Id == successor || userIds.Contains(x.OwnerId))).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task DeleteExpiredDemos_WhenDemoIsLive_ShouldKeepIt()
     {
         // Arrange

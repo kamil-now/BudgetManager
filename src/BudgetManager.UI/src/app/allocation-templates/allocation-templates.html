@@ -12,6 +12,7 @@
       size="md"
       [title]="'templates.title' | t"
       [submitLabel]="'templates.new' | t"
+      [hideSubmit]="readOnly()"
       [error]="error()"
       (closed)="closed.emit()"
       (submitted)="add(list)"
@@ -65,7 +66,7 @@
                         {{ 'templates.keep' | t }}
                       </button>
                     </span>
-                  } @else {
+                  } @else if (!readOnly()) {
                     <span class="confirm-actions">
                       <button
                         type="button"

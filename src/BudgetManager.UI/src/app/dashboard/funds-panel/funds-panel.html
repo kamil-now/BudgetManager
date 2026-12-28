@@ -17,24 +17,28 @@
         </svg>
       </button>
     }
-    <button
-      type="button"
-      class="btn-icon btn-icon-sm"
-      [attr.aria-label]="'funds.new' | t"
-      [title]="'funds.new' | t"
-      (click)="newFund()"
-    >
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-    </button>
+    @if (!closed()) {
+      <button
+        type="button"
+        class="btn-icon btn-icon-sm"
+        [attr.aria-label]="'funds.new' | t"
+        [title]="'funds.new' | t"
+        (click)="newFund()"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    }
   </div>
   @if (items().length === 0) {
     <div class="none">
       <p class="muted small">{{ 'funds.none' | t }}</p>
-      <button type="button" class="btn btn-sm btn-secondary" (click)="newFund()">
-        {{ 'funds.create' | t }}
-      </button>
+      @if (!closed()) {
+        <button type="button" class="btn btn-sm btn-secondary" (click)="newFund()">
+          {{ 'funds.create' | t }}
+        </button>
+      }
     </div>
   } @else {
     @if (shown().length > 0) {
@@ -47,7 +51,7 @@
           (cdkDropListDropped)="dropFund($event)"
         >
           @for (fund of shown(); track fund.id) {
-            <li class="fund-row" cdkDrag [cdkDragData]="fund" [cdkDragDisabled]="fund.isArchived" [class.archived]="fund.isArchived">
+            <li class="fund-row" cdkDrag [cdkDragData]="fund" [cdkDragDisabled]="fund.isArchived || closed()" [class.archived]="fund.isArchived">
               <button
                 type="button"
                 class="tile"
@@ -72,20 +76,22 @@
                   }
                 </span>
               </button>
-              <app-menu-button
-                class="actions"
-                triggerClass="btn-icon btn-icon-sm"
-                align="end"
-                [label]="'funds.actionsFor' | t: { name: fund.name }"
-                [items]="menu"
-                (picked)="onAction(fund, $event)"
-              >
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="5" r="1" />
-                  <circle cx="12" cy="12" r="1" />
-                  <circle cx="12" cy="19" r="1" />
-                </svg>
-              </app-menu-button>
+              @if (!closed()) {
+                <app-menu-button
+                  class="actions"
+                  triggerClass="btn-icon btn-icon-sm"
+                  align="end"
+                  [label]="'funds.actionsFor' | t: { name: fund.name }"
+                  [items]="menu"
+                  (picked)="onAction(fund, $event)"
+                >
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="5" r="1" />
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="12" cy="19" r="1" />
+                  </svg>
+                </app-menu-button>
+              }
             </li>
           }
         </ul>

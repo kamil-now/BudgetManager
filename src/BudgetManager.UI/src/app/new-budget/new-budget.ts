@@ -1,15 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, signal, viewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SessionService } from '../auth/session';
 import { TranslationKey, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { InitialFundAmount } from '../shared/allocation-models';
 import { httpErrorMessage } from '../shared/http-error';
 import { BudgetService } from '../shared/budget';
-import { CreateBudgetCommand, BudgetDefaults } from '../shared/models';
-import { formatMoney, hasAtMostTwoDecimals } from '../shared/money';
+import { BudgetDTO, BudgetDefaults, CloseBudgetCommand, CreateBudgetCommand, pickable } from '../shared/models';
+import { balanceLines, formatMoney, hasAtMostTwoDecimals } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 import { AllocateStep } from './allocate-step';
 import {
@@ -29,6 +29,7 @@ const allocateStep = 4;
 
 interface FundForm {
   name: string;
+  continuedFundId: string | null;
 }
 
 interface AccountForm {
@@ -37,7 +38,7 @@ interface AccountForm {
   currency: string;
 }
 
-const blankFund = (name = ''): FundForm => ({ name });
+const blankFund = (name = ''): FundForm => ({ name, continuedFundId: null });
 
 const stepLabels: readonly TranslationKey[] = [
   'wizard.step.budget',
@@ -55,6 +56,7 @@ const stepLabels: readonly TranslationKey[] = [
 export class NewBudget {
   private readonly budgets = inject(BudgetService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly prefs = inject(PreferencesService);
   private readonly session = inject(SessionService);
   protected readonly defaultCurrency = this.prefs.defaultCurrency();
@@ -63,6 +65,15 @@ export class NewBudget {
   protected readonly currencyOptions = this.prefs.currencyOptions;
   protected readonly stepLabels = stepLabels;
   protected readonly formatMoney = formatMoney;
+
+  protected readonly closing = !!this.route.snapshot.data['closing'];
+  protected readonly closedBudget = signal<BudgetDTO | null>(null);
+  protected readonly closedAccounts = computed(() =>
+    pickable(this.closedBudget()?.accounts ?? []).map((account) => ({
+      name: account.name,
+      lines: balanceLines(account.balance),
+    })),
+  );
 
   protected readonly step = signal<Step>(1);
   protected readonly lastStep = computed(() => this.stepLabels.length);
@@ -86,13 +97,47 @@ export class NewBudget {
 
   constructor() {
     this.budgets.refreshBudgets();
-    this.budgets.getDefaults().subscribe({
-      next: (defaults) => this.applyDefaults(defaults),
-      error: () => this.loading.set(false),
-    });
+    if (this.closing) {
+      this.loadClosing();
+    } else {
+      this.budgets.getDefaults().subscribe({
+        next: (defaults) => this.applyDefaults(defaults),
+        error: () => this.loading.set(false),
+      });
+    }
     effect(() => {
       if (this.hasBudgets() && !this.nameEdited) this.budgetName.set('');
     });
+  }
+
+  private loadClosing(): void {
+    const id = this.budgets.currentBudgetId();
+    if (!id) {
+      this.leaveClosing();
+      return;
+    }
+    this.budgets.getBudget(id).subscribe({
+      next: (budget) => {
+        if (budget.successorId) {
+          this.leaveClosing();
+          return;
+        }
+        this.closedBudget.set(budget);
+        this.funds.set(pickable(budget.funds).map(({ id, name }) => ({ name, continuedFundId: id })));
+        this.accounts.set(
+          pickable(budget.accounts).flatMap(({ name, balance }) =>
+            Object.entries(balance).map(([currency, amount]) => ({ name, amount, currency })),
+          ),
+        );
+        this.loading.set(false);
+      },
+      error: () => this.leaveClosing(),
+    });
+  }
+
+  private leaveClosing(): void {
+    this.budgets.requestReload();
+    this.router.navigateByUrl('/dashboard');
   }
 
   private applyDefaults(defaults: BudgetDefaults): void {
@@ -204,10 +249,11 @@ export class NewBudget {
   }
 
   private buildCommand(): CreateBudgetBody {
+    const funds = this.funds().map((f) => ({ name: f.name.trim() }));
     return {
-      initialFundAmounts: toInitialFundAmounts(this.funds(), this.plans()),
+      initialFundAmounts: toInitialFundAmounts(funds, this.plans()),
       name: this.budgetName().trim(),
-      funds: this.funds().map((f) => ({ name: f.name.trim() })),
+      funds,
       accounts: this.accounts().map((a) => ({
         name: a.name.trim(),
         initialBalance: { amount: a.amount ?? 0, currency: a.currency },
@@ -215,11 +261,24 @@ export class NewBudget {
     };
   }
 
+  private buildCloseCommand(): CloseBudgetCommand {
+    const funds = this.funds().map((f) => ({ ...f, name: f.name.trim() }));
+    return {
+      successorName: this.budgetName().trim(),
+      funds,
+      initialFundAmounts: toInitialFundAmounts(funds, this.plans()),
+    };
+  }
+
   private submit(): void {
     if (this.submitting()) return;
     this.error.set('');
     this.submitting.set(true);
-    this.budgets.createBudget(this.buildCommand()).subscribe({
+    const closed = this.closedBudget();
+    const request = closed
+      ? this.budgets.closeBudget(closed.id, this.buildCloseCommand())
+      : this.budgets.createBudget(this.buildCommand());
+    request.subscribe({
       next: (id) => {
         this.budgets.setCurrentBudgetId(id);
         this.budgets.refreshBudgets();
@@ -228,6 +287,7 @@ export class NewBudget {
       },
       error: (response: HttpErrorResponse) => {
         this.submitting.set(false);
+        if (closed) this.budgets.requestReload();
         this.error.set(
           httpErrorMessage(response, {
             invalid: translate('error.invalidDetails'),

@@ -62,7 +62,8 @@ export class ConfirmDeleteBudget {
 
   private leave(deletedId: string): void {
     this.saved.emit();
-    const next = this.budgets.budgetList()?.find((budget) => budget.id !== deletedId);
+    const remaining = this.budgets.budgetList()?.filter((budget) => budget.id !== deletedId) ?? [];
+    const next = remaining.find((budget) => budget.successorId === deletedId) ?? remaining[0];
     if (next) {
       this.budgets.setCurrentBudgetId(next.id);
       this.budgets.requestReload();

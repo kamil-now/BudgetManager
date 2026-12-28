@@ -1,5 +1,7 @@
+using BudgetManager.Application.Models;
 using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
+using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 using Shouldly;
 
@@ -308,6 +310,148 @@ public class BudgetTests
             x => x.Name.ShouldBe("Groceries"));
     }
 
+    [Fact]
+    public void EnsureOpen_WhenClosed_ShouldThrowDomainException()
+    {
+        // Arrange
+        var budget = NewClosedBudget();
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(budget.EnsureOpen);
+        ex.Message.ShouldBe("This operation is not allowed on a closed budget.");
+    }
+
+    [Fact]
+    public void Close_WhenAlreadyClosed_ShouldThrowDomainException()
+    {
+        // Arrange
+        var budget = NewClosedBudget();
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => budget.Close("Again", ContinuedFunds(budget), new Dictionary<Guid, Balance>()));
+        ex.Message.ShouldBe("This operation is not allowed on a closed budget.");
+    }
+
+    [Fact]
+    public void Close_WhenNoActiveAccount_ShouldThrowDomainException()
+    {
+        // Arrange
+        var budget = NewBudget([new(0, "EUR")]);
+        var account = budget.Accounts.Single();
+        budget.UpdateAccount(account, account.Name, isArchived: true);
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => budget.Close("Next", ContinuedFunds(budget), new Dictionary<Guid, Balance>()));
+        ex.Message.ShouldBe("A budget needs an active account to be closed.");
+    }
+
+    [Fact]
+    public void Close_WhenContinuedFundIsArchived_ShouldThrowDomainException()
+    {
+        // Arrange
+        var budget = NewBudget([new(0, "EUR")]);
+        var rent = budget.Funds.Single(x => x.Name == "Rent");
+        budget.UpdateFund(rent, "Rent", isArchived: true);
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => budget.Close("Next", [("Rent", rent.Id)], new Dictionary<Guid, Balance>()));
+        ex.Message.ShouldBe("Only an active fund of the closed budget can be continued.");
+    }
+
+    [Fact]
+    public void Close_WhenFundIsContinuedTwice_ShouldThrowDomainException()
+    {
+        // Arrange
+        var budget = NewBudget([new(0, "EUR")]);
+        var food = budget.Funds.Single(x => x.Name == "Food").Id;
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => budget.Close("Next", [("Food", food), ("Groceries", food)], new Dictionary<Guid, Balance>()));
+        ex.Message.ShouldBe("A fund of the closed budget can be continued only once.");
+    }
+
+    [Fact]
+    public void Close_WhenFundNamesRepeat_ShouldThrowDomainException()
+    {
+        // Arrange
+        var budget = NewBudget([new(0, "EUR")]);
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => budget.Close("Next", [("Food", null), ("Food", null)], new Dictionary<Guid, Balance>()));
+        ex.Message.ShouldBe("Fund with name Food already exists in the budget.");
+    }
+
+    [Fact]
+    public void Close_WhenAccountIsArchived_ShouldSkipIt()
+    {
+        // Arrange
+        var budget = NewBudget([new(0, "EUR"), new(0, "EUR")]);
+        var archivedAccount = budget.Accounts.First();
+        budget.UpdateAccount(archivedAccount, archivedAccount.Name, isArchived: true);
+
+        // Act
+        var successor = budget.Close("Next", ContinuedFunds(budget), new Dictionary<Guid, Balance>());
+
+        // Assert
+        successor.Accounts.Select(x => x.Name).ShouldBe(["Account 1"]);
+    }
+
+    [Fact]
+    public void Close_WhenAccountHasManyCurrencies_ShouldOpenWithEach()
+    {
+        // Arrange
+        var budget = NewBudget([new(0, "EUR")]);
+        var balances = new Dictionary<Guid, Balance> { [budget.Accounts.Single().Id] = new([new(5, "USD"), new(10, "EUR")]) };
+
+        // Act
+        var successor = budget.Close("Next", ContinuedFunds(budget), balances);
+
+        // Assert
+        successor.Accounts.Single().Transactions.ShouldSatisfyAllConditions(
+            x => x.Select(t => t.Value).ShouldBe([new Money(10, "EUR"), new Money(5, "USD")]),
+            x => x.ShouldAllBe(t => t.IsInitial));
+    }
+
+    [Fact]
+    public void Close_WhenAccountHasNoBalance_ShouldOpenWithoutTransactions()
+    {
+        // Arrange
+        var budget = NewBudget([new(0, "EUR")]);
+
+        // Act
+        var successor = budget.Close("Next", ContinuedFunds(budget), new Dictionary<Guid, Balance>());
+
+        // Assert
+        successor.Accounts.Single().Transactions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Close_WhenTemplateUsesFundThatIsNotContinued_ShouldSkipTemplate()
+    {
+        // Arrange
+        var budget = NewBudget([new(0, "EUR")]);
+        var food = budget.Funds.Single(x => x.Name == "Food");
+        var rent = budget.Funds.Single(x => x.Name == "Rent");
+        budget.AddAllocationTemplate("Kept", [new AllocationStepDTO(food.Id, 0, AllocationStepType.Remainder)], [.. budget.Funds]);
+        budget.AddAllocationTemplate("Skipped", [new AllocationStepDTO(rent.Id, 0, AllocationStepType.Remainder)], [.. budget.Funds]);
+
+        // Act
+        var successor = budget.Close("Next", [("Food", food.Id), ("Rent", null)], new Dictionary<Guid, Balance>());
+
+        // Assert
+        successor.AllocationTemplates.Select(x => x.Name).ShouldBe(["Kept"]);
+    }
+
     private static Budget NewBudget(Money[] balances)
         => Budget.Create(Guid.NewGuid(), "Budget", balances.Select((x, i) => ($"Account {i}", x)), FundNames);
+
+    private static (string Name, Guid? ContinuedFundId)[] ContinuedFunds(Budget budget)
+        => [.. budget.Funds.Select(x => (x.Name, (Guid?)x.Id))];
+
+    private static Budget NewClosedBudget()
+    {
+        var budget = NewBudget([new(0, "EUR")]);
+        budget.Close("Next", ContinuedFunds(budget), new Dictionary<Guid, Balance>());
+        return budget;
+    }
 }

@@ -82,6 +82,14 @@
   flex-direction: column;
   gap: 2px;
 }
+.budget-item {
+  position: relative;
+}
+.budget-menu {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
 .budget {
   display: flex;
   flex-direction: column;
@@ -103,6 +111,15 @@
 .budget[aria-current='true'] {
   background: var(--accent-soft);
   border-color: var(--accent);
+  padding-right: 44px;
+}
+.budget.closed {
+  opacity: 0.65;
+}
+.show-closed {
+  flex: none;
+  padding: 0 10px;
+  color: var(--muted);
 }
 .budget-money {
   display: flex;
@@ -253,7 +270,7 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
-    max-width: calc(100vw - 250px);
+    max-width: calc(100vw - 200px);
     height: var(--control-h);
     padding: 0 10px;
     border: 1px solid var(--line);

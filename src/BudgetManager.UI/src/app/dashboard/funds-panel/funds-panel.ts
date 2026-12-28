@@ -8,6 +8,7 @@ import { TranslatePipe } from '../../i18n/t.pipe';
 import { FundService } from '../../shared/fund';
 import { httpErrorMessage } from '../../shared/http-error';
 import { BudgetService } from '../../shared/budget';
+import { BudgetStore } from '../../shared/budget-store';
 import { MenuButton, MenuEntry } from '../../shared/menu-button';
 import { FundDTO } from '../../shared/models';
 import { balanceLines } from '../../shared/money';
@@ -34,6 +35,7 @@ export class FundsPanel {
   protected readonly balanceLines = balanceLines;
   protected readonly showArchived = inject(UiState).persisted('funds.showArchived', false);
   protected readonly error = signal('');
+  protected readonly closed = inject(BudgetStore).closed;
 
   protected readonly items = linkedSignal(() => this.funds());
   protected readonly archivedCount = computed(() => this.items().filter((f) => f.isArchived).length);

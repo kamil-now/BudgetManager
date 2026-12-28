@@ -67,7 +67,7 @@ export function toInitialFundAmounts(
       const amount = plan.amounts[f] ?? 0;
       if (cents(amount) <= 0) return;
       result.push({
-        fundName: fund.name.trim(),
+        fundName: fund.name,
         value: { amount: cents(amount) / 100, currency: plan.currency },
       });
     });

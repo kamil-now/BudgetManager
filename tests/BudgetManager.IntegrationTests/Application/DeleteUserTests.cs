@@ -54,6 +54,20 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     }
 
     [Fact]
+    public async Task DeleteUser_WhenUserHasClosedBudget_ShouldDeleteItWithItsSuccessor()
+    {
+        // Arrange
+        var userId = await CreateUserAsync();
+        var (closed, successor) = await SeedClosedBudgetAsync();
+
+        // Act
+        await Mediator.Send(new DeleteUserCommand(Password));
+
+        // Assert
+        (await DbContext.Budgets.AsNoTracking().CountAsync(x => x.Id == closed || x.Id == successor || x.OwnerId == userId)).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task DeleteUser_WhenOtherUsersExist_ShouldKeepTheirData()
     {
         // Arrange

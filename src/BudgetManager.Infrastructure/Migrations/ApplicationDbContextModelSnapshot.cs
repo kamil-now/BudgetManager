@@ -321,6 +321,9 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("SuccessorId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -333,6 +336,9 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");
+
+                    b.HasIndex("SuccessorId")
+                        .IsUnique();
 
                     b.ToTable("Budgets", (string)null);
                 });
@@ -686,6 +692,11 @@ namespace BudgetManager.Infrastructure.Migrations
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("BudgetManager.Domain.Entities.Budget", null)
+                        .WithOne()
+                        .HasForeignKey("BudgetManager.Domain.Entities.Budget", "SuccessorId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Owner");
                 });

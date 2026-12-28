@@ -168,6 +168,15 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
         return budgetId;
     }
 
+    /// <summary>
+    /// A budget of the current user with nothing to allocate, closed into a successor; returns both ids.
+    /// </summary>
+    protected async Task<(Guid Closed, Guid Successor)> SeedClosedBudgetAsync()
+    {
+        var budget = await SeedBudgetAsync("Food");
+        return (budget.Id, await Mediator.Send(new CloseBudgetCommand(budget.Id, "Successor", [new("Food")])));
+    }
+
     protected async Task<RowCounts> CountRowsAsync(Guid budgetId) => new(
         await DbContext.Budgets.CountAsync(x => x.Id == budgetId),
         await DbContext.Accounts.CountAsync(x => x.BudgetId == budgetId),

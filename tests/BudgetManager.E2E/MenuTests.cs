@@ -5,7 +5,7 @@ namespace BudgetManager.E2E;
 public class MenuTests(BudgetFixture fixture) : IClassFixture<BudgetFixture>
 {
     private IPage Page => fixture.Page;
-    private ILocator Budgets => Page.BudgetNav().GetByRole(AriaRole.Button);
+    private ILocator Budgets => Page.BudgetNav().Locator("button.budget");
     private ILocator Current => Page.BudgetNav().Locator("[aria-current=\"true\"]");
     private ILocator NewButton => Page.GetByRole(AriaRole.Button, new() { Name = "New", Exact = true });
     private ILocator Menu => Page.GetByRole(AriaRole.Menu);

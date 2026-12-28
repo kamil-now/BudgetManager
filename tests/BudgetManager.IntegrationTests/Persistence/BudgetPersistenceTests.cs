@@ -1,5 +1,6 @@
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain.Entities;
+using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
@@ -40,6 +41,25 @@ public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, Persiste
 
         // Assert
         (await GetContext().Funds.AnyAsync(x => x.BudgetId == budget.Id)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Delete_WhenBudgetIsSuccessor_ShouldClearSuccessorIdOfPredecessor()
+    {
+        // Arrange
+        var dbContext = GetContext();
+        var budget = await SeedBudgetAsync(dbContext);
+        var successor = budget.Close("Next", [("Food", null)], new Dictionary<Guid, Balance>());
+        dbContext.Add(successor);
+        await dbContext.SaveChangesAsync(CancellationToken.None);
+
+        // Act
+        var other = GetContext();
+        other.Budgets.Remove(await other.Budgets.SingleAsync(x => x.Id == successor.Id));
+        await other.SaveChangesAsync(CancellationToken.None);
+
+        // Assert
+        (await GetContext().Budgets.SingleAsync(x => x.Id == budget.Id)).SuccessorId.ShouldBeNull();
     }
 
     [Fact]

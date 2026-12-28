@@ -33,6 +33,7 @@ import { pickable } from '../shared/models';
 import { balanceLines, sumBalances } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 import { ActiveDialog, UiActions } from '../shared/ui-actions';
+import { UiState } from '../shared/ui-state';
 import { Viewport } from '../shared/viewport';
 import { Transfer } from '../transfer/transfer';
 import { BalanceCard } from './balance-card/balance-card';
@@ -89,6 +90,7 @@ export class Shell {
   protected readonly themeLabel = computed(() =>
     translate('theme.current', { theme: translate(themeNames[this.theme()]) }),
   );
+  protected readonly showClosed = inject(UiState).persisted('budgets.showClosed', false);
   protected readonly menuOpen = signal(false);
   protected readonly switchingProfile = signal(false);
   protected readonly demo = inject(DemoService).demo;
@@ -102,27 +104,44 @@ export class Shell {
 
   protected readonly budgets = computed(() => {
     const current = this.budget.currentBudgetId();
-    return (this.budget.budgetList() ?? []).map((budget) => ({
-      id: budget.id,
-      name: budget.name,
-      current: budget.id === current,
-      lines: balanceLines(budget.balance),
-    }));
+    return (this.budget.budgetList() ?? [])
+      .map((budget) => ({
+        id: budget.id,
+        name: budget.name,
+        current: budget.id === current,
+        closed: !!budget.successorId,
+        lines: balanceLines(budget.balance),
+      }))
+      .filter((budget) => this.showClosed() || !budget.closed || budget.current);
   });
+
+  protected readonly closedCount = computed(
+    () => (this.budget.budgetList() ?? []).filter((budget) => budget.successorId).length,
+  );
 
   protected readonly allBudgets = computed(() => {
-    const list = this.budget.budgetList() ?? [];
-    if (list.length < 2) return null;
-    return { lines: balanceLines(sumBalances(list.map((budget) => budget.balance))) };
+    const open = (this.budget.budgetList() ?? []).filter((budget) => !budget.successorId);
+    if (open.length < 2) return null;
+    return { lines: balanceLines(sumBalances(open.map((budget) => budget.balance))) };
   });
 
+  protected readonly successorName = computed(() => {
+    const successorId = this.store.budget()?.successorId;
+    return this.budget.budgetList()?.find((budget) => budget.id === successorId)?.name ?? null;
+  });
+
+  private readonly activeAccountCount = computed(() => pickable(this.store.accounts()).length);
+  private readonly noAccount = computed(() =>
+    this.activeAccountCount() === 0 ? translate('new.addAccountFirst') : null,
+  );
+
   protected readonly budgetItems = computed<MenuEntry[]>(() => [
+    { type: 'item', id: 'close', label: translate('shell.closeBudget'), disabledReason: this.noAccount() },
     { type: 'item', id: 'delete', label: translate('shell.deleteBudget') },
   ]);
 
   protected readonly newItems = computed<MenuEntry[]>(() => {
-    const accounts = pickable(this.store.accounts()).length;
-    const noAccount = accounts === 0 ? translate('new.addAccountFirst') : null;
+    const noAccount = this.noAccount();
     const allocatable = this.store.totals().some((t) => t.unallocated > 0);
     return [
       { type: 'item', id: 'income', label: translate('common.income'), disabledReason: noAccount },
@@ -131,7 +150,7 @@ export class Shell {
         type: 'item',
         id: 'transfer',
         label: translate('new.transfer'),
-        disabledReason: accounts < 2 ? translate('new.needsTwoAccounts') : null,
+        disabledReason: this.activeAccountCount() < 2 ? translate('new.needsTwoAccounts') : null,
       },
       { type: 'item', id: 'exchange', label: translate('new.exchange'), disabledReason: noAccount },
       { type: 'separator' },
@@ -183,9 +202,11 @@ export class Shell {
     if (dialog) this.ui.open(dialog);
   }
 
-  protected onBudgetAction(): void {
+  protected onBudgetAction(id: string): void {
+    this.menuOpen.set(false);
     const budget = this.store.budget();
-    if (budget) this.ui.open({ kind: 'deleteBudget', budget });
+    if (id === 'close') this.router.navigateByUrl('/close-budget');
+    if (id === 'delete' && budget) this.ui.open({ kind: 'deleteBudget', budget });
   }
 
   protected pickBudget(id: string): void {

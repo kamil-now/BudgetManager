@@ -16,6 +16,17 @@ public class BudgetsController(IMediator mediator) : BaseController
         return CreatedAtAction(nameof(GetBudget), new { id }, id);
     }
 
+    [HttpPost("{id}/close")]
+    public async Task<ActionResult> CloseBudget([FromRoute] Guid id, [FromBody] CloseBudgetCommand request)
+    {
+        if (id != request.BudgetId)
+        {
+            return BadRequest();
+        }
+        var successorId = await mediator.Send(request);
+        return CreatedAtAction(nameof(GetBudget), new { id = successorId }, successorId);
+    }
+
     [HttpGet]
     public async Task<ActionResult> GetBudgets()
     {

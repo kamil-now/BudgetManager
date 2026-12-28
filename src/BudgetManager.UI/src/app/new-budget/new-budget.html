@@ -1,8 +1,10 @@
 <div class="page">
   <header class="wiz-header">
     <div class="wiz-header-actions">
-      @if (hasBudgets()) {
-        <a routerLink="/dashboard" class="btn btn-ghost btn-sm">{{ 'common.cancel' | t }}</a>
+      @if (hasBudgets() || closing) {
+        @if (!closing || !submitting()) {
+          <a routerLink="/dashboard" class="btn btn-ghost btn-sm">{{ 'common.cancel' | t }}</a>
+        }
       } @else {
         <button type="button" class="btn btn-ghost btn-sm" (click)="signOut()">
           {{ 'shell.signOut' | t }}
@@ -64,11 +66,19 @@
           <section aria-labelledby="wiz-title">
             <div class="sec-head">
               <h1 class="page-title" id="wiz-title">
-                {{ (hasBudgets() ? 'wizard.titleNew' : 'wizard.titleFirst') | t }}
+                @if (closedBudget(); as closed) {
+                  {{ 'wizard.closeTitle' | t: { name: closed.name } }}
+                } @else if (!closing) {
+                  {{ (hasBudgets() ? 'wizard.titleNew' : 'wizard.titleFirst') | t }}
+                }
               </h1>
               <span class="chip chip--accent">{{ 'wizard.stepOf' | t: { n: 1, total: lastStep() } }}</span>
             </div>
-            <p class="muted small intro">{{ 'wizard.intro1' | t }}</p>
+            @if (closedBudget(); as closed) {
+              <p class="muted small intro">{{ 'wizard.closeIntro1' | t: { name: closed.name } }}</p>
+            } @else if (!closing) {
+              <p class="muted small intro">{{ 'wizard.intro1' | t }}</p>
+            }
             @if (loading()) {
               <p class="muted small" role="status">{{ 'wizard.loading' | t }}</p>
             } @else {
@@ -91,10 +101,12 @@
         @case (2) {
           <section aria-labelledby="wiz-title">
             <div class="sec-head">
-              <h1 class="page-title" id="wiz-title">{{ 'wizard.fundsTitle' | t }}</h1>
+              <h1 class="page-title" id="wiz-title">
+                {{ (closing ? 'wizard.closeFundsTitle' : 'wizard.fundsTitle') | t }}
+              </h1>
               <span class="chip chip--accent">{{ 'wizard.stepOf' | t: { n: 2, total: lastStep() } }}</span>
             </div>
-            <p class="muted small intro">{{ 'wizard.intro2' | t }}</p>
+            <p class="muted small intro">{{ (closing ? 'wizard.closeIntro2' : 'wizard.intro2') | t }}</p>
 
             <ul class="flat-list" [attr.aria-label]="'wizard.step.funds' | t">
               @for (fund of funds(); track fund; let i = $index) {
@@ -131,82 +143,102 @@
         @case (3) {
           <section aria-labelledby="wiz-title">
             <div class="sec-head">
-              <h1 class="page-title" id="wiz-title">{{ 'wizard.accountsTitle' | t }}</h1>
+              <h1 class="page-title" id="wiz-title">
+                {{ (closing ? 'wizard.closeAccountsTitle' : 'wizard.accountsTitle') | t }}
+              </h1>
               <span class="chip chip--accent">{{ 'wizard.stepOf' | t: { n: 3, total: lastStep() } }}</span>
             </div>
-            <p class="muted small intro">{{ 'wizard.intro3' | t }}</p>
-            <div class="flat-row account account-cols" aria-hidden="true">
-              <span>{{ 'common.name' | t }}</span>
-              <span>{{ 'wizard.balance' | t }}</span>
-            </div>
-            <ul class="flat-list" [attr.aria-label]="'wizard.step.accounts' | t">
-              @for (account of accounts(); track account; let i = $index) {
-                <li class="flat-row account">
-                  <div class="field">
-                    <label class="sr-only" [for]="'a-name-' + i">{{ 'common.name' | t }}</label>
-                    <div class="input">
-                      <input
-                        [id]="'a-name-' + i"
-                        [(ngModel)]="account.name"
-                        [maxLength]="maxNameLength"
-                        [placeholder]="'wizard.accountNamePlaceholder' | t"
-                        autocomplete="off"
-                      />
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label class="sr-only" [for]="'a-bal-' + i">{{ 'wizard.balance' | t }}</label>
-                    <div class="input">
-                      <select
-                        class="ccy-select"
-                        [attr.aria-label]="'common.currency' | t"
-                        [(ngModel)]="account.currency"
+            <p class="muted small intro">{{ (closing ? 'wizard.closeIntro3' : 'wizard.intro3') | t }}</p>
+            @if (closing) {
+              <ul class="flat-list" [attr.aria-label]="'wizard.step.accounts' | t">
+                @for (account of closedAccounts(); track account.name) {
+                  <li class="flat-row copied">
+                    <span>{{ account.name }}</span>
+                    @for (line of account.lines; track line.currency) {
+                      <span class="amount"
+                        >{{ line.number }}<span class="ccy">{{ line.currency }}</span></span
                       >
-                        @let ccy = currencyOptions();
-                        @if (ccy.favorites.length > 0) {
-                          <optgroup [label]="'currency.favorites' | t">
-                            @for (c of ccy.favorites; track c) {
+                    } @empty {
+                      <span class="muted" aria-hidden="true">—</span>
+                      <span class="sr-only">{{ 'common.empty' | t }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div class="flat-row account account-cols" aria-hidden="true">
+                <span>{{ 'common.name' | t }}</span>
+                <span>{{ 'wizard.balance' | t }}</span>
+              </div>
+              <ul class="flat-list" [attr.aria-label]="'wizard.step.accounts' | t">
+                @for (account of accounts(); track account; let i = $index) {
+                  <li class="flat-row account">
+                    <div class="field">
+                      <label class="sr-only" [for]="'a-name-' + i">{{ 'common.name' | t }}</label>
+                      <div class="input">
+                        <input
+                          [id]="'a-name-' + i"
+                          [(ngModel)]="account.name"
+                          [maxLength]="maxNameLength"
+                          [placeholder]="'wizard.accountNamePlaceholder' | t"
+                          autocomplete="off"
+                        />
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label class="sr-only" [for]="'a-bal-' + i">{{ 'wizard.balance' | t }}</label>
+                      <div class="input">
+                        <select
+                          class="ccy-select"
+                          [attr.aria-label]="'common.currency' | t"
+                          [(ngModel)]="account.currency"
+                        >
+                          @let ccy = currencyOptions();
+                          @if (ccy.favorites.length > 0) {
+                            <optgroup [label]="'currency.favorites' | t">
+                              @for (c of ccy.favorites; track c) {
+                                <option [value]="c">{{ c }}</option>
+                              }
+                            </optgroup>
+                          }
+                          <optgroup [label]="'currency.all' | t">
+                            @for (c of ccy.others; track c) {
                               <option [value]="c">{{ c }}</option>
                             }
                           </optgroup>
-                        }
-                        <optgroup [label]="'currency.all' | t">
-                          @for (c of ccy.others; track c) {
-                            <option [value]="c">{{ c }}</option>
-                          }
-                        </optgroup>
-                      </select>
-                      <input
-                        #balanceInput
-                        [id]="'a-bal-' + i"
-                        class="num-in"
-                        type="number"
-                        step="any"
-                        inputmode="decimal"
-                        placeholder="0.00"
-                        [(ngModel)]="account.amount"
-                      />
+                        </select>
+                        <input
+                          #balanceInput
+                          [id]="'a-bal-' + i"
+                          class="num-in"
+                          type="number"
+                          step="any"
+                          inputmode="decimal"
+                          placeholder="0.00"
+                          [(ngModel)]="account.amount"
+                        />
+                      </div>
                     </div>
-                  </div>
-                  <button
-                    type="button"
-                    class="btn-icon btn-icon-sm remove"
-                    [attr.aria-label]="'wizard.removeAccount' | t"
-                    (click)="removeAccount(i)"
-                  >
-                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M18 6 6 18M6 6l12 12" />
-                    </svg>
-                  </button>
-                </li>
-              }
-            </ul>
-            <button type="button" class="btn btn-ghost btn-sm btn-dashed add-row" (click)="addAccount()">
-              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              {{ 'common.addAccount' | t }}
-            </button>
+                    <button
+                      type="button"
+                      class="btn-icon btn-icon-sm remove"
+                      [attr.aria-label]="'wizard.removeAccount' | t"
+                      (click)="removeAccount(i)"
+                    >
+                      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </li>
+                }
+              </ul>
+              <button type="button" class="btn btn-ghost btn-sm btn-dashed add-row" (click)="addAccount()">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                {{ 'common.addAccount' | t }}
+              </button>
+            }
           </section>
         }
         @case (4) {
@@ -243,7 +275,7 @@
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
           } @else {
-            {{ (submitting() ? 'common.creating' : 'wizard.create') | t }}
+            {{ (submitting() ? 'common.creating' : closing ? 'wizard.close' : 'wizard.create') | t }}
           }
         </button>
       </div>

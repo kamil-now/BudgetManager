@@ -32,6 +32,11 @@ public class BudgetConfiguration : IEntityTypeConfiguration<Budget>
             .HasForeignKey(x => x.BudgetId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasOne<Budget>()
+            .WithOne()
+            .HasForeignKey<Budget>(x => x.SuccessorId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         builder.HasIndex(x => x.OwnerId);
     }
 }

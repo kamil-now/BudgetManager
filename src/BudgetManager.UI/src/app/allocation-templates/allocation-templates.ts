@@ -7,6 +7,7 @@ import { TranslatePipe } from '../i18n/t.pipe';
 import { firstFundId } from '../shared/allocation-steps/allocation-steps';
 import { httpErrorMessage } from '../shared/http-error';
 import { BudgetService } from '../shared/budget';
+import { BudgetStore } from '../shared/budget-store';
 import { Modal } from '../shared/modal';
 import { AllocationTemplateDTO, FundDTO } from '../shared/models';
 import { formatAmount } from '../shared/money';
@@ -23,6 +24,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 export class AllocationTemplates {
   private readonly budgets = inject(BudgetService);
   private readonly examples = inject(TemplateExamples);
+  protected readonly readOnly = inject(BudgetStore).closed;
 
   /** The budget's funds; null while the dialog is closed. */
   readonly funds = input<readonly FundDTO[] | null>(null);

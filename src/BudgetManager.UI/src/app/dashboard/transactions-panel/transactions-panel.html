@@ -158,10 +158,12 @@
             {{ 'tx.showAllTime' | t }}
           </button>
         }
-        <button type="button" class="btn btn-primary btn-sm" (click)="newTransaction()">
-          <span aria-hidden="true">+</span>
-          {{ 'tx.new' | t }}
-        </button>
+        @if (!closed()) {
+          <button type="button" class="btn btn-primary btn-sm" (click)="newTransaction()">
+            <span aria-hidden="true">+</span>
+            {{ 'tx.new' | t }}
+          </button>
+        }
       </div>
     </div>
   } @else {
@@ -235,9 +237,11 @@
                       >
                         {{ x.title }}
                       </button>
-                    } @else {
+                    } @else if (x.locked && !closed()) {
                       <span [title]="'tx.locked' | t">{{ x.title }}</span>
                       <span class="sr-only">{{ 'tx.locked' | t }}</span>
+                    } @else {
+                      <span>{{ x.title }}</span>
                     }
                   </span>
                   <span class="cell meta" role="cell">{{ x.meta }}</span>

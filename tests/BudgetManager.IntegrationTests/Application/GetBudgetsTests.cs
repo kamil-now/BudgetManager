@@ -27,6 +27,21 @@ public class GetBudgetsTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     }
 
     [Fact]
+    public async Task GetBudgets_WhenBudgetIsClosed_ShouldListItAfterTheOpenOnes()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var closed = await CreateBudgetAsync("Alpha");
+        var successor = await Mediator.Send(new CloseBudgetCommand(closed, "Zulu", [new("Food")]));
+
+        // Act
+        var result = await Mediator.Send(new GetBudgetsQuery());
+
+        // Assert
+        result.Select(x => (x.Name, x.SuccessorId)).ShouldBe([("Zulu", (Guid?)null), ("Alpha", successor)]);
+    }
+
+    [Fact]
     public async Task GetBudgets_WhenBudgetsHaveTransactions_ShouldReturnEachBudgetsAccountTotalPerCurrency()
     {
         // Arrange

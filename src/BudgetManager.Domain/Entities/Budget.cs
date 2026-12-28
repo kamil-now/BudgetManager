@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
 
@@ -8,6 +9,7 @@ public class Budget : Entity, IAccessControlled<Budget>
 {
     public required Guid OwnerId { get; set; }
     public required string Name { get; set; }
+    public Guid? SuccessorId { get; private set; }
 
     public User Owner { get; set; } = null!;
     public virtual ICollection<Account> Accounts { get; private set; } = [];
@@ -72,6 +74,59 @@ public class Budget : Entity, IAccessControlled<Budget>
         EnsureUniqueActiveFundNames();
     }
 
+    public void EnsureOpen()
+    {
+        if (SuccessorId is not null)
+        {
+            throw new DomainException("This operation is not allowed on a closed budget.");
+        }
+    }
+
+    /// <summary>
+    /// The returned successor has to be saved together with this budget.
+    /// </summary>
+    public Budget Close(
+        string successorName,
+        IReadOnlyCollection<(string Name, Guid? ContinuedFundId)> successorFunds,
+        IReadOnlyDictionary<Guid, Balance> accountBalances)
+    {
+        EnsureOpen();
+
+        var accounts = Accounts.Where(x => !x.IsArchived).OrderBy(x => x.Sequence).ThenBy(x => x.Name).ToArray();
+        if (accounts.Length == 0)
+        {
+            throw new DomainException("A budget needs an active account to be closed.");
+        }
+        EnsureContinuable([.. successorFunds.Select(x => x.ContinuedFundId).OfType<Guid>()]);
+
+        var successor = Restore(OwnerId, successorName, accounts.Select(x => x.Name), successorFunds.Select(x => x.Name));
+        successor.EnsureUniqueActiveFundNames();
+
+        foreach (var (account, continued) in accounts.Zip(successor.Accounts))
+        {
+            if (!accountBalances.TryGetValue(account.Id, out var balance))
+            {
+                continue;
+            }
+            foreach (var (currency, amount) in balance.OrderBy(x => x.Key, StringComparer.Ordinal))
+            {
+                continued.Transactions.Add(AccountTransaction.RestoreInitialBalance(continued, new Money(amount, currency), null));
+            }
+        }
+
+        var fundIds = successorFunds.Zip(successor.Funds)
+            .Where(x => x.First.ContinuedFundId is not null)
+            .ToDictionary(x => x.First.ContinuedFundId!.Value, x => x.Second.Id);
+        foreach (var template in AllocationTemplates.Where(x => x.Steps.All(step => fundIds.ContainsKey(step.FundId))).OrderBy(x => x.Name))
+        {
+            var steps = template.Steps.Select(x => new CopiedStep(fundIds[x.FundId], x.Sequence, x.Type, x.Value));
+            successor.RestoreAllocationTemplate(template.Name, steps, [.. successor.Funds]);
+        }
+
+        SuccessorId = successor.Id;
+        return successor;
+    }
+
     public IReadOnlyList<Allocation> AllocateInitialBalances(IEnumerable<(string FundName, Money Value)> allocations)
     {
         var entries = allocations.ToArray();
@@ -129,6 +184,7 @@ public class Budget : Entity, IAccessControlled<Budget>
 
     public Account AddAccount(string name, Money initialBalance)
     {
+        EnsureOpen();
         EnsureAccountNameFree(name, null);
         var account = Account.Open(Id, name, initialBalance, SequenceOfNew(Accounts));
         Accounts.Add(account);
@@ -137,6 +193,7 @@ public class Budget : Entity, IAccessControlled<Budget>
 
     public void UpdateAccount(Account account, string name, bool isArchived)
     {
+        EnsureOpen();
         if (isArchived && name != account.Name)
         {
             account.EnsureNotArchived();
@@ -156,6 +213,7 @@ public class Budget : Entity, IAccessControlled<Budget>
 
     public void MoveAccount(Account account, int sequence)
     {
+        EnsureOpen();
         account.EnsureNotArchived();
 
         var accounts = Accounts.OrderBy(x => x.Sequence).ThenBy(x => x.Name).ToLookup(x => x.IsArchived);
@@ -164,6 +222,7 @@ public class Budget : Entity, IAccessControlled<Budget>
 
     public Fund AddFund(string name)
     {
+        EnsureOpen();
         EnsureFundNameFree(name, null);
         var fund = Fund.Create(Id, name, SequenceOfNew(Funds));
         Funds.Add(fund);
@@ -172,6 +231,7 @@ public class Budget : Entity, IAccessControlled<Budget>
 
     public void UpdateFund(Fund fund, string name, bool isArchived)
     {
+        EnsureOpen();
         if (isArchived && name != fund.Name)
         {
             fund.EnsureNotArchived();
@@ -191,6 +251,7 @@ public class Budget : Entity, IAccessControlled<Budget>
 
     public void MoveFund(Fund fund, int sequence)
     {
+        EnsureOpen();
         fund.EnsureNotArchived();
 
         var funds = Funds.OrderBy(x => x.Sequence).ThenBy(x => x.Name).ToLookup(x => x.IsArchived);
@@ -199,6 +260,7 @@ public class Budget : Entity, IAccessControlled<Budget>
 
     public AllocationTemplate AddAllocationTemplate(string name, IEnumerable<IAllocationStep> steps, IReadOnlyCollection<Fund> funds)
     {
+        EnsureOpen();
         EnsureTemplateNameFree(name, null);
         return AddAllocationTemplate(name, new AllocationPipeline(steps), funds);
     }
@@ -213,6 +275,7 @@ public class Budget : Entity, IAccessControlled<Budget>
 
     public void UpdateAllocationTemplate(AllocationTemplate template, string name, IEnumerable<IAllocationStep> steps, IReadOnlyCollection<Fund> funds)
     {
+        EnsureOpen();
         EnsureTemplateNameFree(name, template.Id);
         template.Update(name, new AllocationPipeline(steps), funds);
     }
@@ -222,6 +285,18 @@ public class Budget : Entity, IAccessControlled<Budget>
         var template = AllocationTemplate.Create(Id, name, pipeline, funds);
         AllocationTemplates.Add(template);
         return template;
+    }
+
+    private void EnsureContinuable(Guid[] fundIds)
+    {
+        if (fundIds.Except(Funds.Where(x => !x.IsArchived).Select(x => x.Id)).Any())
+        {
+            throw new DomainException("Only an active fund of the closed budget can be continued.");
+        }
+        if (fundIds.Distinct().Count() != fundIds.Length)
+        {
+            throw new DomainException("A fund of the closed budget can be continued only once.");
+        }
     }
 
     private static int SequenceOfNew(IEnumerable<SequencedEntity> items) => items.Select(x => x.Sequence).DefaultIfEmpty(0).Min() - 1;
@@ -281,4 +356,6 @@ public class Budget : Entity, IAccessControlled<Budget>
     private static DomainException NameTaken(string item, string name) => new($"{item} with name {name} already exists in the budget.");
 
     private Guid FundIdOf(string fundName) => Funds.Single(x => x.Name == fundName).Id;
+
+    private sealed record CopiedStep(Guid FundId, int Sequence, AllocationStepType Type, decimal? Value) : IAllocationStep;
 }

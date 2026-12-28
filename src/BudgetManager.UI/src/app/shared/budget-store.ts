@@ -18,6 +18,7 @@ export class BudgetStore {
   readonly status = this._status.asReadonly();
   readonly accounts = computed<AccountDTO[]>(() => this._budget()?.accounts ?? []);
   readonly funds = computed<FundDTO[]>(() => this._budget()?.funds ?? []);
+  readonly closed = computed(() => !!this._budget()?.successorId);
   readonly totals = computed<CurrencyTotal[]>(() => {
     const budget = this._budget();
     return budget ? currencyTotals(budget) : [];

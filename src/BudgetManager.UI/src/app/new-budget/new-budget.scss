@@ -176,6 +176,16 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 210px) 28px;
 }
 
+.copied {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+
+  > :first-child {
+    flex: 1;
+  }
+}
+
 .account-cols {
   min-height: 0;
   margin-bottom: 4px;

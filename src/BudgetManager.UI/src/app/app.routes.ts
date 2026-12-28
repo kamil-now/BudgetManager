@@ -21,6 +21,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'close-budget',
+    loadComponent: () => import('./new-budget/new-budget').then((m) => m.NewBudget),
+    canActivate: [authGuard],
+    data: { closing: true },
+  },
+  {
     path: '',
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     canActivate: [authGuard],

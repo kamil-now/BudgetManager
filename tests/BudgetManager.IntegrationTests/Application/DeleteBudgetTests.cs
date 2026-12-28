@@ -1,5 +1,7 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Validators;
+using BudgetManager.Domain;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -50,5 +52,32 @@ public class DeleteBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new DeleteBudgetCommand(budgetId)));
         (await CountRowsAsync(budgetId)).ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task DeleteBudget_WhenItIsTheSuccessor_ShouldReopenTheBudgetItReplaced()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (closed, successor) = await SeedClosedBudgetAsync();
+
+        // Act
+        await Mediator.Send(new DeleteBudgetCommand(successor));
+
+        // Assert
+        (await DbContext.Budgets.AsNoTracking().SingleAsync(x => x.Id == closed)).SuccessorId.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task DeleteBudget_WhenClosed_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (closed, _) = await SeedClosedBudgetAsync();
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeleteBudgetCommand(closed)));
+        ex.Message.ShouldBe("This operation is not allowed on a closed budget.");
+        (await DbContext.Budgets.AsNoTracking().AnyAsync(x => x.Id == closed)).ShouldBeTrue();
     }
 }

@@ -109,6 +109,7 @@ export class TransactionsPanel {
   private readonly ui = inject(UiActions);
   private readonly budgets = inject(BudgetService);
   private readonly store = inject(BudgetStore);
+  protected readonly closed = this.store.closed;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -192,6 +193,7 @@ export class TransactionsPanel {
       this.expanded(),
       this.metrics(),
       this.archivedIds(),
+      this.closed(),
       this.showDays(),
     );
   });

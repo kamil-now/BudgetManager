@@ -1,5 +1,5 @@
 <div class="app">
-  <aside class="sidebar" [class.open]="menuOpen()" id="sidebar">
+  <aside cdkScrollable class="sidebar" [class.open]="menuOpen()" id="sidebar">
     <nav class="nav" [attr.aria-label]="'nav.main' | t">
       <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -42,12 +42,13 @@
           </svg>
         </a>
       </div>
-      <ul class="budget-list">
+      <ul cdkScrollable class="budget-list">
         @for (budget of budgets(); track budget.id) {
-          <li>
+          <li class="budget-item">
             <button
               type="button"
               class="budget"
+              [class.closed]="budget.closed"
               [attr.aria-current]="budget.current ? 'true' : null"
               (click)="pickBudget(budget.id)"
             >
@@ -61,11 +62,43 @@
                   <span class="sr-only">{{ 'common.empty' | t }}</span>
                 }
               </span>
-              <span class="budget-name">{{ budget.name }}</span>
+              <span class="budget-name"
+                >{{ budget.name }}
+                @if (budget.closed) {
+                  <span class="tiny">· {{ 'common.closed' | t }}</span>
+                }</span
+              >
             </button>
+            @if (budget.current && !budget.closed) {
+              <app-menu-button
+                class="budget-menu"
+                triggerClass="btn-icon btn-icon-sm"
+                align="end"
+                [label]="'shell.budgetActions' | t"
+                [disabled]="store.status() !== 'ready' || store.closed()"
+                [items]="budgetItems()"
+                (picked)="onBudgetAction($event)"
+              >
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="5" r="1" />
+                  <circle cx="12" cy="12" r="1" />
+                  <circle cx="12" cy="19" r="1" />
+                </svg>
+              </app-menu-button>
+            }
           </li>
         }
       </ul>
+      @if (closedCount() > 0) {
+        <label class="check show-closed">
+          <input
+            type="checkbox"
+            [checked]="showClosed()"
+            (change)="showClosed.set(!showClosed())"
+          />
+          {{ 'shell.showClosed' | t: { count: closedCount() } }}
+        </label>
+      }
       @if (allBudgets(); as all) {
         <div class="budgets-total" role="group" [attr.aria-label]="'shell.allBudgets' | t">
           <span class="tiny muted">{{ 'shell.allBudgets' | t }}</span>
@@ -117,6 +150,9 @@
     @if (demoEnd(); as time) {
       <p class="demo-banner small" role="status">{{ 'shell.demoBanner' | t: { time } }}</p>
     }
+    @if (successorName(); as name) {
+      <p class="demo-banner small" role="status">{{ 'shell.closedBanner' | t: { name } }}</p>
+    }
     <header class="topbar">
       <button
         type="button"
@@ -136,23 +172,9 @@
       }
       <div class="topbar-actions">
         <app-menu-button
-          triggerClass="btn-icon"
-          align="end"
-          [label]="'shell.budgetActions' | t"
-          [disabled]="store.status() !== 'ready'"
-          [items]="budgetItems()"
-          (picked)="onBudgetAction()"
-        >
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="5" r="1" />
-            <circle cx="12" cy="12" r="1" />
-            <circle cx="12" cy="19" r="1" />
-          </svg>
-        </app-menu-button>
-        <app-menu-button
           triggerClass="btn btn-primary"
           align="end"
-          [disabled]="store.status() !== 'ready'"
+          [disabled]="store.status() !== 'ready' || store.closed()"
           [items]="newItems()"
           (picked)="onNew($event)"
         >

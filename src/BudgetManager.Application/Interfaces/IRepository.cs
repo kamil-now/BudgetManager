@@ -21,6 +21,7 @@ public interface IRepository
     Task<Guid> CreateExpenseAsync(CreateExpenseCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateIncomeAsync(CreateIncomeCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateBudgetAsync(CreateBudgetCommand command, CancellationToken cancellationToken);
+    Task<Guid> CloseBudgetAsync(CloseBudgetCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateUserAsync(CreateUserCommand command, CancellationToken cancellationToken);
 
     Task DeleteAccountTransactionAsync(DeleteAccountTransactionCommand command, CancellationToken cancellationToken);

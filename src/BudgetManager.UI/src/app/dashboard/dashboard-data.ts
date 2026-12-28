@@ -123,6 +123,7 @@ export interface FeedRow {
   date: string;
   notAllocated?: string;
   opening: boolean;
+  locked: boolean;
   editable: boolean;
   actions: RowAction[];
   net?: Money;
@@ -156,7 +157,7 @@ export function isOpening(item: FeedItemDTO): boolean {
   return item.isInitial || isOpeningDate(item.date);
 }
 
-export function feedRow(item: FeedItemDTO, archivedIds: ReadonlySet<string> = new Set()): FeedRow {
+export function feedRow(item: FeedItemDTO, archivedIds: ReadonlySet<string> = new Set(), closed = false): FeedRow {
   const locked = [
     item.accountId,
     item.targetAccountId,
@@ -205,8 +206,9 @@ export function feedRow(item: FeedItemDTO, archivedIds: ReadonlySet<string> = ne
     date: opening ? '' : formatDate(item.date),
     notAllocated,
     opening,
-    editable: !locked,
-    actions: locked ? [] : rowActions(notAllocated !== undefined),
+    locked,
+    editable: !locked && !closed,
+    actions: locked || closed ? [] : rowActions(notAllocated !== undefined),
     net,
   };
 }
@@ -371,6 +373,7 @@ export function displayRows(
   expanded: ReadonlySet<string>,
   metrics: RowMetrics,
   archivedIds: ReadonlySet<string>,
+  closed: boolean,
   withDays = true,
 ): DisplayRow[] {
   const rows: DisplayRow[] = [];
@@ -394,7 +397,7 @@ export function displayRows(
       continue;
     }
     for (const item of items.slice(0, count)) {
-      const row = feedRow(item, archivedIds);
+      const row = feedRow(item, archivedIds, closed);
       if (seen.has(row.key)) continue;
       seen.add(row.key);
       const key = withDays || row.opening ? dayKeyOf(item.date) : null;

@@ -4,6 +4,7 @@ import { Observable, Subscription, finalize, map, shareReplay } from 'rxjs';
 import { FeedFilters, BudgetFeedPageDTO } from './feed-models';
 import {
   AllocationTemplateDTO,
+  CloseBudgetCommand,
   CreateAllocationTemplateBody,
   CreateBudgetCommand,
   BudgetDefaults,
@@ -126,6 +127,10 @@ export class BudgetService {
 
   createBudget(command: CreateBudgetCommand): Observable<string> {
     return this.http.post<string>('/api/budgets', command);
+  }
+
+  closeBudget(id: string, command: CloseBudgetCommand): Observable<string> {
+    return this.http.post<string>(`/api/budgets/${id}/close`, { budgetId: id, ...command });
   }
 
   deleteBudget(id: string): Observable<void> {

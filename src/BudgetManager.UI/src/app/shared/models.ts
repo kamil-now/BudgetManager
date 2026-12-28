@@ -37,6 +37,7 @@ export interface BudgetDTO {
   id: string;
   balance: Balance;
   name: string;
+  successorId: string | null;
   funds: FundDTO[];
   accounts: AccountDTO[];
 }
@@ -44,6 +45,7 @@ export interface BudgetDTO {
 export interface BudgetListItem {
   id: string;
   name: string;
+  successorId: string | null;
   balance?: Balance | null;
 }
 
@@ -136,6 +138,12 @@ export interface BudgetDefaults {
   name: string;
   funds: string[];
   accounts: string[];
+}
+
+export interface CloseBudgetCommand {
+  successorName: string;
+  funds: (CreateFundInput & { continuedFundId: string | null })[];
+  initialFundAmounts: InitialFundAmount[];
 }
 
 export interface CreateBudgetCommand {
