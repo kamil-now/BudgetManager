@@ -2,14 +2,6 @@
   margin: 0;
 }
 
-// The same box as the fund list in funds-panel.scss, so account rows line up with fund rows.
-.account-card {
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--field);
-}
-
 .account-row {
   display: flex;
   align-items: center;
@@ -23,11 +15,6 @@
   border-bottom: 0;
 }
 
-// The global hover is --field, the card's own background.
-.tile:hover {
-  background: var(--card);
-}
-
 .account-row .edit {
   flex: none;
 }
@@ -37,6 +24,6 @@
 }
 
 .show-archived {
-  padding: 8px 12px 0;
+  padding: 8px 10px 0;
   color: var(--muted);
 }

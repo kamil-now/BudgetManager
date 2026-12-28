@@ -1,7 +1,6 @@
 <section class="card panel" aria-labelledby="h-funds">
   <div class="card-head" cdkDragHandle>
     <h2 class="section-title" id="h-funds">{{ 'funds.title' | t }}</h2>
-    <span class="count muted tiny">{{ shown().length }}</span>
     @if (items().length > 0) {
       <button
         type="button"
@@ -41,7 +40,7 @@
     @if (shown().length > 0) {
       <div class="panel-scroll" cdkScrollable>
         <ul
-          class="tiles fund-card"
+          class="tiles"
           cdkDropList
           [cdkDropListData]="shown()"
           [cdkDropListSortPredicate]="fundSlot"

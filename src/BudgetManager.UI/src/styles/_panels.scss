@@ -13,20 +13,15 @@
 .dash-slot .card-head {
   cursor: grab;
 }
-.panel .count {
+.panel .section-title {
   margin-right: auto;
-  background: var(--field);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-chip);
-  padding: 0 8px;
-  font-weight: 600;
 }
 .panel-scroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  margin: 0 -6px;
-  padding: 0 6px 2px;
+  margin: -4px -6px 0;
+  padding: 4px 6px;
 }
 
 .tiles {
