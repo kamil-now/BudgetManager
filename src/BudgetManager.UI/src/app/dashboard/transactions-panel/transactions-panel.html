@@ -8,9 +8,28 @@
     @if (status() === 'loading' && total() !== null) {
       <span class="muted tiny" role="status">{{ 'tx.updating' | t }}</span>
     }
+    @if (phone()) {
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm filters-toggle"
+        aria-controls="tx-filters"
+        [attr.aria-expanded]="filtersOpen()"
+        (click)="filtersOpen.set(!filtersOpen())"
+      >
+        {{ (pristine() ? 'tx.filters' : 'tx.filtersActive') | t }}
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+    }
   </div>
 
-  <div class="filters" [class.compact-filters]="compact()">
+  <div
+    id="tx-filters"
+    class="filters"
+    [class.compact-filters]="compact()"
+    [hidden]="phone() && !filtersOpen()"
+  >
     <div class="field period">
       <label class="sr-only" for="tx-period">{{ 'tx.period' | t }}</label>
       <div class="input">
@@ -36,7 +55,7 @@
       </div>
     }
     <div class="field inline range">
-      <label for="tx-from">{{ 'common.from' | t }}</label>
+      <label class="sr-only" for="tx-from">{{ 'common.from' | t }}</label>
       <div class="input">
         <!-- A partly typed date reads as empty, so nothing else would remove its text. -->
         <input
@@ -48,9 +67,8 @@
           (blur)="fromInput.value = from()"
         />
       </div>
-    </div>
-    <div class="field inline range">
-      <label for="tx-to">{{ 'common.to' | t }}</label>
+      <span aria-hidden="true">-</span>
+      <label class="sr-only" for="tx-to">{{ 'common.to' | t }}</label>
       <div class="input">
         <input
           #toInput

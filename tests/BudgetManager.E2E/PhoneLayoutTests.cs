@@ -138,13 +138,40 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneBudgetFixture fixture) : ICl
     }
 
     [Fact]
-    public async Task RowActions_WhenOnPhone_ShouldOfferEditCopyDelete_And_TypeFilterShouldBeSelect()
+    public async Task Filters_WhenOnPhone_ShouldBeHidden()
+    {
+        // Arrange
+        await Page.GotoAsync("/dashboard");
+
+        // Act
+        await ShowTabAsync("Transactions");
+
+        // Assert
+        await Expect(Transactions.GetByRole(AriaRole.Button, new() { Name = "Filters" })).ToBeVisibleAsync();
+        await Expect(Transactions.Locator("#tx-type")).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task Filters_WhenToggledOnPhone_ShouldBeVisible_And_TypeFilterShouldBeSelect()
     {
         // Arrange
         await Page.GotoAsync("/dashboard");
         await ShowTabAsync("Transactions");
+
+        // Act
+        await Transactions.GetByRole(AriaRole.Button, new() { Name = "Filters" }).ClickAsync();
+
+        // Assert
         await Expect(Transactions.Locator("#tx-type")).ToBeVisibleAsync();
         await Expect(Transactions.GetByRole(AriaRole.Group, new() { Name = "Transaction type" })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task RowActions_WhenOnPhone_ShouldOfferEditCopyDelete()
+    {
+        // Arrange
+        await Page.GotoAsync("/dashboard");
+        await ShowTabAsync("Transactions");
 
         // Act
         await Transactions.GetByRole(AriaRole.Button, new() { Name = "Actions for Phone Lunch E2E", Exact = true }).ClickAsync();

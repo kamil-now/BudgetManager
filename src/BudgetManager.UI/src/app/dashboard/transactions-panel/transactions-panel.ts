@@ -26,6 +26,7 @@ import { MenuButton, MenuEntry } from '../../shared/menu-button';
 import { archivedIdsOf } from '../../shared/models';
 import { UiActions } from '../../shared/ui-actions';
 import { UiState } from '../../shared/ui-state';
+import { Viewport } from '../../shared/viewport';
 import {
   COMPACT_WIDTH,
   FEED_PAGE_SIZE,
@@ -112,6 +113,9 @@ export class TransactionsPanel {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly scope = model<Scope | null>(null);
+
+  protected readonly phone = inject(Viewport).phone;
+  protected readonly filtersOpen = signal(false);
 
   protected readonly typeOptions = TYPE_OPTIONS;
   protected readonly periodOptions = PERIOD_OPTIONS;

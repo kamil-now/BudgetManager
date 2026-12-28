@@ -27,11 +27,20 @@
   flex: 0 1 150px;
 }
 
-.range {
-  flex: 0 1 190px;
+.range .input {
+  flex: 0 1 150px;
+  min-width: 0;
+}
 
-  .input {
-    flex: 1;
+.filters-toggle {
+  margin-left: auto;
+
+  .icon {
+    transition: transform 0.15s;
+  }
+
+  &[aria-expanded='true'] .icon {
+    transform: rotate(180deg);
   }
 }
 

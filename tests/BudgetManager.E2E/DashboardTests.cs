@@ -214,7 +214,7 @@ public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture
         await Transactions.GetByLabel("To", new() { Exact = true }).FillAsync(TestData.Day(59));
 
         // Assert
-        await Expect(Transactions.GetByRole(AriaRole.Alert)).ToHaveTextAsync("The From date must be on or before the To date.");
+        await Expect(Transactions.GetByRole(AriaRole.Alert)).ToHaveTextAsync("The start date must be on or before the end date.");
         await Transactions.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
     }
 
