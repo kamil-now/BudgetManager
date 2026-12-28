@@ -34,13 +34,25 @@ export function leftover(total: number, amounts: FundAmounts): number {
 }
 
 export function planAllocations(
-  funds: readonly PlanFund[],
   accounts: readonly PlanAccount[],
   previous: readonly AllocationPlan[],
 ): AllocationPlan[] {
-  return accountTotals(accounts).map(({ currency, total }) => {
-    const before = previous.find((p) => p.currency === currency);
-    return { currency, total, amounts: before ? keepExisting(before.amounts, funds) : {} };
+  return accountTotals(accounts).map(({ currency, total }) => ({
+    currency,
+    total,
+    amounts: previous.find((p) => p.currency === currency)?.amounts ?? {},
+  }));
+}
+
+/* Amounts are keyed by the fund's position, so the ones after the removed fund move up with their funds. */
+export function withoutFund(plans: readonly AllocationPlan[], removed: number): AllocationPlan[] {
+  return plans.map((plan) => {
+    const amounts: FundAmounts = {};
+    for (const [key, amount] of Object.entries(plan.amounts)) {
+      const fund = Number(key);
+      if (fund !== removed) amounts[fund > removed ? fund - 1 : fund] = amount;
+    }
+    return { ...plan, amounts };
   });
 }
 
@@ -61,12 +73,4 @@ export function toInitialFundAmounts(
     });
   }
   return result;
-}
-
-function keepExisting(amounts: FundAmounts, funds: readonly PlanFund[]): FundAmounts {
-  const kept: FundAmounts = {};
-  funds.forEach((_, f) => {
-    if (f in amounts) kept[f] = amounts[f];
-  });
-  return kept;
 }

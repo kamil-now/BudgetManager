@@ -17,6 +17,7 @@ import {
   leftover,
   planAllocations,
   toInitialFundAmounts,
+  withoutFund,
 } from './initial-allocation';
 
 type CreateBudgetBody = CreateBudgetCommand & { initialFundAmounts: InitialFundAmount[] };
@@ -121,7 +122,7 @@ export class NewBudget {
   protected goTo(step: Step): void {
     this.error.set('');
     if (step === allocateStep) {
-      this.plans.set(planAllocations(this.funds(), this.accounts(), this.plans()));
+      this.plans.set(planAllocations(this.accounts(), this.plans()));
     }
     this.step.set(step);
   }
@@ -149,6 +150,7 @@ export class NewBudget {
 
   protected removeFund(index: number): void {
     this.funds.update((list) => list.filter((_, i) => i !== index));
+    this.plans.update((plans) => withoutFund(plans, index));
   }
 
   protected addAccount(): void {

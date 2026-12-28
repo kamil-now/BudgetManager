@@ -106,6 +106,28 @@ public class NewBudgetTests(UserFixture fixture) : IClassFixture<UserFixture>
         await Expect(Page.GetByRole(AriaRole.Group, new() { Name = "Total USD", Exact = true })).ToContainTextAsync("100.00");
     }
 
+    [Fact]
+    public async Task RemoveFund_WhenAmountsAreEntered_ShouldKeepAmountsOfOtherFunds()
+    {
+        // Arrange
+        await ToAllocateStepAsync("Remove Fund E2E");
+        await FundAmount("EUR: Rent").FillAsync("100");
+        await FundAmount("EUR: Utilities").FillAsync("50");
+        await FundAmount("EUR: Food").FillAsync("30");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Funds", Exact = true }).ClickAsync();
+
+        // Act
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Remove fund" }).Nth(1).ClickAsync();
+
+        // Assert
+        await Continue.ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Add your accounts" })).ToBeVisibleAsync();
+        await Continue.ClickAsync();
+        await Expect(FundAmount("EUR: Rent")).ToHaveValueAsync("100");
+        await Expect(FundAmount("EUR: Food")).ToHaveValueAsync("30");
+        await Expect(FundAmount("EUR: Entertainment")).ToHaveValueAsync("");
+    }
+
     private ILocator FundAmount(string label) => Page.GetByLabel(label, new() { Exact = true });
 
     private ILocator RestInto(string fund) => Page.GetByRole(AriaRole.Button, new() { Name = $"+ remainder into {fund}", Exact = true });
