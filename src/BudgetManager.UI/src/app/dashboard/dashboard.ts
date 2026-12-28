@@ -10,21 +10,21 @@ import {
   movePanel,
   resizeShares,
 } from '../shared/dashboard-layout';
-import { LedgerStore } from '../shared/ledger-store';
-import { LedgerDTO } from '../shared/models';
+import { BudgetStore } from '../shared/budget-store';
+import { BudgetDTO } from '../shared/models';
 import { PageStatus } from '../shared/page-status';
 import { PreferencesService } from '../shared/preferences';
 import { UiState } from '../shared/ui-state';
 import { Viewport } from '../shared/viewport';
 import { BalanceCard } from '../shell/balance-card/balance-card';
 import { AccountsPanel } from './accounts-panel/accounts-panel';
-import { BudgetsPanel } from './budget-panel/budgets-panel';
 import { Scope } from './dashboard-data';
+import { FundsPanel } from './funds-panel/funds-panel';
 import { TransactionsPanel } from './transactions-panel/transactions-panel';
 
 const panelLabels: Record<PanelName, TranslationKey> = {
   accounts: 'accounts.title',
-  budgets: 'budgets.title',
+  funds: 'funds.title',
   transactions: 'tx.title',
 };
 
@@ -37,9 +37,9 @@ const KEY_STEP = 2;
   imports: [
     AccountsPanel,
     BalanceCard,
-    BudgetsPanel,
     CdkDrag,
     CdkDropList,
+    FundsPanel,
     PageStatus,
     TransactionsPanel,
     TranslatePipe,
@@ -48,7 +48,7 @@ const KEY_STEP = 2;
   styleUrl: './dashboard.scss',
 })
 export class Dashboard {
-  protected readonly store = inject(LedgerStore);
+  protected readonly store = inject(BudgetStore);
   protected readonly viewport = inject(Viewport);
   private readonly prefs = inject(PreferencesService);
 
@@ -57,7 +57,7 @@ export class Dashboard {
   protected readonly panelLabels = panelLabels;
   protected readonly tabs: { id: PanelName; label: TranslationKey }[] = [
     { id: 'accounts', label: panelLabels.accounts },
-    { id: 'budgets', label: panelLabels.budgets },
+    { id: 'funds', label: panelLabels.funds },
     { id: 'transactions', label: panelLabels.transactions },
   ];
   protected readonly tab = signal<PanelName>('accounts');
@@ -87,16 +87,16 @@ export class Dashboard {
 
   constructor() {
     effect(() => {
-      const ledger = this.store.ledger();
+      const budget = this.store.budget();
       const scope = this.scope();
-      if (!ledger) return;
+      if (!budget) return;
       untracked(() => {
-        const key = `scope.${ledger.id}`;
-        if (this.restoredFor !== ledger.id) {
-          this.restoredFor = ledger.id;
+        const key = `scope.${budget.id}`;
+        if (this.restoredFor !== budget.id) {
+          this.restoredFor = budget.id;
           const saved = this.uiState.read<Scope>(key);
-          this.scope.set(saved && scopeExists(ledger, saved) ? saved : null);
-        } else if (!scopeExists(ledger, scope)) {
+          this.scope.set(saved && scopeExists(budget, saved) ? saved : null);
+        } else if (!scopeExists(budget, scope)) {
           this.scope.set(null);
         } else {
           this.uiState.write(key, scope);
@@ -172,14 +172,12 @@ export class Dashboard {
   }
 }
 
-function scopeExists(ledger: LedgerDTO, scope: Scope | null): boolean {
+function scopeExists(budget: BudgetDTO, scope: Scope | null): boolean {
   if (!scope) return true;
   switch (scope.kind) {
     case 'account':
-      return ledger.accounts.some((a) => a.id === scope.id);
-    case 'budget':
-      return ledger.budgets.some((b) => b.id === scope.id);
+      return budget.accounts.some((a) => a.id === scope.id);
     case 'fund':
-      return ledger.budgets.some((b) => b.funds.some((f) => f.id === scope.id));
+      return budget.funds.some((f) => f.id === scope.id);
   }
 }

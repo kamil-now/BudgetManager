@@ -17,8 +17,8 @@ public class JsonPresets(IOptions<PresetsSettings> options) : IPresets
         TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { RefuseNullItems } },
     };
 
-    public Task<LedgerDefaultsDTO> ReadLedgerDefaultsAsync(string language, CancellationToken cancellationToken)
-        => ReadAsync<LedgerDefaultsDTO>($"new-ledger.{language}.json", cancellationToken);
+    public Task<BudgetDefaultsDTO> ReadBudgetDefaultsAsync(string language, CancellationToken cancellationToken)
+        => ReadAsync<BudgetDefaultsDTO>($"new-budget.{language}.json", cancellationToken);
 
     public Task<DemoUsersPreset> ReadDemoUsersAsync(string language, CancellationToken cancellationToken)
         => ReadAsync<DemoUsersPreset>($"demo-users.{language}.json", cancellationToken);

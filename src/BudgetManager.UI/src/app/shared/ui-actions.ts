@@ -7,7 +7,7 @@ import {
   TransferCopy,
   TransferRef,
 } from './feed-models';
-import { AccountDTO, AccountTransactionDTO, BudgetDTO } from './models';
+import { AccountDTO, AccountTransactionDTO, FundDTO } from './models';
 
 export type TransactionKind = 'income' | 'expense';
 
@@ -23,9 +23,9 @@ export type ActiveDialog =
   | { kind: 'exchange'; transfer?: TransferRef; copy?: TransferCopy }
   | { kind: 'confirmDelete'; item: FeedItemDTO }
   | { kind: 'account'; account?: AccountDTO }
-  | { kind: 'budget'; budget?: BudgetDTO }
-  | { kind: 'templates'; budgets: readonly BudgetDTO[] }
-  | { kind: 'deleteBudget'; budget: BudgetDTO }
+  | { kind: 'fund'; fund?: FundDTO }
+  | { kind: 'templates'; funds: readonly FundDTO[] }
+  | { kind: 'deleteFund'; fund: FundDTO }
   | {
     kind: 'allocate';
     currency?: string;

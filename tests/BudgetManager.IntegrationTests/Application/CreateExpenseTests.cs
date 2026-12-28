@@ -17,9 +17,9 @@ public class CreateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
 
         // Act
         var id = await Mediator.Send(new CreateExpenseCommand(new(-40, "EUR"), accountId, food, Date, "Groceries"));
@@ -40,17 +40,17 @@ public class CreateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = await SeedAccountAsync(ledger.Id, initialBalance: 50);
-        var food = FundId(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = await SeedAccountAsync(budget.Id, initialBalance: 50);
+        var food = FundId(budget, "Food");
         await SeedIncomeAsync(accountId, amounts: new FundAmount(food, 150));
 
         // Act
         await Mediator.Send(new CreateExpenseCommand(new(-40, "EUR"), accountId, food, Date, "Groceries"));
 
         // Assert
-        (await FundBalanceAsync(ledger.Id, food)).ShouldBe(110);
-        (await UnallocatedAsync(ledger.Id)).ShouldBe(50);
+        (await FundBalanceAsync(budget.Id, food)).ShouldBe(110);
+        (await UnallocatedAsync(budget.Id)).ShouldBe(50);
     }
 
     [Fact]
@@ -58,14 +58,14 @@ public class CreateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var food = FundId(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var food = FundId(budget, "Food");
 
         // Act
-        await Mediator.Send(new CreateExpenseCommand(new(-40, "EUR"), ledger.Accounts.Single().Id, food, Date, "Groceries"));
+        await Mediator.Send(new CreateExpenseCommand(new(-40, "EUR"), budget.Accounts.Single().Id, food, Date, "Groceries"));
 
         // Assert
-        (await FundBalanceAsync(ledger.Id, food)).ShouldBe(-40);
+        (await FundBalanceAsync(budget.Id, food)).ShouldBe(-40);
     }
 
     [Fact]
@@ -73,9 +73,9 @@ public class CreateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = await SeedAccountAsync(ledger.Id, isArchived: true);
-        var command = new CreateExpenseCommand(new(-10, "EUR"), accountId, FundId(ledger, "Food"), Date, "Shop");
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = await SeedAccountAsync(budget.Id, isArchived: true);
+        var command = new CreateExpenseCommand(new(-10, "EUR"), accountId, FundId(budget, "Food"), Date, "Shop");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
@@ -87,9 +87,9 @@ public class CreateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        await ArchiveFundAsync(ledger, "Food");
-        var command = new CreateExpenseCommand(new(-10, "EUR"), ledger.Accounts.Single().Id, FundId(ledger, "Food"), Date, "Shop");
+        var budget = await SeedBudgetAsync("Food");
+        await ArchiveFundAsync(budget, "Food");
+        var command = new CreateExpenseCommand(new(-10, "EUR"), budget.Accounts.Single().Id, FundId(budget, "Food"), Date, "Shop");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
@@ -101,8 +101,8 @@ public class CreateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var command = new CreateExpenseCommand(new(100, "EUR"), ledger.Accounts.Single().Id, FundId(ledger, "Food"), Date, "Salary");
+        var budget = await SeedBudgetAsync("Food");
+        var command = new CreateExpenseCommand(new(100, "EUR"), budget.Accounts.Single().Id, FundId(budget, "Food"), Date, "Salary");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
@@ -114,25 +114,25 @@ public class CreateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var command = new CreateExpenseCommand(new(-1.234m, "EUR"), ledger.Accounts.Single().Id, FundId(ledger, "Food"), Date, "Groceries");
+        var budget = await SeedBudgetAsync("Food");
+        var command = new CreateExpenseCommand(new(-1.234m, "EUR"), budget.Accounts.Single().Id, FundId(budget, "Food"), Date, "Groceries");
 
         // Act & Assert
         await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
     }
 
     [Fact]
-    public async Task CreateExpense_WhenFundBelongsToAnotherLedger_ShouldThrowDomainException()
+    public async Task CreateExpense_WhenFundBelongsToAnotherBudget_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var otherLedger = await SeedLedgerAsync("Rent");
-        var command = new CreateExpenseCommand(new(-100, "EUR"), ledger.Accounts.Single().Id, FundId(otherLedger, "Rent"), Date, "Groceries");
+        var budget = await SeedBudgetAsync("Food");
+        var otherBudget = await SeedBudgetAsync("Rent");
+        var command = new CreateExpenseCommand(new(-100, "EUR"), budget.Accounts.Single().Id, FundId(otherBudget, "Rent"), Date, "Groceries");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe("Fund must belong to a budget in the account's ledger.");
+        ex.Message.ShouldBe("Fund must belong to the account's budget.");
     }
 
     [Fact]
@@ -140,11 +140,11 @@ public class CreateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var otherUsersLedger = await SeedLedgerAsync("Food");
+        var otherUsersBudget = await SeedBudgetAsync("Food");
 
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var command = new CreateExpenseCommand(new(-100, "EUR"), ledger.Accounts.Single().Id, FundId(otherUsersLedger, "Food"), Date, "Groceries");
+        var budget = await SeedBudgetAsync();
+        var command = new CreateExpenseCommand(new(-100, "EUR"), budget.Accounts.Single().Id, FundId(otherUsersBudget, "Food"), Date, "Groceries");
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(command));

@@ -2,7 +2,7 @@ import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../i18n/t.pipe';
 
-export type PageState = 'loading' | 'ready' | 'error' | 'no-ledger';
+export type PageState = 'loading' | 'ready' | 'error' | 'no-budget';
 
 @Component({
   selector: 'app-page-status',

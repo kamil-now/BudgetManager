@@ -31,7 +31,7 @@ public class ReplaceBudgetAllocationTemplatesMigrationTests
         await TestDatabase.MigrateAsync(connectionString);
 
         // Assert
-        var names = await QueryAsync(connectionString, """SELECT "Id", "LedgerId", "Name" FROM "AllocationTemplates" ORDER BY "Name" """);
+        var names = await QueryAsync(connectionString, """SELECT "Id", "BudgetId", "Name" FROM "AllocationTemplates" ORDER BY "Name" """);
         names.Select(x => ((Guid)x[0], (Guid)x[1], (string)x[2])).ShouldBe([
             (BonusId, LedgerId, "Home – Bonus"),
             (SalaryId, LedgerId, "Home – Salary")]);

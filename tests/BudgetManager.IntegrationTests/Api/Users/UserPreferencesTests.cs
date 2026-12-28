@@ -22,7 +22,7 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
             columns = new[]
             {
                 new { width = 70, panels = new[] { new { name = "transactions", height = 100 } } },
-                new { width = 30, panels = new[] { new { name = "budgets", height = 60 }, new { name = "accounts", height = 40 } } }
+                new { width = 30, panels = new[] { new { name = "funds", height = 60 }, new { name = "accounts", height = 40 } } }
             }
         }
     };
@@ -67,6 +67,6 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
         json.RootElement.GetProperty("language").GetString().ShouldBe("pl");
         json.RootElement.GetProperty("dashboard").GetProperty("columns").EnumerateArray()
             .SelectMany(x => x.GetProperty("panels").EnumerateArray())
-            .Select(x => x.GetProperty("name").GetString()).ShouldBe(["transactions", "budgets", "accounts"]);
+            .Select(x => x.GetProperty("name").GetString()).ShouldBe(["transactions", "funds", "accounts"]);
     }
 }

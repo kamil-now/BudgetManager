@@ -9,11 +9,10 @@ namespace BudgetManager.Infrastructure.Persistence;
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users { get; set; }
-    public DbSet<Ledger> Ledgers { get; set; }
+    public DbSet<Budget> Budgets { get; set; }
     public DbSet<Account> Accounts { get; set; }
     public DbSet<AccountTransaction> AccountTransactions { get; set; }
     public DbSet<AccountTransfer> AccountTransfers { get; set; }
-    public DbSet<Budget> Budgets { get; set; }
     public DbSet<Fund> Funds { get; set; }
     public DbSet<AllocationTemplate> AllocationTemplates { get; set; }
     public DbSet<AllocationTemplateStep> AllocationTemplateSteps { get; set; }

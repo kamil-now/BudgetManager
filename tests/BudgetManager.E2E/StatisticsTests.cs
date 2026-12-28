@@ -8,12 +8,12 @@ public class StatisticsTests(StatisticsTests.StatisticsFixture fixture) : IClass
     {
         protected override async Task SetUpAsync(IPage page)
         {
-            await page.RegisterAndCreateLedgerAsync(zeroBalances: true);
-            var ledger = await page.GetLedgerAsync();
-            var main = ledger.AccountId("Main Account");
+            await page.RegisterAndCreateBudgetAsync(zeroBalances: true);
+            var budget = await page.GetBudgetAsync();
+            var main = budget.AccountId("Main Account");
 
-            await page.AddIncomeAsync(main, 3000, "Salary Stats E2E", ledger.MainBudget.DefaultSteps());
-            await page.AddExpenseAsync(main, ledger.MainBudget.FundId("Food"), 50, "Lunch Stats E2E");
+            await page.AddIncomeAsync(main, 3000, "Salary Stats E2E", budget.DefaultSteps());
+            await page.AddExpenseAsync(main, budget.FundId("Food"), 50, "Lunch Stats E2E");
         }
     }
 
@@ -29,7 +29,6 @@ public class StatisticsTests(StatisticsTests.StatisticsFixture fixture) : IClass
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "By fund", Exact = true })).ToBeVisibleAsync();
         var balances = Page.GetByRole(AriaRole.Region, new() { Name = "Fund balances" });
         await Expect(balances).ToBeVisibleAsync();
-        await Expect(balances.GetByRole(AriaRole.Rowheader, new() { Name = "Main budget" })).ToBeVisibleAsync();
         var food = balances.GetByRole(AriaRole.Row).Filter(new() { Has = Page.GetByRole(AriaRole.Rowheader, new() { Name = "Food", Exact = true }) });
         await Expect(food).ToContainTextAsync("+600.00");
         await Expect(food).ToContainTextAsync("−50.00");

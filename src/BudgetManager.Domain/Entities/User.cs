@@ -11,7 +11,7 @@ public class User : Entity, IAccessControlled<User>
     public required string HashedPassword { get; set; }
     public UserPreferences Preferences { get; set; } = new();
 
-    public virtual ICollection<Ledger> Ledgers { get; set; } = [];
+    public virtual ICollection<Budget> Budgets { get; set; } = [];
 
     public static Expression<Func<User, Guid>> OwnerSelector => x => x.Id;
 }

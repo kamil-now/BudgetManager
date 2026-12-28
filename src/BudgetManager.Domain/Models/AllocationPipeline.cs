@@ -70,12 +70,12 @@ public sealed class AllocationPipeline
     /// </summary>
     public static AllocationPipeline Restore(IEnumerable<IAllocationStep> steps) => new(steps, strict: false);
 
-    public void EnsureFundsOfLedger(Guid ledgerId, IReadOnlyCollection<Fund> funds)
+    public void EnsureFundsOfBudget(Guid budgetId, IReadOnlyCollection<Fund> funds)
     {
-        var ledgerFundIds = funds.Where(x => x.Budget.LedgerId == ledgerId).Select(x => x.Id).ToHashSet();
-        if (Steps.Any(x => !ledgerFundIds.Contains(x.FundId)))
+        var budgetFundIds = funds.Where(x => x.BudgetId == budgetId).Select(x => x.Id).ToHashSet();
+        if (Steps.Any(x => !budgetFundIds.Contains(x.FundId)))
         {
-            throw new DomainException("Allocated funds must belong to a budget in the ledger.");
+            throw new DomainException("Allocated funds must belong to the budget.");
         }
     }
 

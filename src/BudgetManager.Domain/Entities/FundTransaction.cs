@@ -12,7 +12,7 @@ public class FundTransaction : Entity, IAccessControlled<FundTransaction>
     public Fund Fund { get; private set; } = null!;
     public Allocation Allocation { get; private set; } = null!;
 
-    public static Expression<Func<FundTransaction, Guid>> OwnerSelector => x => x.Fund.Budget.Ledger.OwnerId;
+    public static Expression<Func<FundTransaction, Guid>> OwnerSelector => x => x.Fund.Budget.OwnerId;
 
     internal static FundTransaction Allocate(Guid fundId, decimal amount, Allocation source) => new()
     {

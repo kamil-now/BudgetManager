@@ -1,124 +1,284 @@
 using System.Linq.Expressions;
 using BudgetManager.Domain.Interfaces;
+using BudgetManager.Domain.Models;
 
 namespace BudgetManager.Domain.Entities;
 
-public class Budget : SequencedEntity, IAccessControlled<Budget>
+public class Budget : Entity, IAccessControlled<Budget>
 {
-    public required Guid LedgerId { get; init; }
-    public string Name { get; internal set; } = null!;
+    public required Guid OwnerId { get; set; }
+    public required string Name { get; set; }
 
-    public Ledger Ledger { get; private set; } = null!;
+    public User Owner { get; set; } = null!;
+    public virtual ICollection<Account> Accounts { get; private set; } = [];
     public virtual ICollection<Fund> Funds { get; private set; } = [];
+    public virtual ICollection<AllocationTemplate> AllocationTemplates { get; private set; } = [];
 
-    public static Expression<Func<Budget, Guid>> OwnerSelector => x => x.Ledger.OwnerId;
+    public static Expression<Func<Budget, Guid>> OwnerSelector => x => x.OwnerId;
 
-    internal static Budget Create(Guid ledgerId, string name, int sequence, IEnumerable<string> fundNames)
+    public static Budget Create(
+        Guid ownerId,
+        string name,
+        IEnumerable<(string Name, Money InitialBalance)> accounts,
+        IEnumerable<string> fundNames)
     {
-        var budget = Restore(ledgerId, name, sequence, fundNames);
+        var budget = new Budget { OwnerId = ownerId, Name = name };
+        foreach (var account in accounts)
+        {
+            budget.Accounts.Add(Account.Open(budget.Id, account.Name, account.InitialBalance, budget.Accounts.Count));
+        }
+        foreach (var fundName in fundNames)
+        {
+            budget.Funds.Add(Fund.Create(budget.Id, fundName, budget.Funds.Count));
+        }
+        budget.EnsureUniqueActiveAccountNames();
         budget.EnsureUniqueActiveFundNames();
         return budget;
     }
 
-    internal static Budget Restore(Guid ledgerId, string name, int sequence, IEnumerable<string> fundNames)
+    /// <summary>
+    /// A stored budget without its history. Everything is active, because history cannot be added to an archived account or fund; <see cref="RestoreArchived"/> comes last.
+    /// </summary>
+    public static Budget Restore(
+        Guid ownerId,
+        string name,
+        IEnumerable<string> accountNames,
+        IEnumerable<string> fundNames)
     {
-        var budget = new Budget { LedgerId = ledgerId, Name = name, Sequence = sequence };
+        var budget = new Budget { OwnerId = ownerId, Name = name };
+        foreach (var accountName in accountNames)
+        {
+            budget.Accounts.Add(new Account { BudgetId = budget.Id, Name = accountName, Sequence = budget.Accounts.Count });
+        }
         foreach (var fundName in fundNames)
         {
-            budget.NewFund(fundName);
+            budget.Funds.Add(Fund.Create(budget.Id, fundName, budget.Funds.Count));
         }
         return budget;
     }
 
-    internal void EnsureUniqueActiveFundNames()
-        => EnsureUniqueActiveNames([.. Funds.Where(x => !x.IsArchived).Select(x => x.Name)]);
-
-    public IReadOnlyList<Fund> ReplaceFunds(IReadOnlyList<(Guid? Id, string Name, bool IsArchived)> funds)
+    public void RestoreArchived(IReadOnlySet<Guid> accountIds, IReadOnlySet<Guid> fundIds)
     {
-        var ids = funds.Where(x => x.Id is not null).Select(x => x.Id!.Value).ToArray();
-        var kept = ids.ToHashSet();
-        if (kept.Count != ids.Length)
+        foreach (var account in Accounts.Where(x => accountIds.Contains(x.Id)))
         {
-            throw new DomainException("A fund cannot be listed more than once.");
+            account.IsArchived = true;
+        }
+        foreach (var fund in Funds.Where(x => fundIds.Contains(x.Id)))
+        {
+            fund.IsArchived = true;
         }
 
-        var existing = Funds.ToDictionary(x => x.Id);
-        var unknown = funds.Select(x => x.Id).FirstOrDefault(id => id is { } value && !existing.ContainsKey(value));
-        if (unknown is not null)
-        {
-            throw new DomainException($"Fund {unknown} is not a fund of budget {Id}.");
-        }
-        EnsureUniqueActiveNames([.. funds.Where(x => !x.IsArchived).Select(x => x.Name)]);
-
-        var archivedBefore = existing.Values.Where(x => x.IsArchived).OrderBy(x => x.Sequence).ToArray();
-        var removed = existing.Values.Where(x => !kept.Contains(x.Id) && !x.IsArchived).ToArray();
-
-        var listed = new List<Fund>();
-        foreach (var (id, name, isArchived) in funds)
-        {
-            var fund = id is { } existingId ? existing[existingId] : NewFund(name);
-            if (isArchived && name != fund.Name)
-            {
-                fund.EnsureNotArchived();
-            }
-            fund.Name = name;
-            fund.IsArchived = isArchived;
-            listed.Add(fund);
-        }
-
-        SequencedEntity.Renumber([
-            .. listed.Where(x => !x.IsArchived),
-            .. archivedBefore.Where(x => x.IsArchived),
-            .. listed.Where(x => x.IsArchived && !archivedBefore.Contains(x))]);
-
-        return removed;
+        EnsureUniqueActiveAccountNames();
+        EnsureUniqueActiveFundNames();
     }
 
-    public void MoveFund(Fund fund, Budget target, int sequence)
+    public IReadOnlyList<Allocation> AllocateInitialBalances(IEnumerable<(string FundName, Money Value)> allocations)
     {
-        fund.EnsureNotArchived();
+        var entries = allocations.ToArray();
 
-        var active = target.Funds.Where(x => !x.IsArchived && x.Id != fund.Id).OrderBy(x => x.Sequence).ToList();
-        EnsureSequenceInRange(sequence, active.Count);
-
-        if (Id != target.Id)
+        foreach (var (fundName, value) in entries)
         {
-            if (target.LedgerId != LedgerId)
+            var name = $"Initial allocation to {fundName}";
+            if (value.Amount <= 0)
             {
-                throw new DomainException("A fund can only move to a budget of the same ledger.");
+                throw new DomainException($"{name} amount must be positive.");
             }
-            if (Funds.Count == 1)
+            if (Funds.All(x => x.Name != fundName))
             {
-                throw new DomainException("A budget must keep at least one fund.");
+                throw new DomainException($"{name} does not match any fund of the budget.");
             }
-            EnsureUniqueActiveNames([.. active.Select(x => x.Name), fund.Name]);
-
-            fund.BudgetId = target.Id;
-            SequencedEntity.Renumber(Funds.Where(x => x.Id != fund.Id).OrderBy(x => x.Sequence));
         }
 
-        active.Insert(sequence, fund);
-        SequencedEntity.Renumber([.. active, .. target.Funds.Where(x => x.IsArchived).OrderBy(x => x.Sequence)]);
+        if (entries.DistinctBy(x => (x.FundName, x.Value.Currency)).Count() != entries.Length)
+        {
+            throw new DomainException("Initial allocations must have unique funds per currency.");
+        }
+
+        var totals = Accounts
+            .SelectMany(x => x.Transactions)
+            .GroupBy(x => x.Value.Currency)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Value.Amount));
+        var allocated = entries
+            .GroupBy(x => x.Value.Currency)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Value.Amount));
+
+        foreach (var currency in totals.Keys.Union(allocated.Keys).Order(StringComparer.Ordinal))
+        {
+            var total = totals.GetValueOrDefault(currency);
+            var sum = allocated.GetValueOrDefault(currency);
+
+            if (total <= 0)
+            {
+                if (allocated.ContainsKey(currency))
+                {
+                    throw new DomainException($"Nothing to allocate in {currency}.");
+                }
+                continue;
+            }
+            if (sum != total)
+            {
+                throw new DomainException(FormattableString.Invariant($"Initial allocations in {currency} must add up to {total} (got {sum})."));
+            }
+        }
+
+        return [.. entries.GroupBy(x => x.Value.Currency).Select(currency => Allocation.CreateInitial(
+            Id,
+            currency.Key,
+            currency.Select(x => new FundAmount(FundIdOf(x.FundName), x.Value.Amount))))];
     }
 
-    private Fund NewFund(string name)
+    public Account AddAccount(string name, Money initialBalance)
     {
-        var fund = new Fund
+        EnsureAccountNameFree(name, null);
+        var account = Account.Open(Id, name, initialBalance, SequenceOfNew(Accounts));
+        Accounts.Add(account);
+        return account;
+    }
+
+    public void UpdateAccount(Account account, string name, bool isArchived)
+    {
+        if (isArchived && name != account.Name)
         {
-            Budget = this,
-            BudgetId = Id,
-            Name = name,
-            Sequence = Funds.Count
-        };
+            account.EnsureNotArchived();
+        }
+        if (!isArchived)
+        {
+            EnsureAccountNameFree(name, account.Id);
+        }
+        if (account.IsArchived != isArchived)
+        {
+            MoveToEdge(account, Accounts, toEnd: isArchived);
+        }
+
+        account.Name = name;
+        account.IsArchived = isArchived;
+    }
+
+    public void MoveAccount(Account account, int sequence)
+    {
+        account.EnsureNotArchived();
+
+        var accounts = Accounts.OrderBy(x => x.Sequence).ThenBy(x => x.Name).ToLookup(x => x.IsArchived);
+        MoveAmongActive(account, sequence, accounts[false], accounts[true]);
+    }
+
+    public Fund AddFund(string name)
+    {
+        EnsureFundNameFree(name, null);
+        var fund = Fund.Create(Id, name, SequenceOfNew(Funds));
         Funds.Add(fund);
         return fund;
     }
 
-    private static void EnsureUniqueActiveNames(string[] names)
+    public void UpdateFund(Fund fund, string name, bool isArchived)
     {
-        if (names.Distinct().Count() != names.Length)
+        if (isArchived && name != fund.Name)
         {
-            throw new DomainException("Fund names in a budget must be unique.");
+            fund.EnsureNotArchived();
+        }
+        if (!isArchived)
+        {
+            EnsureFundNameFree(name, fund.Id);
+        }
+        if (fund.IsArchived != isArchived)
+        {
+            MoveToEdge(fund, Funds, toEnd: isArchived);
+        }
+
+        fund.Name = name;
+        fund.IsArchived = isArchived;
+    }
+
+    public void MoveFund(Fund fund, int sequence)
+    {
+        fund.EnsureNotArchived();
+
+        var funds = Funds.OrderBy(x => x.Sequence).ThenBy(x => x.Name).ToLookup(x => x.IsArchived);
+        MoveAmongActive(fund, sequence, funds[false], funds[true]);
+    }
+
+    public AllocationTemplate AddAllocationTemplate(string name, IEnumerable<IAllocationStep> steps, IReadOnlyCollection<Fund> funds)
+    {
+        EnsureTemplateNameFree(name, null);
+        return AddAllocationTemplate(name, new AllocationPipeline(steps), funds);
+    }
+
+    /// <summary>
+    /// Does not check the name; <see cref="EnsureUniqueTemplateNames"/> checks all of them once every template is restored.
+    /// </summary>
+    public void RestoreAllocationTemplate(string name, IEnumerable<IAllocationStep> steps, IReadOnlyCollection<Fund> funds)
+        => AddAllocationTemplate(name, AllocationPipeline.Restore(steps), funds);
+
+    public void EnsureUniqueTemplateNames() => EnsureUniqueNames("Allocation template", AllocationTemplates.Select(x => x.Name));
+
+    public void UpdateAllocationTemplate(AllocationTemplate template, string name, IEnumerable<IAllocationStep> steps, IReadOnlyCollection<Fund> funds)
+    {
+        EnsureTemplateNameFree(name, template.Id);
+        template.Update(name, new AllocationPipeline(steps), funds);
+    }
+
+    private AllocationTemplate AddAllocationTemplate(string name, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)
+    {
+        var template = AllocationTemplate.Create(Id, name, pipeline, funds);
+        AllocationTemplates.Add(template);
+        return template;
+    }
+
+    private static int SequenceOfNew(IEnumerable<SequencedEntity> items) => items.Select(x => x.Sequence).DefaultIfEmpty(0).Min() - 1;
+
+    private static void MoveToEdge(SequencedEntity item, IEnumerable<SequencedEntity> items, bool toEnd)
+    {
+        var sequences = items.Where(x => x.Id != item.Id).Select(x => x.Sequence).DefaultIfEmpty(item.Sequence).ToArray();
+        item.Sequence = toEnd ? sequences.Max() + 1 : sequences.Min() - 1;
+    }
+
+    private static void MoveAmongActive(SequencedEntity item, int sequence, IEnumerable<SequencedEntity> active, IEnumerable<SequencedEntity> archived)
+    {
+        var items = active.Where(x => x.Id != item.Id).ToList();
+        SequencedEntity.EnsureSequenceInRange(sequence, items.Count);
+
+        items.Insert(sequence, item);
+        SequencedEntity.Renumber([.. items, .. archived]);
+    }
+
+    private void EnsureAccountNameFree(string name, Guid? exceptId)
+    {
+        if (Accounts.Any(x => x.Id != exceptId && !x.IsArchived && x.Name == name))
+        {
+            throw NameTaken("Account", name);
         }
     }
+
+    private void EnsureFundNameFree(string name, Guid? exceptId)
+    {
+        if (Funds.Any(x => x.Id != exceptId && !x.IsArchived && x.Name == name))
+        {
+            throw NameTaken("Fund", name);
+        }
+    }
+
+    private void EnsureTemplateNameFree(string name, Guid? exceptId)
+    {
+        if (AllocationTemplates.Any(x => x.Id != exceptId && x.Name == name))
+        {
+            throw NameTaken("Allocation template", name);
+        }
+    }
+
+    private void EnsureUniqueActiveAccountNames() => EnsureUniqueNames("Account", Accounts.Where(x => !x.IsArchived).Select(x => x.Name));
+
+    private void EnsureUniqueActiveFundNames() => EnsureUniqueNames("Fund", Funds.Where(x => !x.IsArchived).Select(x => x.Name));
+
+    private static void EnsureUniqueNames(string item, IEnumerable<string> names)
+    {
+        var duplicate = names.GroupBy(x => x).FirstOrDefault(x => x.Count() > 1);
+        if (duplicate is not null)
+        {
+            throw NameTaken(item, duplicate.Key);
+        }
+    }
+
+    private static DomainException NameTaken(string item, string name) => new($"{item} with name {name} already exists in the budget.");
+
+    private Guid FundIdOf(string fundName) => Funds.Single(x => x.Name == fundName).Id;
 }

@@ -2,16 +2,16 @@ using System.Text.RegularExpressions;
 
 namespace BudgetManager.E2E;
 
-public class DashboardTests(LedgerFixture fixture) : IClassFixture<LedgerFixture>
+public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture>
 {
     private IPage Page => fixture.Page;
     private ILocator Accounts => Section("h-accounts");
-    private ILocator Budgets => Section("h-budgets");
+    private ILocator Funds => Section("h-funds");
     private ILocator Transactions => Section("h-transactions");
     private ILocator Dialog => Page.GetByRole(AriaRole.Dialog);
 
     [Fact]
-    public async Task Dashboard_WhenLedgerIsNew_ShouldShowTopbarTotals()
+    public async Task Dashboard_WhenBudgetIsNew_ShouldShowTopbarTotals()
     {
         // Act
         await Page.GotoAsync("/dashboard");
@@ -115,7 +115,7 @@ public class DashboardTests(LedgerFixture fixture) : IClassFixture<LedgerFixture
     }
 
     [Fact]
-    public async Task Scope_WhenAccountOrBudgetIsPicked_ShouldScopeTransactions_And_ChipShouldClearIt()
+    public async Task Scope_WhenAccountOrFundIsPicked_ShouldScopeTransactions_And_ChipShouldClearIt()
     {
         // Arrange
         await Page.GotoAsync("/dashboard");
@@ -141,12 +141,13 @@ public class DashboardTests(LedgerFixture fixture) : IClassFixture<LedgerFixture
         await cash.ClickAsync();
         await Expect(Transactions.GetByText("Salary E2E")).ToBeVisibleAsync();
 
-        var mainBudget = Budgets.Locator("button.budget-tile").Filter(new() { HasText = "Main budget" });
-        await mainBudget.ClickAsync();
-        await Expect(Transactions.GetByText("Budget: Main budget")).ToBeVisibleAsync();
+        var food = Funds.Locator("button.tile").Filter(new() { HasText = "Food" });
+        await food.ClickAsync();
+        await Expect(food).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(Transactions.GetByText("Fund: Food")).ToBeVisibleAsync();
         await Expect(Transactions.GetByText("Coffee E2E")).ToBeVisibleAsync();
-        await Expect(Transactions.GetByText("Salary E2E")).ToBeHiddenAsync();
-        await mainBudget.ClickAsync();
+        await food.ClickAsync();
+        await Expect(Transactions.GetByText("Fund: Food")).ToBeHiddenAsync();
         await Expect(Transactions.GetByText("Salary E2E")).ToBeVisibleAsync();
     }
 
@@ -222,22 +223,20 @@ public class DashboardTests(LedgerFixture fixture) : IClassFixture<LedgerFixture
     }
 
     [Fact]
-    public async Task CreateBudget_WhenFromNewMenu_ShouldListIt()
+    public async Task CreateFund_WhenFromNewMenu_ShouldListIt()
     {
         // Arrange
         await Page.GotoAsync("/dashboard");
-        await Page.OpenNewAsync("Budget");
-        await Dialog.GetByLabel("Name", new() { Exact = true }).FillAsync("Holiday E2E");
-        await Dialog.GetByLabel("Fund name").First.FillAsync("Flights");
+        await Page.OpenNewAsync("Fund");
+        await Dialog.GetByLabel("Name", new() { Exact = true }).FillAsync("Flights E2E");
 
         // Act
-        await Dialog.GetByRole(AriaRole.Button, new() { Name = "Create budget" }).ClickAsync();
+        await Dialog.GetByRole(AriaRole.Button, new() { Name = "Create fund" }).ClickAsync();
 
         // Assert
         await Expect(Dialog).ToBeHiddenAsync();
-        await Expect(Budgets.GetByRole(AriaRole.Heading, new() { Name = "Holiday E2E" })).ToBeVisibleAsync();
-        await Expect(Budgets.GetByText("Flights")).ToBeVisibleAsync();
-        await Expect(Budgets.GetByRole(AriaRole.Button, new() { Name = "Actions for Holiday E2E" })).ToBeVisibleAsync();
+        await Expect(Funds.GetByText("Flights E2E")).ToBeVisibleAsync();
+        await Expect(Funds.GetByRole(AriaRole.Button, new() { Name = "Actions for Flights E2E" })).ToBeVisibleAsync();
     }
 
     [Fact]

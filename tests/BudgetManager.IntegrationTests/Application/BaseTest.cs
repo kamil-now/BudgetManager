@@ -69,37 +69,37 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     /// <summary>
-    /// A ledger of the current user with a "Cash" account (empty initial balance) and a "Budget" with the given funds.
+    /// A budget of the current user with a "Cash" account (empty initial balance) and the given funds.
     /// </summary>
-    protected async Task<LedgerDTO> SeedLedgerAsync(params string[] fundNames)
+    protected async Task<BudgetDTO> SeedBudgetAsync(params string[] fundNames)
     {
-        var ledgerId = await Mediator.Send(new CreateLedgerCommand(
-            $"Ledger {Guid.NewGuid()}",
-            [new CreateBudgetDTO("Budget", [.. (fundNames.Length == 0 ? ["Food", "Rent"] : fundNames).Select(x => new CreateFundDTO(x))])],
+        var budgetId = await Mediator.Send(new CreateBudgetCommand(
+            $"Budget {Guid.NewGuid()}",
+            [.. (fundNames.Length == 0 ? ["Food", "Rent"] : fundNames).Select(x => new CreateFundDTO(x))],
             [new CreateAccountDTO(new(0, "EUR"), "Cash")]));
 
-        return await Mediator.Send(new GetLedgerQuery(ledgerId));
+        return await Mediator.Send(new GetBudgetQuery(budgetId));
     }
 
     /// <summary>
-    /// A ledger as of <see cref="SeedLedgerAsync"/> with 100 EUR in "Cash", all of it allocated to "Food" by the initial allocation.
+    /// A budget as of <see cref="SeedBudgetAsync"/> with 100 EUR in "Cash", all of it allocated to "Food" by the initial allocation.
     /// </summary>
-    protected async Task<(LedgerDTO Ledger, Guid AllocationId)> SeedLedgerWithInitialAllocationAsync()
+    protected async Task<(BudgetDTO Budget, Guid AllocationId)> SeedBudgetWithInitialAllocationAsync()
     {
-        var ledgerId = await Mediator.Send(new CreateLedgerCommand(
-            $"Ledger {Guid.NewGuid()}",
-            [new CreateBudgetDTO("Budget", [new CreateFundDTO("Food"), new CreateFundDTO("Rent")])],
+        var budgetId = await Mediator.Send(new CreateBudgetCommand(
+            $"Budget {Guid.NewGuid()}",
+            [new CreateFundDTO("Food"), new CreateFundDTO("Rent")],
             [new CreateAccountDTO(new(100, "EUR"), "Cash")],
-            [new InitialFundAmountDTO("Budget", "Food", new(100, "EUR"))]));
+            [new InitialFundAmountDTO("Food", new(100, "EUR"))]));
 
-        var allocation = await DbContext.Allocations.AsNoTracking().SingleAsync(x => x.LedgerId == ledgerId);
-        return (await Mediator.Send(new GetLedgerQuery(ledgerId)), allocation.Id);
+        var allocation = await DbContext.Allocations.AsNoTracking().SingleAsync(x => x.BudgetId == budgetId);
+        return (await Mediator.Send(new GetBudgetQuery(budgetId)), allocation.Id);
     }
 
-    protected async Task<Guid> SeedAccountAsync(Guid ledgerId, decimal initialBalance = 0, bool isArchived = false)
+    protected async Task<Guid> SeedAccountAsync(Guid budgetId, decimal initialBalance = 0, bool isArchived = false)
     {
         var name = $"Account {Guid.NewGuid()}";
-        var accountId = await Mediator.Send(new CreateAccountCommand(ledgerId, new Money(initialBalance, "EUR"), name));
+        var accountId = await Mediator.Send(new CreateAccountCommand(budgetId, new Money(initialBalance, "EUR"), name));
         if (isArchived)
         {
             await Mediator.Send(new UpdateAccountCommand(accountId, name, IsArchived: true));
@@ -107,12 +107,8 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
         return accountId;
     }
 
-    protected Task ArchiveFundAsync(LedgerDTO ledger, string fund)
-    {
-        var budget = ledger.Budgets.Single();
-        return Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name,
-            [.. budget.Funds.Select(x => new UpdateFundDTO(x.Id, x.Name, IsArchived: x.Name == fund))]));
-    }
+    protected Task ArchiveFundAsync(BudgetDTO budget, string fund)
+        => Mediator.Send(new UpdateFundCommand(FundId(budget, fund), fund, IsArchived: true));
 
     protected Task<Guid> SeedExpenseAsync(Guid accountId, Guid fundId, decimal amount, DateTimeOffset? date = null)
         => Mediator.Send(new CreateExpenseCommand(new Money(-amount, "EUR"), accountId, fundId, date ?? DateTimeOffset.UtcNow, "Expense"));
@@ -120,11 +116,11 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
     protected Task<Guid> SeedIncomeAsync(Guid accountId, DateTimeOffset? date = null, params FundAmount[] amounts)
         => Mediator.Send(new CreateIncomeCommand(new Money(amounts.Sum(x => x.Amount), "EUR"), accountId, StepsOf(amounts), date ?? DateTimeOffset.UtcNow, "Income"));
 
-    protected Task<Guid> SeedAllocationAsync(Guid ledgerId, string currency, DateTimeOffset date, params FundAmount[] amounts)
-        => Mediator.Send(new CreateAllocationCommand(ledgerId, amounts.Sum(x => x.Amount), currency, StepsOf(amounts), date));
+    protected Task<Guid> SeedAllocationAsync(Guid budgetId, string currency, DateTimeOffset date, params FundAmount[] amounts)
+        => Mediator.Send(new CreateAllocationCommand(budgetId, amounts.Sum(x => x.Amount), currency, StepsOf(amounts), date));
 
-    protected Task<Guid> SeedTemplateAsync(Guid ledgerId, string name, params AllocationStepDTO[] steps)
-        => Mediator.Send(new CreateAllocationTemplateCommand(ledgerId, name, steps));
+    protected Task<Guid> SeedTemplateAsync(Guid budgetId, string name, params AllocationStepDTO[] steps)
+        => Mediator.Send(new CreateAllocationTemplateCommand(budgetId, name, steps));
 
     /// <summary>
     /// The steps that give every fund exactly its amount when their sum is allocated.
@@ -139,15 +135,15 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
         return steps;
     }
 
-    protected async Task<decimal> UnallocatedAsync(Guid ledgerId, string currency = "EUR")
+    protected async Task<decimal> UnallocatedAsync(Guid budgetId, string currency = "EUR")
     {
-        var ledger = await Mediator.Send(new GetLedgerQuery(ledgerId));
-        return ledger.Balance.GetValueOrDefault(currency)
-            - ledger.Budgets.SelectMany(x => x.Funds).Sum(x => x.Balance.GetValueOrDefault(currency));
+        var budget = await Mediator.Send(new GetBudgetQuery(budgetId));
+        return budget.Balance.GetValueOrDefault(currency)
+            - budget.Funds.Sum(x => x.Balance.GetValueOrDefault(currency));
     }
 
-    protected async Task<decimal> FundBalanceAsync(Guid ledgerId, Guid fundId, string currency = "EUR")
-        => (await Mediator.Send(new GetLedgerQuery(ledgerId))).Budgets.SelectMany(x => x.Funds).Single(x => x.Id == fundId).Balance.GetValueOrDefault(currency);
+    protected async Task<decimal> FundBalanceAsync(Guid budgetId, Guid fundId, string currency = "EUR")
+        => (await Mediator.Send(new GetBudgetQuery(budgetId))).Funds.Single(x => x.Id == fundId).Balance.GetValueOrDefault(currency);
 
     protected Task<Allocation?> FindAllocationOfIncomeAsync(Guid incomeId)
         => DbContext.Allocations
@@ -163,6 +159,6 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
             .Include(x => x.Transactions)
             .SingleAsync(x => x.Id == allocationId);
 
-    protected static Guid FundId(LedgerDTO ledger, string name)
-        => ledger.Budgets.SelectMany(x => x.Funds).Single(x => x.Name == name).Id;
+    protected static Guid FundId(BudgetDTO budget, string name)
+        => budget.Funds.Single(x => x.Name == name).Id;
 }

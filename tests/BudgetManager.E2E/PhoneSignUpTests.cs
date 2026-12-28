@@ -31,22 +31,20 @@ public class PhoneSignUpTests(PhoneSignUpTests.PhoneFixture fixture) : IClassFix
         await Page.GetByRole(AriaRole.Button, new() { Name = "Create account" }).ClickAsync();
 
         // Assert
-        await Page.WaitForURLAsync("**/new-ledger");
+        await Page.WaitForURLAsync("**/new-budget");
     }
 
     [Fact]
-    public async Task NewLedgerWizard_WhenOnPhone_ShouldNotScrollSideways()
+    public async Task NewBudgetWizard_WhenOnPhone_ShouldNotScrollSideways()
     {
         // Arrange
-        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Create your ledger" })).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Create your budget" })).ToBeVisibleAsync();
         await Page.ExpectNoHorizontalScrollAsync();
         await Continue.ClickAsync();
-        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Set up your budgets" })).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Set up your funds" })).ToBeVisibleAsync();
         await Page.ExpectNoHorizontalScrollAsync();
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Add budget" }).ClickAsync();
-        var second = Page.Locator(".budget-card").Nth(1);
-        await second.Locator("#b-name-1").FillAsync("Phone Plan");
-        await second.GetByLabel("Fund name").First.FillAsync("Emergency");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Add fund" }).ClickAsync();
+        await Page.GetByLabel("Fund name").Last.FillAsync("Emergency");
         await Continue.ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Add your accounts" })).ToBeVisibleAsync();
         await Page.ExpectNoHorizontalScrollAsync();
@@ -57,7 +55,7 @@ public class PhoneSignUpTests(PhoneSignUpTests.PhoneFixture fixture) : IClassFix
         await Page.AllocateDefaultBalancesAsync();
 
         // Act
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Create ledger" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Create budget" }).ClickAsync();
 
         // Assert
         await Page.WaitForURLAsync("**/dashboard");

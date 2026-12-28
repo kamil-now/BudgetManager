@@ -7,7 +7,7 @@ import { translate } from '../../i18n/i18n';
 import { TranslatePipe } from '../../i18n/t.pipe';
 import { AccountService } from '../../shared/account';
 import { httpErrorMessage } from '../../shared/http-error';
-import { LedgerService } from '../../shared/ledger';
+import { BudgetService } from '../../shared/budget';
 import { AccountDTO } from '../../shared/models';
 import { balanceLines } from '../../shared/money';
 import { UiActions } from '../../shared/ui-actions';
@@ -23,7 +23,7 @@ import { Scope, isScope } from '../dashboard-data';
 export class AccountsPanel {
   private readonly ui = inject(UiActions);
   private readonly accountService = inject(AccountService);
-  private readonly ledgers = inject(LedgerService);
+  private readonly budgets = inject(BudgetService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly accounts = input.required<AccountDTO[]>();
@@ -71,7 +71,7 @@ export class AccountsPanel {
       .moveAccount(event.item.data.id, event.currentIndex)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.ledgers.requestReload(),
+        next: () => this.budgets.requestReload(),
         error: (response: HttpErrorResponse) => {
           this.items.set(this.accounts());
           this.error.set(
@@ -81,7 +81,7 @@ export class AccountsPanel {
               fallback: translate('account.moveFallback'),
             }),
           );
-          this.ledgers.requestReload();
+          this.budgets.requestReload();
         },
       });
   }

@@ -8,7 +8,7 @@ namespace BudgetManager.UnitTests.Application;
 public class DemoBuilderTests
 {
     private const string UserTitle = "Person";
-    private const string LedgerName = "Home";
+    private const string BudgetName = "Home";
     private const string Main = "Main";
     private const string Euros = "Euros";
     private const string Fund = "Fund";
@@ -19,7 +19,7 @@ public class DemoBuilderTests
     public void Build_WhenMonthIsOmitted_ShouldRepeatRowEveryMonth()
     {
         // Arrange
-        var preset = PresetOf(Ledger(expenses: [new() { Day = 5, Title = "Bill", Amount = 10, Account = Main }]));
+        var preset = PresetOf(Budget(expenses: [new() { Day = 5, Title = "Bill", Amount = 10, Account = Main }]));
 
         // Act
         var result = Build(preset);
@@ -32,7 +32,7 @@ public class DemoBuilderTests
     public void Build_WhenRowIsAfterStart_ShouldLeaveItOut()
     {
         // Arrange
-        var preset = PresetOf(Ledger(expenses:
+        var preset = PresetOf(Budget(expenses:
         [
             new() { Month = 0, Day = 20, Title = "Today", Amount = 10, Account = Main },
             new() { Month = 0, Day = 21, Title = "Tomorrow", Amount = 10, Account = Main },
@@ -50,7 +50,7 @@ public class DemoBuilderTests
     public void Build_WhenMonthIsShorterThanDay_ShouldUseItsLastDay()
     {
         // Arrange
-        var preset = PresetOf(Ledger(expenses: [new() { Month = -1, Day = 31, Title = "Bill", Amount = 10, Account = Main }]));
+        var preset = PresetOf(Budget(expenses: [new() { Month = -1, Day = 31, Title = "Bill", Amount = 10, Account = Main }]));
 
         // Act
         var result = Build(preset);
@@ -63,7 +63,7 @@ public class DemoBuilderTests
     public void Build_WhenExchangeHasFund_ShouldMoveFundToBoughtCurrency()
     {
         // Arrange
-        var preset = PresetOf(Ledger(
+        var preset = PresetOf(Budget(
             accounts: [new() { Name = Main, Balance = 1000 }, new() { Name = Euros, Currency = "EUR", Balance = 0 }],
             exchanges: [new() { Month = 0, Day = 1, Title = "Buy euros", From = Main, Sell = 400, To = Euros, Buy = 100, Fund = Fund }]));
 
@@ -80,7 +80,7 @@ public class DemoBuilderTests
     public void Build_WhenAccountIsArchived_ShouldArchiveItAfterItsHistory()
     {
         // Arrange
-        var preset = PresetOf(Ledger(
+        var preset = PresetOf(Budget(
             accounts: [new() { Name = Main, Balance = 100 }, new() { Name = "Old", Balance = 50, Archived = true }],
             expenses: [new() { Month = -1, Day = 3, Title = "Last payment", Amount = 20, Account = "Old" }]));
 
@@ -88,7 +88,7 @@ public class DemoBuilderTests
         var result = Build(preset);
 
         // Assert
-        var old = result.Users.Single().Ledgers.Single().Accounts.Single(x => x.Name == "Old");
+        var old = result.Users.Single().Budgets.Single().Accounts.Single(x => x.Name == "Old");
         old.IsArchived.ShouldBeTrue();
         old.Transactions.ShouldContain(x => x.Title == "Last payment");
     }
@@ -97,12 +97,12 @@ public class DemoBuilderTests
     public void Build_WhenNameIsUnknown_ShouldThrowWithRowTitle()
     {
         // Arrange
-        var preset = PresetOf(Ledger(expenses: [new() { Month = 0, Day = 1, Title = "Broken row", Amount = 10, Account = "Missing" }]));
+        var preset = PresetOf(Budget(expenses: [new() { Month = 0, Day = 1, Title = "Broken row", Amount = 10, Account = "Missing" }]));
 
         // Act & Assert
         var ex = Should.Throw<InvalidOperationException>(() => Build(preset));
         ex.Message.ShouldContain(UserTitle);
-        ex.Message.ShouldContain(LedgerName);
+        ex.Message.ShouldContain(BudgetName);
         ex.Message.ShouldContain("Broken row");
         ex.Message.ShouldContain("Missing");
     }
@@ -112,21 +112,21 @@ public class DemoBuilderTests
     private static DateTimeOffset Utc(int year, int month, int day) => new(year, month, day, 0, 0, 0, TimeSpan.Zero);
 
     private static DateTimeOffset[] DatesOf(DemoData result, string account, string title)
-        => [.. result.Users.Single().Ledgers.Single().Accounts.Single(x => x.Name == account).Transactions
+        => [.. result.Users.Single().Budgets.Single().Accounts.Single(x => x.Name == account).Transactions
             .Where(x => x.Title == title)
             .Select(x => x.Date)
             .Order()];
 
-    private static DemoUsersPreset PresetOf(DemoUsersPreset.Ledger ledger) => new()
+    private static DemoUsersPreset PresetOf(DemoUsersPreset.Budget budget) => new()
     {
         Currency = "PLN",
         FavoriteCurrencies = ["PLN"],
         DateFormat = "yyyy-MM-dd",
         Months = 3,
-        Users = [new() { Title = UserTitle, Description = "Description", Ledgers = [ledger] }],
+        Users = [new() { Title = UserTitle, Description = "Description", Budgets = [budget] }],
     };
 
-    private static DemoUsersPreset.Ledger Ledger(
+    private static DemoUsersPreset.Budget Budget(
         IEnumerable<DemoUsersPreset.Account>? accounts = null,
         IEnumerable<DemoUsersPreset.Expense>? expenses = null,
         IEnumerable<DemoUsersPreset.Exchange>? exchanges = null)
@@ -134,9 +134,9 @@ public class DemoBuilderTests
         accounts ??= [new() { Name = Main, Balance = 100 }];
         return new()
         {
-            Name = LedgerName,
+            Name = BudgetName,
             Accounts = accounts,
-            Budgets = [new() { Name = "Budget", Funds = [new() { Name = Fund, Balance = accounts.Where(x => x.Currency is null).Sum(x => x.Balance) }] }],
+            Funds = [new() { Name = Fund, Balance = accounts.Where(x => x.Currency is null).Sum(x => x.Balance) }],
             Expenses = expenses ?? [],
             Exchanges = exchanges ?? [],
         };

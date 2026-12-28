@@ -14,7 +14,7 @@ public class SessionTests(ITestOutputHelper testOutputHelper, ApiFixture fixture
     private const string LoginUrl = "/api/auth/login";
     private const string LogoutUrl = "/api/auth/logout";
     private const string MeUrl = "/api/users/me";
-    private const string LedgersUrl = "/api/ledgers";
+    private const string BudgetsUrl = "/api/budgets";
 
     [Theory]
     [InlineData(false)]
@@ -140,8 +140,8 @@ public class SessionTests(ITestOutputHelper testOutputHelper, ApiFixture fixture
     {
         // Arrange
         await RegisterAndSignInAsync();
-        using var request = new HttpRequestMessage(HttpMethod.Post, LedgersUrl) { Content = JsonContent.Create(new { }) };
-        request.Headers.Add("Cookie", Browser.Cookies.GetCookieHeader(new Uri(Client.BaseAddress!, LedgersUrl)));
+        using var request = new HttpRequestMessage(HttpMethod.Post, BudgetsUrl) { Content = JsonContent.Create(new { }) };
+        request.Headers.Add("Cookie", Browser.Cookies.GetCookieHeader(new Uri(Client.BaseAddress!, BudgetsUrl)));
         using var client = _fixture.CreatePlainClient();
 
         // Act
@@ -158,8 +158,8 @@ public class SessionTests(ITestOutputHelper testOutputHelper, ApiFixture fixture
         SignOut();
         var anonymousToken = await AntiforgeryTokenAsync();
         await RegisterAndSignInAsync();
-        using var request = new HttpRequestMessage(HttpMethod.Post, LedgersUrl) { Content = JsonContent.Create(new { }) };
-        request.Headers.Add("Cookie", Browser.Cookies.GetCookieHeader(new Uri(Client.BaseAddress!, LedgersUrl)));
+        using var request = new HttpRequestMessage(HttpMethod.Post, BudgetsUrl) { Content = JsonContent.Create(new { }) };
+        request.Headers.Add("Cookie", Browser.Cookies.GetCookieHeader(new Uri(Client.BaseAddress!, BudgetsUrl)));
         request.Headers.Add(AntiforgeryTokenMiddleware.HeaderName, anonymousToken);
         using var client = _fixture.CreatePlainClient();
 

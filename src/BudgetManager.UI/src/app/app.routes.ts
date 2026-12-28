@@ -16,8 +16,8 @@ export const routes: Routes = [
     canActivate: [guestGuard],
   },
   {
-    path: 'new-ledger',
-    loadComponent: () => import('./new-ledger/new-ledger').then((m) => m.NewLedger),
+    path: 'new-budget',
+    loadComponent: () => import('./new-budget/new-budget').then((m) => m.NewBudget),
     canActivate: [authGuard],
   },
   {

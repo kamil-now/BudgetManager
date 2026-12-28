@@ -1,0 +1,37 @@
+@if (open()) {
+  @let editing = fund() !== null;
+  <app-modal
+    size="sm"
+    [title]="(editing ? 'fund.edit' : 'funds.new') | t"
+    [submitting]="submitting()"
+    [submitLabel]="(editing ? 'common.saveChanges' : 'fund.create') | t"
+    [busyLabel]="'common.saving' | t"
+    [error]="error()"
+    (closed)="closed.emit()"
+    (submitted)="submit()"
+  >
+    <div class="field">
+      <label for="fund-name">{{ 'common.name' | t }}</label>
+      <div class="input">
+        <input
+          id="fund-name"
+          name="name"
+          type="text"
+          maxlength="100"
+          autocomplete="off"
+          [placeholder]="'fund.namePlaceholder' | t"
+          [readonly]="staysArchived"
+          [(ngModel)]="name"
+        />
+      </div>
+    </div>
+
+    @if (editing) {
+      <label class="check">
+        <input type="checkbox" name="archived" [ngModel]="archived" (ngModelChange)="setArchived($event)" />
+        {{ 'common.archived' | t }}
+      </label>
+      <p class="hint">{{ 'fund.archivedHint' | t }}</p>
+    }
+  </app-modal>
+}

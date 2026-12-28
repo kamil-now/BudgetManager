@@ -8,12 +8,12 @@ using BudgetManager.Domain.Entities;
 namespace BudgetManager.Application.Commands;
 
 public record CreateAllocationTemplateCommand(
-  Guid LedgerId,
+  Guid BudgetId,
   string Name,
   IEnumerable<AllocationStepDTO> Steps
 ) : IRequest<Guid>, IRequiresAccess
 {
-    IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Ledger>(LedgerId)];
+    IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Budget>(BudgetId)];
 }
 
 public sealed class CreateAllocationTemplateHandler(IRepository repository) : IRequestHandler<CreateAllocationTemplateCommand, Guid>

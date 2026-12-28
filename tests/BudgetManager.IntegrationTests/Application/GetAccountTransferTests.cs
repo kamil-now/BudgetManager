@@ -16,9 +16,9 @@ public class GetAccountTransferTests(ITestOutputHelper testOutputHelper, Applica
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var source = ledger.Accounts.Single().Id;
-        var target = await SeedAccountAsync(ledger.Id);
+        var budget = await SeedBudgetAsync();
+        var source = budget.Accounts.Single().Id;
+        var target = await SeedAccountAsync(budget.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(source, target, new(100, "PLN"), Date, "Move"));
 
         // Act
@@ -40,9 +40,9 @@ public class GetAccountTransferTests(ITestOutputHelper testOutputHelper, Applica
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var source = ledger.Accounts.Single().Id;
-        var target = await SeedAccountAsync(ledger.Id);
+        var budget = await SeedBudgetAsync();
+        var source = budget.Accounts.Single().Id;
+        var target = await SeedAccountAsync(budget.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(source, target, new(100, "PLN"), Date, "Move"));
 
         // Act
@@ -59,8 +59,8 @@ public class GetAccountTransferTests(ITestOutputHelper testOutputHelper, Applica
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
         var exchangeId = await Mediator.Send(new CreateCurrencyExchangeCommand(accountId, null, Buy: new(90, "EUR"), Sell: new(100, "USD"), Date, null));
 
         // Act
@@ -77,16 +77,16 @@ public class GetAccountTransferTests(ITestOutputHelper testOutputHelper, Applica
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var otherUsersLedger = await SeedLedgerAsync();
-        var target = await SeedAccountAsync(otherUsersLedger.Id);
+        var otherUsersBudget = await SeedBudgetAsync();
+        var target = await SeedAccountAsync(otherUsersBudget.Id);
         var transferId = await Mediator.Send(
-            new CreateAccountTransferCommand(otherUsersLedger.Accounts.Single().Id, target, new(100, "PLN"), Date, null));
+            new CreateAccountTransferCommand(otherUsersBudget.Accounts.Single().Id, target, new(100, "PLN"), Date, null));
 
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
+        var budget = await SeedBudgetAsync();
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() =>
-            Mediator.Send(new GetAccountTransferQuery(ledger.Accounts.Single().Id, transferId)));
+            Mediator.Send(new GetAccountTransferQuery(budget.Accounts.Single().Id, transferId)));
     }
 }

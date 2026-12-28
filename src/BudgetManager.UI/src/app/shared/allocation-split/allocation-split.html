@@ -44,7 +44,7 @@
     }
 
     <app-allocation-steps
-      [funds]="funds()"
+      [funds]="stepChoices()"
       [currency]="currency()"
       [steps]="steps()"
       (stepsChange)="setSteps($event)"
@@ -53,7 +53,7 @@
       [allowZero]="true"
       [disabled]="disabled()"
     />
-    @if (funds().length === 0) {
+    @if (stepChoices().length === 0) {
       <p class="hint">{{ 'split.noFunds' | t }}</p>
     }
   }

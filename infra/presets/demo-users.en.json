@@ -7,7 +7,7 @@
     {
       "title": "Single person from Ludlow",
       "description": "Lives alone in a small town. One salary split between bills, everyday costs and goals such as a holiday and a new laptop.",
-      "ledgers": [
+      "budgets": [
         {
           "name": "Home",
           "accounts": [
@@ -15,34 +15,19 @@
             {"name": "Savings", "balance": 3000},
             {"name": "Cash", "balance": 60}
           ],
-          "budgets": [
-            {
-              "name": "Flat",
-              "funds": [
-                {"name": "Rent", "balance": 0},
-                {"name": "Council tax", "balance": 0},
-                {"name": "Energy and water", "balance": 0},
-                {"name": "Broadband, phone, TV", "balance": 0}
-              ]
-            },
-            {
-              "name": "Everyday",
-              "funds": [
-                {"name": "Groceries", "balance": 20},
-                {"name": "Car", "balance": 10},
-                {"name": "Health", "balance": 10},
-                {"name": "Clothes", "balance": 0},
-                {"name": "Going out", "balance": 0}
-              ]
-            },
-            {
-              "name": "Goals",
-              "funds": [
-                {"name": "Emergency fund", "balance": 3720},
-                {"name": "Holidays", "balance": 500},
-                {"name": "New laptop", "balance": 300}
-              ]
-            }
+          "funds": [
+            {"name": "Rent", "balance": 0},
+            {"name": "Council tax", "balance": 0},
+            {"name": "Energy and water", "balance": 0},
+            {"name": "Broadband, phone, TV", "balance": 0},
+            {"name": "Groceries", "balance": 20},
+            {"name": "Car", "balance": 10},
+            {"name": "Health", "balance": 10},
+            {"name": "Clothes", "balance": 0},
+            {"name": "Going out", "balance": 0},
+            {"name": "Emergency fund", "balance": 3720},
+            {"name": "Holidays", "balance": 500},
+            {"name": "New laptop", "balance": 300}
           ],
           "incomes": [
             {"day": 1, "title": "Salary", "amount": 1950, "account": "Current account", "split": {"Rent": 625, "Council tax": 111, "Energy and water": 125, "Broadband, phone, TV": 50, "Groceries": 215, "Car": 120, "Health": 40, "Clothes": 80, "Going out": 150, "Holidays": 125, "New laptop": 125}, "rest": "Emergency fund"}
@@ -133,8 +118,8 @@
     },
     {
       "title": "Family of 4 from Manchester",
-      "description": "Lives in Sale, a suburb of Manchester. Two salaries, Child Benefit, a mortgage, two cars and euros saved for a holiday in Spain. A separate ledger for a flat they rent out.",
-      "ledgers": [
+      "description": "Lives in Sale, a suburb of Manchester. Two salaries, Child Benefit, a mortgage, two cars and euros saved for a holiday in Spain. A separate budget for a flat they rent out.",
+      "budgets": [
         {
           "name": "Home",
           "accounts": [
@@ -144,33 +129,18 @@
             {"name": "Euros", "currency": "EUR", "balance": 0},
             {"name": "Old account", "balance": 200, "archived": true}
           ],
-          "budgets": [
-            {
-              "name": "House",
-              "funds": [
-                {"name": "Mortgage", "balance": 0},
-                {"name": "Bills", "balance": 0},
-                {"name": "Repairs and appliances", "balance": 200}
-              ]
-            },
-            {
-              "name": "Family",
-              "funds": [
-                {"name": "Groceries", "balance": 80},
-                {"name": "Children", "balance": 0},
-                {"name": "Cars", "balance": 200},
-                {"name": "Health", "balance": 0},
-                {"name": "Clothes", "balance": 0},
-                {"name": "Family time", "balance": 10}
-              ]
-            },
-            {
-              "name": "Plans",
-              "funds": [
-                {"name": "Holiday in Spain", "balance": 300},
-                {"name": "Emergency fund", "balance": 10060}
-              ]
-            }
+          "funds": [
+            {"name": "Mortgage", "balance": 0},
+            {"name": "Bills", "balance": 0},
+            {"name": "Repairs and appliances", "balance": 200},
+            {"name": "Groceries", "balance": 80},
+            {"name": "Children", "balance": 0},
+            {"name": "Cars", "balance": 200},
+            {"name": "Health", "balance": 0},
+            {"name": "Clothes", "balance": 0},
+            {"name": "Family time", "balance": 10},
+            {"name": "Holiday in Spain", "balance": 300},
+            {"name": "Emergency fund", "balance": 10060}
           ],
           "incomes": [
             {"day": 1, "title": "Salary, first person", "amount": 2900, "account": "Joint account", "split": {"Mortgage": 1240, "Bills": 475, "Repairs and appliances": 80, "Groceries": 685, "Children": 325}, "rest": "Cars"},
@@ -272,17 +242,12 @@
           "accounts": [
             {"name": "Rental", "balance": 600}
           ],
-          "budgets": [
-            {
-              "name": "Flat",
-              "funds": [
-                {"name": "Mortgage", "balance": 0},
-                {"name": "Agent and service charge", "balance": 0},
-                {"name": "Tax", "balance": 0},
-                {"name": "Repairs and insurance", "balance": 300},
-                {"name": "Profit", "balance": 300}
-              ]
-            }
+          "funds": [
+            {"name": "Mortgage", "balance": 0},
+            {"name": "Agent and service charge", "balance": 0},
+            {"name": "Tax", "balance": 0},
+            {"name": "Repairs and insurance", "balance": 300},
+            {"name": "Profit", "balance": 300}
           ],
           "incomes": [
             {"day": 5, "title": "Rent from tenant", "amount": 1050, "account": "Rental", "split": {"Mortgage": 465, "Agent and service charge": 215, "Tax": 90, "Repairs and insurance": 60}, "rest": "Profit"}
@@ -300,8 +265,8 @@
     },
     {
       "title": "Freelancer from London",
-      "description": "Self-employed web development, an online shop run as a limited company and personal money in separate ledgers. Irregular invoices, tax set aside and a month without work.",
-      "ledgers": [
+      "description": "Self-employed web development, an online shop run as a limited company and personal money in separate budgets. Irregular invoices, tax set aside and a month without work.",
+      "budgets": [
         {
           "name": "Web development",
           "accounts": [
@@ -309,23 +274,13 @@
             {"name": "Tax pot", "balance": 2000},
             {"name": "Euros", "currency": "EUR", "balance": 0}
           ],
-          "budgets": [
-            {
-              "name": "Costs",
-              "funds": [
-                {"name": "Tax and National Insurance", "balance": 2000},
-                {"name": "Co-working", "balance": 380},
-                {"name": "Accountant and software", "balance": 240},
-                {"name": "Equipment", "balance": 1100}
-              ]
-            },
-            {
-              "name": "For me",
-              "funds": [
-                {"name": "Pay", "balance": 1900},
-                {"name": "Months without work", "balance": 2500}
-              ]
-            }
+          "funds": [
+            {"name": "Tax and National Insurance", "balance": 2000},
+            {"name": "Co-working", "balance": 380},
+            {"name": "Accountant and software", "balance": 240},
+            {"name": "Equipment", "balance": 1100},
+            {"name": "Pay", "balance": 1900},
+            {"name": "Months without work", "balance": 2500}
           ],
           "incomes": [
             {"month": -5, "day": 12, "title": "Invoice 1", "amount": 4600, "account": "Business", "split": {"Tax and National Insurance": 1150, "Co-working": 190, "Accountant and software": 120, "Equipment": 100, "Months without work": 500}, "rest": "Pay"},
@@ -361,18 +316,13 @@
           "accounts": [
             {"name": "Company", "balance": 4850}
           ],
-          "budgets": [
-            {
-              "name": "Shop",
-              "funds": [
-                {"name": "Stock", "balance": 1825},
-                {"name": "Postage", "balance": 450},
-                {"name": "Advertising", "balance": 370},
-                {"name": "Running costs", "balance": 95},
-                {"name": "Corporation Tax", "balance": 610},
-                {"name": "Company reserve", "balance": 1500}
-              ]
-            }
+          "funds": [
+            {"name": "Stock", "balance": 1825},
+            {"name": "Postage", "balance": 450},
+            {"name": "Advertising", "balance": 370},
+            {"name": "Running costs", "balance": 95},
+            {"name": "Corporation Tax", "balance": 610},
+            {"name": "Company reserve", "balance": 1500}
           ],
           "incomes": [
             {"month": -5, "day": 9, "title": "Weekly sales", "amount": 1179.36, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
@@ -432,25 +382,15 @@
             {"name": "Current account", "balance": 3000},
             {"name": "Savings", "balance": 5000}
           ],
-          "budgets": [
-            {
-              "name": "Living",
-              "funds": [
-                {"name": "Rent and bills", "balance": 0},
-                {"name": "Groceries", "balance": 20},
-                {"name": "Going out", "balance": 20},
-                {"name": "Transport", "balance": 0},
-                {"name": "Gym and health", "balance": 0}
-              ]
-            },
-            {
-              "name": "Future",
-              "funds": [
-                {"name": "Trips", "balance": 400},
-                {"name": "Pension", "balance": 600},
-                {"name": "Emergency fund", "balance": 6960}
-              ]
-            }
+          "funds": [
+            {"name": "Rent and bills", "balance": 0},
+            {"name": "Groceries", "balance": 20},
+            {"name": "Going out", "balance": 20},
+            {"name": "Transport", "balance": 0},
+            {"name": "Gym and health", "balance": 0},
+            {"name": "Trips", "balance": 400},
+            {"name": "Pension", "balance": 600},
+            {"name": "Emergency fund", "balance": 6960}
           ],
           "incomes": [
             {"day": 1, "title": "Pay from web development", "amount": 1900, "account": "Current account", "rest": "Rent and bills"},

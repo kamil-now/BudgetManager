@@ -25,11 +25,11 @@ public class AccountTransactionTests
     public void Create_WhenIncomeIsPaidFromFund_ShouldThrowDomainException()
     {
         // Arrange
-        var ledger = Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", Salary)], [("Budget", ["Food"])]);
-        var fund = ledger.Budgets.Single().Funds.Single();
+        var budget = Budget.Create(Guid.NewGuid(), "Budget", [("Cash", Salary)], ["Food"]);
+        var fund = budget.Funds.Single();
 
         // Act & Assert
-        var ex = Should.Throw<DomainException>(() => AccountTransaction.Create(ledger.Accounts.Single(), Salary, Date, "Salary", fund));
+        var ex = Should.Throw<DomainException>(() => AccountTransaction.Create(budget.Accounts.Single(), Salary, Date, "Salary", fund));
         ex.Message.ShouldBe("Only an expense can be paid from a fund.");
     }
 
@@ -61,24 +61,24 @@ public class AccountTransactionTests
     }
 
     [Fact]
-    public void Update_WhenAccountIsInAnotherLedger_ShouldThrowDomainException()
+    public void Update_WhenAccountIsInAnotherBudget_ShouldThrowDomainException()
     {
         // Arrange
         var transaction = AccountTransaction.Create(NewAccount(), Salary, Date, "Salary");
 
         // Act & Assert
         var ex = Should.Throw<DomainException>(() => transaction.Update(NewAccount(), Salary, Date, "Salary", null));
-        ex.Message.ShouldBe("Transaction target account must belong to the same ledger as the current account.");
+        ex.Message.ShouldBe("Transaction target account must belong to the same budget as the current account.");
     }
 
     [Fact]
     public void Update_WhenAccountWasArchived_And_OnlyTitleChanges_ShouldThrowDomainException()
     {
         // Arrange
-        var ledger = Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", new Money(100, "EUR"))], []);
-        var account = ledger.Accounts.Single();
+        var budget = Budget.Create(Guid.NewGuid(), "Budget", [("Cash", new Money(100, "EUR"))], []);
+        var account = budget.Accounts.Single();
         var transaction = AccountTransaction.Create(account, Salary, Date, "Salary");
-        ledger.UpdateAccount(account, account.Name, isArchived: true);
+        budget.UpdateAccount(account, account.Name, isArchived: true);
 
         // Act & Assert
         var ex = Should.Throw<DomainException>(() => transaction.Update(account, Salary, Date, "Bonus", null));
@@ -89,11 +89,11 @@ public class AccountTransactionTests
     public void Update_WhenNewAccountIsArchived_ShouldThrowDomainException()
     {
         // Arrange
-        var ledger = Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", new Money(100, "EUR")), ("Bank", new Money(100, "EUR"))], []);
-        var account = ledger.Accounts.First();
-        var archived = ledger.Accounts.Last();
+        var budget = Budget.Create(Guid.NewGuid(), "Budget", [("Cash", new Money(100, "EUR")), ("Bank", new Money(100, "EUR"))], []);
+        var account = budget.Accounts.First();
+        var archived = budget.Accounts.Last();
         var transaction = AccountTransaction.Create(account, Salary, Date, "Salary");
-        ledger.UpdateAccount(archived, archived.Name, isArchived: true);
+        budget.UpdateAccount(archived, archived.Name, isArchived: true);
 
         // Act & Assert
         var ex = Should.Throw<DomainException>(() => transaction.Update(archived, Salary, Date, "Salary", null));
@@ -141,13 +141,13 @@ public class AccountTransactionTests
     }
 
     private static Account NewAccount()
-        => Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", new Money(100, "EUR"))], []).Accounts.Single();
+        => Budget.Create(Guid.NewGuid(), "Budget", [("Cash", new Money(100, "EUR"))], []).Accounts.Single();
 
     private static Account NewArchivedAccount()
     {
-        var ledger = Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", new Money(100, "EUR"))], []);
-        var account = ledger.Accounts.Single();
-        ledger.UpdateAccount(account, account.Name, isArchived: true);
+        var budget = Budget.Create(Guid.NewGuid(), "Budget", [("Cash", new Money(100, "EUR"))], []);
+        var account = budget.Accounts.Single();
+        budget.UpdateAccount(account, account.Name, isArchived: true);
         return account;
     }
 }

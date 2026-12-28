@@ -14,8 +14,8 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
 
         // Act
         await Mediator.Send(new UpdateAccountCommand(accountId, "Bank"));
@@ -29,10 +29,10 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
+        var budget = await SeedBudgetAsync();
 
         // Act & Assert
-        await Should.NotThrowAsync(() => Mediator.Send(new UpdateAccountCommand(ledger.Accounts.Single().Id, "Cash")));
+        await Should.NotThrowAsync(() => Mediator.Send(new UpdateAccountCommand(budget.Accounts.Single().Id, "Cash")));
     }
 
     [Fact]
@@ -40,24 +40,24 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var otherId = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Bank"));
+        var budget = await SeedBudgetAsync();
+        var otherId = await Mediator.Send(new CreateAccountCommand(budget.Id, new(0, "EUR"), "Bank"));
 
         // Act & Assert
         await Should.ThrowAsync<DomainException>(() => Mediator.Send(new UpdateAccountCommand(otherId, "Cash")));
     }
 
     [Fact]
-    public async Task UpdateAccount_WhenNameIsTakenInAnotherLedger_ShouldSucceed()
+    public async Task UpdateAccount_WhenNameIsTakenInAnotherBudget_ShouldSucceed()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var otherLedger = await SeedLedgerAsync();
-        var otherId = await Mediator.Send(new CreateAccountCommand(otherLedger.Id, new(0, "EUR"), "Bank"));
+        var budget = await SeedBudgetAsync();
+        var otherBudget = await SeedBudgetAsync();
+        var otherId = await Mediator.Send(new CreateAccountCommand(otherBudget.Id, new(0, "EUR"), "Bank"));
 
         // Act & Assert
-        await Should.NotThrowAsync(() => Mediator.Send(new UpdateAccountCommand(ledger.Accounts.Single().Id, "Bank")));
+        await Should.NotThrowAsync(() => Mediator.Send(new UpdateAccountCommand(budget.Accounts.Single().Id, "Bank")));
     }
 
     [Fact]
@@ -65,8 +65,8 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
 
         // Act
         await Mediator.Send(new UpdateAccountCommand(accountId, "Cash", IsArchived: true));
@@ -80,14 +80,14 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Bank"));
+        var budget = await SeedBudgetAsync();
+        await Mediator.Send(new CreateAccountCommand(budget.Id, new(0, "EUR"), "Bank"));
 
         // Act
-        await Mediator.Send(new UpdateAccountCommand(ledger.Accounts.Single().Id, "Cash", IsArchived: true));
+        await Mediator.Send(new UpdateAccountCommand(budget.Accounts.Single().Id, "Cash", IsArchived: true));
 
         // Assert
-        (await Mediator.Send(new GetLedgerQuery(ledger.Id))).Accounts.Select(x => x.Name).ShouldBe(["Bank", "Cash"]);
+        (await Mediator.Send(new GetBudgetQuery(budget.Id))).Accounts.Select(x => x.Name).ShouldBe(["Bank", "Cash"]);
     }
 
     [Fact]
@@ -95,16 +95,16 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var archivedId = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync();
+        var archivedId = budget.Accounts.Single().Id;
         await Mediator.Send(new UpdateAccountCommand(archivedId, "Cash", IsArchived: true));
-        await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Bank"));
+        await Mediator.Send(new CreateAccountCommand(budget.Id, new(0, "EUR"), "Bank"));
 
         // Act
         await Mediator.Send(new UpdateAccountCommand(archivedId, "Cash"));
 
         // Assert
-        (await Mediator.Send(new GetLedgerQuery(ledger.Id))).Accounts.Select(x => x.Name).ShouldBe(["Cash", "Bank"]);
+        (await Mediator.Send(new GetBudgetQuery(budget.Id))).Accounts.Select(x => x.Name).ShouldBe(["Cash", "Bank"]);
     }
 
     [Fact]
@@ -112,9 +112,9 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        await Mediator.Send(new UpdateAccountCommand(ledger.Accounts.Single().Id, "Cash", IsArchived: true));
-        var otherId = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Bank"));
+        var budget = await SeedBudgetAsync();
+        await Mediator.Send(new UpdateAccountCommand(budget.Accounts.Single().Id, "Cash", IsArchived: true));
+        var otherId = await Mediator.Send(new CreateAccountCommand(budget.Id, new(0, "EUR"), "Bank"));
 
         // Act & Assert
         await Should.NotThrowAsync(() => Mediator.Send(new UpdateAccountCommand(otherId, "Cash")));
@@ -125,10 +125,10 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var archivedId = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync();
+        var archivedId = budget.Accounts.Single().Id;
         await Mediator.Send(new UpdateAccountCommand(archivedId, "Cash", IsArchived: true));
-        await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Cash"));
+        await Mediator.Send(new CreateAccountCommand(budget.Id, new(0, "EUR"), "Cash"));
 
         // Act & Assert
         await Should.ThrowAsync<DomainException>(() => Mediator.Send(new UpdateAccountCommand(archivedId, "Cash")));
@@ -141,10 +141,10 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
+        var budget = await SeedBudgetAsync();
 
         // Act & Assert
-        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new UpdateAccountCommand(ledger.Accounts.Single().Id, name!)));
+        await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new UpdateAccountCommand(budget.Accounts.Single().Id, name!)));
     }
 
     [Fact]
@@ -152,11 +152,11 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
+        var budget = await SeedBudgetAsync();
 
         await MockAuthenticatedUserAsync();
 
         // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new UpdateAccountCommand(ledger.Accounts.Single().Id, "Bank")));
+        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new UpdateAccountCommand(budget.Accounts.Single().Id, "Bank")));
     }
 }

@@ -24,28 +24,24 @@ import {
   toAllocationSteps,
 } from '../allocation';
 import { AllocationStepDTO } from '../allocation-models';
-import { BudgetDTO, pickable } from '../models';
+import { FundDTO, pickable } from '../models';
 import { formatAmount, formatMoney, formatNumber } from '../money';
 
 export interface StepFund {
   id: string;
   label: string;
-  group?: string;
 }
 
-/** The funds a step can pick, grouped by budget: archived ones only while a step uses them. */
-export function stepFunds(budgets: readonly BudgetDTO[], picked: readonly string[]): StepFund[] {
-  return budgets.flatMap((b) =>
-    pickable(b.funds, picked).map((f) => ({
-      id: f.id,
-      label: f.isArchived ? translate('common.archivedName', { name: f.name }) : f.name,
-      group: b.name,
-    })),
-  );
+/** The funds a step can pick: archived ones only while a step uses them. */
+export function stepFunds(funds: readonly FundDTO[], picked: readonly string[]): StepFund[] {
+  return pickable(funds, picked).map((f) => ({
+    id: f.id,
+    label: f.isArchived ? translate('common.archivedName', { name: f.name }) : f.name,
+  }));
 }
 
-export function firstFundId(budgets: readonly BudgetDTO[]): string {
-  return pickable(budgets.flatMap((b) => b.funds))[0]?.id ?? '';
+export function firstFundId(funds: readonly FundDTO[]): string {
+  return pickable(funds)[0]?.id ?? '';
 }
 
 export interface StepDraft extends AllocationStep {
@@ -119,17 +115,6 @@ export class AllocationSteps {
   /** The step added last in this editor; its fund is the default of the next one. */
   private lastAddedKey: number | null = null;
   protected readonly formatNumber = formatNumber;
-
-  protected readonly groups = computed(() => {
-    const groups: { label: string | null; funds: StepFund[] }[] = [];
-    for (const fund of this.funds()) {
-      const label = fund.group ?? null;
-      let group = groups.find((g) => g.label === label);
-      if (!group) groups.push((group = { label, funds: [] }));
-      group.funds.push(fund);
-    }
-    return groups;
-  });
 
   private readonly allocationSteps = computed(() => toAllocationSteps(this.steps()));
   protected readonly minimum = computed(() => (takesBack(this.steps()) ? 0 : minimumAmount(this.allocationSteps())));

@@ -1,0 +1,109 @@
+<section class="card panel" aria-labelledby="h-funds">
+  <div class="card-head" cdkDragHandle>
+    <h2 class="section-title" id="h-funds">{{ 'funds.title' | t }}</h2>
+    <span class="count muted tiny">{{ shown().length }}</span>
+    @if (items().length > 0) {
+      <button
+        type="button"
+        class="btn-icon btn-icon-sm"
+        [attr.aria-label]="'templates.open' | t"
+        [title]="'templates.open' | t"
+        (click)="openTemplates()"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+          <circle cx="16" cy="6" r="2" />
+          <circle cx="10" cy="12" r="2" />
+          <circle cx="18" cy="18" r="2" />
+        </svg>
+      </button>
+    }
+    <button
+      type="button"
+      class="btn-icon btn-icon-sm"
+      [attr.aria-label]="'funds.new' | t"
+      [title]="'funds.new' | t"
+      (click)="newFund()"
+    >
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+  </div>
+  @if (items().length === 0) {
+    <div class="none">
+      <p class="muted small">{{ 'funds.none' | t }}</p>
+      <button type="button" class="btn btn-sm btn-secondary" (click)="newFund()">
+        {{ 'funds.create' | t }}
+      </button>
+    </div>
+  } @else {
+    @if (shown().length > 0) {
+      <div class="panel-scroll" cdkScrollable>
+        <ul
+          class="tiles fund-card"
+          cdkDropList
+          [cdkDropListData]="shown()"
+          [cdkDropListSortPredicate]="fundSlot"
+          (cdkDropListDropped)="dropFund($event)"
+        >
+          @for (fund of shown(); track fund.id) {
+            <li class="fund-row" cdkDrag [cdkDragData]="fund" [cdkDragDisabled]="fund.isArchived" [class.archived]="fund.isArchived">
+              <button
+                type="button"
+                class="tile"
+                [class.on]="isScoped(fund)"
+                [attr.aria-pressed]="isScoped(fund)"
+                (click)="toggle(fund)"
+              >
+                <span class="tile-money">
+                  @for (line of balanceLines(fund.balance); track line.currency) {
+                    <span class="amount" [class.amount--out]="line.amount < 0"
+                      >{{ line.number }}<span class="ccy">{{ line.currency }}</span></span
+                    >
+                  } @empty {
+                    <span class="muted" aria-hidden="true">—</span>
+                    <span class="sr-only">{{ 'common.empty' | t }}</span>
+                  }
+                </span>
+                <span class="tile-name">
+                  {{ fund.name }}
+                  @if (fund.isArchived) {
+                    <span class="muted tiny">· {{ 'common.archived' | t }}</span>
+                  }
+                </span>
+              </button>
+              <app-menu-button
+                class="actions"
+                triggerClass="btn-icon btn-icon-sm"
+                align="end"
+                [label]="'funds.actionsFor' | t: { name: fund.name }"
+                [items]="menu"
+                (picked)="onAction(fund, $event)"
+              >
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="5" r="1" />
+                  <circle cx="12" cy="12" r="1" />
+                  <circle cx="12" cy="19" r="1" />
+                </svg>
+              </app-menu-button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (archivedCount() > 0) {
+      <label class="check show-archived">
+        <input
+          type="checkbox"
+          [checked]="showArchived()"
+          (change)="showArchived.set(!showArchived())"
+        />
+        {{ 'common.showArchived' | t: { count: archivedCount() } }}
+      </label>
+    }
+  }
+</section>

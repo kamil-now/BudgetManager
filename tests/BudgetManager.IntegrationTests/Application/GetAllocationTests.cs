@@ -18,13 +18,13 @@ public class GetAllocationTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var food = new AllocationStepDTO(FundId(ledger, "Food"), 1, AllocationStepType.Remainder);
-        var rent = new AllocationStepDTO(FundId(ledger, "Rent"), 0, AllocationStepType.Fixed, 60);
-        var id = await Mediator.Send(new CreateAllocationCommand(ledger.Id, 100, "EUR", [food, rent], Date, "Bonus"));
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var food = new AllocationStepDTO(FundId(budget, "Food"), 1, AllocationStepType.Remainder);
+        var rent = new AllocationStepDTO(FundId(budget, "Rent"), 0, AllocationStepType.Fixed, 60);
+        var id = await Mediator.Send(new CreateAllocationCommand(budget.Id, 100, "EUR", [food, rent], Date, "Bonus"));
 
         // Act
-        var result = await Mediator.Send(new GetAllocationQuery(ledger.Id, id));
+        var result = await Mediator.Send(new GetAllocationQuery(budget.Id, id));
 
         // Assert
         result.ShouldSatisfyAllConditions(
@@ -42,12 +42,12 @@ public class GetAllocationTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var id = await SeedAllocationAsync(ledger.Id, "EUR", Date, new FundAmount(FundId(ledger, "Food"), 20));
+        var budget = await SeedBudgetAsync("Food");
+        var id = await SeedAllocationAsync(budget.Id, "EUR", Date, new FundAmount(FundId(budget, "Food"), 20));
 
         await MockAuthenticatedUserAsync();
 
         // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetAllocationQuery(ledger.Id, id)));
+        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetAllocationQuery(budget.Id, id)));
     }
 }

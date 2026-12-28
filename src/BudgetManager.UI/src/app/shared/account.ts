@@ -43,7 +43,7 @@ export interface CurrencyExchangeBody {
 }
 
 export interface CreateAccountBody {
-  ledgerId: string;
+  budgetId: string;
   initialBalance: Money;
   name: string;
 }

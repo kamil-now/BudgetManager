@@ -7,26 +7,26 @@ import { AllocationDTO, CreateAllocationBody, UpdateAllocationBody } from './all
 export class AllocationApi {
   private readonly http = inject(HttpClient);
 
-  getAllocation(ledgerId: string, id: string): Observable<AllocationDTO> {
-    return this.http.get<AllocationDTO>(`/api/ledgers/${ledgerId}/allocations/${id}`);
+  getAllocation(budgetId: string, id: string): Observable<AllocationDTO> {
+    return this.http.get<AllocationDTO>(`/api/budgets/${budgetId}/allocations/${id}`);
   }
 
-  createAllocation(ledgerId: string, body: CreateAllocationBody): Observable<string> {
-    return this.http.post<string>(`/api/ledgers/${ledgerId}/allocations`, {
-      ledgerId,
+  createAllocation(budgetId: string, body: CreateAllocationBody): Observable<string> {
+    return this.http.post<string>(`/api/budgets/${budgetId}/allocations`, {
+      budgetId,
       ...body,
     });
   }
 
-  updateAllocation(ledgerId: string, id: string, body: UpdateAllocationBody): Observable<void> {
-    return this.http.put<void>(`/api/ledgers/${ledgerId}/allocations/${id}`, {
-      ledgerId,
+  updateAllocation(budgetId: string, id: string, body: UpdateAllocationBody): Observable<void> {
+    return this.http.put<void>(`/api/budgets/${budgetId}/allocations/${id}`, {
+      budgetId,
       id,
       ...body,
     });
   }
 
-  deleteAllocation(ledgerId: string, id: string): Observable<void> {
-    return this.http.delete<void>(`/api/ledgers/${ledgerId}/allocations/${id}`);
+  deleteAllocation(budgetId: string, id: string): Observable<void> {
+    return this.http.delete<void>(`/api/budgets/${budgetId}/allocations/${id}`);
   }
 }

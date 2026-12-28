@@ -15,13 +15,6 @@ export interface FundDTO {
   isUsed: boolean;
 }
 
-export interface BudgetDTO {
-  id: string;
-  balance: Balance;
-  name: string;
-  funds: FundDTO[];
-}
-
 export interface AccountDTO {
   id: string;
   balance: Balance;
@@ -40,15 +33,15 @@ export function archivedIdsOf(items: readonly { id: string; isArchived: boolean 
   return new Set(items.filter((x) => x.isArchived).map((x) => x.id));
 }
 
-export interface LedgerDTO {
+export interface BudgetDTO {
   id: string;
   balance: Balance;
   name: string;
-  budgets: BudgetDTO[];
+  funds: FundDTO[];
   accounts: AccountDTO[];
 }
 
-export interface LedgerListItem {
+export interface BudgetListItem {
   id: string;
   name: string;
   balance?: Balance | null;
@@ -103,18 +96,11 @@ export interface FundStatisticsDTO {
 }
 
 export interface BudgetStatisticsDTO {
-  id: string;
-  name: string;
-  totals: FundFlowByCurrency;
-  funds: FundStatisticsDTO[];
-}
-
-export interface LedgerStatisticsDTO {
   totalIncome: SummaryByCurrency;
   totalExpense: SummaryByCurrency;
   accounts: NamedStatisticsDTO[];
   fundTotals: FundFlowByCurrency;
-  budgets: BudgetStatisticsDTO[];
+  funds: FundStatisticsDTO[];
 }
 
 export interface AllocationTemplateDTO {
@@ -146,20 +132,15 @@ export interface CreateFundInput {
   name: string;
 }
 
-export interface CreateBudgetInput {
+export interface BudgetDefaults {
   name: string;
-  funds: CreateFundInput[];
-}
-
-export interface LedgerDefaults {
-  name: string;
-  budgets: { name: string; funds: string[] }[];
+  funds: string[];
   accounts: string[];
 }
 
-export interface CreateLedgerCommand {
+export interface CreateBudgetCommand {
   name: string;
-  budgets: CreateBudgetInput[];
+  funds: CreateFundInput[];
   accounts: { initialBalance: Money; name: string }[];
   initialFundAmounts?: InitialFundAmount[];
 }

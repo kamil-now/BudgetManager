@@ -1,8 +1,8 @@
-@if (budgets(); as list) {
+@if (funds(); as list) {
   @if (editing(); as target) {
     <app-allocation-template-editor
       [template]="target === 'new' ? null : target"
-      [budgets]="list"
+      [funds]="list"
       [templates]="templates()"
       (closed)="editing.set(null)"
       (saved)="onSaved()"

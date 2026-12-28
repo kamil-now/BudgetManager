@@ -18,7 +18,7 @@ dotnet build BudgetManager.sln
 dotnet test                                    # all tests, E2E included
 dotnet test --filter "FullyQualifiedName!~BudgetManager.E2E"   # all tests but E2E
 dotnet test tests/BudgetManager.UnitTests/BudgetManager.UnitTests.csproj
-dotnet test --filter "FullyQualifiedName~CreateLedgerTests"
+dotnet test --filter "FullyQualifiedName~CreateBudgetTests"
 docker compose -f tests/BudgetManager.E2E/compose.yaml up -d --build   # E2E stack: UI :4300, API :5300, throwaway database
 dotnet test tests/BudgetManager.E2E/BudgetManager.E2E.csproj   # E2E, needs the E2E stack
 docker compose -f tests/BudgetManager.E2E/compose.yaml down    # stop the E2E stack, its database goes with it
@@ -51,7 +51,7 @@ Details beyond `README.md` and `GUIDELINES.md`:
 
 **Data access**: handlers use `IRepository` (`Application/Interfaces`), implemented by `Repository` (`Infrastructure/Persistence`) over `ApplicationDbContext`. A repository method saves its own changes.
 
-**Authorization**: `MapControllers().RequireAuthorization()` makes every endpoint authenticated (`AuthController` is `[AllowAnonymous]`). The credential is the HttpOnly `budget-manager.session` cookie: `SessionAuthenticationHandler` (`Api/Services`) hashes it and finds the `Sessions` row on every request; a session ends `SessionSettings:LifetimeDays` after login, logout deletes its row. Every unsafe request also needs the `X-XSRF-TOKEN` header matching the `XSRF-TOKEN` cookie (`AntiforgeryTokenMiddleware` issues it on every response, `AntiforgeryValidationMiddleware` answers 400 without it); Data Protection keys persist in `DataProtection:KeysPath` when it is set. Only `Ledger` stores `OwnerId`; other entities declare how to reach it as `IAccessControlled<T>.OwnerSelector` (`Account` → `x.Ledger.OwnerId`, `AccountTransaction` → `x.Account.Ledger.OwnerId`).
+**Authorization**: `MapControllers().RequireAuthorization()` makes every endpoint authenticated (`AuthController` is `[AllowAnonymous]`). The credential is the HttpOnly `budget-manager.session` cookie: `SessionAuthenticationHandler` (`Api/Services`) hashes it and finds the `Sessions` row on every request; a session ends `SessionSettings:LifetimeDays` after login, logout deletes its row. Every unsafe request also needs the `X-XSRF-TOKEN` header matching the `XSRF-TOKEN` cookie (`AntiforgeryTokenMiddleware` issues it on every response, `AntiforgeryValidationMiddleware` answers 400 without it); Data Protection keys persist in `DataProtection:KeysPath` when it is set. Only `Budget` stores `OwnerId`; other entities declare how to reach it as `IAccessControlled<T>.OwnerSelector` (`Account` → `x.Budget.OwnerId`, `AccountTransaction` → `x.Account.Budget.OwnerId`).
 
 **Domain**: entities derive from `Entity` (Guid `Id` defaulted at construction, `CreatedAt`/`UpdatedAt`, identity equality). Money is a `Money(Amount, Currency)` record mapped as an EF owned type into `Amount`/`Currency` columns; multi-currency totals use `Balance`, a read-only dictionary of amounts by currency without the zero ones.
 

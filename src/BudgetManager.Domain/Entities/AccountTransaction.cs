@@ -21,7 +21,7 @@ public sealed class AccountTransaction : Entity, IAccessControlled<AccountTransa
 
     private bool IsInTransfer => InTransfer is not null || OutTransfer is not null;
 
-    public static Expression<Func<AccountTransaction, Guid>> OwnerSelector => x => x.Account.Ledger.OwnerId;
+    public static Expression<Func<AccountTransaction, Guid>> OwnerSelector => x => x.Account.Budget.OwnerId;
 
     private AccountTransaction() { }
 
@@ -65,9 +65,9 @@ public sealed class AccountTransaction : Entity, IAccessControlled<AccountTransa
             throw new DomainException("Initial balance cannot be changed as an income or an expense.");
         }
         EnsureNotLocked();
-        if (account.Id != AccountId && account.LedgerId != Account.LedgerId)
+        if (account.Id != AccountId && account.BudgetId != Account.BudgetId)
         {
-            throw new DomainException("Transaction target account must belong to the same ledger as the current account.");
+            throw new DomainException("Transaction target account must belong to the same budget as the current account.");
         }
 
         Set(account, value, date, title);
@@ -125,9 +125,9 @@ public sealed class AccountTransaction : Entity, IAccessControlled<AccountTransa
             {
                 throw new DomainException("Only an expense can be paid from a fund.");
             }
-            if (fund.Budget.LedgerId != account.LedgerId)
+            if (fund.BudgetId != account.BudgetId)
             {
-                throw new DomainException("Fund must belong to a budget in the account's ledger.");
+                throw new DomainException("Fund must belong to the account's budget.");
             }
             fund.EnsureNotArchived();
         }

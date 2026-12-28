@@ -77,7 +77,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         });
         builder.Navigation(x => x.Preferences).IsRequired();
 
-        builder.HasMany(x => x.Ledgers)
+        builder.HasMany(x => x.Budgets)
             .WithOne(x => x.Owner)
             .HasForeignKey(x => x.OwnerId)
             .OnDelete(DeleteBehavior.Cascade);

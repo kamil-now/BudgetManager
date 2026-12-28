@@ -26,9 +26,9 @@ public class AllocationConfiguration : IEntityTypeConfiguration<Allocation>
         builder.Property(x => x.IsInitial)
             .IsRequired();
 
-        builder.HasOne(x => x.Ledger)
+        builder.HasOne(x => x.Budget)
             .WithMany()
-            .HasForeignKey(x => x.LedgerId)
+            .HasForeignKey(x => x.BudgetId)
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne(x => x.Income)
@@ -47,6 +47,6 @@ public class AllocationConfiguration : IEntityTypeConfiguration<Allocation>
             .OnDelete(DeleteBehavior.Cascade);
 
         // also serves the foreign key, which then gets no index of its own
-        builder.HasIndex(x => new { x.LedgerId, x.Date });
+        builder.HasIndex(x => new { x.BudgetId, x.Date });
     }
 }

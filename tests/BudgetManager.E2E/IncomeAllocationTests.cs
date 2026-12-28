@@ -2,10 +2,10 @@ using System.Text.RegularExpressions;
 
 namespace BudgetManager.E2E;
 
-public class IncomeAllocationTests(EmptyLedgerFixture fixture) : IClassFixture<EmptyLedgerFixture>
+public class IncomeAllocationTests(EmptyBudgetFixture fixture) : IClassFixture<EmptyBudgetFixture>
 {
     private IPage Page => fixture.Page;
-    private ILocator Budgets => Page.Locator("section[aria-labelledby=\"h-budgets\"]");
+    private ILocator Funds => Page.Locator("section[aria-labelledby=\"h-funds\"]");
     private ILocator Transactions => Page.Locator("section[aria-labelledby=\"h-transactions\"]");
     private ILocator Dialog => Page.GetByRole(AriaRole.Dialog);
     private ILocator RemoveButtons => Dialog.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Remove line") });
@@ -205,11 +205,11 @@ public class IncomeAllocationTests(EmptyLedgerFixture fixture) : IClassFixture<E
         await Expect(Fund("Food")).ToContainTextAsync("750.00");
         var row = Transactions.GetByRole(AriaRole.Row)
             .Filter(new() { Has = Page.GetByRole(AriaRole.Button, new() { Name = "Edit transaction: Groceries Fund E2E" }) });
-        await Expect(row.Locator(".meta")).ToContainTextAsync("Main budget / Food · Main Account");
+        await Expect(row.Locator(".meta")).ToContainTextAsync("Food · Main Account");
     }
 
     private ILocator Fund(string name) =>
-        Budgets.Locator("ul.tiles button.tile").Filter(new() { Has = Page.Locator(".tile-name", new() { HasTextRegex = new Regex($@"^\s*{name}\s*$") }) });
+        Funds.Locator("ul.tiles button.tile").Filter(new() { Has = Page.Locator(".tile-name", new() { HasTextRegex = new Regex($@"^\s*{name}\s*$") }) });
 
     private ILocator Mode(string name) =>
         Dialog.GetByRole(AriaRole.Group, new() { Name = "Allocation", Exact = true }).GetByRole(AriaRole.Button, new() { Name = name, Exact = true });

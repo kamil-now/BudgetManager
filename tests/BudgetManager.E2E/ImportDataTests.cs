@@ -8,10 +8,10 @@ public class ImportDataTests(BrowserFixture browser) : PageTest(browser)
     private ILocator Alert => Page.GetByRole(AriaRole.Alert);
 
     [Fact]
-    public async Task ImportData_WhenFileIsExported_ShouldAddItsLedger()
+    public async Task ImportData_WhenFileIsExported_ShouldAddItsBudget()
     {
         // Arrange
-        await Page.RegisterAndCreateLedgerAsync();
+        await Page.RegisterAndCreateBudgetAsync();
         var exported = await ExportAsync();
         await Page.GotoAsync("/settings");
 
@@ -20,7 +20,7 @@ public class ImportDataTests(BrowserFixture browser) : PageTest(browser)
 
         // Assert
         await Expect(Page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Data imported." })).ToBeInViewportAsync();
-        await Expect(Page.LedgerNav().GetByRole(AriaRole.Button).Filter(new() { HasText = "Default Ledger" })).ToHaveCountAsync(2);
+        await Expect(Page.BudgetNav().GetByRole(AriaRole.Button).Filter(new() { HasText = "Default Budget" })).ToHaveCountAsync(2);
     }
 
     [Fact]
@@ -71,10 +71,10 @@ public class ImportDataTests(BrowserFixture browser) : PageTest(browser)
     }
 
     [Fact]
-    public async Task Register_WhenFileIsExported_ShouldOpenDashboardWithItsLedger()
+    public async Task Register_WhenFileIsExported_ShouldOpenDashboardWithItsBudget()
     {
         // Arrange
-        await Page.RegisterAndCreateLedgerAsync();
+        await Page.RegisterAndCreateBudgetAsync();
         var exported = await ExportAsync();
 
         // Act
@@ -82,11 +82,11 @@ public class ImportDataTests(BrowserFixture browser) : PageTest(browser)
 
         // Assert
         await Page.WaitForURLAsync("**/dashboard");
-        await Expect(Page.LedgerNav().GetByRole(AriaRole.Button).Filter(new() { HasText = "Default Ledger" })).ToHaveCountAsync(1);
+        await Expect(Page.BudgetNav().GetByRole(AriaRole.Button).Filter(new() { HasText = "Default Budget" })).ToHaveCountAsync(1);
     }
 
     [Fact]
-    public async Task Register_WhenFileHasNoLedgers_ShouldOpenNewLedger()
+    public async Task Register_WhenFileHasNoBudgets_ShouldOpenNewBudget()
     {
         // Arrange
         await Page.RegisterUserAsync();
@@ -96,7 +96,7 @@ public class ImportDataTests(BrowserFixture browser) : PageTest(browser)
         await RegisterWithFileAsync(File(exported.ToJsonString()));
 
         // Assert
-        await Page.WaitForURLAsync("**/new-ledger");
+        await Page.WaitForURLAsync("**/new-budget");
     }
 
     [Fact]
@@ -112,8 +112,8 @@ public class ImportDataTests(BrowserFixture browser) : PageTest(browser)
         await RegisterWithFileAsync(File(exported.ToJsonString()));
 
         // Assert
-        await Page.WaitForURLAsync("**/new-ledger");
-        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Utwórz swoją księgę" })).ToBeVisibleAsync();
+        await Page.WaitForURLAsync("**/new-budget");
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Utwórz swój budżet" })).ToBeVisibleAsync();
         await Page.GetByRole(AriaRole.Button, new() { Name = "Dalej" }).ClickAsync();
         await Page.GetByRole(AriaRole.Button, new() { Name = "Dalej" }).ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Dodaj swoje konta" })).ToBeVisibleAsync();

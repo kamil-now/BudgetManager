@@ -25,8 +25,8 @@ import {
 } from '../shared/allocation-split/allocation-split';
 import { calendarDate, toIso, today } from '../shared/date';
 import { httpErrorMessage } from '../shared/http-error';
-import { LedgerService } from '../shared/ledger';
-import { LedgerStore } from '../shared/ledger-store';
+import { BudgetService } from '../shared/budget';
+import { BudgetStore } from '../shared/budget-store';
 import { Modal } from '../shared/modal';
 import { formatMoney, hasAtMostTwoDecimals, sortCurrencies } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
@@ -44,10 +44,10 @@ const autoPrefill: SplitPrefill = { mode: 'auto' };
 })
 export class AllocateFunds {
   private readonly api = inject(AllocationApi);
-  private readonly ledgers = inject(LedgerService);
+  private readonly budgets = inject(BudgetService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly prefs = inject(PreferencesService);
-  protected readonly store = inject(LedgerStore);
+  protected readonly store = inject(BudgetStore);
 
   readonly dialog = input<DialogOf<'allocate'> | null>(null);
   readonly closed = output<void>();
@@ -98,11 +98,11 @@ export class AllocateFunds {
     if (this.submitting()) return;
     if (this.loading()) return this.error.set(translate('txd.allocationsLoading'));
     if (this.loadError()) return this.error.set(this.loadError());
-    const id = this.ledgers.currentLedgerId();
+    const id = this.budgets.currentBudgetId();
     const currency = this.currency();
     const amount = this.amount();
     const edited = this.editing();
-    if (!id) return this.error.set(translate('allocate.chooseLedger'));
+    if (!id) return this.error.set(translate('allocate.chooseBudget'));
     const split: SplitResult = this.split()?.build() ?? {};
     if (split.error) return this.error.set(split.error);
     if (!split.steps) return this.error.set(translate('allocate.chooseSplit'));
@@ -129,7 +129,7 @@ export class AllocateFunds {
       .subscribe({
         next: () => {
           this.submitting.set(false);
-          this.ledgers.requestReload();
+          this.budgets.requestReload();
           this.saved.emit();
         },
         error: (response: HttpErrorResponse) => {
@@ -161,11 +161,11 @@ export class AllocateFunds {
   }
 
   private loadSteps(allocationId: string): void {
-    const ledgerId = this.ledgers.currentLedgerId();
-    if (!ledgerId) return;
+    const budgetId = this.budgets.currentBudgetId();
+    if (!budgetId) return;
     this.loading.set(true);
     this.detailRequest = this.api
-      .getAllocation(ledgerId, allocationId)
+      .getAllocation(budgetId, allocationId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (detail) => {

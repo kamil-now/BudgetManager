@@ -59,27 +59,6 @@ public static class ValidationExtensions
         return funds;
     }
 
-    public static IReadOnlyList<UpdateFundDTO> EnsureValidFunds(this IEnumerable<UpdateFundDTO>? funds)
-    {
-        var array = funds?.ToArray() ?? [];
-        if (array.Length == 0)
-        {
-            throw new ValidationException("Funds cannot be empty.");
-        }
-        if (array.Any(x => x == null))
-        {
-            throw new ValidationException("Fund cannot be empty.");
-        }
-
-        foreach (var fund in array)
-        {
-            fund.Id?.EnsureNotEmpty("Fund");
-            fund.Name.EnsureNotEmpty("Fund name").EnsureNotLongerThan(Constants.MaxNameLength, "Fund name");
-        }
-
-        return array;
-    }
-
     public static IEnumerable<InitialFundAmountDTO> EnsureValidInitialFundAmounts(this IEnumerable<InitialFundAmountDTO>? amounts)
     {
         var array = amounts?.ToArray() ?? [];
@@ -91,7 +70,7 @@ public static class ValidationExtensions
                 throw new ValidationException("Initial allocation cannot be empty.");
             }
 
-            var name = $"Initial allocation to {allocation.BudgetName} / {allocation.FundName}";
+            var name = $"Initial allocation to {allocation.FundName}";
             if (allocation.Value == null)
             {
                 throw new ValidationException($"{name} value cannot be empty.");

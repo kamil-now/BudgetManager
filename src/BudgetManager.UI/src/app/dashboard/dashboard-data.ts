@@ -12,7 +12,7 @@ import {
   TransferCopy,
   TransferRef,
 } from '../shared/feed-models';
-import { AccountTransactionDTO, LedgerDTO, Money } from '../shared/models';
+import { AccountTransactionDTO, BudgetDTO, Money } from '../shared/models';
 import {
   MoneyLine,
   compareCurrencies,
@@ -64,17 +64,14 @@ export function metricsFor(width: number): RowMetrics {
 
 export type Scope =
   | { kind: 'account'; id: string; name: string }
-  | { kind: 'budget'; id: string; name: string }
-  | { kind: 'fund'; id: string; name: string; budgetName: string };
+  | { kind: 'fund'; id: string; name: string };
 
 export function scopeLabel(scope: Scope): string {
   switch (scope.kind) {
     case 'account':
       return translate('scope.account', { name: scope.name });
-    case 'budget':
-      return translate('scope.budget', { name: scope.name });
     case 'fund':
-      return translate('scope.fund', { budget: scope.budgetName, name: scope.name });
+      return translate('scope.fund', { name: scope.name });
   }
 }
 
@@ -107,7 +104,6 @@ export function feedFilters({ range, type, search, scope }: FeedQueryInput): Fee
   const text = search.trim();
   if (text) filters.search = text;
   if (scope?.kind === 'account') filters.accountId = scope.id;
-  if (scope?.kind === 'budget') filters.budgetId = scope.id;
   if (scope?.kind === 'fund') filters.fundId = scope.id;
   return filters;
 }
@@ -217,8 +213,8 @@ export function feedRow(item: FeedItemDTO, archivedIds: ReadonlySet<string> = ne
   };
 }
 
-function budgetNames(lines: readonly FeedFundTransactionDTO[]): string {
-  return [...new Set(lines.map((a) => a.budgetName))].join(', ');
+function fundNames(lines: readonly FeedFundTransactionDTO[]): string {
+  return [...new Set(lines.map((a) => a.fundName))].join(', ');
 }
 
 function metaOf(item: FeedItemDTO, kind: TxKind): string {
@@ -230,9 +226,9 @@ function metaOf(item: FeedItemDTO, kind: TxKind): string {
   const join = (...parts: string[]) => parts.filter(Boolean).join(' · ');
   switch (kind) {
     case 'income':
-      return join(budgetNames(item.fundTransactions), account);
+      return join(fundNames(item.fundTransactions), account);
     case 'expense':
-      return join(item.fundName ? `${item.budgetName ?? ''} / ${item.fundName}` : '', account);
+      return join(item.fundName ?? '', account);
     case 'transfer':
       return target ? `${account} → ${target}` : account;
     case 'exchange': {
@@ -241,12 +237,8 @@ function metaOf(item: FeedItemDTO, kind: TxKind): string {
         : '';
       return join(target ? `${account} → ${target}` : account, received);
     }
-    case 'allocation': {
-      const lines = item.fundTransactions;
-      if (lines.length === 1) return `${lines[0].budgetName} / ${lines[0].fundName}`;
-      if (lines.length > 1) return budgetNames(lines);
-      return item.budgetName && item.fundName ? `${item.budgetName} / ${item.fundName}` : '';
-    }
+    case 'allocation':
+      return fundNames(item.fundTransactions);
   }
 }
 
@@ -359,7 +351,6 @@ export interface FundTransactionRow {
   fundTransaction: FeedFundTransactionDTO;
   symbol: string;
   title: string;
-  meta: string;
   amountNumber: string;
   currency: string;
 }
@@ -449,7 +440,6 @@ export function displayRows(
           fundTransaction,
           symbol: kindInfo.allocation.symbol,
           title: fundTransaction.fundName,
-          meta: fundTransaction.budgetName,
           amountNumber: formatAmount(fundTransaction.value.amount),
           currency: fundTransaction.value.currency,
         });
@@ -543,11 +533,11 @@ export interface CurrencyTotal {
   unallocated: number;
 }
 
-export function currencyTotals(ledger: LedgerDTO): CurrencyTotal[] {
-  const balances = [ledger.balance, ...ledger.budgets.map((b) => b.balance)];
+export function currencyTotals(budget: BudgetDTO): CurrencyTotal[] {
+  const balances = [budget.balance, ...budget.funds.map((f) => f.balance)];
   return sortCurrencies(balances.flatMap((b) => Object.keys(b ?? {}))).map((currency) => {
-    const total = toCents(ledger.balance?.[currency]);
-    const inFunds = ledger.budgets.reduce((sum, b) => sum + toCents(b.balance?.[currency]), 0);
+    const total = toCents(budget.balance?.[currency]);
+    const inFunds = budget.funds.reduce((sum, f) => sum + toCents(f.balance?.[currency]), 0);
     return {
       currency,
       total: total / 100,

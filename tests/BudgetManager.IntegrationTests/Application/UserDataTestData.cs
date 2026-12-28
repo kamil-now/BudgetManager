@@ -23,12 +23,12 @@ public static class UserDataTestData
               "language": "en",
               "dashboard": {
                 "columns": [
-                  { "width": 25, "panels": [{ "name": "accounts", "height": 40 }, { "name": "budgets", "height": 60 }] },
+                  { "width": 25, "panels": [{ "name": "accounts", "height": 40 }, { "name": "funds", "height": 60 }] },
                   { "width": 75, "panels": [{ "name": "transactions", "height": 100 }] }
                 ]
               }
             },
-            "ledgers": [
+            "budgets": [
               {
                 "name": "Home",
                 "accounts": [
@@ -82,18 +82,10 @@ public static class UserDataTestData
                   { "id": 3, "name": "Wallet", "archived": false, "initialBalance": null, "incomes": [], "expenses": [] },
                   { "id": 4, "name": "Wallet", "archived": true, "initialBalance": null, "incomes": [], "expenses": [] }
                 ],
-                "budgets": [
-                  {
-                    "name": "Household",
-                    "funds": [
-                      { "id": 1, "name": "Food", "archived": false },
-                      { "id": 2, "name": "Rent", "archived": false }
-                    ]
-                  },
-                  {
-                    "name": "Plans",
-                    "funds": [{ "id": 3, "name": "Savings", "archived": false }]
-                  }
+                "funds": [
+                  { "id": 1, "name": "Food", "archived": false },
+                  { "id": 2, "name": "Rent", "archived": false },
+                  { "id": 3, "name": "Savings", "archived": false }
                 ],
                 "transfers": [
                   { "from": 1, "to": 3, "amount": 200.00, "currency": "EUR", "date": "2026-11-06T00:00:00+00:00", "title": "Cash", "createdAt": "2026-11-06T12:00:00+00:00" }

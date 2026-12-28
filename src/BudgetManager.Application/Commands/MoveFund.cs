@@ -4,9 +4,9 @@ using BudgetManager.Domain.Entities;
 
 namespace BudgetManager.Application.Commands;
 
-public record MoveFundCommand(Guid Id, Guid BudgetId, int Sequence) : IRequest, IRequiresAccess
+public record MoveFundCommand(Guid Id, int Sequence) : IRequest, IRequiresAccess
 {
-    IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Fund>(Id), Resource.Of<Budget>(BudgetId)];
+    IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Fund>(Id)];
 }
 
 public sealed class MoveFundHandler(IRepository repository) : IRequestHandler<MoveFundCommand>

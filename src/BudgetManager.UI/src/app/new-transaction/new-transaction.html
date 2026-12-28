@@ -122,15 +122,8 @@
           <div class="input">
             <select id="tx-fund" name="fund" [(ngModel)]="fundId">
               <option value="" disabled>{{ 'split.chooseFund' | t }}</option>
-              @for (b of store.budgets(); track b.id) {
-                @let funds = pickable(b.funds);
-                @if (funds.length > 0) {
-                  <optgroup [label]="b.name">
-                    @for (f of funds; track f.id) {
-                      <option [value]="f.id">{{ f.name }}</option>
-                    }
-                  </optgroup>
-                }
+              @for (f of pickable(store.funds()); track f.id) {
+                <option [value]="f.id">{{ f.name }}</option>
               }
             </select>
           </div>
@@ -142,7 +135,7 @@
       <!-- Hidden, not removed, for an expense: switching back keeps the split. -->
       <div class="alloc" [hidden]="kind() !== 'income'">
         <app-allocation-split
-          [budgets]="store.budgets()"
+          [funds]="store.funds()"
           [amount]="amount()"
           [currency]="currency()"
           [allowNone]="true"

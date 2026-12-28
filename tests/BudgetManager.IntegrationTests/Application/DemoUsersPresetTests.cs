@@ -35,7 +35,7 @@ public class DemoUsersPresetTests(ITestOutputHelper testOutputHelper, Applicatio
         result.Users.Count().ShouldBe(preset.Users.Count());
         foreach (var user in result.Users)
         {
-            var accounts = user.Ledgers.SelectMany(x => x.Accounts).ToArray();
+            var accounts = user.Budgets.SelectMany(x => x.Accounts).ToArray();
             var daysSinceNewest = (now.Date - accounts.SelectMany(x => x.Transactions).Where(x => !x.IsInitial).Max(x => x.Date).Date).Days;
             var accountsBelowZero = accounts.Where(x => x.Transactions.Sum(t => t.Value.Amount) < 0).Select(x => x.Name);
 

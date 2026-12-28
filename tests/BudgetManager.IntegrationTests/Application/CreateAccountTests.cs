@@ -11,31 +11,31 @@ namespace BudgetManager.IntegrationTests.Application;
 public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task CreateAccount_WhenLedgerBelongsToAnotherUser_ShouldThrowAuthorizationException()
+    public async Task CreateAccount_WhenBudgetBelongsToAnotherUser_ShouldThrowAuthorizationException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
+        var budget = await SeedBudgetAsync();
 
         await MockAuthenticatedUserAsync();
-        var command = new CreateAccountCommand(ledger.Id, new(0, "PLN"), "Test Account");
+        var command = new CreateAccountCommand(budget.Id, new(0, "PLN"), "Test Account");
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(command));
     }
 
     [Fact]
-    public async Task CreateAccount_WhenLedgerHasAccounts_ShouldListItFirst()
+    public async Task CreateAccount_WhenBudgetHasAccounts_ShouldListItFirst()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
+        var budget = await SeedBudgetAsync();
 
         // Act
-        await Mediator.Send(new CreateAccountCommand(ledger.Id, new(0, "EUR"), "Zeta"));
+        await Mediator.Send(new CreateAccountCommand(budget.Id, new(0, "EUR"), "Zeta"));
 
         // Assert
-        (await Mediator.Send(new GetLedgerQuery(ledger.Id))).Accounts.Select(x => x.Name).ShouldBe(["Zeta", "Cash"]);
+        (await Mediator.Send(new GetBudgetQuery(budget.Id))).Accounts.Select(x => x.Name).ShouldBe(["Zeta", "Cash"]);
     }
 
     [Fact]
@@ -43,9 +43,9 @@ public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
+        var budget = await SeedBudgetAsync();
 
-        var command = new CreateAccountCommand(ledger.Id, new(123.456m, "PLN"), "Test Account");
+        var command = new CreateAccountCommand(budget.Id, new(123.456m, "PLN"), "Test Account");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
@@ -57,9 +57,9 @@ public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
+        var budget = await SeedBudgetAsync();
 
-        var command = new CreateAccountCommand(ledger.Id, new(123, "PLN"), "Test Account");
+        var command = new CreateAccountCommand(budget.Id, new(123, "PLN"), "Test Account");
 
         // Act
         var accountId = await Mediator.Send(command);
@@ -68,7 +68,7 @@ public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
         var account = await DbContext.Accounts.AsNoTracking().Include(x => x.Transactions).SingleAsync(x => x.Id == accountId);
         account.ShouldSatisfyAllConditions(
             x => x.Name.ShouldBe(command.Name),
-            x => x.LedgerId.ShouldBe(ledger.Id),
+            x => x.BudgetId.ShouldBe(budget.Id),
             x => x.Transactions.ShouldHaveSingleItem().Value.ShouldBe(command.InitialBalance));
     }
 }

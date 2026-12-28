@@ -5,12 +5,12 @@ namespace BudgetManager.Domain.Entities;
 
 public class Fund : SequencedEntity, IAccessControlled<Fund>
 {
-    public Guid BudgetId { get; internal set; }
+    public required Guid BudgetId { get; init; }
     public string Name { get; internal set; } = null!;
 
     public bool IsArchived { get; internal set; }
 
-    public Budget Budget { get; internal set; } = null!;
+    public Budget Budget { get; private set; } = null!;
 
     public virtual ICollection<FundTransaction> Transactions { get; private set; } = [];
 
@@ -20,7 +20,9 @@ public class Fund : SequencedEntity, IAccessControlled<Fund>
 
     public virtual ICollection<AccountTransaction> Expenses { get; private set; } = [];
 
-    public static Expression<Func<Fund, Guid>> OwnerSelector => x => x.Budget.Ledger.OwnerId;
+    public static Expression<Func<Fund, Guid>> OwnerSelector => x => x.Budget.OwnerId;
+
+    internal static Fund Create(Guid budgetId, string name, int sequence) => new() { BudgetId = budgetId, Name = name, Sequence = sequence };
 
     internal void EnsureNotArchived()
     {

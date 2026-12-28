@@ -56,7 +56,7 @@ public class RefactorAllocationsAndTransfersMigrationTests
         // Assert
         var allocation = await QueryAsync(
             connectionString,
-            """SELECT "LedgerId", "Currency", "IsInitial", "Title", "Date", "CreatedAt" FROM "Allocations" WHERE "IncomeId" = @income""",
+            """SELECT "BudgetId", "Currency", "IsInitial", "Title", "Date", "CreatedAt" FROM "Allocations" WHERE "IncomeId" = @income""",
             ("income", SalaryTransactionId));
         var row = allocation.ShouldHaveSingleItem();
         ((Guid)row[0], (string)row[1], (bool)row[2], row[3], new DateTimeOffset((DateTime)row[4]), new DateTimeOffset((DateTime)row[5]))

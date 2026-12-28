@@ -19,10 +19,10 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
-        var rent = FundId(ledger, "Rent");
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var accountId = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
+        var rent = FundId(budget, "Rent");
         var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(food, 100));
 
         // Act
@@ -34,7 +34,7 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
             .AsNoTracking()
             .Include(x => x.Steps.OrderBy(s => s.Sequence))
             .Include(x => x.Transactions)
-            .SingleAsync(x => x.LedgerId == ledger.Id);
+            .SingleAsync(x => x.BudgetId == budget.Id);
         allocation.ShouldSatisfyAllConditions(
             x => x.IncomeId.ShouldBe(id),
             x => x.Currency.ShouldBe("USD"),
@@ -50,9 +50,9 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(ledger, "Food"), 100));
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(budget, "Food"), 100));
 
         // Act
         await Mediator.Send(new UpdateIncomeCommand(id, accountId, new(100, "EUR"), Date, "Bonus", []));
@@ -66,9 +66,9 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(ledger, "Food"), 100));
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(budget, "Food"), 100));
 
         // Act
         await Mediator.Send(new UpdateIncomeCommand(id, accountId, new(120, "EUR"), Date, "Bonus", null));
@@ -86,9 +86,9 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(ledger, "Food"), 100));
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(budget, "Food"), 100));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
@@ -101,9 +101,9 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var otherAccountId = await SeedAccountAsync(ledger.Id);
-        var id = await SeedIncomeAsync(ledger.Accounts.Single().Id, amounts: new FundAmount(FundId(ledger, "Food"), 100));
+        var budget = await SeedBudgetAsync("Food");
+        var otherAccountId = await SeedAccountAsync(budget.Id);
+        var id = await SeedIncomeAsync(budget.Accounts.Single().Id, amounts: new FundAmount(FundId(budget, "Food"), 100));
 
         // Act
         await Mediator.Send(new UpdateIncomeCommand(id, otherAccountId, new(100, "EUR"), Date, "Salary", []));
@@ -117,8 +117,8 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
         var initialBalance = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.AccountId == accountId);
         var command = new UpdateIncomeCommand(initialBalance.Id, accountId, new(70, "EUR"), initialBalance.Date, "Initial balance", []);
 
@@ -132,9 +132,9 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(ledger, "Food"), 100));
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(budget, "Food"), 100));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() =>
@@ -147,9 +147,9 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var target = await SeedAccountAsync(ledger.Id);
-        var transferId = await Mediator.Send(new CreateAccountTransferCommand(ledger.Accounts.Single().Id, target, new(100, "EUR"), Date, null));
+        var budget = await SeedBudgetAsync();
+        var target = await SeedAccountAsync(budget.Id);
+        var transferId = await Mediator.Send(new CreateAccountTransferCommand(budget.Accounts.Single().Id, target, new(100, "EUR"), Date, null));
         var transfer = await DbContext.AccountTransfers.AsNoTracking().SingleAsync(x => x.Id == transferId);
 
         // Act & Assert
@@ -163,15 +163,15 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var otherUsersLedger = await SeedLedgerAsync("Food");
-        var id = await SeedIncomeAsync(otherUsersLedger.Accounts.Single().Id, amounts: new FundAmount(FundId(otherUsersLedger, "Food"), 100));
+        var otherUsersBudget = await SeedBudgetAsync("Food");
+        var id = await SeedIncomeAsync(otherUsersBudget.Accounts.Single().Id, amounts: new FundAmount(FundId(otherUsersBudget, "Food"), 100));
 
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
+        var budget = await SeedBudgetAsync();
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() =>
-            Mediator.Send(new UpdateIncomeCommand(id, ledger.Accounts.Single().Id, new(100, "EUR"), Date, "Salary", [])));
+            Mediator.Send(new UpdateIncomeCommand(id, budget.Accounts.Single().Id, new(100, "EUR"), Date, "Salary", [])));
     }
 
     [Fact]
@@ -179,10 +179,10 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var otherAccountId = await SeedAccountAsync(ledger.Id);
-        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(ledger, "Food"), 100));
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var otherAccountId = await SeedAccountAsync(budget.Id);
+        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(budget, "Food"), 100));
         await Mediator.Send(new UpdateAccountCommand(accountId, "Archived", IsArchived: true));
 
         // Act & Assert
@@ -196,10 +196,10 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(ledger, "Food"), 100));
-        await ArchiveFundAsync(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(budget, "Food"), 100));
+        await ArchiveFundAsync(budget, "Food");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
@@ -212,10 +212,10 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(ledger, "Food"), 100));
-        await ArchiveFundAsync(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(FundId(budget, "Food"), 100));
+        await ArchiveFundAsync(budget, "Food");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
@@ -228,10 +228,10 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var id = await SeedExpenseAsync(accountId, FundId(ledger, "Food"), 40);
-        await ArchiveFundAsync(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var id = await SeedExpenseAsync(accountId, FundId(budget, "Food"), 40);
+        await ArchiveFundAsync(budget, "Food");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>

@@ -2,12 +2,12 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { LedgerService } from '../shared/ledger';
+import { BudgetService } from '../shared/budget';
 import { AuthService } from './auth';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
-  const ledgers = inject(LedgerService);
+  const budgets = inject(BudgetService);
   const router = inject(Router);
   return next(req).pipe(
     catchError((error: unknown) => {
@@ -22,7 +22,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         !req.url.includes('/api/auth/')
       ) {
         auth.clear();
-        ledgers.clearCurrentLedger();
+        budgets.clearCurrentBudget();
         router.navigateByUrl('/');
       }
       return throwError(() => error);

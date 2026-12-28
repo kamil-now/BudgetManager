@@ -50,12 +50,12 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var target = await SeedAccountAsync(ledger.Id, isArchived: true);
+        var budget = await SeedBudgetAsync();
+        var target = await SeedAccountAsync(budget.Id, isArchived: true);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
-            Mediator.Send(new CreateAccountTransferCommand(ledger.Accounts.Single().Id, target, new(100, "PLN"), Date, null)));
+            Mediator.Send(new CreateAccountTransferCommand(budget.Accounts.Single().Id, target, new(100, "PLN"), Date, null)));
         ex.Message.ShouldBe("This operation is not allowed on an archived account.");
     }
 
@@ -64,27 +64,27 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var source = await SeedAccountAsync(ledger.Id, isArchived: true);
+        var budget = await SeedBudgetAsync();
+        var source = await SeedAccountAsync(budget.Id, isArchived: true);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
-            Mediator.Send(new CreateAccountTransferCommand(source, ledger.Accounts.Single().Id, new(100, "PLN"), Date, null)));
+            Mediator.Send(new CreateAccountTransferCommand(source, budget.Accounts.Single().Id, new(100, "PLN"), Date, null)));
         ex.Message.ShouldBe("This operation is not allowed on an archived account.");
     }
 
     [Fact]
-    public async Task CreateAccountTransfer_WhenTargetIsInAnotherLedger_ShouldThrowDomainException()
+    public async Task CreateAccountTransfer_WhenTargetIsInAnotherBudget_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var sourceLedger = await SeedLedgerAsync();
-        var targetLedger = await SeedLedgerAsync();
+        var sourceBudget = await SeedBudgetAsync();
+        var targetBudget = await SeedBudgetAsync();
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
-            Mediator.Send(new CreateAccountTransferCommand(sourceLedger.Accounts.Single().Id, targetLedger.Accounts.Single().Id, new(100, "PLN"), Date, null)));
-        ex.Message.ShouldBe("Transfer target account must belong to the same ledger as the source account.");
+            Mediator.Send(new CreateAccountTransferCommand(sourceBudget.Accounts.Single().Id, targetBudget.Accounts.Single().Id, new(100, "PLN"), Date, null)));
+        ex.Message.ShouldBe("Transfer target account must belong to the same budget as the source account.");
     }
 
     [Fact]
@@ -122,8 +122,8 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var account = await SeedAccountAsync(ledger.Id, isArchived: true);
+        var budget = await SeedBudgetAsync();
+        var account = await SeedAccountAsync(budget.Id, isArchived: true);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
@@ -190,10 +190,10 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var source = ledger.Accounts.Single().Id;
-        var target = await SeedAccountAsync(ledger.Id);
-        var replacement = await SeedAccountAsync(ledger.Id);
+        var budget = await SeedBudgetAsync();
+        var source = budget.Accounts.Single().Id;
+        var target = await SeedAccountAsync(budget.Id);
+        var replacement = await SeedAccountAsync(budget.Id);
         var id = await Mediator.Send(new CreateAccountTransferCommand(source, target, new(100, "PLN"), Date, null));
         await Mediator.Send(new UpdateAccountCommand(sourceIsArchived ? source : target, "Archived", IsArchived: true));
         var command = sourceIsArchived
@@ -227,10 +227,10 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var source = ledger.Accounts.Single().Id;
-        var target = await SeedAccountAsync(ledger.Id);
-        var replacement = await SeedAccountAsync(ledger.Id);
+        var budget = await SeedBudgetAsync();
+        var source = budget.Accounts.Single().Id;
+        var target = await SeedAccountAsync(budget.Id);
+        var replacement = await SeedAccountAsync(budget.Id);
         var id = await Mediator.Send(new CreateCurrencyExchangeCommand(source, target, new(90, "EUR"), new(100, "USD"), Date, null));
         await Mediator.Send(new UpdateAccountCommand(target, "Archived", IsArchived: true));
 
@@ -241,34 +241,34 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
     }
 
     [Fact]
-    public async Task UpdateCurrencyExchange_WhenTargetIsInAnotherLedger_ShouldThrowDomainException()
+    public async Task UpdateCurrencyExchange_WhenTargetIsInAnotherBudget_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var otherLedger = await SeedLedgerAsync();
-        var account = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync();
+        var otherBudget = await SeedBudgetAsync();
+        var account = budget.Accounts.Single().Id;
         var id = await Mediator.Send(new CreateCurrencyExchangeCommand(account, null, new(90, "EUR"), new(100, "USD"), Date, null));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
-            Mediator.Send(new UpdateCurrencyExchangeCommand(id, account, otherLedger.Accounts.Single().Id, new(90, "EUR"), new(100, "USD"), Date, null)));
-        ex.Message.ShouldBe("Transfer target account must belong to the same ledger as the source account.");
+            Mediator.Send(new UpdateCurrencyExchangeCommand(id, account, otherBudget.Accounts.Single().Id, new(90, "EUR"), new(100, "USD"), Date, null)));
+        ex.Message.ShouldBe("Transfer target account must belong to the same budget as the source account.");
     }
 
     [Fact]
-    public async Task UpdateAccountTransfer_WhenBothAccountsAreInAnotherLedger_ShouldThrowDomainException_And_KeepTheTransfer()
+    public async Task UpdateAccountTransfer_WhenBothAccountsAreInAnotherBudget_ShouldThrowDomainException_And_KeepTheTransfer()
     {
         // Arrange
         var (source, target) = await SeedAccountsAsync();
-        var otherLedger = await SeedLedgerAsync();
-        var otherTarget = await SeedAccountAsync(otherLedger.Id);
+        var otherBudget = await SeedBudgetAsync();
+        var otherTarget = await SeedAccountAsync(otherBudget.Id);
         var id = await Mediator.Send(new CreateAccountTransferCommand(source, target, new(100, "PLN"), Date, null));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
-            Mediator.Send(new UpdateAccountTransferCommand(id, otherLedger.Accounts.Single().Id, otherTarget, new(40, "PLN"), Date, null)));
-        ex.Message.ShouldBe("Transfer accounts must belong to the same ledger as the current accounts.");
+            Mediator.Send(new UpdateAccountTransferCommand(id, otherBudget.Accounts.Single().Id, otherTarget, new(40, "PLN"), Date, null)));
+        ex.Message.ShouldBe("Transfer accounts must belong to the same budget as the current accounts.");
         var transfer = await GetTransferAsync(id);
         transfer.ShouldSatisfyAllConditions(
             x => x.Expense.AccountId.ShouldBe(source),
@@ -280,8 +280,8 @@ public class AccountTransferTests(ITestOutputHelper testOutputHelper, Applicatio
     private async Task<(Guid Source, Guid Target)> SeedAccountsAsync()
     {
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        return (ledger.Accounts.Single().Id, await SeedAccountAsync(ledger.Id));
+        var budget = await SeedBudgetAsync();
+        return (budget.Accounts.Single().Id, await SeedAccountAsync(budget.Id));
     }
 
     private Task<AccountTransfer> GetTransferAsync(Guid id)

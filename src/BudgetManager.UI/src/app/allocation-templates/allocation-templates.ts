@@ -6,9 +6,9 @@ import { translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { firstFundId } from '../shared/allocation-steps/allocation-steps';
 import { httpErrorMessage } from '../shared/http-error';
-import { LedgerService } from '../shared/ledger';
+import { BudgetService } from '../shared/budget';
 import { Modal } from '../shared/modal';
-import { AllocationTemplateDTO, BudgetDTO } from '../shared/models';
+import { AllocationTemplateDTO, FundDTO } from '../shared/models';
 import { formatAmount } from '../shared/money';
 import { TemplateExamples } from '../shared/template-examples';
 
@@ -21,11 +21,11 @@ type LoadState = 'loading' | 'ready' | 'error';
   styleUrl: './allocation-templates.scss',
 })
 export class AllocationTemplates {
-  private readonly ledgers = inject(LedgerService);
+  private readonly budgets = inject(BudgetService);
   private readonly examples = inject(TemplateExamples);
 
-  /** The ledger's budgets; null while the dialog is closed. */
-  readonly budgets = input<readonly BudgetDTO[] | null>(null);
+  /** The budget's funds; null while the dialog is closed. */
+  readonly funds = input<readonly FundDTO[] | null>(null);
   readonly closed = output<void>();
   readonly saved = output<void>();
 
@@ -42,18 +42,18 @@ export class AllocationTemplates {
 
   constructor() {
     effect(() => {
-      const budgets = this.budgets();
-      untracked(() => this.reset(budgets));
+      const funds = this.funds();
+      untracked(() => this.reset(funds));
     });
     inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
   }
 
-  protected hasFunds(budgets: readonly BudgetDTO[]): boolean {
-    return firstFundId(budgets) !== '';
+  protected hasFunds(funds: readonly FundDTO[]): boolean {
+    return firstFundId(funds) !== '';
   }
 
-  protected add(budgets: readonly BudgetDTO[]): void {
-    if (this.hasFunds(budgets)) this.editing.set('new');
+  protected add(funds: readonly FundDTO[]): void {
+    if (this.hasFunds(funds)) this.editing.set('new');
   }
 
   protected askRemove(id: string): void {
@@ -62,11 +62,11 @@ export class AllocationTemplates {
   }
 
   protected remove(template: AllocationTemplateDTO): void {
-    const ledgerId = this.ledgers.currentLedgerId();
-    if (!ledgerId || this.removing()) return;
+    const budgetId = this.budgets.currentBudgetId();
+    if (!budgetId || this.removing()) return;
     this.removing.set(true);
     this.error.set('');
-    this.request = this.ledgers.deleteAllocationTemplate(ledgerId, template.id).subscribe({
+    this.request = this.budgets.deleteAllocationTemplate(budgetId, template.id).subscribe({
       next: () => {
         this.removing.set(false);
         this.confirmingId.set(null);
@@ -88,16 +88,16 @@ export class AllocationTemplates {
 
   protected onSaved(): void {
     this.editing.set(null);
-    this.ledgers.requestReload();
+    this.budgets.requestReload();
     this.load();
   }
 
   protected load(): void {
-    const ledgerId = this.ledgers.currentLedgerId();
-    if (!ledgerId) return;
+    const budgetId = this.budgets.currentBudgetId();
+    if (!budgetId) return;
     this.request?.unsubscribe();
     this.loadState.set('loading');
-    this.request = this.ledgers.getAllocationTemplates(ledgerId).subscribe({
+    this.request = this.budgets.getAllocationTemplates(budgetId).subscribe({
       next: (templates) => {
         this.templates.set(templates);
         this.loadState.set('ready');
@@ -107,7 +107,7 @@ export class AllocationTemplates {
         this.loadError.set(
           httpErrorMessage(response, {
             invalid: translate('templates.loadError'),
-            gone: translate('templates.ledgerGone'),
+            gone: translate('templates.budgetGone'),
             fallback: translate('templates.loadError'),
           }),
         );
@@ -115,13 +115,13 @@ export class AllocationTemplates {
     });
   }
 
-  private reset(budgets: readonly BudgetDTO[] | null): void {
+  private reset(funds: readonly FundDTO[] | null): void {
     this.request?.unsubscribe();
     this.removing.set(false);
     this.confirmingId.set(null);
     this.error.set('');
     this.editing.set(null);
     this.templates.set([]);
-    if (budgets) this.load();
+    if (funds) this.load();
   }
 }

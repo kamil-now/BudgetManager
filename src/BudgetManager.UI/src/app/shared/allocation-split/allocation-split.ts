@@ -25,8 +25,8 @@ import {
   stepsFrom,
   withRemainder,
 } from '../allocation-steps/allocation-steps';
-import { LedgerService } from '../ledger';
-import { AllocationTemplateDTO, BudgetDTO, archivedIdsOf } from '../models';
+import { BudgetService } from '../budget';
+import { AllocationTemplateDTO, FundDTO, archivedIdsOf } from '../models';
 import { formatMoney, hasAtMostTwoDecimals } from '../money';
 
 export type SplitMode = 'none' | 'steps';
@@ -60,10 +60,10 @@ const isPositive = (value: number | null): value is number =>
   styleUrl: './allocation-split.scss',
 })
 export class AllocationSplit {
-  private readonly ledgers = inject(LedgerService);
+  private readonly budgets = inject(BudgetService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly budgets = input<readonly BudgetDTO[]>([]);
+  readonly funds = input<readonly FundDTO[]>([]);
   readonly amount = input<number | null>(null);
   readonly currency = input('EUR');
   readonly allowNone = input(false);
@@ -104,7 +104,7 @@ export class AllocationSplit {
   protected readonly options = computed<TemplateOption[]>(() => {
     const currency = this.currency();
     const amount = this.amountReady() ? Math.round((this.amount() as number) * 100) : null;
-    const archivedIds = archivedIdsOf(this.budgets().flatMap((b) => b.funds));
+    const archivedIds = archivedIdsOf(this.funds());
     return (this.templates() ?? [])
       .filter((t) => t.steps.length > 0)
       .map((template) => {
@@ -126,8 +126,8 @@ export class AllocationSplit {
     () => this.options().find((o) => o.template.id === this.templateId())?.template,
   );
 
-  protected readonly funds = computed(() =>
-    stepFunds(this.budgets(), this.steps().map((s) => s.fundId)),
+  protected readonly stepChoices = computed(() =>
+    stepFunds(this.funds(), this.steps().map((s) => s.fundId)),
   );
 
   private readonly takesBack = computed(() => this._mode() === 'steps' && takesBack(this.steps()));
@@ -145,7 +145,7 @@ export class AllocationSplit {
 
   constructor() {
     effect(() => {
-      this.budgets();
+      this.funds();
       untracked(() => this.loadTemplates());
     });
     effect(() => {
@@ -190,14 +190,14 @@ export class AllocationSplit {
   }
 
   private firstStep(): StepDraft {
-    return newStep(firstFundId(this.budgets()), 'Remainder');
+    return newStep(firstFundId(this.funds()), 'Remainder');
   }
 
   private apply(prefill: SplitPrefill | null): void {
     this._touched.set(prefill?.touched ?? false);
     const steps = prefill?.steps ?? [];
     this.keepSteps = steps.length > 0;
-    this.steps.set(this.keepSteps ? withRemainder(stepsFrom(steps), firstFundId(this.budgets())) : []);
+    this.steps.set(this.keepSteps ? withRemainder(stepsFrom(steps), firstFundId(this.funds())) : []);
     const mode = prefill?.mode ?? (this.allowNone() ? 'none' : 'auto');
     this._mode.set(mode === 'auto' ? 'steps' : mode);
     this.pending = mode === 'auto' && this.templates() === null ? { ...prefill, mode } : null;
@@ -219,15 +219,15 @@ export class AllocationSplit {
 
   private loadTemplates(): void {
     this.templateRequest?.unsubscribe();
-    const ledgerId = this.ledgers.currentLedgerId();
-    if (!ledgerId) {
+    const budgetId = this.budgets.currentBudgetId();
+    if (!budgetId) {
       this.templates.set([]);
       this.afterTemplates();
       return;
     }
     this.templates.set(null);
-    this.templateRequest = this.ledgers
-      .getAllocationTemplates(ledgerId)
+    this.templateRequest = this.budgets
+      .getAllocationTemplates(budgetId)
       .pipe(
         catchError(() => of<AllocationTemplateDTO[]>([])),
         takeUntilDestroyed(this.destroyRef),

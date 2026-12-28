@@ -35,18 +35,8 @@
               (ngModelChange)="patch(step.key, { fundId: $event })"
             >
               <option value="" disabled>{{ 'split.chooseFund' | t }}</option>
-              @for (g of groups(); track g.label) {
-                @if (g.label !== null) {
-                  <optgroup [label]="g.label">
-                    @for (f of g.funds; track f.id) {
-                      <option [value]="f.id">{{ f.label }}</option>
-                    }
-                  </optgroup>
-                } @else {
-                  @for (f of g.funds; track f.id) {
-                    <option [value]="f.id">{{ f.label }}</option>
-                  }
-                }
+              @for (f of funds(); track f.id) {
+                <option [value]="f.id">{{ f.label }}</option>
               }
             </select>
           </div>

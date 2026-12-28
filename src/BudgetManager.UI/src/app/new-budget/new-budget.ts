@@ -1,218 +1,238 @@
-import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  Component,
-  DestroyRef,
-  ElementRef,
-  Injector,
-  afterNextRender,
-  computed,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-  untracked,
-  viewChild,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, ElementRef, computed, effect, inject, signal, viewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Observable } from 'rxjs';
-import { translate } from '../i18n/i18n';
+import { Router, RouterLink } from '@angular/router';
+import { SessionService } from '../auth/session';
+import { TranslationKey, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
-import { BudgetService, CreateBudgetCommand } from '../shared/budget';
+import { InitialFundAmount } from '../shared/allocation-models';
 import { httpErrorMessage } from '../shared/http-error';
-import { LedgerService } from '../shared/ledger';
-import { LedgerStore } from '../shared/ledger-store';
-import { Modal } from '../shared/modal';
-import { BudgetDTO, FundDTO } from '../shared/models';
-import { UiState } from '../shared/ui-state';
+import { BudgetService } from '../shared/budget';
+import { CreateBudgetCommand, BudgetDefaults } from '../shared/models';
+import { formatMoney, hasAtMostTwoDecimals } from '../shared/money';
+import { PreferencesService } from '../shared/preferences';
+import { AllocateStep } from './allocate-step';
+import {
+  AllocationPlan,
+  leftover,
+  planAllocations,
+  toInitialFundAmounts,
+} from './initial-allocation';
+
+type CreateBudgetBody = CreateBudgetCommand & { initialFundAmounts: InitialFundAmount[] };
+
+type Step = number;
 
 const maxNameLength = 100;
+const allocateStep = 4;
 
 interface FundForm {
-  /** Stable id so ngModel control names survive a fund being removed from the middle. */
-  id: number;
   name: string;
-  /** The saved fund this row edits; none for a fund added in the form. */
-  fundId?: string;
-  archived: boolean;
-  /** Archived when the form opened. */
-  wasArchived: boolean;
-  isUsed: boolean;
 }
 
-let fundSeq = 0;
+interface AccountForm {
+  name: string;
+  amount: number | null;
+  currency: string;
+}
 
-const newFund = (): FundForm => ({ id: ++fundSeq, name: '', archived: false, wasArchived: false, isUsed: false });
+const blankFund = (name = ''): FundForm => ({ name });
 
-const staysArchived = (fund: FundForm): boolean => fund.archived && fund.wasArchived;
-
-const existingFund = (fund: FundDTO): FundForm => ({
-  id: ++fundSeq,
-  name: fund.name,
-  fundId: fund.id,
-  archived: fund.isArchived,
-  wasArchived: fund.isArchived,
-  isUsed: fund.isUsed,
-});
+const stepLabels: readonly TranslationKey[] = [
+  'wizard.step.budget',
+  'wizard.step.funds',
+  'wizard.step.accounts',
+  'wizard.step.allocate',
+];
 
 @Component({
   selector: 'app-new-budget',
-  imports: [CdkDrag, CdkDragHandle, CdkDropList, FormsModule, Modal, TranslatePipe],
+  imports: [AllocateStep, FormsModule, RouterLink, TranslatePipe],
   templateUrl: './new-budget.html',
   styleUrl: './new-budget.scss',
 })
 export class NewBudget {
   private readonly budgets = inject(BudgetService);
-  private readonly ledgers = inject(LedgerService);
-  private readonly store = inject(LedgerStore);
-  private readonly injector = inject(Injector);
-  private readonly destroyRef = inject(DestroyRef);
-
-  readonly open = input(false);
-  /** The budget to edit; null creates a new one. */
-  readonly budget = input<BudgetDTO | null>(null);
-  readonly closed = output<void>();
-  readonly saved = output<void>();
-
-  private readonly fundsList = viewChild<ElementRef<HTMLElement>>('fundsList');
+  private readonly router = inject(Router);
+  private readonly prefs = inject(PreferencesService);
+  private readonly session = inject(SessionService);
+  protected readonly defaultCurrency = this.prefs.defaultCurrency();
 
   protected readonly maxNameLength = maxNameLength;
+  protected readonly currencyOptions = this.prefs.currencyOptions;
+  protected readonly stepLabels = stepLabels;
+  protected readonly formatMoney = formatMoney;
+
+  protected readonly step = signal<Step>(1);
+  protected readonly lastStep = computed(() => this.stepLabels.length);
   protected readonly submitting = signal(false);
   protected readonly error = signal('');
 
-  protected name = '';
-  protected readonly funds = signal<FundForm[]>([newFund()]);
-  /** Saved funds that a template step uses; the server refuses to remove them. */
-  private readonly usedFundIds = signal<ReadonlySet<string>>(new Set());
-  protected readonly showArchived = inject(UiState).persisted('budgets.showArchived', false);
-  /** Funds archived before the form opened are hidden unless shown; they are sent either way. */
-  protected readonly archivedCount = computed(() => this.funds().filter(staysArchived).length);
-  protected readonly active = computed(() => this.funds().filter((f) => !f.archived));
-  protected readonly shownFunds = computed(() =>
-    this.showArchived() ? this.funds() : this.funds().filter((f) => !staysArchived(f)),
-  );
-  protected readonly staysArchived = staysArchived;
+  protected readonly hasBudgets = computed(() => (this.budgets.budgetList()?.length ?? 0) > 0);
+
+  protected signOut(): void {
+    this.session.signOut();
+  }
+
+  protected readonly loading = signal(true);
+  protected readonly budgetName = signal('');
+  private nameEdited = false;
+
+  protected readonly funds = signal<FundForm[]>([blankFund()]);
+  protected readonly accounts = signal<AccountForm[]>([this.blankAccount()]);
+  private readonly balanceInputs = viewChildren<ElementRef<HTMLInputElement>>('balanceInput');
+  protected readonly plans = signal<AllocationPlan[]>([]);
 
   constructor() {
+    this.budgets.refreshBudgets();
+    this.budgets.getDefaults().subscribe({
+      next: (defaults) => this.applyDefaults(defaults),
+      error: () => this.loading.set(false),
+    });
     effect(() => {
-      if (this.open()) untracked(() => this.reset());
+      if (this.hasBudgets() && !this.nameEdited) this.budgetName.set('');
     });
   }
 
+  private applyDefaults(defaults: BudgetDefaults): void {
+    if (!this.hasBudgets()) this.budgetName.set(defaults.name);
+    if (defaults.funds.length > 0) {
+      this.funds.set(defaults.funds.map((name) => blankFund(name)));
+    }
+    if (defaults.accounts.length > 0) {
+      this.accounts.set(defaults.accounts.map((name) => this.blankAccount(name)));
+    }
+    this.loading.set(false);
+  }
+
+  private blankAccount(name = ''): AccountForm {
+    return { name, amount: null, currency: this.defaultCurrency };
+  }
+
+  protected setBudgetName(name: string): void {
+    this.nameEdited = true;
+    this.budgetName.set(name);
+  }
+
+  protected toggleTheme(): void {
+    this.prefs.cycleTheme();
+  }
+
+  protected goTo(step: Step): void {
+    this.error.set('');
+    if (step === allocateStep) {
+      this.plans.set(planAllocations(this.funds(), this.accounts(), this.plans()));
+    }
+    this.step.set(step);
+  }
+
+  protected back(): void {
+    this.goTo(Math.max(1, this.step() - 1));
+  }
+
+  protected next(): void {
+    const problem = this.validate(this.step());
+    if (problem) {
+      this.error.set(problem);
+      return;
+    }
+    if (this.step() >= this.lastStep()) {
+      this.submit();
+    } else {
+      this.goTo(this.step() + 1);
+    }
+  }
+
   protected addFund(): void {
-    const editing = this.budget() !== null;
-    this.funds.update((list) => (editing ? [newFund(), ...list] : [...list, newFund()]));
-    afterNextRender(() => this.focusFund(editing ? 0 : this.funds().length - 1), { injector: this.injector });
+    this.funds.update((list) => [...list, blankFund()]);
   }
 
-  /** Active funds come first in both `funds` and `shownFunds`, so a slot among them is the same index in each. */
-  protected readonly fundSlot = (index: number): boolean => index < this.active().length;
-
-  protected dropFund(event: CdkDragDrop<unknown>): void {
-    if (event.previousIndex === event.currentIndex) return;
-    const funds = [...this.funds()];
-    moveItemInArray(funds, event.previousIndex, event.currentIndex);
-    this.funds.set(funds);
+  protected removeFund(index: number): void {
+    this.funds.update((list) => list.filter((_, i) => i !== index));
   }
 
-  protected setArchived(fund: FundForm, archived: boolean): void {
-    fund.archived = archived;
-    if (staysArchived(fund)) fund.name = this.budget()!.funds.find((f) => f.id === fund.fundId)!.name;
-    const rest = this.funds().filter((f) => f !== fund);
-    this.funds.set(archived ? [...rest, fund] : [fund, ...rest]);
+  protected addAccount(): void {
+    this.accounts.update((list) => [...list, this.blankAccount()]);
   }
 
-  protected isUsed(fund: FundForm): boolean {
-    return fund.isUsed || (!!fund.fundId && this.usedFundIds().has(fund.fundId));
+  protected removeAccount(index: number): void {
+    this.accounts.update((list) => list.filter((_, i) => i !== index));
   }
 
-  protected removeFund(fund: FundForm): void {
-    this.funds.update((list) => list.filter((f) => f.id !== fund.id));
+  private validate(step: Step): string {
+    if (step === 1) {
+      return this.budgetName().trim() ? '' : translate('wizard.err.budgetName');
+    }
+    if (step === 2) {
+      const funds = this.funds();
+      if (funds.length === 0) return translate('wizard.err.addFund');
+      if (funds.some((f) => !f.name.trim())) return translate('error.fundName');
+      if (new Set(funds.map((f) => f.name.trim())).size !== funds.length) {
+        return translate('wizard.err.uniqueFunds');
+      }
+      return '';
+    }
+    if (step === 3) {
+      if (this.accounts().some((a) => !a.name.trim())) return translate('wizard.err.accountName');
+      if (this.balanceInputs().some((input) => input.nativeElement.validity.badInput)) {
+        return translate('account.invalidBalance');
+      }
+      if (this.accounts().some((a) => a.amount !== null && !hasAtMostTwoDecimals(a.amount))) {
+        return translate('wizard.err.accountBalance');
+      }
+      return '';
+    }
+    if (step !== allocateStep) return '';
+    for (const plan of this.plans()) {
+      if (plan.total <= 0) continue;
+      const amounts = Object.values(plan.amounts);
+      if (amounts.some((a) => a !== null && (a < 0 || !hasAtMostTwoDecimals(a)))) {
+        return translate('wizard.err.negative');
+      }
+      const left = leftover(plan.total, plan.amounts);
+      const currency = plan.currency;
+      if (left > 0) {
+        return translate('wizard.err.allocateAll', { currency, amount: formatMoney(left, currency) });
+      }
+      if (left < 0) {
+        return translate('wizard.err.tooMuch', { currency, amount: formatMoney(-left, currency) });
+      }
+    }
+    return '';
   }
 
-  protected submit(): void {
+  private buildCommand(): CreateBudgetBody {
+    return {
+      initialFundAmounts: toInitialFundAmounts(this.funds(), this.plans()),
+      name: this.budgetName().trim(),
+      funds: this.funds().map((f) => ({ name: f.name.trim() })),
+      accounts: this.accounts().map((a) => ({
+        name: a.name.trim(),
+        initialBalance: { amount: a.amount ?? 0, currency: a.currency },
+      })),
+    };
+  }
+
+  private submit(): void {
     if (this.submitting()) return;
-    const problem = this.validate();
-    if (problem) return this.error.set(problem);
-
     this.error.set('');
     this.submitting.set(true);
-    const editing = this.budget();
-    const request: Observable<unknown> = editing
-      ? this.budgets.updateBudget(editing.id, {
-        name: this.name.trim(),
-        funds: this.funds().map((f) => ({
-          id: f.fundId ?? null,
-          name: staysArchived(f) ? f.name : f.name.trim(),
-          isArchived: f.archived,
-        })),
-      })
-      : this.budgets.createBudget(this.buildCommand());
-    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.submitting.set(false);
-        this.ledgers.requestReload();
-        this.saved.emit();
+    this.budgets.createBudget(this.buildCommand()).subscribe({
+      next: (id) => {
+        this.budgets.setCurrentBudgetId(id);
+        this.budgets.refreshBudgets();
+        this.budgets.requestReload();
+        this.router.navigateByUrl('/dashboard');
       },
       error: (response: HttpErrorResponse) => {
         this.submitting.set(false);
         this.error.set(
           httpErrorMessage(response, {
             invalid: translate('error.invalidDetails'),
-            gone: translate(editing ? 'budget.gone' : 'error.ledgerGone'),
-            conflict: translate('budget.conflict'),
-            fallback: translate(editing ? 'budget.saveFallback' : 'budget.fallback'),
+            fallback: translate('wizard.err.fallback'),
           }),
         );
       },
     });
-  }
-
-  private validate(): string {
-    const names = this.funds().map((f) => f.name.trim());
-    const open = this.funds()
-      .filter((f) => !f.archived)
-      .map((f) => f.name.trim());
-    if (!this.budget() && !this.ledgers.currentLedgerId()) return translate('error.noLedger');
-    if (!this.name.trim()) return translate('budget.nameRequired');
-    if (this.store.budgets().some((b) => b.id !== this.budget()?.id && b.name === this.name.trim())) {
-      return translate('budget.conflict');
-    }
-    if (names.some((n) => !n)) return translate('error.fundName');
-    if (new Set(open).size !== open.length) return translate('wizard.err.uniqueFunds');
-    return '';
-  }
-
-  private buildCommand(): CreateBudgetCommand {
-    return {
-      ledgerId: this.ledgers.currentLedgerId()!,
-      name: this.name.trim(),
-      funds: this.funds().map((f) => ({ name: f.name.trim() })),
-    };
-  }
-
-  private reset(): void {
-    this.error.set('');
-    this.submitting.set(false);
-    const budget = this.budget();
-    this.name = budget?.name ?? '';
-    this.funds.set(budget?.funds.length ? budget.funds.map(existingFund) : [newFund()]);
-    this.usedFundIds.set(new Set());
-    const ledgerId = this.ledgers.currentLedgerId();
-    if (!budget || !ledgerId) return;
-    this.ledgers
-      .getAllocationTemplates(ledgerId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (templates) =>
-          this.usedFundIds.set(new Set(templates.flatMap((t) => t.steps.map((s) => s.fundId)))),
-        error: () => undefined,
-      });
-  }
-
-  private focusFund(index: number): void {
-    this.fundsList()?.nativeElement.querySelectorAll<HTMLElement>('.f-name input')[index]?.focus();
   }
 }

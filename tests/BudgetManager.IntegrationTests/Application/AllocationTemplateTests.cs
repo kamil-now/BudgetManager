@@ -10,41 +10,41 @@ using Xunit.Abstractions;
 namespace BudgetManager.IntegrationTests.Application;
 
 /// <summary>
-/// Create, update, delete and get of a ledger's allocation templates.
+/// Create, update, delete and get of a budget's allocation templates.
 /// </summary>
 public class AllocationTemplateTests(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task CreateAllocationTemplate_WhenStepsUseFundsOfSeveralBudgets_ShouldCreateTemplate()
+    public async Task CreateAllocationTemplate_WhenStepsUseSeveralFunds_ShouldCreateTemplate()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (ledger, food, flights) = await SeedTwoBudgetsAsync();
+        var (budget, food, flights) = await SeedFundsAsync();
 
         // Act
-        var id = await Mediator.Send(new CreateAllocationTemplateCommand(ledger.Id, "Salary", [
+        var id = await Mediator.Send(new CreateAllocationTemplateCommand(budget.Id, "Salary", [
             new(food, 0, AllocationStepType.Fixed, 500),
             new(flights, 1, AllocationStepType.Remainder)]));
 
         // Assert
-        var template = (await Mediator.Send(new GetAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
+        var template = (await Mediator.Send(new GetAllocationTemplatesQuery(budget.Id))).ShouldHaveSingleItem();
         template.Id.ShouldBe(id);
         template.Name.ShouldBe("Salary");
         template.MinimumAmount.ShouldBe(500);
     }
 
     [Fact]
-    public async Task GetAllocationTemplates_WhenLedgerHasTemplate_ShouldReturnTheFundOfEveryStep()
+    public async Task GetAllocationTemplates_WhenBudgetHasTemplate_ShouldReturnTheFundOfEveryStep()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (ledger, food, flights) = await SeedTwoBudgetsAsync();
-        await SeedTemplateAsync(ledger.Id, "Salary",
+        var (budget, food, flights) = await SeedFundsAsync();
+        await SeedTemplateAsync(budget.Id, "Salary",
             new AllocationStepDTO(food, 0, AllocationStepType.Fixed, 500),
             new AllocationStepDTO(flights, 1, AllocationStepType.Remainder));
 
         // Act
-        var template = (await Mediator.Send(new GetAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
+        var template = (await Mediator.Send(new GetAllocationTemplatesQuery(budget.Id))).ShouldHaveSingleItem();
 
         // Assert
         template.Steps.Select(x => (x.FundId, x.FundName, x.Sequence, x.Type, x.Value)).ShouldBe([
@@ -57,14 +57,14 @@ public class AllocationTemplateTests(ITestOutputHelper testOutputHelper, Applica
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        await ArchiveFundAsync(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        await ArchiveFundAsync(budget, "Food");
 
         // Act
-        await SeedTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(FundId(ledger, "Food"), 0, AllocationStepType.Remainder));
+        await SeedTemplateAsync(budget.Id, "Salary", new AllocationStepDTO(FundId(budget, "Food"), 0, AllocationStepType.Remainder));
 
         // Assert
-        (await Mediator.Send(new GetAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
+        (await Mediator.Send(new GetAllocationTemplatesQuery(budget.Id))).ShouldHaveSingleItem();
     }
 
     [Fact]
@@ -72,42 +72,42 @@ public class AllocationTemplateTests(ITestOutputHelper testOutputHelper, Applica
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (ledger, food, _) = await SeedTwoBudgetsAsync();
-        await SeedTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder));
+        var (budget, food, _) = await SeedFundsAsync();
+        await SeedTemplateAsync(budget.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
-            SeedTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder)));
-        ex.Message.ShouldBe("Allocation template with name Salary already exists in the ledger.");
+            SeedTemplateAsync(budget.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder)));
+        ex.Message.ShouldBe("Allocation template with name Salary already exists in the budget.");
     }
 
     [Fact]
-    public async Task CreateAllocationTemplate_WhenFundIsOfAnotherLedger_ShouldThrowDomainException()
+    public async Task CreateAllocationTemplate_WhenFundIsOfAnotherBudget_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (ledger, _, _) = await SeedTwoBudgetsAsync();
-        var otherLedger = await SeedLedgerAsync();
+        var (budget, _, _) = await SeedFundsAsync();
+        var otherBudget = await SeedBudgetAsync();
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => SeedTemplateAsync(
-            ledger.Id, "Salary", new AllocationStepDTO(FundId(otherLedger, "Food"), 0, AllocationStepType.Remainder)));
-        ex.Message.ShouldBe("Allocated funds must belong to a budget in the ledger.");
+            budget.Id, "Salary", new AllocationStepDTO(FundId(otherBudget, "Food"), 0, AllocationStepType.Remainder)));
+        ex.Message.ShouldBe("Allocated funds must belong to the budget.");
     }
 
     [Fact]
-    public async Task UpdateAllocationTemplate_WhenFundIsOfAnotherLedger_ShouldThrowDomainException()
+    public async Task UpdateAllocationTemplate_WhenFundIsOfAnotherBudget_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (ledger, food, _) = await SeedTwoBudgetsAsync();
-        var otherLedger = await SeedLedgerAsync();
-        var id = await SeedTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder));
+        var (budget, food, _) = await SeedFundsAsync();
+        var otherBudget = await SeedBudgetAsync();
+        var id = await SeedTemplateAsync(budget.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder));
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new UpdateAllocationTemplateCommand(
-            id, "Salary", [new(FundId(otherLedger, "Food"), 0, AllocationStepType.Remainder)])));
-        ex.Message.ShouldBe("Allocated funds must belong to a budget in the ledger.");
+            id, "Salary", [new(FundId(otherBudget, "Food"), 0, AllocationStepType.Remainder)])));
+        ex.Message.ShouldBe("Allocated funds must belong to the budget.");
     }
 
     [Fact]
@@ -115,25 +115,25 @@ public class AllocationTemplateTests(ITestOutputHelper testOutputHelper, Applica
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (ledger, _, _) = await SeedTwoBudgetsAsync();
+        var (budget, _, _) = await SeedFundsAsync();
 
         // Act & Assert
-        var ex = await Should.ThrowAsync<DomainException>(() => SeedTemplateAsync(ledger.Id, "Salary"));
+        var ex = await Should.ThrowAsync<DomainException>(() => SeedTemplateAsync(budget.Id, "Salary"));
         ex.Message.ShouldBe("Allocation steps cannot be empty.");
     }
 
     [Fact]
-    public async Task CreateAllocationTemplate_WhenLedgerBelongsToAnotherUser_ShouldThrowAuthorizationException()
+    public async Task CreateAllocationTemplate_WhenBudgetBelongsToAnotherUser_ShouldThrowAuthorizationException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (ledger, food, _) = await SeedTwoBudgetsAsync();
+        var (budget, food, _) = await SeedFundsAsync();
 
         await MockAuthenticatedUserAsync();
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() =>
-            SeedTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder)));
+            SeedTemplateAsync(budget.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder)));
     }
 
     [Fact]
@@ -141,15 +141,15 @@ public class AllocationTemplateTests(ITestOutputHelper testOutputHelper, Applica
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (ledger, food, flights) = await SeedTwoBudgetsAsync();
-        var id = await SeedTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder));
+        var (budget, food, flights) = await SeedFundsAsync();
+        var id = await SeedTemplateAsync(budget.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder));
 
         // Act
         await Mediator.Send(new UpdateAllocationTemplateCommand(id, "Bonus", [
             new(flights, 0, AllocationStepType.Remainder)]));
 
         // Assert
-        var template = (await Mediator.Send(new GetAllocationTemplatesQuery(ledger.Id))).ShouldHaveSingleItem();
+        var template = (await Mediator.Send(new GetAllocationTemplatesQuery(budget.Id))).ShouldHaveSingleItem();
         template.Name.ShouldBe("Bonus");
         template.Steps.ShouldHaveSingleItem().FundId.ShouldBe(flights);
     }
@@ -159,37 +159,35 @@ public class AllocationTemplateTests(ITestOutputHelper testOutputHelper, Applica
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (ledger, food, _) = await SeedTwoBudgetsAsync();
-        var id = await SeedTemplateAsync(ledger.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder));
+        var (budget, food, _) = await SeedFundsAsync();
+        var id = await SeedTemplateAsync(budget.Id, "Salary", new AllocationStepDTO(food, 0, AllocationStepType.Remainder));
 
         // Act
-        await Mediator.Send(new DeleteAllocationTemplateCommand(ledger.Id, id));
+        await Mediator.Send(new DeleteAllocationTemplateCommand(budget.Id, id));
 
         // Assert
-        (await Mediator.Send(new GetAllocationTemplatesQuery(ledger.Id))).ShouldBeEmpty();
+        (await Mediator.Send(new GetAllocationTemplatesQuery(budget.Id))).ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task GetAllocationTemplates_WhenLedgerBelongsToAnotherUser_ShouldThrowAuthorizationException()
+    public async Task GetAllocationTemplates_WhenBudgetBelongsToAnotherUser_ShouldThrowAuthorizationException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (ledger, _, _) = await SeedTwoBudgetsAsync();
+        var (budget, _, _) = await SeedFundsAsync();
 
         await MockAuthenticatedUserAsync();
 
         // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetAllocationTemplatesQuery(ledger.Id)));
+        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetAllocationTemplatesQuery(budget.Id)));
     }
 
     /// <summary>
-    /// A ledger of the current user with "Budget" (funds Food and Rent) and "Travel" (funds Flights and Hotels); returns the ids of Food and Flights.
+    /// A budget of the current user with the funds Food, Rent, Flights and Hotels; returns the ids of Food and Flights.
     /// </summary>
-    private async Task<(LedgerDTO Ledger, Guid Food, Guid Flights)> SeedTwoBudgetsAsync()
+    private async Task<(BudgetDTO Budget, Guid Food, Guid Flights)> SeedFundsAsync()
     {
-        var seeded = await SeedLedgerAsync("Food", "Rent");
-        await Mediator.Send(new CreateBudgetCommand(seeded.Id, "Travel", [new("Flights"), new("Hotels")]));
-        var ledger = await Mediator.Send(new GetLedgerQuery(seeded.Id));
-        return (ledger, FundId(ledger, "Food"), FundId(ledger, "Flights"));
+        var budget = await SeedBudgetAsync("Food", "Rent", "Flights", "Hotels");
+        return (budget, FundId(budget, "Food"), FundId(budget, "Flights"));
     }
 }

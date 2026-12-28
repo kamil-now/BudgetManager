@@ -16,18 +16,18 @@ public interface IRepository
     Task<Guid> CreateAccountTransferAsync(CreateAccountTransferCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateAllocationAsync(CreateAllocationCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateAllocationTemplateAsync(CreateAllocationTemplateCommand command, CancellationToken cancellationToken);
-    Task<Guid> CreateBudgetAsync(CreateBudgetCommand command, CancellationToken cancellationToken);
+    Task<Guid> CreateFundAsync(CreateFundCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateCurrencyExchangeAsync(CreateCurrencyExchangeCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateExpenseAsync(CreateExpenseCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateIncomeAsync(CreateIncomeCommand command, CancellationToken cancellationToken);
-    Task<Guid> CreateLedgerAsync(CreateLedgerCommand command, CancellationToken cancellationToken);
+    Task<Guid> CreateBudgetAsync(CreateBudgetCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateUserAsync(CreateUserCommand command, CancellationToken cancellationToken);
 
     Task DeleteAccountTransactionAsync(DeleteAccountTransactionCommand command, CancellationToken cancellationToken);
     Task DeleteAccountTransferAsync(DeleteAccountTransferCommand command, CancellationToken cancellationToken);
     Task DeleteAllocationAsync(DeleteAllocationCommand command, CancellationToken cancellationToken);
     Task DeleteAllocationTemplateAsync(DeleteAllocationTemplateCommand command, CancellationToken cancellationToken);
-    Task DeleteBudgetAsync(DeleteBudgetCommand command, CancellationToken cancellationToken);
+    Task DeleteFundAsync(DeleteFundCommand command, CancellationToken cancellationToken);
     Task DeleteCurrentUserAsync(DeleteUserCommand command, CancellationToken cancellationToken);
 
     Task ImportCurrentUserDataAsync(UserData data, CancellationToken cancellationToken);
@@ -41,14 +41,13 @@ public interface IRepository
     Task LogoutAsync(LogoutCommand command, CancellationToken cancellationToken);
 
     Task MoveAccountAsync(MoveAccountCommand command, CancellationToken cancellationToken);
-    Task MoveBudgetAsync(MoveBudgetCommand command, CancellationToken cancellationToken);
     Task MoveFundAsync(MoveFundCommand command, CancellationToken cancellationToken);
 
     Task UpdateAccountAsync(UpdateAccountCommand command, CancellationToken cancellationToken);
     Task UpdateAccountTransferAsync(UpdateAccountTransferCommand command, CancellationToken cancellationToken);
     Task UpdateAllocationAsync(UpdateAllocationCommand command, CancellationToken cancellationToken);
     Task UpdateAllocationTemplateAsync(UpdateAllocationTemplateCommand command, CancellationToken cancellationToken);
-    Task UpdateBudgetAsync(UpdateBudgetCommand command, CancellationToken cancellationToken);
+    Task UpdateFundAsync(UpdateFundCommand command, CancellationToken cancellationToken);
     Task UpdateCurrencyExchangeAsync(UpdateCurrencyExchangeCommand command, CancellationToken cancellationToken);
     Task UpdateExpenseAsync(UpdateExpenseCommand command, CancellationToken cancellationToken);
     Task UpdateIncomeAsync(UpdateIncomeCommand command, CancellationToken cancellationToken);
@@ -60,12 +59,11 @@ public interface IRepository
     Task<AccountTransactionDTO> GetAccountTransferAsync(GetAccountTransferQuery query, CancellationToken cancellationToken);
     Task<AllocationDTO> GetAllocationAsync(GetAllocationQuery query, CancellationToken cancellationToken);
     Task<IEnumerable<AllocationTemplateDTO>> GetAllocationTemplatesAsync(GetAllocationTemplatesQuery query, CancellationToken cancellationToken);
-    Task<BudgetDTO> GetBudgetAsync(GetBudgetQuery query, CancellationToken cancellationToken);
     Task<CurrentUserDTO> GetCurrentUserAsync(CancellationToken cancellationToken);
-    Task<LedgerFeedDTO> GetLedgerFeedAsync(GetLedgerFeedQuery query, CancellationToken cancellationToken);
-    Task<LedgerDTO> GetLedgerAsync(GetLedgerQuery query, CancellationToken cancellationToken);
-    Task<IEnumerable<LedgerListItemDTO>> GetCurrentUserLedgersAsync(GetLedgersQuery query, CancellationToken cancellationToken);
-    Task<LedgerStatisticsDTO> GetLedgerStatisticsAsync(GetLedgerStatisticsQuery query, CancellationToken cancellationToken);
+    Task<BudgetFeedDTO> GetBudgetFeedAsync(GetBudgetFeedQuery query, CancellationToken cancellationToken);
+    Task<BudgetDTO> GetBudgetAsync(GetBudgetQuery query, CancellationToken cancellationToken);
+    Task<IEnumerable<BudgetListItemDTO>> GetCurrentUserBudgetsAsync(GetBudgetsQuery query, CancellationToken cancellationToken);
+    Task<BudgetStatisticsDTO> GetBudgetStatisticsAsync(GetBudgetStatisticsQuery query, CancellationToken cancellationToken);
     Task<UserPreferencesDTO> GetCurrentUserPreferencesAsync(GetUserPreferencesQuery query, CancellationToken cancellationToken);
     Task<(string? Name, string Email, UserData Data)> GetCurrentUserDataAsync(CancellationToken cancellationToken);
 }

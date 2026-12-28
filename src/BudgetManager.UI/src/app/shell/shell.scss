@@ -47,7 +47,7 @@
   color: var(--accent);
 }
 
-.ledgers {
+.budgets {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -56,7 +56,7 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.ledgers-head {
+.budgets-head {
   flex: none;
   display: flex;
   align-items: center;
@@ -71,7 +71,7 @@
   text-transform: uppercase;
   color: var(--muted);
 }
-.ledger-list {
+.budget-list {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -82,7 +82,7 @@
   flex-direction: column;
   gap: 2px;
 }
-.ledger {
+.budget {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -97,27 +97,27 @@
   text-align: left;
   cursor: pointer;
 }
-.ledger:hover {
+.budget:hover {
   background: var(--field);
 }
-.ledger[aria-current='true'] {
+.budget[aria-current='true'] {
   background: var(--accent-soft);
   border-color: var(--accent);
 }
-.ledger-money {
+.budget-money {
   display: flex;
   flex-direction: column;
   font-size: 1.05rem;
   font-weight: 650;
   line-height: 1.25;
 }
-.ledger-name {
+.budget-name {
   font-size: 0.84rem;
   font-weight: 500;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-.ledgers-total {
+.budgets-total {
   flex: none;
   display: flex;
   flex-direction: column;
@@ -264,7 +264,7 @@
     font-weight: 600;
     cursor: pointer;
   }
-  .menu-ledger {
+  .menu-budget {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

@@ -8,7 +8,7 @@ using BudgetManager.Domain.Entities;
 namespace BudgetManager.Application.Commands;
 
 public record CreateAllocationCommand(
-  Guid LedgerId,
+  Guid BudgetId,
   decimal Amount,
   string Currency,
   IEnumerable<AllocationStepDTO> Steps,
@@ -18,7 +18,7 @@ public record CreateAllocationCommand(
 {
     IEnumerable<Resource> IRequiresAccess.Resources =>
       [
-        Resource.Of<Ledger>(LedgerId),
+        Resource.Of<Budget>(BudgetId),
         .. AllocationStepDTO.ToResources(Steps)
       ];
 }

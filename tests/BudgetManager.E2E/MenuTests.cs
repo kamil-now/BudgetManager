@@ -2,49 +2,49 @@ using System.Text.RegularExpressions;
 
 namespace BudgetManager.E2E;
 
-public class MenuTests(LedgerFixture fixture) : IClassFixture<LedgerFixture>
+public class MenuTests(BudgetFixture fixture) : IClassFixture<BudgetFixture>
 {
     private IPage Page => fixture.Page;
-    private ILocator Ledgers => Page.LedgerNav().GetByRole(AriaRole.Button);
-    private ILocator Current => Page.LedgerNav().Locator("[aria-current=\"true\"]");
+    private ILocator Budgets => Page.BudgetNav().GetByRole(AriaRole.Button);
+    private ILocator Current => Page.BudgetNav().Locator("[aria-current=\"true\"]");
     private ILocator NewButton => Page.GetByRole(AriaRole.Button, new() { Name = "New", Exact = true });
     private ILocator Menu => Page.GetByRole(AriaRole.Menu);
 
     [Fact]
-    public async Task Sidebar_WhenNewLedgerIsClicked_ShouldOpenWizard_And_CancelShouldReturn()
+    public async Task Sidebar_WhenNewBudgetIsClicked_ShouldOpenWizard_And_CancelShouldReturn()
     {
         // Arrange
         await Page.GotoAsync("/dashboard");
-        await Expect(Ledgers).ToHaveCountAsync(1);
-        await Expect(Current).ToContainTextAsync("Default Ledger");
+        await Expect(Budgets).ToHaveCountAsync(1);
+        await Expect(Current).ToContainTextAsync("Default Budget");
         await Expect(Current).ToContainTextAsync("6,400.00");
         await Expect(Current).ToContainTextAsync("EUR");
 
         // Act
-        await Page.LedgerNav().GetByRole(AriaRole.Link, new() { Name = "New ledger", Exact = true }).ClickAsync();
+        await Page.BudgetNav().GetByRole(AriaRole.Link, new() { Name = "New budget", Exact = true }).ClickAsync();
 
         // Assert
-        await Page.WaitForURLAsync("**/new-ledger");
-        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Create a new ledger" })).ToBeVisibleAsync();
+        await Page.WaitForURLAsync("**/new-budget");
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Create a new budget" })).ToBeVisibleAsync();
         await Expect(Page.GetByLabel("Name", new() { Exact = true })).ToHaveValueAsync("");
         await Page.GetByRole(AriaRole.Link, new() { Name = "Cancel", Exact = true }).ClickAsync();
         await Page.WaitForURLAsync("**/dashboard");
-        await Expect(Current).ToContainTextAsync("Default Ledger");
+        await Expect(Current).ToContainTextAsync("Default Budget");
     }
 
     [Fact]
-    public async Task Sidebar_WhenSecondLedgerExists_ShouldSwitchBetweenBoth()
+    public async Task Sidebar_WhenSecondBudgetExists_ShouldSwitchBetweenBoth()
     {
         // Arrange
-        await Page.CreateLedgerAsync("Second Ledger E2E");
-        await Expect(Ledgers).ToHaveCountAsync(2);
-        await Expect(Current).ToContainTextAsync("Second Ledger E2E");
+        await Page.CreateBudgetAsync("Second Budget E2E");
+        await Expect(Budgets).ToHaveCountAsync(2);
+        await Expect(Current).ToContainTextAsync("Second Budget E2E");
 
         // Act
-        await Page.LedgerNav().GetByRole(AriaRole.Button, new() { NameRegex = new Regex("Default Ledger") }).ClickAsync();
+        await Page.BudgetNav().GetByRole(AriaRole.Button, new() { NameRegex = new Regex("Default Budget") }).ClickAsync();
 
         // Assert
-        await Expect(Current).ToContainTextAsync("Default Ledger");
+        await Expect(Current).ToContainTextAsync("Default Budget");
         await Expect(Page.GetByRole(AriaRole.Group, new() { Name = "Total EUR", Exact = true })).ToContainTextAsync("6,400.00");
     }
 
@@ -66,11 +66,11 @@ public class MenuTests(LedgerFixture fixture) : IClassFixture<LedgerFixture>
         await Page.Keyboard.PressAsync("ArrowDown");
         await Expect(Item("Expense")).ToBeFocusedAsync();
         await Page.Keyboard.PressAsync("End");
-        await Expect(Item("Budget")).ToBeFocusedAsync();
+        await Expect(Item("Fund")).ToBeFocusedAsync();
         await Page.Keyboard.PressAsync("ArrowDown");
         await Expect(Item("Income")).ToBeFocusedAsync();
         await Page.Keyboard.PressAsync("ArrowUp");
-        await Expect(Item("Budget")).ToBeFocusedAsync();
+        await Expect(Item("Fund")).ToBeFocusedAsync();
         await Page.Keyboard.PressAsync("Home");
         await Expect(Item("Income")).ToBeFocusedAsync();
 
@@ -85,7 +85,7 @@ public class MenuTests(LedgerFixture fixture) : IClassFixture<LedgerFixture>
         await Expect(NewButton).ToBeFocusedAsync();
 
         await Page.Keyboard.PressAsync("ArrowUp");
-        await Expect(Item("Budget")).ToBeFocusedAsync();
+        await Expect(Item("Fund")).ToBeFocusedAsync();
         await Page.Keyboard.PressAsync("ArrowUp");
         await Expect(Item("Account")).ToBeFocusedAsync();
         await Page.Keyboard.PressAsync("Enter");

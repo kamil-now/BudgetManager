@@ -4,9 +4,9 @@ using BudgetManager.Domain.Entities;
 
 namespace BudgetManager.Application.Commands;
 
-public record DeleteAllocationTemplateCommand(Guid LedgerId, Guid Id) : IRequest, IRequiresAccess
+public record DeleteAllocationTemplateCommand(Guid BudgetId, Guid Id) : IRequest, IRequiresAccess
 {
-    IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Ledger>(LedgerId), Resource.Of<AllocationTemplate>(Id)];
+    IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Budget>(BudgetId), Resource.Of<AllocationTemplate>(Id)];
 }
 
 public sealed class DeleteAllocationTemplateHandler(IRepository repository) : IRequestHandler<DeleteAllocationTemplateCommand>

@@ -11,17 +11,17 @@ public class ConcurrencyPersistenceTests(ITestOutputHelper testOutputHelper, Per
     public async Task SaveChangesAsync_WhenAccountWasModifiedByAnotherContext_ThrowsConflictExceptionAndKeepsTheFirstChange()
     {
         // Arrange
-        var ledgerId = (await SeedLedgerAsync(GetContext())).Id;
+        var budgetId = (await SeedBudgetAsync(GetContext())).Id;
         var first = GetContext();
         var second = GetContext();
-        var firstLedger = await first.Ledgers.Include(x => x.Accounts).SingleAsync(x => x.Id == ledgerId);
-        var secondLedger = await second.Ledgers.Include(x => x.Accounts).SingleAsync(x => x.Id == ledgerId);
-        var accountId = AccountOf(firstLedger).Id;
-        firstLedger.UpdateAccount(AccountOf(firstLedger), "First", isArchived: false);
+        var firstBudget = await first.Budgets.Include(x => x.Accounts).SingleAsync(x => x.Id == budgetId);
+        var secondBudget = await second.Budgets.Include(x => x.Accounts).SingleAsync(x => x.Id == budgetId);
+        var accountId = AccountOf(firstBudget).Id;
+        firstBudget.UpdateAccount(AccountOf(firstBudget), "First", isArchived: false);
         await first.SaveChangesAsync(CancellationToken.None);
 
         // Act
-        secondLedger.UpdateAccount(AccountOf(secondLedger), "Second", isArchived: false);
+        secondBudget.UpdateAccount(AccountOf(secondBudget), "Second", isArchived: false);
 
         // Assert
         await Should.ThrowAsync<ConflictException>(() => second.SaveChangesAsync(CancellationToken.None));

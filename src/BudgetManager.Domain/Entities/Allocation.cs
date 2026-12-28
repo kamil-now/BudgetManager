@@ -7,7 +7,7 @@ namespace BudgetManager.Domain.Entities;
 
 public sealed class Allocation : Entity, IAccessControlled<Allocation>
 {
-    public Guid LedgerId { get; private set; }
+    public Guid BudgetId { get; private set; }
     public string Currency { get; private set; } = null!;
     public DateTimeOffset Date { get; private set; }
     public string? Title { get; private set; }
@@ -16,19 +16,19 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
 
     public Guid? IncomeId { get; private set; }
 
-    public Ledger Ledger { get; private set; } = null!;
+    public Budget Budget { get; private set; } = null!;
     public AccountTransaction? Income { get; private set; }
     public List<AllocationStep> Steps { get; private set; } = [];
     public List<FundTransaction> Transactions { get; private set; } = [];
 
     public decimal Total => Transactions.Sum(x => x.Amount);
 
-    public static Expression<Func<Allocation, Guid>> OwnerSelector => x => x.Ledger.OwnerId;
+    public static Expression<Func<Allocation, Guid>> OwnerSelector => x => x.Budget.OwnerId;
 
     private Allocation() { }
 
     public static Allocation Create(
-        Guid ledgerId,
+        Guid budgetId,
         Money total,
         DateTimeOffset? date,
         string? title,
@@ -37,7 +37,7 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
     {
         var allocation = new Allocation
         {
-            LedgerId = ledgerId,
+            BudgetId = budgetId,
             Currency = total.Currency,
             Date = date ?? new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero),
             Title = title
@@ -46,12 +46,12 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
         return allocation;
     }
 
-    public static Allocation CreateInitial(Guid ledgerId, string currency, IEnumerable<FundAmount> amounts)
+    public static Allocation CreateInitial(Guid budgetId, string currency, IEnumerable<FundAmount> amounts)
     {
         var fundAmounts = amounts.ToArray();
         var allocation = new Allocation
         {
-            LedgerId = ledgerId,
+            BudgetId = budgetId,
             Currency = currency,
             IsInitial = true
         };
@@ -76,16 +76,16 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
     /// <summary>
     /// Stored amounts are kept as they are instead of being split again.
     /// </summary>
-    public static Allocation Restore(Guid ledgerId, string currency, DateTimeOffset date, string? title, IEnumerable<IAllocationStep> steps, IReadOnlyList<FundAmount> amounts, IReadOnlyCollection<Fund> funds)
+    public static Allocation Restore(Guid budgetId, string currency, DateTimeOffset date, string? title, IEnumerable<IAllocationStep> steps, IReadOnlyList<FundAmount> amounts, IReadOnlyCollection<Fund> funds)
     {
-        var allocation = new Allocation { LedgerId = ledgerId, Currency = currency, Date = date, Title = title };
+        var allocation = new Allocation { BudgetId = budgetId, Currency = currency, Date = date, Title = title };
         allocation.Keep(AllocationPipeline.Restore(steps), amounts, funds);
         return allocation;
     }
 
-    public static Allocation RestoreInitial(Guid ledgerId, string currency, string? title, IEnumerable<IAllocationStep> steps, IReadOnlyList<FundAmount> amounts, IReadOnlyCollection<Fund> funds)
+    public static Allocation RestoreInitial(Guid budgetId, string currency, string? title, IEnumerable<IAllocationStep> steps, IReadOnlyList<FundAmount> amounts, IReadOnlyCollection<Fund> funds)
     {
-        var allocation = new Allocation { LedgerId = ledgerId, Currency = currency, Title = title, IsInitial = true };
+        var allocation = new Allocation { BudgetId = budgetId, Currency = currency, Title = title, IsInitial = true };
         allocation.Keep(AllocationPipeline.Restore(steps), amounts, funds);
         return allocation;
     }
@@ -167,7 +167,7 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
 
     private static Allocation NewForIncome(AccountTransaction income) => new()
     {
-        LedgerId = income.Account.LedgerId,
+        BudgetId = income.Account.BudgetId,
         Currency = income.Value.Currency,
         Date = income.Date,
         IncomeId = income.Id
@@ -175,7 +175,7 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
 
     private void Keep(AllocationPipeline pipeline, IReadOnlyList<FundAmount> amounts, IReadOnlyCollection<Fund> funds)
     {
-        pipeline.EnsureFundsOfLedger(LedgerId, funds);
+        pipeline.EnsureFundsOfBudget(BudgetId, funds);
         if (amounts.Count == 0)
         {
             throw new DomainException("Allocation does not allocate anything to funds.");
@@ -202,7 +202,7 @@ public sealed class Allocation : Entity, IAccessControlled<Allocation>
 
     private void Split(Money total, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)
     {
-        pipeline.EnsureFundsOfLedger(LedgerId, funds);
+        pipeline.EnsureFundsOfBudget(BudgetId, funds);
 
         var shares = pipeline.Allocate(total);
         if (shares.Count == 0)

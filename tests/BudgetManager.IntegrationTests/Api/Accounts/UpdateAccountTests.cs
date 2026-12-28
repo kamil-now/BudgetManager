@@ -9,7 +9,7 @@ namespace BudgetManager.IntegrationTests.Api.Accounts;
 
 public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
-    private sealed record LedgerShape(Guid Id, AccountShape[] Accounts);
+    private sealed record BudgetShape(Guid Id, AccountShape[] Accounts);
     private sealed record AccountShape(Guid Id, string Name);
 
     [Fact]
@@ -17,8 +17,8 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
     {
         // Arrange
         await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
+        var budget = await CreateBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/accounts/{accountId}", new { id = accountId, name = "Bank" });
@@ -34,8 +34,8 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
     {
         // Arrange
         await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
+        var budget = await CreateBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/accounts/{accountId}", new { id = accountId, name = "" });
@@ -49,8 +49,8 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
     {
         // Arrange
         await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
+        var budget = await CreateBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/accounts/{accountId}/initialBalance",
@@ -60,14 +60,14 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
     }
 
-    private async Task<LedgerShape> CreateLedgerAsync()
+    private async Task<BudgetShape> CreateBudgetAsync()
     {
-        var createResponse = await Client.PostAsJsonAsync("/api/ledgers", new CreateLedgerCommand(
-            "[ledger name]",
-            [new("[budget name]", [new CreateFundDTO("Food")])],
+        var createResponse = await Client.PostAsJsonAsync("/api/budgets", new CreateBudgetCommand(
+            "[budget name]",
+            [new CreateFundDTO("Food")],
             [new(new(0, "EUR"), "[account name]")]));
         createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
-        var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
-        return (await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}"))!;
+        var budgetId = await createResponse.Content.ReadFromJsonAsync<Guid>();
+        return (await Client.GetFromJsonAsync<BudgetShape>($"/api/budgets/{budgetId}"))!;
     }
 }

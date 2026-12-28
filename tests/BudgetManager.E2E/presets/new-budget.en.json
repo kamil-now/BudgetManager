@@ -1,0 +1,15 @@
+{
+  "name": "Default Budget",
+  "funds": [
+    "Rent",
+    "Utilities",
+    "Food",
+    "Entertainment",
+    "Savings"
+  ],
+  "accounts": [
+    "Cash",
+    "Main Account",
+    "Savings Account"
+  ]
+}

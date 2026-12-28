@@ -13,24 +13,24 @@ public class ValidatorsTests
     public void EnsureNotEmpty_WhenIdIsEmptyGuid_ShouldThrowValidationException()
     {
         // Arrange
-        var ledgerId = Guid.Empty;
+        var budgetId = Guid.Empty;
 
         // Act & Assert
-        var ex = Should.Throw<ValidationException>(() => ledgerId.EnsureNotEmpty());
-        ex.Message.ShouldBeEquivalentTo("ledgerId cannot be empty.");
+        var ex = Should.Throw<ValidationException>(() => budgetId.EnsureNotEmpty());
+        ex.Message.ShouldBeEquivalentTo("budgetId cannot be empty.");
     }
 
     [Fact]
     public void EnsureNotEmpty_WhenIdIsSet_ShouldReturnIt()
     {
         // Arrange
-        var ledgerId = Guid.NewGuid();
+        var budgetId = Guid.NewGuid();
 
         // Act
-        var result = ledgerId.EnsureNotEmpty();
+        var result = budgetId.EnsureNotEmpty();
 
         // Assert
-        result.ShouldBe(ledgerId);
+        result.ShouldBe(budgetId);
     }
 
     [Fact]
@@ -227,12 +227,12 @@ public class ValidatorsTests
     {
         public InvalidInitialFundAmounts()
         {
-            const string name = "Initial allocation to Household / Food";
+            const string name = "Initial allocation to Food";
 
             Add([null!], "Initial allocation cannot be empty.");
-            Add([new("Household", "Food", null!)], $"{name} value cannot be empty.");
-            Add([new("Household", "Food", new(1.234m, "EUR"))], $"{name} amount value '{1.234m}' cannot have more than {Constants.MoneyDecimalPlaces} decimal places.");
-            Add([new("Household", "Food", new(100, "EU"))], $"{name} currency value 'EU' is not a valid currency code.");
+            Add([new("Food", null!)], $"{name} value cannot be empty.");
+            Add([new("Food", new(1.234m, "EUR"))], $"{name} amount value '{1.234m}' cannot have more than {Constants.MoneyDecimalPlaces} decimal places.");
+            Add([new("Food", new(100, "EU"))], $"{name} currency value 'EU' is not a valid currency code.");
         }
     }
 
@@ -249,7 +249,7 @@ public class ValidatorsTests
     public void EnsureValidInitialFundAmounts_WhenAmountsAreValid_ShouldReturnThem()
     {
         // Arrange
-        InitialFundAmountDTO[] amounts = [new("Household", "Food", new(100, "EUR"))];
+        InitialFundAmountDTO[] amounts = [new("Food", new(100, "EUR"))];
 
         // Act
         var result = amounts.EnsureValidInitialFundAmounts();

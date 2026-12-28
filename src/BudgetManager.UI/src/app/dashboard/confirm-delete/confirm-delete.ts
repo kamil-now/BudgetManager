@@ -8,7 +8,7 @@ import { AccountService } from '../../shared/account';
 import { AllocationApi } from '../../shared/allocation-api';
 import { FeedItemDTO } from '../../shared/feed-models';
 import { httpErrorMessage } from '../../shared/http-error';
-import { LedgerService } from '../../shared/ledger';
+import { BudgetService } from '../../shared/budget';
 import { Modal } from '../../shared/modal';
 import { formatMoney } from '../../shared/money';
 import { feedRow } from '../dashboard-data';
@@ -20,7 +20,7 @@ import { feedRow } from '../dashboard-data';
 })
 export class ConfirmDelete {
   private readonly accountsApi = inject(AccountService);
-  private readonly ledgers = inject(LedgerService);
+  private readonly budgets = inject(BudgetService);
   private readonly allocations = inject(AllocationApi);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -46,7 +46,7 @@ export class ConfirmDelete {
 
   protected confirm(): void {
     const row = this.row();
-    const ledgerId = this.ledgers.currentLedgerId();
+    const budgetId = this.budgets.currentBudgetId();
     if (!row || this.submitting()) return;
     const { item } = row;
     let request: Observable<void>;
@@ -60,8 +60,8 @@ export class ConfirmDelete {
         request = this.accountsApi.deleteTransfer(item.accountId ?? '', item.id);
         break;
       default:
-        if (!ledgerId) return;
-        request = this.allocations.deleteAllocation(ledgerId, item.id);
+        if (!budgetId) return;
+        request = this.allocations.deleteAllocation(budgetId, item.id);
     }
 
     this.error.set('');
@@ -69,7 +69,7 @@ export class ConfirmDelete {
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.submitting.set(false);
-        this.ledgers.requestReload();
+        this.budgets.requestReload();
         this.saved.emit();
       },
       error: (response: HttpErrorResponse) => {

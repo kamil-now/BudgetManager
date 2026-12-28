@@ -16,17 +16,17 @@ import { AllocationTemplates } from '../allocation-templates/allocation-template
 import { AuthService } from '../auth/auth';
 import { SessionService } from '../auth/session';
 import { ConfirmDelete } from '../dashboard/confirm-delete/confirm-delete';
-import { ConfirmDeleteBudget } from '../dashboard/confirm-delete-budget/confirm-delete-budget';
+import { ConfirmDeleteFund } from '../dashboard/confirm-delete-fund/confirm-delete-fund';
 import { DemoService } from '../demo/demo';
 import { SwitchProfile } from '../demo/switch-profile/switch-profile';
 import { Exchange } from '../exchange/exchange';
+import { FundForm } from '../fund-form/fund-form';
 import { TranslationKey, currentLocale, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
-import { NewBudget } from '../new-budget/new-budget';
 import { NewTransaction } from '../new-transaction/new-transaction';
 import { formatDate, toIso } from '../shared/date';
-import { LedgerService } from '../shared/ledger';
-import { LedgerStore } from '../shared/ledger-store';
+import { BudgetService } from '../shared/budget';
+import { BudgetStore } from '../shared/budget-store';
 import { MenuButton, MenuEntry } from '../shared/menu-button';
 import { pickable } from '../shared/models';
 import { balanceLines, sumBalances } from '../shared/money';
@@ -43,7 +43,7 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
   exchange: { kind: 'exchange' },
   allocate: { kind: 'allocate' },
   account: { kind: 'account' },
-  budget: { kind: 'budget' },
+  fund: { kind: 'fund' },
 };
 
 @Component({
@@ -55,10 +55,10 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
     BalanceCard,
     CdkScrollable,
     ConfirmDelete,
-    ConfirmDeleteBudget,
+    ConfirmDeleteFund,
     Exchange,
+    FundForm,
     MenuButton,
-    NewBudget,
     NewTransaction,
     RouterLink,
     RouterLinkActive,
@@ -76,8 +76,8 @@ export class Shell {
   private readonly route = inject(ActivatedRoute);
   private readonly prefs = inject(PreferencesService);
   private readonly session = inject(SessionService);
-  protected readonly ledger = inject(LedgerService);
-  protected readonly store = inject(LedgerStore);
+  protected readonly budget = inject(BudgetService);
+  protected readonly store = inject(BudgetStore);
   protected readonly ui = inject(UiActions);
   protected readonly viewport = inject(Viewport);
 
@@ -98,20 +98,20 @@ export class Shell {
     return `${day}, ${end.toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })}`;
   });
 
-  protected readonly ledgers = computed(() => {
-    const current = this.ledger.currentLedgerId();
-    return (this.ledger.ledgerList() ?? []).map((l) => ({
-      id: l.id,
-      name: l.name,
-      current: l.id === current,
-      lines: balanceLines(l.balance),
+  protected readonly budgets = computed(() => {
+    const current = this.budget.currentBudgetId();
+    return (this.budget.budgetList() ?? []).map((budget) => ({
+      id: budget.id,
+      name: budget.name,
+      current: budget.id === current,
+      lines: balanceLines(budget.balance),
     }));
   });
 
-  protected readonly allLedgers = computed(() => {
-    const list = this.ledger.ledgerList() ?? [];
+  protected readonly allBudgets = computed(() => {
+    const list = this.budget.budgetList() ?? [];
     if (list.length < 2) return null;
-    return { lines: balanceLines(sumBalances(list.map((l) => l.balance))) };
+    return { lines: balanceLines(sumBalances(list.map((budget) => budget.balance))) };
   });
 
   protected readonly newItems = computed<MenuEntry[]>(() => {
@@ -137,7 +137,7 @@ export class Shell {
       },
       { type: 'separator' },
       { type: 'item', id: 'account', label: translate('common.account') },
-      { type: 'item', id: 'budget', label: translate('common.budget') },
+      { type: 'item', id: 'fund', label: translate('common.fund') },
     ];
   });
 
@@ -167,8 +167,8 @@ export class Shell {
       .subscribe(() => this.menuOpen.set(false));
 
     effect(() => {
-      this.ledger.reloadTick();
-      untracked(() => this.ledger.refreshLedgers());
+      this.budget.reloadTick();
+      untracked(() => this.budget.refreshBudgets());
     });
   }
 
@@ -177,12 +177,12 @@ export class Shell {
     if (dialog) this.ui.open(dialog);
   }
 
-  protected pickLedger(id: string): void {
+  protected pickBudget(id: string): void {
     this.menuOpen.set(false);
-    if (id !== this.ledger.currentLedgerId()) {
-      const name = this.ledger.ledgerList()?.find((l) => l.id === id)?.name ?? null;
-      this.ledger.setCurrentLedgerId(id);
-      this.ledger.currentLedgerName.set(name);
+    if (id !== this.budget.currentBudgetId()) {
+      const name = this.budget.budgetList()?.find((budget) => budget.id === id)?.name ?? null;
+      this.budget.setCurrentBudgetId(id);
+      this.budget.currentBudgetName.set(name);
     }
     this.router.navigateByUrl('/dashboard');
   }

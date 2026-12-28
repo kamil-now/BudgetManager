@@ -8,12 +8,12 @@ using BudgetManager.Domain.Models;
 namespace BudgetManager.Application.Commands;
 
 public record CreateAccountCommand(
-  Guid LedgerId,
+  Guid BudgetId,
   Money InitialBalance,
   string Name
 ) : IRequest<Guid>, IRequiresAccess
 {
-    IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Ledger>(LedgerId)];
+    IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Budget>(BudgetId)];
 }
 
 public sealed class CreateAccountHandler(IRepository repository) : IRequestHandler<CreateAccountCommand, Guid>

@@ -22,7 +22,7 @@ public class AllocationTemplateConfiguration : IEntityTypeConfiguration<Allocati
             .HasForeignKey(x => x.AllocationTemplateId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(x => new { x.LedgerId, x.Name })
+        builder.HasIndex(x => new { x.BudgetId, x.Name })
             .IsUnique();
     }
 }

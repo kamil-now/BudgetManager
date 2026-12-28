@@ -1,6 +1,6 @@
 namespace BudgetManager.E2E;
 
-public class AllocationTemplatesTests(LedgerFixture fixture) : IClassFixture<LedgerFixture>
+public class AllocationTemplatesTests(BudgetFixture fixture) : IClassFixture<BudgetFixture>
 {
     private IPage Page => fixture.Page;
     private ILocator Dialog => Page.GetByRole(AriaRole.Dialog);
@@ -8,7 +8,7 @@ public class AllocationTemplatesTests(LedgerFixture fixture) : IClassFixture<Led
     private ILocator Example => Dialog.GetByLabel("Example income", new() { Exact = true });
 
     [Fact]
-    public async Task List_WhenLedgerIsNew_ShouldShowDefaultTemplateWithItsMinimum()
+    public async Task List_WhenBudgetIsNew_ShouldShowDefaultTemplateWithItsMinimum()
     {
         // Act
         await OpenListAsync();
@@ -213,7 +213,7 @@ public class AllocationTemplatesTests(LedgerFixture fixture) : IClassFixture<Led
     private async Task OpenListAsync()
     {
         await Page.GotoAsync("/dashboard");
-        await Page.Locator("section[aria-labelledby=\"h-budgets\"]")
+        await Page.Locator("section[aria-labelledby=\"h-funds\"]")
             .GetByRole(AriaRole.Button, new() { Name = "Allocation templates", Exact = true })
             .ClickAsync();
         await Expect(Dialog).ToBeVisibleAsync();

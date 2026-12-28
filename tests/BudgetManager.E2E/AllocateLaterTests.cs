@@ -2,10 +2,10 @@ using System.Text.RegularExpressions;
 
 namespace BudgetManager.E2E;
 
-public class AllocateLaterTests(EmptyLedgerFixture fixture) : IClassFixture<EmptyLedgerFixture>
+public class AllocateLaterTests(EmptyBudgetFixture fixture) : IClassFixture<EmptyBudgetFixture>
 {
     private IPage Page => fixture.Page;
-    private ILocator Budgets => Page.Locator("section[aria-labelledby=\"h-budgets\"]");
+    private ILocator Funds => Page.Locator("section[aria-labelledby=\"h-funds\"]");
     private ILocator Transactions => Page.Locator("section[aria-labelledby=\"h-transactions\"]");
     private ILocator Dialog => Page.GetByRole(AriaRole.Dialog);
     private ILocator Total => Page.GetByRole(AriaRole.Group, new() { Name = "Total EUR", Exact = true });
@@ -99,7 +99,7 @@ public class AllocateLaterTests(EmptyLedgerFixture fixture) : IClassFixture<Empt
             .Filter(new() { Has = Page.GetByRole(AriaRole.Button, new() { Name = "Edit transaction: Savings top-up E2E" }) });
         await Expect(row.Locator(".sym")).ToContainTextAsync("↓");
         await Expect(row.Locator(".amt .amount")).ToHaveTextAsync(new Regex(@"^200\.00\s?EUR$"));
-        await Expect(row.Locator(".meta")).ToHaveTextAsync("Main budget");
+        await Expect(row.Locator(".meta")).ToHaveTextAsync("Savings");
         await PickAsync("Savings top-up E2E", "Edit");
         await Expect(Dialog.GetByRole(AriaRole.Heading, new() { Name = "Edit allocation" })).ToBeVisibleAsync();
         await Expect(Dialog.GetByLabel("Title", new() { Exact = true })).ToHaveValueAsync("Savings top-up E2E");
@@ -178,7 +178,7 @@ public class AllocateLaterTests(EmptyLedgerFixture fixture) : IClassFixture<Empt
     }
 
     private ILocator Fund(string name) =>
-        Budgets.Locator("ul.tiles button.tile").Filter(new() { Has = Page.Locator(".tile-name", new() { HasTextRegex = new Regex($@"^\s*{name}\s*$") }) });
+        Funds.Locator("ul.tiles button.tile").Filter(new() { Has = Page.Locator(".tile-name", new() { HasTextRegex = new Regex($@"^\s*{name}\s*$") }) });
 
     private ILocator Mode(string name) =>
         Dialog.GetByRole(AriaRole.Group, new() { Name = "Split" }).GetByRole(AriaRole.Button, new() { Name = name, Exact = true });

@@ -7,7 +7,7 @@ public sealed record DemoData(IEnumerable<DemoData.UserData> Users)
     public sealed record UserData(
         User User,
         DemoUser Demo,
-        IEnumerable<Ledger> Ledgers,
+        IEnumerable<Budget> Budgets,
         IEnumerable<AccountTransfer> Transfers,
         IEnumerable<Allocation> Allocations);
 }

@@ -17,9 +17,9 @@ public class GetAccountTransactionTests(ITestOutputHelper testOutputHelper, Appl
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
         var id = await SeedExpenseAsync(accountId, food, 30, Date);
 
         // Act
@@ -41,10 +41,10 @@ public class GetAccountTransactionTests(ITestOutputHelper testOutputHelper, Appl
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
-        var rent = FundId(ledger, "Rent");
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var accountId = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
+        var rent = FundId(budget, "Rent");
         var id = await SeedIncomeAsync(accountId, Date, new FundAmount(rent, 60), new FundAmount(food, 40));
 
         // Act
@@ -64,9 +64,9 @@ public class GetAccountTransactionTests(ITestOutputHelper testOutputHelper, Appl
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var id = await SeedExpenseAsync(accountId, FundId(ledger, "Food"), 30);
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var id = await SeedExpenseAsync(accountId, FundId(budget, "Food"), 30);
 
         await MockAuthenticatedUserAsync();
 

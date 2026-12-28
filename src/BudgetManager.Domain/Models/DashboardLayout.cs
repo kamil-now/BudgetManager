@@ -8,13 +8,13 @@ public sealed record DashboardLayout(IReadOnlyList<DashboardColumn> Columns)
     private const int MaxColumns = 3;
     private const int MinPercent = 10;
     private const string AccountsPanel = "accounts";
-    private const string BudgetsPanel = "budgets";
+    private const string FundsPanel = "funds";
     private const string TransactionsPanel = "transactions";
-    private static readonly string[] PanelNames = [AccountsPanel, BudgetsPanel, TransactionsPanel];
+    private static readonly string[] PanelNames = [AccountsPanel, FundsPanel, TransactionsPanel];
 
     public static DashboardLayout Default => new(
     [
-        new(25, [new(AccountsPanel, 40), new(BudgetsPanel, 60)]),
+        new(25, [new(AccountsPanel, 40), new(FundsPanel, 60)]),
         new(75, [new(TransactionsPanel, 100)])
     ]);
 

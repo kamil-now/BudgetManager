@@ -13,9 +13,9 @@ public static class UserDataValidator
     public static void EnsureValid(this UserDataDTO data)
     {
         EnsureValidPreferences(data.Preferences);
-        foreach (var (index, ledger) in data.Ledgers.Index())
+        foreach (var (index, budget) in data.Budgets.Index())
         {
-            EnsureValidLedger(ledger, $"ledgers[{index}]");
+            EnsureValidBudget(budget, $"budgets[{index}]");
         }
     }
 
@@ -27,33 +27,29 @@ public static class UserDataValidator
             .EnsureValidPreferences();
     }
 
-    private static void EnsureValidLedger(LedgerData ledger, string path)
+    private static void EnsureValidBudget(BudgetData budget, string path)
     {
-        EnsureValidName(ledger.Name, $"{path} name");
+        EnsureValidName(budget.Name, $"{path} name");
 
-        var accounts = EnsureUniqueIds(ledger.Accounts.Select(x => x.Id), $"{path}.accounts");
-        var funds = EnsureUniqueIds(ledger.Budgets.SelectMany(x => x.Funds).Select(x => x.Id), $"{path}.budgets funds");
+        var accounts = EnsureUniqueIds(budget.Accounts.Select(x => x.Id), $"{path}.accounts");
+        var funds = EnsureUniqueIds(budget.Funds.Select(x => x.Id), $"{path}.funds");
 
-        foreach (var (index, account) in ledger.Accounts.Index())
+        foreach (var (index, account) in budget.Accounts.Index())
         {
             EnsureValidAccount(account, funds, $"{path}.accounts[{index}]");
         }
-        foreach (var (index, budget) in ledger.Budgets.Index())
+        foreach (var (index, fund) in budget.Funds.Index())
         {
-            EnsureValidName(budget.Name, $"{path}.budgets[{index}] name");
-            foreach (var (fundIndex, fund) in budget.Funds.Index())
-            {
-                EnsureValidName(fund.Name, $"{path}.budgets[{index}].funds[{fundIndex}] name");
-            }
+            EnsureValidName(fund.Name, $"{path}.funds[{index}] name");
         }
-        foreach (var (index, transfer) in ledger.Transfers.Index())
+        foreach (var (index, transfer) in budget.Transfers.Index())
         {
             var transferPath = $"{path}.transfers[{index}]";
             EnsureKnown(transfer.From, accounts, $"{transferPath} from account");
             EnsureKnown(transfer.To, accounts, $"{transferPath} to account");
             EnsureValidTransaction(transfer.Amount, transfer.Currency, transfer.Title, transferPath);
         }
-        foreach (var (index, exchange) in ledger.Exchanges.Index())
+        foreach (var (index, exchange) in budget.Exchanges.Index())
         {
             var exchangePath = $"{path}.exchanges[{index}]";
             EnsureKnown(exchange.From, accounts, $"{exchangePath} from account");
@@ -61,17 +57,17 @@ public static class UserDataValidator
             EnsureValidTransaction(exchange.Sold.Amount, exchange.Sold.Currency, exchange.Title, $"{exchangePath}.sold");
             EnsureValidTransaction(exchange.Bought.Amount, exchange.Bought.Currency, exchange.Title, $"{exchangePath}.bought");
         }
-        foreach (var (index, allocation) in ledger.InitialAllocations.Index())
+        foreach (var (index, allocation) in budget.InitialAllocations.Index())
         {
             var allocationPath = $"{path}.initialAllocations[{index}]";
             EnsureValidAllocation(allocation.Currency, allocation.Title, allocation.Steps, allocation.Amounts, funds, allocationPath);
         }
-        foreach (var (index, allocation) in ledger.Allocations.Index())
+        foreach (var (index, allocation) in budget.Allocations.Index())
         {
             var allocationPath = $"{path}.allocations[{index}]";
             EnsureValidAllocation(allocation.Currency, allocation.Title, allocation.Steps, allocation.Amounts, funds, allocationPath);
         }
-        foreach (var (index, template) in ledger.AllocationTemplates.Index())
+        foreach (var (index, template) in budget.AllocationTemplates.Index())
         {
             var templatePath = $"{path}.allocationTemplates[{index}]";
             EnsureValidName(template.Name, $"{templatePath} name");
@@ -172,7 +168,7 @@ public static class UserDataValidator
     {
         if (!known.Contains(id))
         {
-            throw new ValidationException($"{path} {id} does not exist in the ledger.");
+            throw new ValidationException($"{path} {id} does not exist in the budget.");
         }
     }
 }

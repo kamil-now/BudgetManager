@@ -1,6 +1,6 @@
 @if (layout() === 'page') {
   <section class="card bal-page" [attr.aria-label]="'totals.balance' | t">
-    <p class="bal-ledger">{{ name() }}</p>
+    <p class="bal-budget">{{ name() }}</p>
     <div class="bal-grid">
       @for (t of totals(); track t.currency) {
         <ng-container *ngTemplateOutlet="cell; context: { $implicit: t }" />

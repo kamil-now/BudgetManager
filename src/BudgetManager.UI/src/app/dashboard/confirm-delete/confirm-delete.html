@@ -20,7 +20,7 @@
       <ul class="split-grid" [attr.aria-label]="'delete.lines' | t">
         @for (line of r.item.fundTransactions; track line.id) {
           <li>
-            <span class="name">{{ line.budgetName }} / {{ line.fundName }}</span>
+            <span class="name">{{ line.fundName }}</span>
             <span class="amount">{{ formatMoney(line.value.amount, line.value.currency) }}</span>
           </li>
         }

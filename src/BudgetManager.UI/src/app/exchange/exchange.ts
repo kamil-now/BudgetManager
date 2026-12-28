@@ -19,7 +19,7 @@ import { AccountService, CurrencyExchangeBody } from '../shared/account';
 import { calendarDate, toIso, today } from '../shared/date';
 import { TransferCopy, TransferRef } from '../shared/feed-models';
 import { httpErrorMessage } from '../shared/http-error';
-import { LedgerService } from '../shared/ledger';
+import { BudgetService } from '../shared/budget';
 import { Modal } from '../shared/modal';
 import { AccountDTO, Money, pickable } from '../shared/models';
 import { currencyOptions, formatNumber, hasAtMostTwoDecimals } from '../shared/money';
@@ -33,7 +33,7 @@ import { PreferencesService } from '../shared/preferences';
 })
 export class Exchange {
   private readonly accountsApi = inject(AccountService);
-  private readonly ledgers = inject(LedgerService);
+  private readonly budgets = inject(BudgetService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly prefs = inject(PreferencesService);
 
@@ -125,7 +125,7 @@ export class Exchange {
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.submitting.set(false);
-        this.ledgers.requestReload();
+        this.budgets.requestReload();
         this.saved.emit();
       },
       error: (response: HttpErrorResponse) => {

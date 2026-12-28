@@ -9,7 +9,7 @@ public static class UserPreferencesTestData
     public static readonly DashboardLayout ThreeColumns = new(
     [
         new(50, [new("transactions", 100)]),
-        new(30, [new("budgets", 100)]),
+        new(30, [new("funds", 100)]),
         new(20, [new("accounts", 100)])
     ]);
 
@@ -17,7 +17,7 @@ public static class UserPreferencesTestData
 
     private static readonly DashboardColumn[] FirstTwoColumns = [ThreeColumns.Columns[0], ThreeColumns.Columns[1]];
 
-    private const string PanelsError = "Dashboard must show each of the panels accounts, budgets, transactions once.";
+    private const string PanelsError = "Dashboard must show each of the panels accounts, funds, transactions once.";
 
     /// <summary>
     /// Refused by the validators with a ValidationException.
@@ -50,14 +50,14 @@ public static class UserPreferencesTestData
             Add(Valid with { Dashboard = new([]) }, "Dashboard must have between 1 and 3 columns.");
             Add(Valid with { Dashboard = new([.. ThreeColumns.Columns, new(10, [new("accounts", 100)])]) }, "Dashboard must have between 1 and 3 columns.");
             Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [])]) }, PanelsError);
-            Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [new("budgets", 100)])]) }, PanelsError);
+            Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [new("funds", 100)])]) }, PanelsError);
             Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [new("goals", 100)])]) }, PanelsError);
             Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(20, [new("accounts", 50), new("accounts", 50)])]) }, PanelsError);
             Add(Valid with { Dashboard = new([.. FirstTwoColumns, new(25, [new("accounts", 100)])]) },
                 "Dashboard column widths must each be at least 10 and add up to 100.");
-            Add(Valid with { Dashboard = new([new(91, [new("transactions", 100)]), new(9, [new("accounts", 50), new("budgets", 50)])]) },
+            Add(Valid with { Dashboard = new([new(91, [new("transactions", 100)]), new(9, [new("accounts", 50), new("funds", 50)])]) },
                 "Dashboard column widths must each be at least 10 and add up to 100.");
-            Add(Valid with { Dashboard = new([new(100, [new("transactions", 50), new("accounts", 45), new("budgets", 4)])]) },
+            Add(Valid with { Dashboard = new([new(100, [new("transactions", 50), new("accounts", 45), new("funds", 4)])]) },
                 "Dashboard panel heights must each be at least 10 and add up to 100.");
         }
     }

@@ -9,7 +9,7 @@ namespace BudgetManager.UnitTests.Domain;
 
 public class AllocationTests
 {
-    private static readonly Guid LedgerId = Guid.NewGuid();
+    private static readonly Guid BudgetId = Guid.NewGuid();
     private static readonly Guid Food = Guid.NewGuid();
     private static readonly Guid Rent = Guid.NewGuid();
     private static readonly DateTimeOffset Date = new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
@@ -18,11 +18,11 @@ public class AllocationTests
     public void CreateInitial_WhenCalled_ShouldCreateInitialAllocationWithDefaultDate()
     {
         // Act
-        var allocation = Allocation.CreateInitial(LedgerId, "EUR", [new FundAmount(Food, 30), new FundAmount(Rent, 70)]);
+        var allocation = Allocation.CreateInitial(BudgetId, "EUR", [new FundAmount(Food, 30), new FundAmount(Rent, 70)]);
 
         // Assert
         allocation.ShouldSatisfyAllConditions(
-            x => x.LedgerId.ShouldBe(LedgerId),
+            x => x.BudgetId.ShouldBe(BudgetId),
             x => x.Currency.ShouldBe("EUR"),
             x => x.IsInitial.ShouldBeTrue(),
             x => x.Date.ShouldBe(default),
@@ -33,7 +33,7 @@ public class AllocationTests
     public void CreateInitial_WhenCalled_ShouldStoreFixedStepsAndTheirAmounts()
     {
         // Act
-        var allocation = Allocation.CreateInitial(LedgerId, "EUR", [new FundAmount(Food, 30), new FundAmount(Rent, 70)]);
+        var allocation = Allocation.CreateInitial(BudgetId, "EUR", [new FundAmount(Food, 30), new FundAmount(Rent, 70)]);
 
         // Assert
         allocation.ShouldSatisfyAllConditions(
@@ -47,7 +47,7 @@ public class AllocationTests
     public void Update_WhenAllocationIsInitial_And_DateChanges_ShouldThrowDomainException()
     {
         // Arrange
-        var allocation = Allocation.CreateInitial(LedgerId, "EUR", [new FundAmount(Food, 30)]);
+        var allocation = Allocation.CreateInitial(BudgetId, "EUR", [new FundAmount(Food, 30)]);
 
         // Act & Assert
         var ex = Should.Throw<DomainException>(() => allocation.Update(new Money(30, "EUR"), Date, null, [], []));
@@ -88,14 +88,14 @@ public class AllocationTests
     }
 
     [Fact]
-    public void CreateForIncome_WhenFundIsNotInLedger_ShouldThrowDomainException()
+    public void CreateForIncome_WhenFundIsNotInBudget_ShouldThrowDomainException()
     {
         // Arrange
         var income = AccountTransaction.Create(NewAccount(), new Money(100, "EUR"), Date, "Salary");
 
         // Act & Assert
         var ex = Should.Throw<DomainException>(() => Allocation.CreateForIncome(income, [new AllocationStepDTO(Food, 0, AllocationStepType.Remainder, null)], []));
-        ex.Message.ShouldBe("Allocated funds must belong to a budget in the ledger.");
+        ex.Message.ShouldBe("Allocated funds must belong to the budget.");
     }
 
     [Fact]
@@ -121,5 +121,5 @@ public class AllocationTests
     }
 
     private static Account NewAccount()
-        => Ledger.Create(Guid.NewGuid(), "Ledger", [("Cash", new Money(100, "EUR"))], []).Accounts.Single();
+        => Budget.Create(Guid.NewGuid(), "Budget", [("Cash", new Money(100, "EUR"))], []).Accounts.Single();
 }

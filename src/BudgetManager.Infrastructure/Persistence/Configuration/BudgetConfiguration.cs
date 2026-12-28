@@ -22,10 +22,16 @@ public class BudgetConfiguration : IEntityTypeConfiguration<Budget>
             .HasForeignKey(x => x.BudgetId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(x => x.LedgerId);
+        builder.HasMany(x => x.Accounts)
+            .WithOne(x => x.Budget)
+            .HasForeignKey(x => x.BudgetId)
+            .OnDelete(DeleteBehavior.Cascade);
 
-        builder
-            .HasIndex(x => new { x.Name, x.LedgerId })
-            .IsUnique();
+        builder.HasMany(x => x.AllocationTemplates)
+            .WithOne(x => x.Budget)
+            .HasForeignKey(x => x.BudgetId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasIndex(x => x.OwnerId);
     }
 }

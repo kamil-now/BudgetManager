@@ -33,9 +33,9 @@ public class StartDemoTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
 
         // Assert
         var userIds = await DemoUserIdsAsync(session.UserId);
-        var users = await DbContext.Users.AsNoTracking().Where(x => userIds.Contains(x.Id)).Include(x => x.Ledgers).ToListAsync();
+        var users = await DbContext.Users.AsNoTracking().Where(x => userIds.Contains(x.Id)).Include(x => x.Budgets).ToListAsync();
         userIds.Select(id => users.Single(x => x.Id == id).Name).ShouldBe(["First", "Second"]);
-        users.ShouldAllBe(x => x.Ledgers.Count == 1 && x.Email.EndsWith("@demo.invalid"));
+        users.ShouldAllBe(x => x.Budgets.Count == 1 && x.Email.EndsWith("@demo.invalid"));
         (await DbContext.DemoUsers.AsNoTracking().Where(x => userIds.Contains(x.UserId)).OrderBy(x => x.Sequence).Select(x => x.Description).ToArrayAsync())
             .ShouldBe(["First description", "Second description"]);
     }
@@ -94,10 +94,10 @@ public class StartDemoTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
         {
           "title": "{{title}}",
           "description": "{{title}} description",
-          "ledgers": [{
+          "budgets": [{
             "name": "Home",
             "accounts": [{ "name": "Cash", "balance": 100 }],
-            "budgets": [{ "name": "Budget", "funds": [{ "name": "Food", "balance": 100 }] }],
+            "funds": [{ "name": "Food", "balance": 100 }],
             "expenses": [{ "day": 1, "title": "Lunch", "amount": 5, "account": "{{expenseAccount}}", "fund": "Food" }]
           }]
         }

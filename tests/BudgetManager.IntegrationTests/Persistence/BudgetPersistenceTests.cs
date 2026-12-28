@@ -1,7 +1,5 @@
-using BudgetManager.Application.Models;
+using BudgetManager.Application.Validators;
 using BudgetManager.Domain.Entities;
-using BudgetManager.Domain.Enums;
-using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
@@ -11,80 +9,74 @@ namespace BudgetManager.IntegrationTests.Persistence;
 public class BudgetPersistenceTests(ITestOutputHelper testOutputHelper, PersistenceFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task Delete_WhenBudgetHasFunds_DeletesFunds()
+    public async Task Delete_WhenBudgetHasAccounts_ShouldDeleteAccounts()
     {
         // Arrange
-        var ledger = await SeedLedgerAsync(GetContext());
+        var user = NewUser();
+        var budget = Budget.Create(user.Id, "Budget", [("Cash", new(0, "EUR"))], []);
+        await SaveAsync(user, budget);
 
         // Act
         var other = GetContext();
-        other.Budgets.Remove(await other.Budgets.SingleAsync(x => x.LedgerId == ledger.Id));
+        other.Budgets.Remove(await other.Budgets.SingleAsync(x => x.Id == budget.Id));
         await other.SaveChangesAsync(CancellationToken.None);
 
         // Assert
-        (await GetContext().Funds.AnyAsync(x => x.Id == FundOf(ledger).Id)).ShouldBeFalse();
+        (await GetContext().Accounts.AnyAsync(x => x.BudgetId == budget.Id)).ShouldBeFalse();
     }
 
     [Fact]
-    public async Task Delete_WhenFundHasAllocationTemplateSteps_DeletesSteps()
+    public async Task Delete_WhenBudgetHasFunds_ShouldDeleteFunds()
     {
         // Arrange
-        var dbContext = GetContext();
-        var ledger = await SeedLedgerAsync(dbContext);
-        var fund = FundOf(ledger);
-        var template = ledger.AddAllocationTemplate("Salary", [new AllocationStepDTO(fund.Id, 0, AllocationStepType.Remainder, null)], [fund]);
-        dbContext.AllocationTemplates.Add(template);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
+        var user = NewUser();
+        var budget = Budget.Create(user.Id, "Budget", [], ["Food"]);
+        await SaveAsync(user, budget);
 
         // Act
         var other = GetContext();
-        other.Funds.Remove(await other.Funds.SingleAsync(x => x.Id == fund.Id));
+        other.Budgets.Remove(await other.Budgets.SingleAsync(x => x.Id == budget.Id));
         await other.SaveChangesAsync(CancellationToken.None);
 
         // Assert
-        var result = await GetContext().AllocationTemplates.Include(x => x.Steps).SingleAsync(x => x.Id == template.Id);
-        result.Steps.ShouldBeEmpty();
+        (await GetContext().Funds.AnyAsync(x => x.BudgetId == budget.Id)).ShouldBeFalse();
     }
 
     [Fact]
-    public async Task Delete_WhenFundHasAllocationSteps_DeletesStepsAndRows()
+    public async Task Add_WhenBudgetAlreadyHasActiveFundWithTheSameName_ShouldThrowConflictException()
     {
         // Arrange
-        var dbContext = GetContext();
-        var ledger = await SeedLedgerAsync(dbContext);
-        var fund = FundOf(ledger);
-        var allocation = Allocation.Create(ledger.Id, new Money(10, "EUR"), Date, null, [new AllocationStepDTO(fund.Id, 0, AllocationStepType.Remainder, null)], [fund]);
-        dbContext.Allocations.Add(allocation);
-        await dbContext.SaveChangesAsync(CancellationToken.None);
-
-        // Act
+        var budget = await SeedBudgetAsync(GetContext());
         var other = GetContext();
-        other.Funds.Remove(await other.Funds.SingleAsync(x => x.Id == fund.Id));
-        await other.SaveChangesAsync(CancellationToken.None);
+        var budgetWithoutFundsLoaded = await other.Budgets.SingleAsync(x => x.Id == budget.Id);
 
-        // Assert
-        var result = await GetContext().Allocations.Include(x => x.Steps).Include(x => x.Transactions).SingleAsync(x => x.Id == allocation.Id);
-        result.Steps.ShouldBeEmpty();
-        result.Transactions.ShouldBeEmpty();
+        // Act & Assert
+        other.Funds.Add(budgetWithoutFundsLoaded.AddFund("Food"));
+        await Should.ThrowAsync<ConflictException>(() => other.SaveChangesAsync(CancellationToken.None));
     }
 
     [Fact]
-    public async Task Delete_WhenFundPaidAnExpense_KeepsTheExpenseWithoutFund()
+    public async Task Add_WhenBudgetHasArchivedFundWithTheSameName_ShouldSaveFund()
     {
         // Arrange
         var dbContext = GetContext();
-        var ledger = await SeedLedgerAsync(dbContext);
-        var fund = FundOf(ledger);
-        var expense = AccountTransaction.Create(AccountOf(ledger), new Money(-20, "EUR"), Date, "Groceries", fund);
-        dbContext.AccountTransactions.Add(expense);
+        var budget = await SeedBudgetAsync(dbContext);
+        budget.UpdateFund(FundOf(budget), "Food", isArchived: true);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act
-        var other = GetContext();
-        other.Funds.Remove(await other.Funds.SingleAsync(x => x.Id == fund.Id));
-        await other.SaveChangesAsync(CancellationToken.None);
+        var fund = budget.AddFund("Food");
+        dbContext.Funds.Add(fund);
+        await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Assert
-        (await GetContext().AccountTransactions.SingleAsync(x => x.Id == expense.Id)).FundId.ShouldBeNull();
+        (await GetContext().Funds.CountAsync(x => x.BudgetId == budget.Id && x.Name == "Food")).ShouldBe(2);
+    }
+
+    private async Task SaveAsync(User user, Budget budget)
+    {
+        var dbContext = GetContext();
+        dbContext.AddRange(user, budget);
+        await dbContext.SaveChangesAsync(CancellationToken.None);
     }
 }

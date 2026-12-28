@@ -6,7 +6,7 @@ import { AuthService } from '../auth/auth';
 import { SessionService } from '../auth/session';
 import { translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
-import { LedgerService } from '../shared/ledger';
+import { BudgetService } from '../shared/budget';
 import { httpErrorMessage } from '../shared/http-error';
 import { PreferencesService, UserPreferences } from '../shared/preferences';
 import { followDefaultCurrency } from '../shared/preferences-suggest';
@@ -28,7 +28,7 @@ const emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export class Register {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly ledgers = inject(LedgerService);
+  private readonly budgets = inject(BudgetService);
   private readonly prefs = inject(PreferencesService);
   private readonly session = inject(SessionService);
   private readonly userData = inject(UserDataService);
@@ -136,14 +136,14 @@ export class Register {
       next: () => {
         this.loginDraft.reset();
         const preferences = draft.preferences();
-        this.ledgers.clearCurrentLedger();
+        this.budgets.clearCurrentBudget();
         this.prefs.adopt(preferences);
         const file = this.file();
         if (file) {
           this.importFile(file);
         } else {
           draft.reset();
-          this.router.navigateByUrl('/new-ledger');
+          this.router.navigateByUrl('/new-budget');
         }
       },
       error: () => {

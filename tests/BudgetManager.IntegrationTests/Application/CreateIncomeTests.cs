@@ -19,12 +19,12 @@ public class CreateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
 
         // Act
         var id = await Mediator.Send(new CreateIncomeCommand(
-            new(100, "EUR"), accountId, [new(FundId(ledger, "Food"), 0, AllocationStepType.Remainder)], Date, "Salary"));
+            new(100, "EUR"), accountId, [new(FundId(budget, "Food"), 0, AllocationStepType.Remainder)], Date, "Salary"));
 
         // Assert
         var income = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.Id == id);
@@ -41,14 +41,14 @@ public class CreateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var food = FundId(ledger, "Food");
-        var rent = FundId(ledger, "Rent");
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var food = FundId(budget, "Food");
+        var rent = FundId(budget, "Rent");
 
         // Act
         var id = await Mediator.Send(new CreateIncomeCommand(
             new(300, "USD"),
-            ledger.Accounts.Single().Id,
+            budget.Accounts.Single().Id,
             [new(food, 0, AllocationStepType.Fixed, 120), new(rent, 1, AllocationStepType.Percent, 50), new(rent, 2, AllocationStepType.Remainder)],
             Date,
             "Salary"));
@@ -56,7 +56,7 @@ public class CreateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
         // Assert
         var allocation = await FindAllocationOfIncomeAsync(id);
         allocation.ShouldNotBeNull().ShouldSatisfyAllConditions(
-            x => x.LedgerId.ShouldBe(ledger.Id),
+            x => x.BudgetId.ShouldBe(budget.Id),
             x => x.Date.ShouldBe(Date),
             x => x.Currency.ShouldBe("USD"),
             x => x.Title.ShouldBeNull(),
@@ -73,9 +73,9 @@ public class CreateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = await SeedAccountAsync(ledger.Id, isArchived: true);
-        var command = new CreateIncomeCommand(new(100, "EUR"), accountId, [new(FundId(ledger, "Food"), 0, AllocationStepType.Remainder)], Date, "Salary");
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = await SeedAccountAsync(budget.Id, isArchived: true);
+        var command = new CreateIncomeCommand(new(100, "EUR"), accountId, [new(FundId(budget, "Food"), 0, AllocationStepType.Remainder)], Date, "Salary");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
@@ -87,12 +87,10 @@ public class CreateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var budget = ledger.Budgets.Single();
-        var food = FundId(ledger, "Food");
-        await Mediator.Send(new UpdateBudgetCommand(budget.Id, budget.Name,
-            [new UpdateFundDTO(food, "Food", IsArchived: true), new UpdateFundDTO(FundId(ledger, "Rent"), "Rent")]));
-        var command = new CreateIncomeCommand(new(100, "EUR"), ledger.Accounts.Single().Id, [new(food, 0, AllocationStepType.Remainder)], Date, "Salary");
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var food = FundId(budget, "Food");
+        await ArchiveFundAsync(budget, "Food");
+        var command = new CreateIncomeCommand(new(100, "EUR"), budget.Accounts.Single().Id, [new(food, 0, AllocationStepType.Remainder)], Date, "Salary");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
@@ -104,9 +102,9 @@ public class CreateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
         var command = new CreateIncomeCommand(
             new(100, "EUR"), accountId, [new(food, 0, AllocationStepType.Fixed, 100.01m), new(food, 1, AllocationStepType.Remainder)], Date, "Salary");
 
@@ -121,10 +119,10 @@ public class CreateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
+        var budget = await SeedBudgetAsync();
 
         // Act
-        var id = await Mediator.Send(new CreateIncomeCommand(new(100, "EUR"), ledger.Accounts.Single().Id, [], Date, "Salary"));
+        var id = await Mediator.Send(new CreateIncomeCommand(new(100, "EUR"), budget.Accounts.Single().Id, [], Date, "Salary"));
 
         // Assert
         (await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.Id == id)).Value.ShouldBe(new Money(100, "EUR"));
@@ -136,8 +134,8 @@ public class CreateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var command = new CreateIncomeCommand(new(-100, "EUR"), ledger.Accounts.Single().Id, [], Date, "Groceries");
+        var budget = await SeedBudgetAsync();
+        var command = new CreateIncomeCommand(new(-100, "EUR"), budget.Accounts.Single().Id, [], Date, "Groceries");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(command));
@@ -145,18 +143,18 @@ public class CreateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task CreateIncome_WhenFundBelongsToAnotherLedger_ShouldThrowDomainException()
+    public async Task CreateIncome_WhenFundBelongsToAnotherBudget_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var otherLedger = await SeedLedgerAsync("Rent");
+        var budget = await SeedBudgetAsync("Food");
+        var otherBudget = await SeedBudgetAsync("Rent");
         var command = new CreateIncomeCommand(
-            new(100, "EUR"), ledger.Accounts.Single().Id, [new(FundId(otherLedger, "Rent"), 0, AllocationStepType.Remainder)], Date, "Salary");
+            new(100, "EUR"), budget.Accounts.Single().Id, [new(FundId(otherBudget, "Rent"), 0, AllocationStepType.Remainder)], Date, "Salary");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe("Allocated funds must belong to a budget in the ledger.");
+        ex.Message.ShouldBe("Allocated funds must belong to the budget.");
     }
 
     [Fact]
@@ -164,12 +162,12 @@ public class CreateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var otherUsersLedger = await SeedLedgerAsync("Food");
+        var otherUsersBudget = await SeedBudgetAsync("Food");
 
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
+        var budget = await SeedBudgetAsync();
         var command = new CreateIncomeCommand(
-            new(100, "EUR"), ledger.Accounts.Single().Id, [new(FundId(otherUsersLedger, "Food"), 0, AllocationStepType.Remainder)], Date, "Salary");
+            new(100, "EUR"), budget.Accounts.Single().Id, [new(FundId(otherUsersBudget, "Food"), 0, AllocationStepType.Remainder)], Date, "Salary");
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(command));

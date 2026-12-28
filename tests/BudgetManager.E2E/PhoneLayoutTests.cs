@@ -3,9 +3,9 @@ using Shouldly;
 
 namespace BudgetManager.E2E;
 
-public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : IClassFixture<PhoneLayoutTests.PhoneLedgerFixture>
+public class PhoneLayoutTests(PhoneLayoutTests.PhoneBudgetFixture fixture) : IClassFixture<PhoneLayoutTests.PhoneBudgetFixture>
 {
-    public class PhoneLedgerFixture : PageFixture
+    public class PhoneBudgetFixture : PageFixture
     {
         protected override BrowserNewContextOptions Options => BrowserContexts.Phone();
 
@@ -13,25 +13,25 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : ICl
         {
             await page.RegisterUserAsync();
             await page.GetByRole(AriaRole.Button, new() { Name = "Continue" }).ClickAsync();
-            await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Set up your budgets" })).ToBeVisibleAsync();
+            await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Set up your funds" })).ToBeVisibleAsync();
             await page.GetByRole(AriaRole.Button, new() { Name = "Continue" }).ClickAsync();
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Add your accounts" })).ToBeVisibleAsync();
             await page.FillDefaultBalancesAsync();
             await page.GetByRole(AriaRole.Button, new() { Name = "Continue" }).ClickAsync();
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Allocate your balances" })).ToBeVisibleAsync();
             await page.AllocateDefaultBalancesAsync();
-            await page.GetByRole(AriaRole.Button, new() { Name = "Create ledger" }).ClickAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Create budget" }).ClickAsync();
             await page.WaitForURLAsync("**/dashboard");
 
-            var ledgerId = await page.LedgerIdAsync();
-            var ledger = await page.GetLedgerAsync();
-            var main = ledger.AccountId("Main Account");
-            var cash = ledger.AccountId("Cash");
-            var fundId = ledger.Budgets[0].Funds[0].Id;
+            var budgetId = await page.BudgetIdAsync();
+            var budget = await page.GetBudgetAsync();
+            var main = budget.AccountId("Main Account");
+            var cash = budget.AccountId("Cash");
+            var fundId = budget.Funds[0].Id;
 
-            await page.ApiAsync("POST", $"/api/ledgers/{ledgerId}/allocationTemplates", new
+            await page.ApiAsync("POST", $"/api/budgets/{budgetId}/allocationTemplates", new
             {
-                ledgerId,
+                budgetId,
                 name = "Default",
                 steps = new[] { new { fundId, sequence = 0, type = 2 } },
             });
@@ -54,14 +54,14 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : ICl
     private ILocator Dialog => Page.GetByRole(AriaRole.Dialog);
 
     [Fact]
-    public async Task Topbar_WhenOnPhone_ShouldHaveNoHeading_And_ShowLedgerOnMenuButton()
+    public async Task Topbar_WhenOnPhone_ShouldHaveNoHeading_And_ShowBudgetOnMenuButton()
     {
         // Act
         await Page.GotoAsync("/dashboard");
 
         // Assert
         await Expect(Page.Locator(".topbar").GetByRole(AriaRole.Heading)).ToHaveCountAsync(0);
-        await Expect(MenuButton).ToContainTextAsync("Default Ledger");
+        await Expect(MenuButton).ToContainTextAsync("Default Budget");
         await Page.ExpectNoHorizontalScrollAsync();
     }
 
@@ -74,7 +74,7 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : ICl
         // Assert
         var card = Page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Region, new() { Name = "Balance" });
         await Expect(card).ToBeVisibleAsync();
-        await Expect(card).ToContainTextAsync("Default Ledger");
+        await Expect(card).ToContainTextAsync("Default Budget");
         await Expect(card).ToContainTextAsync("Unallocated");
         await Expect(card).ToContainTextAsync("500.00");
         await Expect(card).Not.ToContainTextAsync("In funds");
@@ -82,25 +82,25 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : ICl
     }
 
     [Fact]
-    public async Task Drawer_WhenLedgerIsPicked_ShouldListBalanceBeforeName_And_Close()
+    public async Task Drawer_WhenBudgetIsPicked_ShouldListBalanceBeforeName_And_Close()
     {
         // Arrange
         await Page.GotoAsync("/dashboard");
         await MenuButton.ClickAsync();
         var sidebar = Page.Locator("aside.sidebar.open");
         await Expect(sidebar).ToBeVisibleAsync();
-        var ledgers = sidebar.GetByRole(AriaRole.Navigation, new() { Name = "Ledgers" }).Locator("button.ledger");
-        await Expect(ledgers).ToHaveCountAsync(1);
-        var money = await ledgers.First.Locator(".ledger-money").BoundingBoxAsync();
-        var name = await ledgers.First.Locator(".ledger-name").BoundingBoxAsync();
+        var budgets = sidebar.GetByRole(AriaRole.Navigation, new() { Name = "Budgets" }).Locator("button.budget");
+        await Expect(budgets).ToHaveCountAsync(1);
+        var money = await budgets.First.Locator(".budget-money").BoundingBoxAsync();
+        var name = await budgets.First.Locator(".budget-name").BoundingBoxAsync();
         money.ShouldNotBeNull();
         name.ShouldNotBeNull();
         money.Y.ShouldBeLessThan(name.Y);
-        await Expect(ledgers.First.Locator(".ledger-money")).ToContainTextAsync("EUR");
+        await Expect(budgets.First.Locator(".budget-money")).ToContainTextAsync("EUR");
         await Page.ExpectNoHorizontalScrollAsync();
 
         // Act
-        await ledgers.First.ClickAsync();
+        await budgets.First.ClickAsync();
 
         // Assert
         await Expect(Page.Locator("aside.sidebar.open")).ToHaveCountAsync(0);
@@ -133,7 +133,7 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : ICl
         amt.X.ShouldBeLessThan(title.X);
         await Expect(row.Locator(".amt .amount")).ToHaveTextAsync(new Regex(@"^\d[\d,]*\.\d{2}\s?EUR$"));
         await Expect(row.Locator(".sym")).ToContainTextAsync("−");
-        await Expect(row.Locator(".meta")).ToHaveTextAsync("Main budget / Rent · Main Account");
+        await Expect(row.Locator(".meta")).ToHaveTextAsync("Rent · Main Account");
         await Page.ExpectNoHorizontalScrollAsync();
     }
 
@@ -181,7 +181,7 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : ICl
     [InlineData("Exchange")]
     [InlineData("Allocation")]
     [InlineData("Account")]
-    [InlineData("Budget")]
+    [InlineData("Fund")]
     public async Task NewMenuDialog_WhenOnPhone_ShouldNotScrollSideways(string item)
     {
         // Arrange
@@ -221,10 +221,10 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneLedgerFixture fixture) : ICl
     {
         // Arrange
         await Page.GotoAsync("/dashboard");
-        await ShowTabAsync("Budgets");
+        await ShowTabAsync("Funds");
 
         // Act
-        await Page.Locator("section[aria-labelledby=\"h-budgets\"]")
+        await Page.Locator("section[aria-labelledby=\"h-funds\"]")
             .GetByRole(AriaRole.Button, new() { Name = "Allocation templates", Exact = true })
             .ClickAsync();
 

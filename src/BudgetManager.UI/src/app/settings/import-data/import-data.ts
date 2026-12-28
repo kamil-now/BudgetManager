@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { translate } from '../../i18n/i18n';
 import { TranslatePipe } from '../../i18n/t.pipe';
-import { LedgerService } from '../../shared/ledger';
+import { BudgetService } from '../../shared/budget';
 import { MAX_IMPORT_BYTES, UserDataService, importErrorMessage } from '../../shared/user-data';
 
 @Component({
@@ -15,7 +15,7 @@ import { MAX_IMPORT_BYTES, UserDataService, importErrorMessage } from '../../sha
 })
 export class ImportData {
   private readonly userData = inject(UserDataService);
-  private readonly ledgers = inject(LedgerService);
+  private readonly budgets = inject(BudgetService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -55,7 +55,7 @@ export class ImportData {
           this.submitting.set(false);
           this.done.set(true);
           picker.value = '';
-          this.showLedgers();
+          this.showBudgets();
           this.imported.emit();
         },
         error: (response: HttpErrorResponse) => {
@@ -67,12 +67,12 @@ export class ImportData {
       });
   }
 
-  private showLedgers(): void {
-    if (this.ledgers.currentLedgerId()) {
-      this.ledgers.refreshLedgers();
+  private showBudgets(): void {
+    if (this.budgets.currentBudgetId()) {
+      this.budgets.refreshBudgets();
     } else {
-      // The import is done, so a failed read of the ledgers must not look like a failed import.
-      this.ledgers.ensureLedgerSelected().subscribe({ error: () => undefined });
+      // The import is done, so a failed read of the budgets must not look like a failed import.
+      this.budgets.ensureBudgetSelected().subscribe({ error: () => undefined });
     }
   }
 }

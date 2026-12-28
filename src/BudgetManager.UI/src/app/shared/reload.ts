@@ -1,10 +1,10 @@
 import { effect, untracked } from '@angular/core';
-import { LedgerService } from './ledger';
+import { BudgetService } from './budget';
 
-export function reloadOnTick(ledgers: LedgerService, reload: () => void): void {
+export function reloadOnTick(budgets: BudgetService, reload: () => void): void {
   let initial = true;
   effect(() => {
-    ledgers.reloadTick();
+    budgets.reloadTick();
     if (initial) {
       initial = false;
       return;

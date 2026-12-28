@@ -1,7 +1,7 @@
 import { TranslationKey, currentLanguage, translate } from '../i18n/i18n';
 import {
-  BudgetStatisticsDTO,
   FundFlowByCurrency,
+  FundStatisticsDTO,
   NamedStatisticsDTO,
   SummaryByCurrency,
 } from '../shared/models';
@@ -65,14 +65,8 @@ export interface FundRow {
   cells: FundCell[];
 }
 
-export interface FundGroup {
-  budget: string;
-  rows: FundRow[];
-  total: FundRow[] | null;
-}
-
 export interface FundTable {
-  groups: FundGroup[];
+  rows: FundRow[];
   all: FundRow[] | null;
 }
 
@@ -119,20 +113,18 @@ export function namedRows(items: NamedStatisticsDTO[]): ChartRow[] {
   });
 }
 
-export function fundChartRows(budgets: BudgetStatisticsDTO[]): ChartRow[] {
-  return budgets.flatMap((budget) =>
-    budget.funds.flatMap((fund): ChartRow[] => {
-      const active = Object.entries(fund.flows)
-        .filter(([, flow]) => flow.allocated !== 0 || flow.spent !== 0)
-        .sort(([a], [b]) => compareCurrencies(a, b));
-      return active.map(([currency, flow]) => ({
-        label: fund.name,
-        sub: active.length > 1 ? `${budget.name} · ${currency}` : budget.name,
-        income: side(flow.allocated, currency, 1),
-        expense: side(flow.spent, currency, -1),
-      }));
-    }),
-  );
+export function fundChartRows(funds: FundStatisticsDTO[]): ChartRow[] {
+  return funds.flatMap((fund): ChartRow[] => {
+    const active = Object.entries(fund.flows)
+      .filter(([, flow]) => flow.allocated !== 0 || flow.spent !== 0)
+      .sort(([a], [b]) => compareCurrencies(a, b));
+    return active.map(([currency, flow]) => ({
+      label: fund.name,
+      sub: active.length > 1 ? currency : undefined,
+      income: side(flow.allocated, currency, 1),
+      expense: side(flow.spent, currency, -1),
+    }));
+  });
 }
 
 function flowCells(flow: FundFlowByCurrency[string], currency: string): FundCell[] {
@@ -164,19 +156,10 @@ function flowRows(name: string, flows: FundFlowByCurrency): FundRow[] {
   }));
 }
 
-export function fundTable(budgets: BudgetStatisticsDTO[], fundTotals: FundFlowByCurrency): FundTable {
-  const withFunds = budgets.filter((budget) => budget.funds.length > 0);
-  const groups = withFunds.map(
-    (budget): FundGroup => ({
-      budget: budget.name,
-      rows: budget.funds.flatMap((fund) => flowRows(fund.name, fund.flows)),
-      total:
-        budget.funds.length > 1 ? flowRows(translate('stats.budgetTotal'), budget.totals) : null,
-    }),
-  );
+export function fundTable(funds: FundStatisticsDTO[], fundTotals: FundFlowByCurrency): FundTable {
   return {
-    groups,
-    all: groups.length > 1 ? flowRows(translate('stats.allFunds'), fundTotals) : null,
+    rows: funds.flatMap((fund) => flowRows(fund.name, fund.flows)),
+    all: funds.length > 1 ? flowRows(translate('stats.allFunds'), fundTotals) : null,
   };
 }
 

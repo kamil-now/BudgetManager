@@ -10,8 +10,8 @@ public class AuthenticationTests(BrowserFixture browser) : PageTest(browser)
     {
         // Arrange
         var email = await Page.RegisterUserAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex("/new-ledger"));
-        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Create your ledger" })).ToBeVisibleAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex("/new-budget"));
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Create your budget" })).ToBeVisibleAsync();
         await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Cancel", Exact = true })).ToHaveCountAsync(0);
         await Page.GetByRole(AriaRole.Button, new() { Name = "Sign out" }).ClickAsync();
         await Page.WaitForURLAsync(new Regex("/(login)?$"));
@@ -24,7 +24,7 @@ public class AuthenticationTests(BrowserFixture browser) : PageTest(browser)
         await Page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();
 
         // Assert
-        await Page.WaitForURLAsync(new Regex("/(new-ledger|dashboard)"));
+        await Page.WaitForURLAsync(new Regex("/(new-budget|dashboard)"));
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class AuthenticationTests(BrowserFixture browser) : PageTest(browser)
         await Page.ReloadAsync();
 
         // Assert
-        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Create your ledger" })).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Create your budget" })).ToBeVisibleAsync();
         var cookies = await Page.EvaluateAsync<string>("() => document.cookie");
         var storage = await Page.EvaluateAsync<string>("() => JSON.stringify({ ...localStorage, ...sessionStorage })");
         cookies.ShouldNotContain(Constants.SessionCookieName);

@@ -14,7 +14,7 @@ public sealed class AccountTransfer : Entity, IAccessControlled<AccountTransfer>
 
     public bool IsExchange => Expense.Value.Currency != Income.Value.Currency;
 
-    public static Expression<Func<AccountTransfer, Guid>> OwnerSelector => x => x.Expense.Account.Ledger.OwnerId;
+    public static Expression<Func<AccountTransfer, Guid>> OwnerSelector => x => x.Expense.Account.Budget.OwnerId;
 
     public static AccountTransfer Transfer(
         Account source,
@@ -92,11 +92,11 @@ public sealed class AccountTransfer : Entity, IAccessControlled<AccountTransfer>
         }
     }
 
-    private static void EnsureSameLedger(Account source, Account target)
+    private static void EnsureSameBudget(Account source, Account target)
     {
-        if (source.LedgerId != target.LedgerId)
+        if (source.BudgetId != target.BudgetId)
         {
-            throw new DomainException("Transfer target account must belong to the same ledger as the source account.");
+            throw new DomainException("Transfer target account must belong to the same budget as the source account.");
         }
     }
 
@@ -112,10 +112,10 @@ public sealed class AccountTransfer : Entity, IAccessControlled<AccountTransfer>
         {
             throw new InvalidOperationException($"Transactions of transfer {Id} are not loaded.");
         }
-        EnsureSameLedger(expenseAccount, incomeAccount);
-        if (expenseAccount.LedgerId != Expense.Account.LedgerId)
+        EnsureSameBudget(expenseAccount, incomeAccount);
+        if (expenseAccount.BudgetId != Expense.Account.BudgetId)
         {
-            throw new DomainException("Transfer accounts must belong to the same ledger as the current accounts.");
+            throw new DomainException("Transfer accounts must belong to the same budget as the current accounts.");
         }
         EnsureNotLocked();
 
@@ -131,7 +131,7 @@ public sealed class AccountTransfer : Entity, IAccessControlled<AccountTransfer>
         DateTimeOffset date,
         string? title)
     {
-        EnsureSameLedger(expenseAccount, incomeAccount);
+        EnsureSameBudget(expenseAccount, incomeAccount);
 
         var expense = AccountTransaction.Create(expenseAccount, expenseValue, date, title: null);
         var income = AccountTransaction.Create(incomeAccount, incomeValue, date, title);

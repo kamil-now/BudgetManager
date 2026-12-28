@@ -170,7 +170,7 @@
       <div class="card-head tcard-head">
         <h2 class="section-title" id="fund-balances">{{ 'stats.fundBalances' | t }}</h2>
       </div>
-      @if (fundTable().groups.length === 0) {
+      @if (fundTable().rows.length === 0) {
         <p class="muted small">{{ 'stats.noFunds' | t }}</p>
       } @else {
         <p class="muted small caption">{{ balanceAsOf() }}</p>
@@ -183,33 +183,18 @@
               }
             </tr>
           </thead>
-          @for (group of fundTable().groups; track group.budget) {
-            <tbody>
-              <tr class="group">
-                <th scope="rowgroup" [attr.colspan]="fundLabels.length + 1">{{ group.budget }}</th>
+          <tbody>
+            @for (row of fundTable().rows; track $index) {
+              <tr>
+                <th scope="row" class="scope">{{ row.name }}</th>
+                @for (cell of row.cells; track cell.label) {
+                  <td class="num amount" [class]="cell.cls" [attr.data-label]="cell.label | t">
+                    {{ cell.text }}
+                  </td>
+                }
               </tr>
-              @for (row of group.rows; track $index) {
-                <tr>
-                  <th scope="row" class="scope">{{ row.name }}</th>
-                  @for (cell of row.cells; track cell.label) {
-                    <td class="num amount" [class]="cell.cls" [attr.data-label]="cell.label | t">
-                      {{ cell.text }}
-                    </td>
-                  }
-                </tr>
-              }
-              @for (row of group.total ?? []; track $index) {
-                <tr class="subtotal">
-                  <th scope="row" class="scope">{{ row.name }}</th>
-                  @for (cell of row.cells; track cell.label) {
-                    <td class="num amount" [class]="cell.cls" [attr.data-label]="cell.label | t">
-                      {{ cell.text }}
-                    </td>
-                  }
-                </tr>
-              }
-            </tbody>
-          }
+            }
+          </tbody>
           @if (fundTable().all; as all) {
             <tfoot>
               @for (row of all; track $index) {

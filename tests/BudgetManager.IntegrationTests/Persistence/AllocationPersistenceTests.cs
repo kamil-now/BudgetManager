@@ -18,10 +18,10 @@ public class AllocationPersistenceTests(ITestOutputHelper testOutputHelper, Pers
     {
         // Arrange
         var dbContext = GetContext();
-        var ledger = await SeedLedgerAsync(dbContext);
-        var fund = FundOf(ledger);
+        var budget = await SeedBudgetAsync(dbContext);
+        var fund = FundOf(budget);
         var allocation = Allocation.Create(
-            ledger.Id,
+            budget.Id,
             new Money(100, "EUR"),
             Date,
             null,
@@ -49,9 +49,9 @@ public class AllocationPersistenceTests(ITestOutputHelper testOutputHelper, Pers
     {
         // Arrange
         var dbContext = GetContext();
-        var ledger = await SeedLedgerAsync(dbContext);
+        var budget = await SeedBudgetAsync(dbContext);
         var tooLargeAmount = (decimal)Math.Pow(10, Constants.MoneyPrecision - Constants.MoneyDecimalPlaces);
-        dbContext.Allocations.Add(Allocation.CreateInitial(ledger.Id, "EUR", [new FundAmount(FundOf(ledger).Id, tooLargeAmount)]));
+        dbContext.Allocations.Add(Allocation.CreateInitial(budget.Id, "EUR", [new FundAmount(FundOf(budget).Id, tooLargeAmount)]));
 
         // Act & Assert
         await Should.ThrowAsync<DbUpdateException>(() => dbContext.SaveChangesAsync(CancellationToken.None));
@@ -64,7 +64,7 @@ public class AllocationPersistenceTests(ITestOutputHelper testOutputHelper, Pers
         var income = (await SeedIncomeAllocationAsync(GetContext())).Income.ShouldNotBeNull();
         var other = GetContext();
         var tracked = await other.AccountTransactions.Include(x => x.Account).SingleAsync(x => x.Id == income.Id);
-        var fund = await other.Funds.Include(x => x.Budget).SingleAsync(x => x.Budget.LedgerId == tracked.Account.LedgerId);
+        var fund = await other.Funds.SingleAsync(x => x.BudgetId == tracked.Account.BudgetId);
         other.Allocations.Add(Allocation.CreateForIncome(tracked, [new AllocationStepDTO(fund.Id, 0, AllocationStepType.Remainder, null)], [fund]));
 
         // Act & Assert
@@ -108,7 +108,7 @@ public class AllocationPersistenceTests(ITestOutputHelper testOutputHelper, Pers
         var allocation = await SeedAllocationAsync(GetContext());
         var dbContext = GetContext();
         var tracked = await dbContext.Allocations.Include(x => x.Steps).Include(x => x.Transactions).SingleAsync(x => x.Id == allocation.Id);
-        var fund = await dbContext.Funds.Include(x => x.Budget).SingleAsync(x => x.Budget.LedgerId == allocation.LedgerId);
+        var fund = await dbContext.Funds.SingleAsync(x => x.BudgetId == allocation.BudgetId);
 
         // Act
         tracked.Update(new Money(80, "EUR"), Date, null,
@@ -131,9 +131,9 @@ public class AllocationPersistenceTests(ITestOutputHelper testOutputHelper, Pers
 
     private static async Task<Allocation> SeedAllocationAsync(ApplicationDbContext dbContext)
     {
-        var ledger = await SeedLedgerAsync(dbContext);
-        var fund = FundOf(ledger);
-        var allocation = Allocation.Create(ledger.Id, new Money(100, "EUR"), Date, null, [new AllocationStepDTO(fund.Id, 0, AllocationStepType.Remainder, null)], [fund]);
+        var budget = await SeedBudgetAsync(dbContext);
+        var fund = FundOf(budget);
+        var allocation = Allocation.Create(budget.Id, new Money(100, "EUR"), Date, null, [new AllocationStepDTO(fund.Id, 0, AllocationStepType.Remainder, null)], [fund]);
         dbContext.Allocations.Add(allocation);
         await dbContext.SaveChangesAsync(CancellationToken.None);
         return allocation;
@@ -141,9 +141,9 @@ public class AllocationPersistenceTests(ITestOutputHelper testOutputHelper, Pers
 
     private static async Task<Allocation> SeedIncomeAllocationAsync(ApplicationDbContext dbContext)
     {
-        var ledger = await SeedLedgerAsync(dbContext);
-        var fund = FundOf(ledger);
-        var income = AccountTransaction.Create(AccountOf(ledger), new Money(100, "EUR"), Date, "Salary");
+        var budget = await SeedBudgetAsync(dbContext);
+        var fund = FundOf(budget);
+        var income = AccountTransaction.Create(AccountOf(budget), new Money(100, "EUR"), Date, "Salary");
         var allocation = Allocation.CreateForIncome(income, [new AllocationStepDTO(fund.Id, 0, AllocationStepType.Remainder, null)], [fund]);
         dbContext.AddRange(income, allocation);
         await dbContext.SaveChangesAsync(CancellationToken.None);

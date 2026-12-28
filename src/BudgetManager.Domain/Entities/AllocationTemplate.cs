@@ -7,36 +7,36 @@ namespace BudgetManager.Domain.Entities;
 
 public class AllocationTemplate : Entity, IAccessControlled<AllocationTemplate>
 {
-    public required Guid LedgerId { get; init; }
+    public required Guid BudgetId { get; init; }
     public string Name { get; private set; } = null!;
 
-    public Ledger Ledger { get; private set; } = null!;
+    public Budget Budget { get; private set; } = null!;
 
     public virtual ICollection<AllocationTemplateStep> Steps { get; private set; } = [];
 
-    public static Expression<Func<AllocationTemplate, Guid>> OwnerSelector => x => x.Ledger.OwnerId;
+    public static Expression<Func<AllocationTemplate, Guid>> OwnerSelector => x => x.Budget.OwnerId;
 
-    internal static AllocationTemplate Create(Guid ledgerId, string name, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)
+    internal static AllocationTemplate Create(Guid budgetId, string name, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)
     {
-        EnsureValid(ledgerId, pipeline, funds);
+        EnsureValid(budgetId, pipeline, funds);
 
-        var template = new AllocationTemplate { LedgerId = ledgerId, Name = name };
+        var template = new AllocationTemplate { BudgetId = budgetId, Name = name };
         template.Steps = [.. pipeline.Steps.Select(x => AllocationTemplateStep.Create(template.Id, x))];
         return template;
     }
 
     internal void Update(string name, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)
     {
-        EnsureValid(LedgerId, pipeline, funds);
+        EnsureValid(BudgetId, pipeline, funds);
 
         Name = name;
         Steps = [.. pipeline.Steps.Select(x => AllocationTemplateStep.Create(Id, x))];
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    private static void EnsureValid(Guid ledgerId, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)
+    private static void EnsureValid(Guid budgetId, AllocationPipeline pipeline, IReadOnlyCollection<Fund> funds)
     {
-        pipeline.EnsureFundsOfLedger(ledgerId, funds);
+        pipeline.EnsureFundsOfBudget(budgetId, funds);
 
         if (pipeline.Steps.Any(x => x is { Type: AllocationStepType.Fixed, Value: <= 0 }))
         {

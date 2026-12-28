@@ -17,8 +17,8 @@ import { translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { AccountService } from '../shared/account';
 import { httpErrorMessage } from '../shared/http-error';
-import { LedgerService } from '../shared/ledger';
-import { LedgerStore } from '../shared/ledger-store';
+import { BudgetService } from '../shared/budget';
+import { BudgetStore } from '../shared/budget-store';
 import { Modal } from '../shared/modal';
 import { AccountDTO } from '../shared/models';
 import { hasAtMostTwoDecimals } from '../shared/money';
@@ -32,8 +32,8 @@ import { PreferencesService } from '../shared/preferences';
 })
 export class AddAccount {
   private readonly accountsApi = inject(AccountService);
-  private readonly ledgers = inject(LedgerService);
-  private readonly store = inject(LedgerStore);
+  private readonly budgets = inject(BudgetService);
+  private readonly store = inject(BudgetStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly prefs = inject(PreferencesService);
 
@@ -69,9 +69,9 @@ export class AddAccount {
     const editing = this.account();
     if (editing) return this.rename(editing);
 
-    const ledgerId = this.ledgers.currentLedgerId();
+    const budgetId = this.budgets.currentBudgetId();
     const name = this.name.trim();
-    if (!ledgerId) return this.error.set(translate('error.noLedger'));
+    if (!budgetId) return this.error.set(translate('error.noBudget'));
     if (!name) return this.error.set(translate('account.nameRequired'));
     if (this.store.accounts().some((a) => !a.isArchived && a.name === name)) {
       return this.error.set(translate('account.conflict'));
@@ -86,7 +86,7 @@ export class AddAccount {
     this.submitting.set(true);
     this.accountsApi
       .createAccount({
-        ledgerId,
+        budgetId,
         name,
         initialBalance: {
           amount: this.amount ?? 0,
@@ -101,7 +101,7 @@ export class AddAccount {
           this.error.set(
             httpErrorMessage(response, {
               invalid: translate('error.invalidDetails'),
-              gone: translate('error.ledgerGone'),
+              gone: translate('error.budgetGone'),
               fallback: translate('account.fallback'),
             }),
           );
@@ -144,7 +144,7 @@ export class AddAccount {
 
   private done(): void {
     this.submitting.set(false);
-    this.ledgers.requestReload();
+    this.budgets.requestReload();
     this.saved.emit();
   }
 

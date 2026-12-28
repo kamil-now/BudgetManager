@@ -9,9 +9,9 @@ public class SettingsTests(SettingsTests.SettingsFixture fixture) : IClassFixtur
     {
         protected override async Task SetUpAsync(IPage page)
         {
-            await page.RegisterAndCreateLedgerAsync();
-            var ledger = await page.GetLedgerAsync();
-            await page.AddExpenseAsync(ledger.AccountId("Main Account"), ledger.MainBudget.FundId("Food"), 12, "Coffee Settings E2E");
+            await page.RegisterAndCreateBudgetAsync();
+            var budget = await page.GetBudgetAsync();
+            await page.AddExpenseAsync(budget.AccountId("Main Account"), budget.FundId("Food"), 12, "Coffee Settings E2E");
         }
     }
 

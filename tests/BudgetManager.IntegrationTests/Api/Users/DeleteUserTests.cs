@@ -48,7 +48,7 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApiFixture fixt
         (await DeleteAsync(new { password = "password" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         // Act
-        var response = await Client.GetAsync("/api/ledgers");
+        var response = await Client.GetAsync("/api/budgets");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);

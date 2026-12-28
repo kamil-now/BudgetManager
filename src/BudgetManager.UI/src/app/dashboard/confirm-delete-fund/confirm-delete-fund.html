@@ -1,0 +1,21 @@
+@if (fund(); as f) {
+  <app-modal
+    size="sm"
+    [danger]="true"
+    [hideSubmit]="f.isUsed"
+    [title]="'fundDelete.title' | t"
+    [submitLabel]="'delete.submit' | t"
+    [busyLabel]="'delete.busy' | t"
+    [submitting]="submitting()"
+    [error]="error()"
+    (closed)="closed.emit()"
+    (submitted)="confirm()"
+  >
+    @if (f.isUsed) {
+      <p>{{ 'fundDelete.used' | t: { name: f.name } }}</p>
+    } @else {
+      <p>{{ 'fundDelete.body' | t: { name: f.name } }}</p>
+      <div class="muted small">{{ 'delete.cannotUndo' | t }}</div>
+    }
+  </app-modal>
+}

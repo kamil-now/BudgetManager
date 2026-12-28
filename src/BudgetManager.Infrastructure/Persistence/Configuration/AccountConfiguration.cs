@@ -17,7 +17,7 @@ public class AccountConfiguration : IEntityTypeConfiguration<Account>
             .IsRequired()
             .HasMaxLength(Constants.MaxNameLength);
         builder
-            .HasIndex(a => new { a.Name, a.LedgerId })
+            .HasIndex(a => new { a.Name, a.BudgetId })
             .IsUnique()
             .HasFilter("NOT \"IsArchived\"");
 

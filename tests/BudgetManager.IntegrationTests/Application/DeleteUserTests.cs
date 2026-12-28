@@ -46,13 +46,13 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     {
         // Arrange
         await CreateUserAsync();
-        var ledgerId = await SeedDataAsync();
+        var budgetId = await SeedDataAsync();
 
         // Act
         await Mediator.Send(new DeleteUserCommand(Password));
 
         // Assert
-        (await CountRowsAsync(ledgerId)).ShouldBe(new RowCounts());
+        (await CountRowsAsync(budgetId)).ShouldBe(new RowCounts());
     }
 
     [Fact]
@@ -60,8 +60,8 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     {
         // Arrange
         await CreateUserAsync();
-        var keptLedgerId = await SeedDataAsync();
-        var keptRows = await CountRowsAsync(keptLedgerId);
+        var keptBudgetId = await SeedDataAsync();
+        var keptRows = await CountRowsAsync(keptBudgetId);
 
         await CreateUserAsync();
         await SeedDataAsync();
@@ -70,7 +70,7 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         await Mediator.Send(new DeleteUserCommand(Password));
 
         // Assert
-        (await CountRowsAsync(keptLedgerId)).ShouldBe(keptRows);
+        (await CountRowsAsync(keptBudgetId)).ShouldBe(keptRows);
     }
 
     [Fact]
@@ -100,11 +100,10 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     }
 
     private sealed record RowCounts(
-        int Ledgers = 0,
+        int Budgets = 0,
         int Accounts = 0,
         int AccountTransactions = 0,
         int AccountTransfers = 0,
-        int Budgets = 0,
         int Funds = 0,
         int FundTransactions = 0,
         int Allocations = 0,
@@ -113,39 +112,38 @@ public class DeleteUserTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         int AllocationTemplateSteps = 0);
 
     /// <summary>
-    /// A ledger of the current user with a row in every table that belongs to a ledger; returns its id.
+    /// A budget of the current user with a row in every table that belongs to a budget; returns its id.
     /// </summary>
     private async Task<Guid> SeedDataAsync()
     {
-        var ledgerId = await Mediator.Send(new CreateLedgerCommand(
-            "Ledger",
-            [new("Budget", [new("Food")])],
+        var budgetId = await Mediator.Send(new CreateBudgetCommand(
+            "Budget",
+            [new("Food")],
             [new(new(10, "EUR"), "Cash"), new(new(0, "EUR"), "Bank")],
-            [new("Budget", "Food", new(10, "EUR"))]));
-        var ledger = await Mediator.Send(new GetLedgerQuery(ledgerId));
-        var cash = ledger.Accounts.Single(x => x.Name == "Cash").Id;
-        var bank = ledger.Accounts.Single(x => x.Name == "Bank").Id;
-        var food = FundId(ledger, "Food");
+            [new("Food", new(10, "EUR"))]));
+        var budget = await Mediator.Send(new GetBudgetQuery(budgetId));
+        var cash = budget.Accounts.Single(x => x.Name == "Cash").Id;
+        var bank = budget.Accounts.Single(x => x.Name == "Bank").Id;
+        var food = FundId(budget, "Food");
         await SeedIncomeAsync(cash, amounts: new FundAmount(food, 100));
         await SeedExpenseAsync(cash, food, 20);
-        await SeedAllocationAsync(ledgerId, "EUR", DateTimeOffset.UtcNow, new FundAmount(food, 5));
-        await SeedTemplateAsync(ledgerId, "Salary", StepsOf(new FundAmount(food, 100)));
+        await SeedAllocationAsync(budgetId, "EUR", DateTimeOffset.UtcNow, new FundAmount(food, 5));
+        await SeedTemplateAsync(budgetId, "Salary", StepsOf(new FundAmount(food, 100)));
         await Mediator.Send(new CreateAccountTransferCommand(cash, bank, new(10, "EUR"), DateTimeOffset.UtcNow, "Transfer"));
-        return ledgerId;
+        return budgetId;
     }
 
-    private async Task<RowCounts> CountRowsAsync(Guid ledgerId) => new(
-        await DbContext.Ledgers.CountAsync(x => x.Id == ledgerId),
-        await DbContext.Accounts.CountAsync(x => x.LedgerId == ledgerId),
-        await DbContext.AccountTransactions.CountAsync(x => x.Account.LedgerId == ledgerId),
-        await DbContext.AccountTransfers.CountAsync(x => x.Expense.Account.LedgerId == ledgerId),
-        await DbContext.Budgets.CountAsync(x => x.LedgerId == ledgerId),
-        await DbContext.Funds.CountAsync(x => x.Budget.LedgerId == ledgerId),
-        await DbContext.FundTransactions.CountAsync(x => x.Allocation.LedgerId == ledgerId),
-        await DbContext.Allocations.CountAsync(x => x.LedgerId == ledgerId),
-        await DbContext.AllocationSteps.CountAsync(x => x.Allocation.LedgerId == ledgerId),
-        await DbContext.AllocationTemplates.CountAsync(x => x.LedgerId == ledgerId),
-        await DbContext.AllocationTemplateSteps.CountAsync(x => x.Fund.Budget.LedgerId == ledgerId));
+    private async Task<RowCounts> CountRowsAsync(Guid budgetId) => new(
+        await DbContext.Budgets.CountAsync(x => x.Id == budgetId),
+        await DbContext.Accounts.CountAsync(x => x.BudgetId == budgetId),
+        await DbContext.AccountTransactions.CountAsync(x => x.Account.BudgetId == budgetId),
+        await DbContext.AccountTransfers.CountAsync(x => x.Expense.Account.BudgetId == budgetId),
+        await DbContext.Funds.CountAsync(x => x.BudgetId == budgetId),
+        await DbContext.FundTransactions.CountAsync(x => x.Allocation.BudgetId == budgetId),
+        await DbContext.Allocations.CountAsync(x => x.BudgetId == budgetId),
+        await DbContext.AllocationSteps.CountAsync(x => x.Allocation.BudgetId == budgetId),
+        await DbContext.AllocationTemplates.CountAsync(x => x.BudgetId == budgetId),
+        await DbContext.AllocationTemplateSteps.CountAsync(x => x.Fund.BudgetId == budgetId));
 
     private async Task<Guid> CreateUserAsync()
     {

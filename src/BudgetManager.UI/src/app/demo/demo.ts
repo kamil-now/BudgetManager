@@ -3,7 +3,7 @@ import { Injectable, effect, inject, signal } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../auth/auth';
 import { Language } from '../i18n/i18n';
-import { LedgerService } from '../shared/ledger';
+import { BudgetService } from '../shared/budget';
 import { PreferencesService } from '../shared/preferences';
 import { UiState } from '../shared/ui-state';
 
@@ -17,7 +17,7 @@ interface Demo {
 export class DemoService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly ledgers = inject(LedgerService);
+  private readonly budgets = inject(BudgetService);
   private readonly prefs = inject(PreferencesService);
   private readonly uiState = inject(UiState);
 
@@ -47,16 +47,16 @@ export class DemoService {
 
   /* A page load gives every root service fresh state, so nothing of the previous profile stays in memory. */
   private openFresh(): Observable<void> {
-    this.ledgers.clearCurrentLedger();
+    this.budgets.clearCurrentBudget();
     this.uiState.clear();
     return forkJoin([
       this.prefs.load().pipe(catchError(() => of(null))),
-      this.ledgers.ensureLedgerSelected().pipe(catchError(() => of(undefined))),
+      this.budgets.ensureBudgetSelected().pipe(catchError(() => of(undefined))),
     ]).pipe(
       map(([, id]) => {
         /* Back restores this page from the back/forward cache with the start or switch still running. */
         addEventListener('pageshow', (event) => event.persisted && location.reload());
-        location.assign(id === null ? '/new-ledger' : '/dashboard');
+        location.assign(id === null ? '/new-budget' : '/dashboard');
       }),
     );
   }

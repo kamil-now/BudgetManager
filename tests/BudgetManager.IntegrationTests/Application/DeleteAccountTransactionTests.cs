@@ -14,9 +14,9 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
-        var expense = await SeedExpenseAsync(cash, FundId(ledger, "Food"), 40);
+        var budget = await SeedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
+        var expense = await SeedExpenseAsync(cash, FundId(budget, "Food"), 40);
 
         // Act
         await Mediator.Send(new DeleteAccountTransactionCommand(cash, expense));
@@ -30,9 +30,9 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var cash = ledger.Accounts.Single().Id;
-        var income = await SeedIncomeAsync(cash, amounts: [new(FundId(ledger, "Food"), 40), new(FundId(ledger, "Food"), 60)]);
+        var budget = await SeedBudgetAsync("Food");
+        var cash = budget.Accounts.Single().Id;
+        var income = await SeedIncomeAsync(cash, amounts: [new(FundId(budget, "Food"), 40), new(FundId(budget, "Food"), 60)]);
         var allocation = (await FindAllocationOfIncomeAsync(income)).ShouldNotBeNull();
 
         // Act
@@ -49,9 +49,9 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
-        var card = await SeedAccountAsync(ledger.Id);
+        var budget = await SeedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
+        var card = await SeedAccountAsync(budget.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(cash, card, new(10, "EUR"), DateTimeOffset.UtcNow, "Move"));
         var transfer = await DbContext.AccountTransfers.AsNoTracking().SingleAsync(x => x.Id == transferId);
 
@@ -65,8 +65,8 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
         var initialBalance = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.AccountId == cash);
 
         // Act
@@ -81,9 +81,9 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
-        var expense = await SeedExpenseAsync(cash, FundId(ledger, "Food"), 40);
+        var budget = await SeedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
+        var expense = await SeedExpenseAsync(cash, FundId(budget, "Food"), 40);
         await Mediator.Send(new UpdateAccountCommand(cash, "Archived", IsArchived: true));
 
         // Act & Assert
@@ -96,8 +96,8 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
         var initialBalance = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.AccountId == cash);
         await Mediator.Send(new UpdateAccountCommand(cash, "Archived", IsArchived: true));
 
@@ -111,10 +111,10 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var cash = ledger.Accounts.Single().Id;
-        var expense = await SeedExpenseAsync(cash, FundId(ledger, "Food"), 40);
-        await ArchiveFundAsync(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var cash = budget.Accounts.Single().Id;
+        var expense = await SeedExpenseAsync(cash, FundId(budget, "Food"), 40);
+        await ArchiveFundAsync(budget, "Food");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeleteAccountTransactionCommand(cash, expense)));
@@ -126,10 +126,10 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var cash = ledger.Accounts.Single().Id;
-        var income = await SeedIncomeAsync(cash, amounts: [new(FundId(ledger, "Food"), 100)]);
-        await ArchiveFundAsync(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var cash = budget.Accounts.Single().Id;
+        var income = await SeedIncomeAsync(cash, amounts: [new(FundId(budget, "Food"), 100)]);
+        await ArchiveFundAsync(budget, "Food");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeleteAccountTransactionCommand(cash, income)));
@@ -141,9 +141,9 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
-        var expense = await SeedExpenseAsync(cash, FundId(ledger, "Food"), 40);
+        var budget = await SeedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
+        var expense = await SeedExpenseAsync(cash, FundId(budget, "Food"), 40);
 
         await MockAuthenticatedUserAsync();
 

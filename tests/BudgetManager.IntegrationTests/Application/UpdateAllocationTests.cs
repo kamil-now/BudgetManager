@@ -17,9 +17,9 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var food = FundId(ledger, "Food");
-        var id = await SeedAllocationAsync(ledger.Id, "EUR", Date, new FundAmount(food, 100));
+        var budget = await SeedBudgetAsync("Food");
+        var food = FundId(budget, "Food");
+        var id = await SeedAllocationAsync(budget.Id, "EUR", Date, new FundAmount(food, 100));
 
         // Act
         await Mediator.Send(new UpdateAllocationCommand(id, "USD", 50, [new(food, 0, AllocationStepType.Remainder)], Date.AddDays(1), "Groceries"));
@@ -38,10 +38,10 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var food = FundId(ledger, "Food");
-        var rent = FundId(ledger, "Rent");
-        var id = await SeedAllocationAsync(ledger.Id, "EUR", Date, new FundAmount(food, 100));
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var food = FundId(budget, "Food");
+        var rent = FundId(budget, "Rent");
+        var id = await SeedAllocationAsync(budget.Id, "EUR", Date, new FundAmount(food, 100));
 
         // Act
         await Mediator.Send(new UpdateAllocationCommand(id, "EUR", 100,
@@ -61,16 +61,16 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var food = FundId(ledger, "Food");
-        await SeedAccountAsync(ledger.Id, initialBalance: 100);
-        var id = await SeedAllocationAsync(ledger.Id, "EUR", Date, new FundAmount(food, 80));
+        var budget = await SeedBudgetAsync("Food");
+        var food = FundId(budget, "Food");
+        await SeedAccountAsync(budget.Id, initialBalance: 100);
+        var id = await SeedAllocationAsync(budget.Id, "EUR", Date, new FundAmount(food, 80));
 
         // Act
         await Mediator.Send(new UpdateAllocationCommand(id, "EUR", 120, [new(food, 0, AllocationStepType.Remainder)], Date));
 
         // Assert
-        (await UnallocatedAsync(ledger.Id)).ShouldBe(-20);
+        (await UnallocatedAsync(budget.Id)).ShouldBe(-20);
     }
 
     [Fact]
@@ -78,10 +78,10 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var food = FundId(ledger, "Food");
-        var rent = FundId(ledger, "Rent");
-        var id = await SeedAllocationAsync(ledger.Id, "EUR", Date, new(food, -10), new(rent, 10));
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var food = FundId(budget, "Food");
+        var rent = FundId(budget, "Rent");
+        var id = await SeedAllocationAsync(budget.Id, "EUR", Date, new(food, -10), new(rent, 10));
 
         // Act
         await Mediator.Send(new UpdateAllocationCommand(id, "EUR", 0,
@@ -96,13 +96,13 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var id = await SeedAllocationAsync(ledger.Id, "EUR", Date, new FundAmount(FundId(ledger, "Food"), 100));
-        await ArchiveFundAsync(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var id = await SeedAllocationAsync(budget.Id, "EUR", Date, new FundAmount(FundId(budget, "Food"), 100));
+        await ArchiveFundAsync(budget, "Food");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
-            Mediator.Send(new UpdateAllocationCommand(id, "EUR", 100, [new(FundId(ledger, "Rent"), 0, AllocationStepType.Remainder)], Date)));
+            Mediator.Send(new UpdateAllocationCommand(id, "EUR", 100, [new(FundId(budget, "Rent"), 0, AllocationStepType.Remainder)], Date)));
         ex.Message.ShouldBe("This operation is not allowed on an archived fund.");
     }
 
@@ -111,11 +111,11 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (ledger, id) = await SeedLedgerWithInitialAllocationAsync();
+        var (budget, id) = await SeedBudgetWithInitialAllocationAsync();
 
         // Act
         await Mediator.Send(new UpdateAllocationCommand(id, "EUR", 100,
-            [new(FundId(ledger, "Food"), 0, AllocationStepType.Fixed, 30), new(FundId(ledger, "Rent"), 1, AllocationStepType.Remainder)], default));
+            [new(FundId(budget, "Food"), 0, AllocationStepType.Fixed, 30), new(FundId(budget, "Rent"), 1, AllocationStepType.Remainder)], default));
 
         // Assert
         var allocation = await GetAllocationAsync(id);
@@ -129,8 +129,8 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (ledger, id) = await SeedLedgerWithInitialAllocationAsync();
-        var command = new UpdateAllocationCommand(id, "EUR", 100, [new(FundId(ledger, "Food"), 0, AllocationStepType.Remainder)], Date);
+        var (budget, id) = await SeedBudgetWithInitialAllocationAsync();
+        var command = new UpdateAllocationCommand(id, "EUR", 100, [new(FundId(budget, "Food"), 0, AllocationStepType.Remainder)], Date);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
@@ -142,9 +142,9 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var food = FundId(ledger, "Food");
-        var incomeId = await SeedIncomeAsync(ledger.Accounts.Single().Id, amounts: new FundAmount(food, 100));
+        var budget = await SeedBudgetAsync("Food");
+        var food = FundId(budget, "Food");
+        var incomeId = await SeedIncomeAsync(budget.Accounts.Single().Id, amounts: new FundAmount(food, 100));
         var allocation = (await FindAllocationOfIncomeAsync(incomeId)).ShouldNotBeNull();
         var command = new UpdateAllocationCommand(allocation.Id, "EUR", 10, [new(food, 0, AllocationStepType.Remainder)], Date);
 
@@ -158,9 +158,9 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var food = FundId(ledger, "Food");
-        var id = await SeedAllocationAsync(ledger.Id, "EUR", Date, new FundAmount(food, 50));
+        var budget = await SeedBudgetAsync("Food");
+        var food = FundId(budget, "Food");
+        var id = await SeedAllocationAsync(budget.Id, "EUR", Date, new FundAmount(food, 50));
         var command = new UpdateAllocationCommand(id, "EUR", 99,
             [new(food, 0, AllocationStepType.Fixed, 100), new(food, 1, AllocationStepType.Remainder)], Date);
 
@@ -175,9 +175,9 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var food = FundId(ledger, "Food");
-        var id = await SeedAllocationAsync(ledger.Id, "EUR", Date, new FundAmount(food, 50));
+        var budget = await SeedBudgetAsync("Food");
+        var food = FundId(budget, "Food");
+        var id = await SeedAllocationAsync(budget.Id, "EUR", Date, new FundAmount(food, 50));
         var command = new UpdateAllocationCommand(id, "EUR", 1.234m, [new(food, 0, AllocationStepType.Remainder)], Date);
 
         // Act & Assert
@@ -189,9 +189,9 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var otherUsersLedger = await SeedLedgerAsync("Food");
-        var food = FundId(otherUsersLedger, "Food");
-        var id = await SeedAllocationAsync(otherUsersLedger.Id, "EUR", Date, new FundAmount(food, 50));
+        var otherUsersBudget = await SeedBudgetAsync("Food");
+        var food = FundId(otherUsersBudget, "Food");
+        var id = await SeedAllocationAsync(otherUsersBudget.Id, "EUR", Date, new FundAmount(food, 50));
 
         await MockAuthenticatedUserAsync();
         var command = new UpdateAllocationCommand(id, "EUR", 10, [new(food, 0, AllocationStepType.Remainder)], Date);
@@ -205,12 +205,12 @@ public class UpdateAllocationTests(ITestOutputHelper testOutputHelper, Applicati
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var otherUsersLedger = await SeedLedgerAsync("Food");
+        var otherUsersBudget = await SeedBudgetAsync("Food");
 
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Rent");
-        var id = await SeedAllocationAsync(ledger.Id, "EUR", Date, new FundAmount(FundId(ledger, "Rent"), 50));
-        var command = new UpdateAllocationCommand(id, "EUR", 10, [new(FundId(otherUsersLedger, "Food"), 0, AllocationStepType.Remainder)], Date);
+        var budget = await SeedBudgetAsync("Rent");
+        var id = await SeedAllocationAsync(budget.Id, "EUR", Date, new FundAmount(FundId(budget, "Rent"), 50));
+        var command = new UpdateAllocationCommand(id, "EUR", 10, [new(FundId(otherUsersBudget, "Food"), 0, AllocationStepType.Remainder)], Date);
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(command));

@@ -17,8 +17,6 @@ export interface FeedFundTransactionDTO {
   id: string;
   fundId: string;
   fundName: string;
-  budgetId: string;
-  budgetName: string;
   value: Money;
 }
 
@@ -31,8 +29,6 @@ export interface FeedItemDTO {
   accountName?: string | null;
   targetAccountId?: string | null;
   targetAccountName?: string | null;
-  budgetId?: string | null;
-  budgetName?: string | null;
   fundId?: string | null;
   fundName?: string | null;
   value: Money;
@@ -43,7 +39,7 @@ export interface FeedItemDTO {
   fundTransactions: FeedFundTransactionDTO[];
 }
 
-export interface LedgerFeedPageDTO {
+export interface BudgetFeedPageDTO {
   items: FeedItemDTO[];
   total: number;
   offset: number;
@@ -56,7 +52,6 @@ export interface FeedFilters {
   types?: FeedItemTypeName[];
   search?: string;
   accountId?: string;
-  budgetId?: string;
   fundId?: string;
 }
 

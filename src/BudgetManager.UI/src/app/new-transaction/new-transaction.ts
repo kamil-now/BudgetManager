@@ -22,8 +22,8 @@ import { AllocationSplit, SplitPrefill, SplitResult } from '../shared/allocation
 import { calendarDate, isOpeningDate, toIso, today } from '../shared/date';
 import { TransactionCopy } from '../shared/feed-models';
 import { httpErrorMessage } from '../shared/http-error';
-import { LedgerService } from '../shared/ledger';
-import { LedgerStore } from '../shared/ledger-store';
+import { BudgetService } from '../shared/budget';
+import { BudgetStore } from '../shared/budget-store';
 import { Modal } from '../shared/modal';
 import { AccountTransactionDTO, pickable } from '../shared/models';
 import { currencyOptions, hasAtMostTwoDecimals } from '../shared/money';
@@ -43,10 +43,10 @@ const isPositiveAmount = (amount: number | null): amount is number =>
 })
 export class NewTransaction {
   private readonly accountsApi = inject(AccountService);
-  private readonly ledgers = inject(LedgerService);
+  private readonly budgets = inject(BudgetService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly prefs = inject(PreferencesService);
-  protected readonly store = inject(LedgerStore);
+  protected readonly store = inject(BudgetStore);
   protected readonly pickable = pickable;
 
   readonly open = input(false);
@@ -126,7 +126,7 @@ export class NewTransaction {
     this.save(amount, split.steps ?? null).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.submitting.set(false);
-        this.ledgers.requestReload();
+        this.budgets.requestReload();
         this.saved.emit();
       },
       error: (response: HttpErrorResponse) => {

@@ -34,7 +34,7 @@ public static class PageExtensions
         await page.GetByLabel("Default currency", new() { Exact = true }).SelectOptionAsync("EUR");
         await page.GetByLabel("Date format", new() { Exact = true }).SelectOptionAsync("yyyy-MM-dd");
         await page.GetByRole(AriaRole.Button, new() { Name = "Create account" }).ClickAsync();
-        await page.WaitForURLAsync("**/new-ledger");
+        await page.WaitForURLAsync("**/new-budget");
         return email;
     }
 
@@ -47,10 +47,10 @@ public static class PageExtensions
         await page.GetByLabel("Confirm password", new() { Exact = true }).FillAsync(Constants.Password);
     }
 
-    public static async Task CreateLedgerAsync(this IPage page, string? name = null, bool zeroBalances = false)
+    public static async Task CreateBudgetAsync(this IPage page, string? name = null, bool zeroBalances = false)
     {
-        await page.GotoAsync("/new-ledger");
-        await Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^Create (your|a new) ledger$") })).ToBeVisibleAsync();
+        await page.GotoAsync("/new-budget");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^Create (your|a new) budget$") })).ToBeVisibleAsync();
         if (name is not null)
         {
             await page.GetByLabel("Name", new() { Exact = true }).FillAsync(name);
@@ -58,7 +58,7 @@ public static class PageExtensions
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Continue" }).ClickAsync();
 
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Set up your budgets" })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Set up your funds" })).ToBeVisibleAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Continue" }).ClickAsync();
 
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Add your accounts" })).ToBeVisibleAsync();
@@ -75,20 +75,20 @@ public static class PageExtensions
             await page.AllocateDefaultBalancesAsync();
         }
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Create ledger" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Create budget" }).ClickAsync();
         await page.WaitForURLAsync("**/dashboard");
-        await Expect(page.LedgerNav().Locator("[aria-current=\"true\"]")).ToContainTextAsync(name ?? "Default Ledger");
+        await Expect(page.BudgetNav().Locator("[aria-current=\"true\"]")).ToContainTextAsync(name ?? "Default Budget");
         await page.SeedDefaultTemplateAsync();
     }
 
-    public static async Task<string> RegisterAndCreateLedgerAsync(this IPage page, bool zeroBalances = false)
+    public static async Task<string> RegisterAndCreateBudgetAsync(this IPage page, bool zeroBalances = false)
     {
         var email = await page.RegisterUserAsync();
-        await page.CreateLedgerAsync(zeroBalances: zeroBalances);
+        await page.CreateBudgetAsync(zeroBalances: zeroBalances);
         return email;
     }
 
-    // One balance for each account of presets/new-ledger.en.json.
+    // One balance for each account of presets/new-budget.en.json.
     public static async Task FillDefaultBalancesAsync(this IPage page)
     {
         string[] balances = ["256", "2048", "4096"];
@@ -98,13 +98,13 @@ public static class PageExtensions
         }
     }
 
-    // Splits the default 6,400.00 EUR of the wizard's allocate step between the funds of the main budget.
+    // Splits the default 6,400.00 EUR of the wizard's allocate step between the default funds.
     public static async Task AllocateDefaultBalancesAsync(this IPage page)
     {
         (string Fund, int Amount)[] initial = [("Food", 600), ("Rent", 800), ("Utilities", 200), ("Entertainment", 960), ("Savings", 3840)];
         foreach (var (fund, amount) in initial)
         {
-            await page.GetByLabel($"EUR: Main budget / {fund}", new() { Exact = true }).FillAsync(amount.ToString());
+            await page.GetByLabel($"EUR: {fund}", new() { Exact = true }).FillAsync(amount.ToString());
         }
     }
 
@@ -121,13 +121,13 @@ public static class PageExtensions
         await Expect(dialog.GetByRole(AriaRole.Button, new() { Name = $"Remove line {line}", Exact = true })).ToBeVisibleAsync();
     }
 
-    public static ILocator LedgerNav(this IPage page) => page.GetByRole(AriaRole.Navigation, new() { Name = "Ledgers" });
+    public static ILocator BudgetNav(this IPage page) => page.GetByRole(AriaRole.Navigation, new() { Name = "Budgets" });
 
-    public static Task<string> LedgerIdAsync(this IPage page) =>
-        page.EvaluateAsync<string>($"() => localStorage.getItem('{Constants.LedgerIdKey}')");
+    public static Task<string> BudgetIdAsync(this IPage page) =>
+        page.EvaluateAsync<string>($"() => localStorage.getItem('{Constants.BudgetIdKey}')");
 
-    public static async Task<Ledger> GetLedgerAsync(this IPage page) =>
-        await page.ApiAsync<Ledger>("GET", $"/api/ledgers/{await page.LedgerIdAsync()}");
+    public static async Task<Budget> GetBudgetAsync(this IPage page) =>
+        await page.ApiAsync<Budget>("GET", $"/api/budgets/{await page.BudgetIdAsync()}");
 
     public static async Task<T> ApiAsync<T>(this IPage page, string method, string path, object? body = null) =>
         JsonSerializer.Deserialize<T>(await page.SendAsync(method, path, body), JsonSerializerOptions.Web)!;
@@ -210,12 +210,12 @@ public static class PageExtensions
 
     private static async Task SeedDefaultTemplateAsync(this IPage page)
     {
-        var ledgerId = await page.LedgerIdAsync();
-        var budget = (await page.GetLedgerAsync()).MainBudget;
+        var budgetId = await page.BudgetIdAsync();
+        var budget = await page.GetBudgetAsync();
 
-        await page.ApiAsync("POST", $"/api/ledgers/{ledgerId}/allocationTemplates", new
+        await page.ApiAsync("POST", $"/api/budgets/{budgetId}/allocationTemplates", new
         {
-            ledgerId,
+            budgetId,
             name = "Default",
             steps = budget.DefaultSteps(),
         });

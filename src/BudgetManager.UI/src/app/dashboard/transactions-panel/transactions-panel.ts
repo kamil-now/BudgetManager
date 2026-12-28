@@ -19,9 +19,9 @@ import { FormsModule } from '@angular/forms';
 import { EMPTY, Observable, catchError, debounceTime, map, of, switchMap } from 'rxjs';
 import { TranslationKey, translate } from '../../i18n/i18n';
 import { TranslatePipe } from '../../i18n/t.pipe';
-import { FeedFilters, FeedItemDTO, LedgerFeedPageDTO } from '../../shared/feed-models';
-import { LedgerService } from '../../shared/ledger';
-import { LedgerStore } from '../../shared/ledger-store';
+import { FeedFilters, FeedItemDTO, BudgetFeedPageDTO } from '../../shared/feed-models';
+import { BudgetService } from '../../shared/budget';
+import { BudgetStore } from '../../shared/budget-store';
 import { MenuButton, MenuEntry } from '../../shared/menu-button';
 import { archivedIdsOf } from '../../shared/models';
 import { UiActions } from '../../shared/ui-actions';
@@ -71,7 +71,7 @@ const actionLabels: Record<RowAction, TranslationKey> = {
 
 interface FeedQuery {
   key: string;
-  ledgerId: string;
+  budgetId: string;
   filters: FeedFilters;
 }
 
@@ -88,7 +88,7 @@ interface PageRequest {
 
 interface PageResult {
   request: PageRequest;
-  page: LedgerFeedPageDTO | null;
+  page: BudgetFeedPageDTO | null;
 }
 
 const asString = (raw: unknown): string | undefined => (typeof raw === 'string' ? raw : undefined);
@@ -105,8 +105,8 @@ const sameRequest = (a: PageRequest | null, b: PageRequest | null): boolean =>
 })
 export class TransactionsPanel {
   private readonly ui = inject(UiActions);
-  private readonly ledgers = inject(LedgerService);
-  private readonly store = inject(LedgerStore);
+  private readonly budgets = inject(BudgetService);
+  private readonly store = inject(BudgetStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -144,16 +144,16 @@ export class TransactionsPanel {
 
   private readonly query = computed<FeedQuery | null>(
     () => {
-      const ledgerId = this.ledgers.currentLedgerId();
+      const budgetId = this.budgets.currentBudgetId();
       const range = this.range();
-      if (!ledgerId || !isValidRange(range)) return null;
+      if (!budgetId || !isValidRange(range)) return null;
       const filters = feedFilters({
         range,
         type: this.type(),
         search: this.search(),
         scope: this.scope(),
       });
-      return { key: JSON.stringify([ledgerId, filters]), ledgerId, filters };
+      return { key: JSON.stringify([budgetId, filters]), budgetId, filters };
     },
     { equal: (a, b) => a?.key === b?.key },
   );
@@ -164,7 +164,7 @@ export class TransactionsPanel {
   protected readonly status = signal<LoadStatus>('loading');
   protected readonly pageError = signal(false);
   private readonly expandedSet = computed(() =>
-    this.uiState.persistedSet(`tx.expanded.${this.ledgers.currentLedgerId() ?? ''}`),
+    this.uiState.persistedSet(`tx.expanded.${this.budgets.currentBudgetId() ?? ''}`),
   );
   private readonly expanded = computed(() => this.expandedSet()());
 
@@ -181,7 +181,7 @@ export class TransactionsPanel {
   private appliedMetrics: RowMetrics | null = null;
 
   private readonly archivedIds = computed(() =>
-    archivedIdsOf([...this.store.accounts(), ...this.store.budgets().flatMap((b) => b.funds)]),
+    archivedIdsOf([...this.store.accounts(), ...this.store.funds()]),
   );
 
   private readonly rows = computed(() => {
@@ -253,7 +253,7 @@ export class TransactionsPanel {
 
     effect(() => {
       const key = this.query()?.key ?? null;
-      this.ledgers.reloadTick();
+      this.budgets.reloadTick();
       untracked(() => {
         if (key === this.loadedKey) {
           this.generation.update((n) => n + 1);
@@ -412,8 +412,8 @@ export class TransactionsPanel {
 
   private fetch(request: PageRequest): Observable<PageResult> {
     const { query, page } = request;
-    return this.ledgers
-      .getFeed(query.ledgerId, query.filters, page * FEED_PAGE_SIZE, FEED_PAGE_SIZE)
+    return this.budgets
+      .getFeed(query.budgetId, query.filters, page * FEED_PAGE_SIZE, FEED_PAGE_SIZE)
       .pipe(
         map((result): PageResult => ({ request, page: result })),
         catchError(() => of<PageResult>({ request, page: null })),

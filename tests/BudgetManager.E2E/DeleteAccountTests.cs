@@ -9,7 +9,7 @@ public class DeleteAccountTests(BrowserFixture browser) : PageTest(browser)
     public async Task DeleteAccount_WhenPasswordIsWrong_ShouldRefuse_And_WhenCorrect_ShouldDeleteEverythingLocal()
     {
         // Arrange
-        var email = await Page.RegisterAndCreateLedgerAsync();
+        var email = await Page.RegisterAndCreateBudgetAsync();
         await Page.GotoAsync("/settings");
         await Page.GetByRole(AriaRole.Button, new() { Name = "Delete account…" }).ClickAsync();
         var dialog = Page.GetByRole(AriaRole.Dialog, new() { Name = "Delete your account?" });
@@ -35,7 +35,7 @@ public class DeleteAccountTests(BrowserFixture browser) : PageTest(browser)
         await Page.GotoAsync("/dashboard");
         await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Sign in" })).ToBeVisibleAsync();
         (await Page.EvaluateAsync<string?>($"() => localStorage.getItem('{Constants.PreferencesKey}')")).ShouldBeNull();
-        (await Page.EvaluateAsync<string?>($"() => localStorage.getItem('{Constants.LedgerIdKey}')")).ShouldBeNull();
+        (await Page.EvaluateAsync<string?>($"() => localStorage.getItem('{Constants.BudgetIdKey}')")).ShouldBeNull();
 
         await Page.GetByLabel("Email", new() { Exact = true }).FillAsync(email);
         await Page.GetByLabel("Password", new() { Exact = true }).FillAsync(Constants.Password);

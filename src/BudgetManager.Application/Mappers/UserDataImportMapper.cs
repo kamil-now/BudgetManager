@@ -12,15 +12,15 @@ internal static class UserDataImportMapper
 {
     public static UserData ToUserData(Guid ownerId, UserDataDTO data)
     {
-        var ledgers = new List<Ledger>();
+        var budgets = new List<Budget>();
         var transfers = new List<AccountTransfer>();
         var allocations = new List<Allocation>();
-        foreach (var (index, ledger) in data.Ledgers.Index())
+        foreach (var (index, budget) in data.Budgets.Index())
         {
-            ledgers.Add(ToLedger(ownerId, ledger, $"ledgers[{index}]", transfers, allocations));
+            budgets.Add(ToBudget(ownerId, budget, $"budgets[{index}]", transfers, allocations));
         }
 
-        return new UserData(ToPreferences(data.Preferences), ledgers, transfers, allocations);
+        return new UserData(ToPreferences(data.Preferences), budgets, transfers, allocations);
     }
 
     private static UserPreferences ToPreferences(PreferencesData preferences)
@@ -32,17 +32,17 @@ internal static class UserDataImportMapper
             preferences.Language,
             new DashboardLayout([.. preferences.Dashboard.Columns.Select(c => new DashboardColumn(c.Width, [.. c.Panels.Select(p => new DashboardPanel(p.Name, p.Height))]))])));
 
-    private static Ledger ToLedger(Guid ownerId, LedgerData data, string path, List<AccountTransfer> transfers, List<Allocation> allocations)
+    private static Budget ToBudget(Guid ownerId, BudgetData data, string path, List<AccountTransfer> transfers, List<Allocation> allocations)
     {
-        var ledger = Restoring(path, () => Ledger.Restore(
+        var budget = Restoring(path, () => Budget.Restore(
             ownerId,
             data.Name,
             data.Accounts.Select(x => x.Name),
-            data.Budgets.Select(x => (x.Name, x.Funds.Select(f => f.Name)))));
+            data.Funds.Select(x => x.Name)));
 
-        var accounts = data.Accounts.Zip(ledger.Accounts).ToDictionary(x => x.First.Id, x => x.Second);
-        var funds = data.Budgets.SelectMany(x => x.Funds).Zip(ledger.Budgets.SelectMany(x => x.Funds)).ToDictionary(x => x.First.Id, x => x.Second);
-        var restore = new LedgerRestore(ledger, accounts, funds, transfers, allocations);
+        var accounts = data.Accounts.Zip(budget.Accounts).ToDictionary(x => x.First.Id, x => x.Second);
+        var funds = data.Funds.Zip(budget.Funds).ToDictionary(x => x.First.Id, x => x.Second);
+        var restore = new BudgetRestore(budget, accounts, funds, transfers, allocations);
 
         foreach (var (index, account) in data.Accounts.Index())
         {
@@ -68,13 +68,13 @@ internal static class UserDataImportMapper
         {
             restore.AddTemplate(template, $"{path}.allocationTemplates[{index}]");
         }
-        Restoring($"{path}.allocationTemplates", ledger.EnsureUniqueTemplateNames);
+        Restoring($"{path}.allocationTemplates", budget.EnsureUniqueTemplateNames);
 
         var archivedAccounts = data.Accounts.Where(x => x.Archived).Select(x => accounts[x.Id].Id).ToHashSet();
-        var archivedFunds = data.Budgets.SelectMany(x => x.Funds).Where(x => x.Archived).Select(x => funds[x.Id].Id).ToHashSet();
-        Restoring(path, () => ledger.RestoreArchived(archivedAccounts, archivedFunds));
+        var archivedFunds = data.Funds.Where(x => x.Archived).Select(x => funds[x.Id].Id).ToHashSet();
+        Restoring(path, () => budget.RestoreArchived(archivedAccounts, archivedFunds));
 
-        return ledger;
+        return budget;
     }
 
     private static void Restoring(string path, Action restore)
@@ -104,7 +104,7 @@ internal static class UserDataImportMapper
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
     };
 
-    private sealed class LedgerRestore(Ledger ledger, Dictionary<int, Account> accounts, Dictionary<int, Fund> funds, List<AccountTransfer> transfers, List<Allocation> allocations)
+    private sealed class BudgetRestore(Budget budget, Dictionary<int, Account> accounts, Dictionary<int, Fund> funds, List<AccountTransfer> transfers, List<Allocation> allocations)
     {
         public void AddAccountHistory(AccountData data, string path)
         {
@@ -149,13 +149,13 @@ internal static class UserDataImportMapper
         }
 
         public void AddInitialAllocation(InitialAllocationData data, string path)
-            => allocations.Add(Created(Restoring(path, () => Allocation.RestoreInitial(ledger.Id, data.Currency, data.Title, ToSteps(data.Steps), ToAmounts(data.Amounts), FundsOf(data.Steps))), data.CreatedAt));
+            => allocations.Add(Created(Restoring(path, () => Allocation.RestoreInitial(budget.Id, data.Currency, data.Title, ToSteps(data.Steps), ToAmounts(data.Amounts), FundsOf(data.Steps))), data.CreatedAt));
 
         public void AddAllocation(AllocationData data, string path)
-            => allocations.Add(Created(Restoring(path, () => Allocation.Restore(ledger.Id, data.Currency, data.Date.ToUniversalTime(), data.Title, ToSteps(data.Steps), ToAmounts(data.Amounts), FundsOf(data.Steps))), data.CreatedAt));
+            => allocations.Add(Created(Restoring(path, () => Allocation.Restore(budget.Id, data.Currency, data.Date.ToUniversalTime(), data.Title, ToSteps(data.Steps), ToAmounts(data.Amounts), FundsOf(data.Steps))), data.CreatedAt));
 
         public void AddTemplate(AllocationTemplateData data, string path)
-            => Restoring(path, () => ledger.RestoreAllocationTemplate(data.Name, ToSteps(data.Steps), FundsOf(data.Steps)));
+            => Restoring(path, () => budget.RestoreAllocationTemplate(data.Name, ToSteps(data.Steps), FundsOf(data.Steps)));
 
         private void AddTransfer(AccountTransfer transfer, DateTimeOffset createdAt)
         {

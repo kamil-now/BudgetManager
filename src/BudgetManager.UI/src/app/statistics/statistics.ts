@@ -5,8 +5,8 @@ import { Subscription } from 'rxjs';
 import { TranslationKey, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { dayEndIso, formatDate, toIso } from '../shared/date';
-import { LedgerService } from '../shared/ledger';
-import { LedgerStatisticsDTO, StatisticsFilters } from '../shared/models';
+import { BudgetService } from '../shared/budget';
+import { BudgetStatisticsDTO, StatisticsFilters } from '../shared/models';
 import { amountClass, sortCurrencies } from '../shared/money';
 import { PageStatus } from '../shared/page-status';
 import { reloadOnTick } from '../shared/reload';
@@ -31,10 +31,10 @@ import {
   styleUrl: './statistics.scss',
 })
 export class Statistics implements OnInit, OnDestroy {
-  private readonly ledgers = inject(LedgerService);
+  private readonly budgets = inject(BudgetService);
 
-  protected readonly state = signal<'loading' | 'ready' | 'error' | 'no-ledger'>('loading');
-  protected readonly data = signal<LedgerStatisticsDTO | null>(null);
+  protected readonly state = signal<'loading' | 'ready' | 'error' | 'no-budget'>('loading');
+  protected readonly data = signal<BudgetStatisticsDTO | null>(null);
   protected readonly refreshing = signal(false);
   protected readonly refreshFailed = signal(false);
   private pending?: Subscription;
@@ -104,7 +104,7 @@ export class Statistics implements OnInit, OnDestroy {
         translate('stats.byFund'),
         nominal,
         true,
-        fundChartRows(data.budgets),
+        fundChartRows(data.funds),
         FUND_LEGEND,
         'stats.describeFund',
       ),
@@ -113,7 +113,7 @@ export class Statistics implements OnInit, OnDestroy {
 
   protected readonly fundTable = computed(() => {
     const data = this.data();
-    return data ? fundTable(data.budgets, data.fundTotals) : { groups: [], all: null };
+    return data ? fundTable(data.funds, data.fundTotals) : { rows: [], all: null };
   });
 
   protected readonly tables = computed(() => [
@@ -130,7 +130,7 @@ export class Statistics implements OnInit, OnDestroy {
   ]);
 
   constructor() {
-    reloadOnTick(this.ledgers, () => {
+    reloadOnTick(this.budgets, () => {
       if (this.state() === 'ready') this.apply();
     });
   }
@@ -155,9 +155,9 @@ export class Statistics implements OnInit, OnDestroy {
   }
 
   private query(initial: boolean): void {
-    const id = this.ledgers.currentLedgerId();
+    const id = this.budgets.currentBudgetId();
     if (!id) {
-      this.state.set('no-ledger');
+      this.state.set('no-budget');
       return;
     }
     this.pending?.unsubscribe();
@@ -165,7 +165,7 @@ export class Statistics implements OnInit, OnDestroy {
     const from = this.from;
     const to = this.to;
     this.uiState.write('stats.filters', { from, to, initial: includeInitialBalance });
-    this.pending = this.ledgers.getStatistics(id, this.filters(includeInitialBalance)).subscribe({
+    this.pending = this.budgets.getStatistics(id, this.filters(includeInitialBalance)).subscribe({
       next: (stats) => {
         this.data.set(stats);
         this.shownInitial.set(includeInitialBalance && !from);
@@ -176,8 +176,8 @@ export class Statistics implements OnInit, OnDestroy {
       error: (error: HttpErrorResponse) => {
         this.refreshing.set(false);
         if (error.status === 404 || error.status === 403) {
-          this.ledgers.clearCurrentLedger();
-          this.state.set('no-ledger');
+          this.budgets.clearCurrentBudget();
+          this.state.set('no-budget');
         } else if (initial) {
           this.state.set('error');
         } else {

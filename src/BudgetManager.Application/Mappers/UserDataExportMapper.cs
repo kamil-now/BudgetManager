@@ -13,8 +13,8 @@ internal static class UserDataExportMapper
 
     public static UserDataFileDTO ToFile(string? name, string email, UserData data)
     {
-        var transfersByLedger = data.Transfers.ToLookup(x => x.Expense.Account.LedgerId);
-        var allocationsByLedger = data.Allocations.ToLookup(x => x.LedgerId);
+        var transfersByBudget = data.Transfers.ToLookup(x => x.Expense.Account.BudgetId);
+        var allocationsByBudget = data.Allocations.ToLookup(x => x.BudgetId);
 
         return new UserDataFileDTO(
             FormatVersion,
@@ -22,7 +22,7 @@ internal static class UserDataExportMapper
             new UserDataFileDTO.UserInfo(name, email),
             new UserDataDTO(
                 ToPreferencesData(data.Preferences),
-                [.. data.Ledgers.Select(x => ToLedger(x, transfersByLedger[x.Id], allocationsByLedger[x.Id]))]));
+                [.. data.Budgets.Select(x => ToBudget(x, transfersByBudget[x.Id], allocationsByBudget[x.Id]))]));
     }
 
     private static PreferencesData ToPreferencesData(UserPreferences preferences)
@@ -34,22 +34,22 @@ internal static class UserDataExportMapper
             preferences.Language,
             new DashboardData([.. preferences.Dashboard.Columns.Select(c => new DashboardColumnData(c.Width, [.. c.Panels.Select(p => new DashboardPanelData(p.Name, p.Height))]))]));
 
-    private static LedgerData ToLedger(Ledger ledger, IEnumerable<AccountTransfer> transfers, IEnumerable<Allocation> allocations)
+    private static BudgetData ToBudget(Budget budget, IEnumerable<AccountTransfer> transfers, IEnumerable<Allocation> allocations)
     {
-        var accountNumbers = Number(ledger.Accounts.Select(x => x.Id));
-        var fundNumbers = Number(ledger.Budgets.SelectMany(x => x.Funds).Select(x => x.Id));
+        var accountNumbers = Number(budget.Accounts.Select(x => x.Id));
+        var fundNumbers = Number(budget.Funds.Select(x => x.Id));
         var transferTransactionIds = transfers.SelectMany(x => new[] { x.IncomeId, x.ExpenseId }).ToHashSet();
         var allocationsByIncome = allocations.Where(x => x.IncomeId is not null).ToDictionary(x => x.IncomeId!.Value);
 
-        return new LedgerData(
-            ledger.Name,
-            [.. ledger.Accounts.Select(x => ToAccount(x, accountNumbers[x.Id], transferTransactionIds, allocationsByIncome, fundNumbers))],
-            [.. ledger.Budgets.Select(x => new BudgetData(x.Name, [.. x.Funds.Select(f => new FundData(fundNumbers[f.Id], f.Name, f.IsArchived))]))],
+        return new BudgetData(
+            budget.Name,
+            [.. budget.Accounts.Select(x => ToAccount(x, accountNumbers[x.Id], transferTransactionIds, allocationsByIncome, fundNumbers))],
+            [.. budget.Funds.Select(x => new FundData(fundNumbers[x.Id], x.Name, x.IsArchived))],
             [.. transfers.Where(x => !x.IsExchange).Select(x => ToTransfer(x, accountNumbers))],
             [.. transfers.Where(x => x.IsExchange).Select(x => ToExchange(x, accountNumbers))],
             [.. allocations.Where(x => x.IsInitial).Select(x => new InitialAllocationData(x.Currency, x.Title, x.CreatedAt, ToSteps(x.Steps, fundNumbers), ToAmounts(x, fundNumbers)))],
             [.. allocations.Where(x => x is { IsInitial: false, IncomeId: null }).Select(x => new AllocationData(x.Date, x.Currency, x.Title, x.CreatedAt, ToSteps(x.Steps, fundNumbers), ToAmounts(x, fundNumbers)))],
-            [.. ledger.AllocationTemplates.Select(x => new AllocationTemplateData(x.Name, ToSteps(x.Steps, fundNumbers)))]);
+            [.. budget.AllocationTemplates.Select(x => new AllocationTemplateData(x.Name, ToSteps(x.Steps, fundNumbers)))]);
     }
 
     private static AccountData ToAccount(

@@ -29,12 +29,12 @@ public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApiFixture f
         // Arrange
         await RegisterAndLogin();
 
-        var ledgerResponse = await Client.PostAsJsonAsync("/api/ledgers", Ledgers.LedgersControllerTests.ValidCommand);
-        ledgerResponse.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var ledgerId = await ledgerResponse.Content.ReadFromJsonAsync<Guid>();
+        var budgetResponse = await Client.PostAsJsonAsync("/api/budgets", Budgets.BudgetsControllerTests.ValidCommand);
+        budgetResponse.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var budgetId = await budgetResponse.Content.ReadFromJsonAsync<Guid>();
 
         var request = new CreateAccountCommand(
-          ledgerId,
+          budgetId,
           new(100, "PLN"),
           "Test Account");
 

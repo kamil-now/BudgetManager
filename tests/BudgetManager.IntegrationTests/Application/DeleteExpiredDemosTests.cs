@@ -19,8 +19,8 @@ public class DeleteExpiredDemosTests(ITestOutputHelper testOutputHelper, Applica
 
         // Assert
         (await DbContext.Users.AsNoTracking().CountAsync(x => userIds.Contains(x.Id))).ShouldBe(0);
-        (await DbContext.Ledgers.AsNoTracking().CountAsync(x => userIds.Contains(x.OwnerId))).ShouldBe(0);
-        (await DbContext.AccountTransfers.AsNoTracking().CountAsync(x => userIds.Contains(x.Expense.Account.Ledger.OwnerId))).ShouldBe(0);
+        (await DbContext.Budgets.AsNoTracking().CountAsync(x => userIds.Contains(x.OwnerId))).ShouldBe(0);
+        (await DbContext.AccountTransfers.AsNoTracking().CountAsync(x => userIds.Contains(x.Expense.Account.Budget.OwnerId))).ShouldBe(0);
         (await DbContext.DemoUsers.AsNoTracking().CountAsync(x => userIds.Contains(x.UserId))).ShouldBe(0);
     }
 

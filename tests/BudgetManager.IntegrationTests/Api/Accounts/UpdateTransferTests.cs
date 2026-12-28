@@ -61,12 +61,12 @@ public class UpdateTransferTests(ITestOutputHelper testOutputHelper, ApiFixture 
 
     private async Task<(Guid Source, Guid Target)> CreateAccountsAsync()
     {
-        var ledgerResponse = await Client.PostAsJsonAsync("/api/ledgers", Ledgers.LedgersControllerTests.ValidCommand);
-        ledgerResponse.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var ledgerId = await ledgerResponse.Content.ReadFromJsonAsync<Guid>();
+        var budgetResponse = await Client.PostAsJsonAsync("/api/budgets", Budgets.BudgetsControllerTests.ValidCommand);
+        budgetResponse.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var budgetId = await budgetResponse.Content.ReadFromJsonAsync<Guid>();
 
-        var source = await PostAsync("/api/accounts", new CreateAccountCommand(ledgerId, new(0, "EUR"), $"Source {Guid.NewGuid()}"));
-        var target = await PostAsync("/api/accounts", new CreateAccountCommand(ledgerId, new(0, "EUR"), $"Target {Guid.NewGuid()}"));
+        var source = await PostAsync("/api/accounts", new CreateAccountCommand(budgetId, new(0, "EUR"), $"Source {Guid.NewGuid()}"));
+        var target = await PostAsync("/api/accounts", new CreateAccountCommand(budgetId, new(0, "EUR"), $"Target {Guid.NewGuid()}"));
         return (source, target);
     }
 

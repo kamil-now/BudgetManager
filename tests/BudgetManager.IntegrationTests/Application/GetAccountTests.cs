@@ -14,8 +14,8 @@ public class GetAccountTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var accountId = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(150, "PLN"), "Savings"));
+        var budget = await SeedBudgetAsync();
+        var accountId = await Mediator.Send(new CreateAccountCommand(budget.Id, new(150, "PLN"), "Savings"));
 
         // Act
         var result = await Mediator.Send(new GetAccountQuery(accountId));
@@ -33,9 +33,9 @@ public class GetAccountTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var food = FundId(ledger, "Food");
-        var accountId = await Mediator.Send(new CreateAccountCommand(ledger.Id, new(10, "PLN"), "Savings"));
+        var budget = await SeedBudgetAsync("Food");
+        var food = FundId(budget, "Food");
+        var accountId = await Mediator.Send(new CreateAccountCommand(budget.Id, new(10, "PLN"), "Savings"));
         await SeedIncomeAsync(accountId, amounts: new FundAmount(food, 150));
         await SeedExpenseAsync(accountId, food, 20);
 
@@ -51,11 +51,11 @@ public class GetAccountTests(ITestOutputHelper testOutputHelper, ApplicationFixt
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
+        var budget = await SeedBudgetAsync();
 
         await MockAuthenticatedUserAsync();
 
         // Act & Assert
-        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetAccountQuery(ledger.Accounts.Single().Id)));
+        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetAccountQuery(budget.Accounts.Single().Id)));
     }
 }

@@ -5,9 +5,9 @@ using BudgetManager.Domain.Entities;
 
 namespace BudgetManager.Application.Queries;
 
-public record GetAllocationQuery(Guid LedgerId, Guid Id) : IRequest<AllocationDTO>, IRequiresAccess
+public record GetAllocationQuery(Guid BudgetId, Guid Id) : IRequest<AllocationDTO>, IRequiresAccess
 {
-    IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Ledger>(LedgerId), Resource.Of<Allocation>(Id)];
+    IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Budget>(BudgetId), Resource.Of<Allocation>(Id)];
 }
 
 public sealed class GetAllocationHandler(IRepository repository) : IRequestHandler<GetAllocationQuery, AllocationDTO>

@@ -29,25 +29,25 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, PersistenceFi
         HashedPassword = "Test Hashed Password"
     };
 
-    protected static Ledger NewLedger(Guid ownerId) => Ledger.Create(
+    protected static Budget NewBudget(Guid ownerId) => Budget.Create(
         ownerId,
-        $"Ledger {Guid.NewGuid()}",
+        $"Budget {Guid.NewGuid()}",
         [("Cash", new Money(0, "EUR")), ("Card", new Money(0, "EUR"))],
-        [("Budget", ["Food"])]);
+        ["Food"]);
 
     /// <summary>
-    /// A ledger with accounts Cash and Card and the fund Food, tracked by <paramref name="dbContext"/>.
+    /// A budget with accounts Cash and Card and the fund Food, tracked by <paramref name="dbContext"/>.
     /// </summary>
-    protected static async Task<Ledger> SeedLedgerAsync(ApplicationDbContext dbContext)
+    protected static async Task<Budget> SeedBudgetAsync(ApplicationDbContext dbContext)
     {
         var user = NewUser();
-        var ledger = NewLedger(user.Id);
-        dbContext.AddRange(user, ledger);
+        var budget = NewBudget(user.Id);
+        dbContext.AddRange(user, budget);
         await dbContext.SaveChangesAsync(CancellationToken.None);
-        return ledger;
+        return budget;
     }
 
-    protected static Account AccountOf(Ledger ledger, string name = "Cash") => ledger.Accounts.Single(x => x.Name == name);
+    protected static Account AccountOf(Budget budget, string name = "Cash") => budget.Accounts.Single(x => x.Name == name);
 
-    protected static Fund FundOf(Ledger ledger) => ledger.Budgets.Single().Funds.Single();
+    protected static Fund FundOf(Budget budget) => budget.Funds.Single();
 }

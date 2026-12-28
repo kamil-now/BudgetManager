@@ -40,17 +40,17 @@ public class UserPersistenceTests(ITestOutputHelper testOutputHelper, Persistenc
     }
 
     [Fact]
-    public async Task Delete_WhenUserHasLedgers_ShouldDeleteLedgers()
+    public async Task Delete_WhenUserHasBudgets_ShouldDeleteBudgets()
     {
         // Arrange
-        var ledger = await SeedLedgerAsync(GetContext());
+        var budget = await SeedBudgetAsync(GetContext());
 
         // Act
         var other = GetContext();
-        other.Users.Remove(await other.Users.SingleAsync(x => x.Id == ledger.OwnerId));
+        other.Users.Remove(await other.Users.SingleAsync(x => x.Id == budget.OwnerId));
         await other.SaveChangesAsync(CancellationToken.None);
 
         // Assert
-        (await GetContext().Ledgers.AnyAsync(x => x.Id == ledger.Id)).ShouldBeFalse();
+        (await GetContext().Budgets.AnyAsync(x => x.Id == budget.Id)).ShouldBeFalse();
     }
 }

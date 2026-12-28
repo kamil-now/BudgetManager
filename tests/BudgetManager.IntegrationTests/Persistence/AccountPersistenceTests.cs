@@ -11,10 +11,10 @@ namespace BudgetManager.IntegrationTests.Persistence;
 public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, PersistenceFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task Add_WhenLedgerDoesNotExist_ThrowsException()
+    public async Task Add_WhenBudgetDoesNotExist_ThrowsException()
     {
         // Arrange
-        var account = AccountOf(NewLedger(Guid.NewGuid()));
+        var account = AccountOf(NewBudget(Guid.NewGuid()));
         var dbContext = GetContext();
         dbContext.Accounts.Add(account);
 
@@ -29,41 +29,41 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
         var timestamp = DateTimeOffset.UtcNow;
 
         // Act
-        var ledger = await SeedLedgerAsync(GetContext());
+        var budget = await SeedBudgetAsync(GetContext());
 
         // Assert
-        var result = await GetContext().Accounts.SingleAsync(x => x.Id == AccountOf(ledger).Id);
+        var result = await GetContext().Accounts.SingleAsync(x => x.Id == AccountOf(budget).Id);
         result.ShouldSatisfyAllConditions(
             x => x.Name.ShouldBe("Cash"),
-            x => x.LedgerId.ShouldBe(ledger.Id),
+            x => x.BudgetId.ShouldBe(budget.Id),
             x => x.CreatedAt.ShouldBeGreaterThanOrEqualTo(timestamp),
             x => x.UpdatedAt.ShouldBeNull());
     }
 
     [Fact]
-    public async Task Add_WhenLedgerAlreadyHasAccountWithTheSameName_ThrowsConflictException()
+    public async Task Add_WhenBudgetAlreadyHasAccountWithTheSameName_ThrowsConflictException()
     {
         // Arrange
-        var ledger = await SeedLedgerAsync(GetContext());
+        var budget = await SeedBudgetAsync(GetContext());
         var other = GetContext();
-        var ledgerWithoutAccountsLoaded = await other.Ledgers.SingleAsync(x => x.Id == ledger.Id);
+        var budgetWithoutAccountsLoaded = await other.Budgets.SingleAsync(x => x.Id == budget.Id);
 
         // Act & Assert
-        other.Accounts.Add(ledgerWithoutAccountsLoaded.AddAccount("Cash", new Money(0, "EUR")));
+        other.Accounts.Add(budgetWithoutAccountsLoaded.AddAccount("Cash", new Money(0, "EUR")));
         await Should.ThrowAsync<ConflictException>(() => other.SaveChangesAsync(CancellationToken.None));
     }
 
     [Fact]
-    public async Task Add_WhenAnotherLedgerHasAccountWithTheSameName_SavesAccount()
+    public async Task Add_WhenAnotherBudgetHasAccountWithTheSameName_SavesAccount()
     {
         // Arrange
-        await SeedLedgerAsync(GetContext());
+        await SeedBudgetAsync(GetContext());
 
         // Act
-        var otherLedger = await SeedLedgerAsync(GetContext());
+        var otherBudget = await SeedBudgetAsync(GetContext());
 
         // Assert
-        (await GetContext().Accounts.AnyAsync(x => x.Id == AccountOf(otherLedger).Id)).ShouldBeTrue();
+        (await GetContext().Accounts.AnyAsync(x => x.Id == AccountOf(otherBudget).Id)).ShouldBeTrue();
     }
 
     [Fact]
@@ -71,16 +71,16 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
     {
         // Arrange
         var dbContext = GetContext();
-        var ledger = await SeedLedgerAsync(dbContext);
-        ledger.UpdateAccount(AccountOf(ledger), "Cash", isArchived: true);
+        var budget = await SeedBudgetAsync(dbContext);
+        budget.UpdateAccount(AccountOf(budget), "Cash", isArchived: true);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act
-        dbContext.Accounts.Add(ledger.AddAccount("Cash", new Money(0, "EUR")));
+        dbContext.Accounts.Add(budget.AddAccount("Cash", new Money(0, "EUR")));
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Assert
-        (await GetContext().Accounts.CountAsync(x => x.LedgerId == ledger.Id && x.Name == "Cash")).ShouldBe(2);
+        (await GetContext().Accounts.CountAsync(x => x.BudgetId == budget.Id && x.Name == "Cash")).ShouldBe(2);
     }
 
     [Fact]
@@ -89,13 +89,13 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
         // Arrange
         var createdAt = new DateTimeOffset(2023, 9, 9, 17, 41, 55, 153, TimeSpan.Zero);
         var user = NewUser();
-        var ledger = NewLedger(user.Id);
-        var account = AccountOf(ledger);
+        var budget = NewBudget(user.Id);
+        var account = AccountOf(budget);
         account.CreatedAt = createdAt;
         var dbContext = GetContext();
 
         // Act
-        dbContext.AddRange(user, ledger);
+        dbContext.AddRange(user, budget);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Assert
@@ -107,9 +107,9 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
     {
         // Arrange
         var dbContext = GetContext();
-        var ledger = await SeedLedgerAsync(dbContext);
+        var budget = await SeedBudgetAsync(dbContext);
         var tooLargeAmount = (decimal)Math.Pow(10, Constants.MoneyPrecision - Constants.MoneyDecimalPlaces);
-        dbContext.AccountTransactions.Add(AccountTransaction.Create(AccountOf(ledger), new Money(tooLargeAmount, "EUR"), Date, null));
+        dbContext.AccountTransactions.Add(AccountTransaction.Create(AccountOf(budget), new Money(tooLargeAmount, "EUR"), Date, null));
 
         // Act & Assert
         await Should.ThrowAsync<DbUpdateException>(() => dbContext.SaveChangesAsync(CancellationToken.None));
@@ -120,8 +120,8 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
     {
         // Arrange
         var dbContext = GetContext();
-        var ledger = await SeedLedgerAsync(dbContext);
-        var account = AccountOf(ledger);
+        var budget = await SeedBudgetAsync(dbContext);
+        var account = AccountOf(budget);
         dbContext.AccountTransactions.Add(AccountTransaction.Create(account, new Money(100, "EUR"), Date, null));
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
@@ -139,9 +139,9 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
     {
         // Arrange
         var dbContext = GetContext();
-        var ledger = await SeedLedgerAsync(dbContext);
-        var source = AccountOf(ledger);
-        dbContext.AccountTransfers.Add(AccountTransfer.Transfer(source, AccountOf(ledger, "Card"), new Money(100, "EUR"), Date, null));
+        var budget = await SeedBudgetAsync(dbContext);
+        var source = AccountOf(budget);
+        dbContext.AccountTransfers.Add(AccountTransfer.Transfer(source, AccountOf(budget, "Card"), new Money(100, "EUR"), Date, null));
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act & Assert
@@ -155,11 +155,11 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
     {
         // Arrange
         var dbContext = GetContext();
-        var ledger = await SeedLedgerAsync(dbContext);
-        var account = AccountOf(ledger);
+        var budget = await SeedBudgetAsync(dbContext);
+        var account = AccountOf(budget);
 
         // Act
-        ledger.UpdateAccount(account, "Wallet", isArchived: false);
+        budget.UpdateAccount(account, "Wallet", isArchived: false);
         dbContext.SaveChanges();
 
         // Assert
@@ -171,11 +171,11 @@ public class AccountPersistenceTests(ITestOutputHelper testOutputHelper, Persist
     {
         // Arrange
         var dbContext = GetContext();
-        var ledger = await SeedLedgerAsync(dbContext);
-        var account = AccountOf(ledger);
+        var budget = await SeedBudgetAsync(dbContext);
+        var account = AccountOf(budget);
 
         // Act
-        ledger.UpdateAccount(account, "Wallet", isArchived: false);
+        budget.UpdateAccount(account, "Wallet", isArchived: false);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Assert

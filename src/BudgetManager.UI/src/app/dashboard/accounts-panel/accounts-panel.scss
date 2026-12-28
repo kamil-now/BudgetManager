@@ -2,7 +2,7 @@
   margin: 0;
 }
 
-// The box of app-budget-card (budget-card.scss :host), so account rows line up with fund rows.
+// The same box as the fund list in funds-panel.scss, so account rows line up with fund rows.
 .account-card {
   padding: 8px;
   border: 1px solid var(--line);
@@ -23,7 +23,7 @@
   border-bottom: 0;
 }
 
-// The global hover is --field, the card's own background (as in budget-card.scss).
+// The global hover is --field, the card's own background.
 .tile:hover {
   background: var(--card);
 }

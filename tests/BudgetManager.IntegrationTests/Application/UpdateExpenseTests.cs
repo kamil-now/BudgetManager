@@ -18,10 +18,10 @@ public class UpdateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var otherAccountId = await SeedAccountAsync(ledger.Id);
-        var rent = FundId(ledger, "Rent");
-        var id = await SeedExpenseAsync(ledger.Accounts.Single().Id, FundId(ledger, "Food"), 40);
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var otherAccountId = await SeedAccountAsync(budget.Id);
+        var rent = FundId(budget, "Rent");
+        var id = await SeedExpenseAsync(budget.Accounts.Single().Id, FundId(budget, "Food"), 40);
 
         // Act
         await Mediator.Send(new UpdateExpenseCommand(id, otherAccountId, rent, new(-55, "USD"), Date, "Updated Title"));
@@ -41,35 +41,35 @@ public class UpdateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
-        var rent = FundId(ledger, "Rent");
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var accountId = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
+        var rent = FundId(budget, "Rent");
         var id = await SeedExpenseAsync(accountId, food, 40);
 
         // Act
         await Mediator.Send(new UpdateExpenseCommand(id, accountId, rent, new(-40, "EUR"), Date, "Groceries"));
 
         // Assert
-        (await FundBalanceAsync(ledger.Id, food)).ShouldBe(0);
-        (await FundBalanceAsync(ledger.Id, rent)).ShouldBe(-40);
+        (await FundBalanceAsync(budget.Id, food)).ShouldBe(0);
+        (await FundBalanceAsync(budget.Id, rent)).ShouldBe(-40);
     }
 
     [Fact]
-    public async Task UpdateExpense_WhenAccountBelongsToAnotherLedger_ShouldThrowDomainExceptionAndKeepIt()
+    public async Task UpdateExpense_WhenAccountBelongsToAnotherBudget_ShouldThrowDomainExceptionAndKeepIt()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var otherLedger = await SeedLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var otherBudget = await SeedBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
         var id = await SeedExpenseAsync(accountId, food, 40);
-        var command = new UpdateExpenseCommand(id, otherLedger.Accounts.Single().Id, food, new(-40, "EUR"), Date, "Groceries");
+        var command = new UpdateExpenseCommand(id, otherBudget.Accounts.Single().Id, food, new(-40, "EUR"), Date, "Groceries");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe("Transaction target account must belong to the same ledger as the current account.");
+        ex.Message.ShouldBe("Transaction target account must belong to the same budget as the current account.");
         (await GetTransactionAsync(id)).AccountId.ShouldBe(accountId);
     }
 
@@ -78,32 +78,32 @@ public class UpdateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var otherUsersLedger = await SeedLedgerAsync();
+        var otherUsersBudget = await SeedBudgetAsync();
 
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var food = FundId(ledger, "Food");
-        var id = await SeedExpenseAsync(ledger.Accounts.Single().Id, food, 40);
-        var command = new UpdateExpenseCommand(id, otherUsersLedger.Accounts.Single().Id, food, new(-40, "EUR"), Date, "Groceries");
+        var budget = await SeedBudgetAsync("Food");
+        var food = FundId(budget, "Food");
+        var id = await SeedExpenseAsync(budget.Accounts.Single().Id, food, 40);
+        var command = new UpdateExpenseCommand(id, otherUsersBudget.Accounts.Single().Id, food, new(-40, "EUR"), Date, "Groceries");
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(command));
     }
 
     [Fact]
-    public async Task UpdateExpense_WhenFundBelongsToAnotherLedger_ShouldThrowDomainException()
+    public async Task UpdateExpense_WhenFundBelongsToAnotherBudget_ShouldThrowDomainException()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var otherLedger = await SeedLedgerAsync("Rent");
-        var accountId = ledger.Accounts.Single().Id;
-        var id = await SeedExpenseAsync(accountId, FundId(ledger, "Food"), 40);
-        var command = new UpdateExpenseCommand(id, accountId, FundId(otherLedger, "Rent"), new(-40, "EUR"), Date, "Groceries");
+        var budget = await SeedBudgetAsync("Food");
+        var otherBudget = await SeedBudgetAsync("Rent");
+        var accountId = budget.Accounts.Single().Id;
+        var id = await SeedExpenseAsync(accountId, FundId(budget, "Food"), 40);
+        var command = new UpdateExpenseCommand(id, accountId, FundId(otherBudget, "Rent"), new(-40, "EUR"), Date, "Groceries");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
-        ex.Message.ShouldBe("Fund must belong to a budget in the account's ledger.");
+        ex.Message.ShouldBe("Fund must belong to the account's budget.");
     }
 
     [Fact]
@@ -111,9 +111,9 @@ public class UpdateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
         var id = await SeedExpenseAsync(accountId, food, 40);
 
         // Act & Assert
@@ -127,9 +127,9 @@ public class UpdateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
         var id = await SeedIncomeAsync(accountId, amounts: new FundAmount(food, 100));
 
         // Act & Assert
@@ -143,12 +143,12 @@ public class UpdateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var source = ledger.Accounts.Single().Id;
-        var target = await SeedAccountAsync(ledger.Id);
+        var budget = await SeedBudgetAsync("Food");
+        var source = budget.Accounts.Single().Id;
+        var target = await SeedAccountAsync(budget.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(source, target, new(100, "EUR"), Date, null));
         var transfer = await DbContext.AccountTransfers.AsNoTracking().SingleAsync(x => x.Id == transferId);
-        var command = new UpdateExpenseCommand(transfer.ExpenseId, source, FundId(ledger, "Food"), new(-500, "EUR"), Date, null);
+        var command = new UpdateExpenseCommand(transfer.ExpenseId, source, FundId(budget, "Food"), new(-500, "EUR"), Date, null);
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
@@ -160,10 +160,10 @@ public class UpdateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
         var initialBalance = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.AccountId == accountId);
-        var command = new UpdateExpenseCommand(initialBalance.Id, accountId, FundId(ledger, "Food"), new(-10, "EUR"), initialBalance.Date, "Initial balance");
+        var command = new UpdateExpenseCommand(initialBalance.Id, accountId, FundId(budget, "Food"), new(-10, "EUR"), initialBalance.Date, "Initial balance");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command));
@@ -175,10 +175,10 @@ public class UpdateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food");
-        var accountId = ledger.Accounts.Single().Id;
-        var otherAccountId = await SeedAccountAsync(ledger.Id);
-        var food = FundId(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food");
+        var accountId = budget.Accounts.Single().Id;
+        var otherAccountId = await SeedAccountAsync(budget.Id);
+        var food = FundId(budget, "Food");
         var id = await SeedExpenseAsync(accountId, food, 40);
         await Mediator.Send(new UpdateAccountCommand(accountId, "Archived", IsArchived: true));
 
@@ -193,14 +193,14 @@ public class UpdateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var accountId = ledger.Accounts.Single().Id;
-        var id = await SeedExpenseAsync(accountId, FundId(ledger, "Food"), 40);
-        await ArchiveFundAsync(ledger, "Food");
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var accountId = budget.Accounts.Single().Id;
+        var id = await SeedExpenseAsync(accountId, FundId(budget, "Food"), 40);
+        await ArchiveFundAsync(budget, "Food");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
-            Mediator.Send(new UpdateExpenseCommand(id, accountId, FundId(ledger, "Rent"), new(-40, "EUR"), Date, "Groceries")));
+            Mediator.Send(new UpdateExpenseCommand(id, accountId, FundId(budget, "Rent"), new(-40, "EUR"), Date, "Groceries")));
         ex.Message.ShouldBe("This operation is not allowed on an archived fund.");
     }
 
@@ -209,14 +209,14 @@ public class UpdateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        var accountId = ledger.Accounts.Single().Id;
-        var id = await SeedExpenseAsync(accountId, FundId(ledger, "Food"), 40);
-        await ArchiveFundAsync(ledger, "Rent");
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var accountId = budget.Accounts.Single().Id;
+        var id = await SeedExpenseAsync(accountId, FundId(budget, "Food"), 40);
+        await ArchiveFundAsync(budget, "Rent");
 
         // Act & Assert
         var ex = await Should.ThrowAsync<DomainException>(() =>
-            Mediator.Send(new UpdateExpenseCommand(id, accountId, FundId(ledger, "Rent"), new(-40, "EUR"), Date, "Groceries")));
+            Mediator.Send(new UpdateExpenseCommand(id, accountId, FundId(budget, "Rent"), new(-40, "EUR"), Date, "Groceries")));
         ex.Message.ShouldBe("This operation is not allowed on an archived fund.");
     }
 

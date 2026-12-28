@@ -11,11 +11,11 @@ public class TransactionsListTests(TransactionsListTests.TransactionsListFixture
     {
         protected override async Task SetUpAsync(IPage page)
         {
-            await page.RegisterAndCreateLedgerAsync();
-            var ledger = await page.GetLedgerAsync();
-            var main = ledger.AccountId("Main Account");
-            var cash = ledger.AccountId("Cash");
-            var food = ledger.MainBudget.FundId("Food");
+            await page.RegisterAndCreateBudgetAsync();
+            var budget = await page.GetBudgetAsync();
+            var main = budget.AccountId("Main Account");
+            var cash = budget.AccountId("Cash");
+            var food = budget.FundId("Food");
 
             for (var i = 1; i <= Bulk; i++)
             {
@@ -31,7 +31,7 @@ public class TransactionsListTests(TransactionsListTests.TransactionsListFixture
                 date = TestData.Midnight(2),
                 title = "Move List E2E",
             });
-            await page.AddIncomeAsync(main, 3000, "Salary List E2E", ledger.MainBudget.DefaultSteps());
+            await page.AddIncomeAsync(main, 3000, "Salary List E2E", budget.DefaultSteps());
             await page.AddExpenseAsync(main, food, 20, "Groceries List E2E");
         }
     }
@@ -58,12 +58,12 @@ public class TransactionsListTests(TransactionsListTests.TransactionsListFixture
         var rent = RowOf("Rent List E2E");
         await Expect(rent.Locator(".sym")).ToContainTextAsync("−");
         await Expect(AmountOf("Rent List E2E")).ToHaveTextAsync(new Regex(@"^45\.00\s?EUR$"));
-        await Expect(rent.Locator(".meta")).ToContainTextAsync("Main budget / Food · Main Account");
+        await Expect(rent.Locator(".meta")).ToContainTextAsync("Food · Main Account");
         await Expect(Transactions.GetByText(new Regex("[€$£]|zł"))).ToHaveCountAsync(0);
 
         var salary = RowOf("Salary List E2E");
         await Expect(salary.Locator(".sym")).ToContainTextAsync("+");
-        await Expect(salary.Locator(".meta")).ToContainTextAsync("Main budget · Main Account");
+        await Expect(salary.Locator(".meta")).ToContainTextAsync(new Regex(@"^(?=.*Rent)(?=.*Savings).* · Main Account$"));
         var move = RowOf("Move List E2E");
         await Expect(move.Locator(".sym")).ToContainTextAsync("→");
         await Expect(move.Locator(".meta")).ToHaveTextAsync("Main Account → Cash");

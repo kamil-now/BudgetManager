@@ -30,15 +30,15 @@ public static class DemoBuilder
             };
             var demoUser = new DemoUser { DemoId = demoId, UserId = userId, Description = source.Description, Sequence = sequence, ExpiresAt = expiresAt };
 
-            var ledgers = new List<Ledger>();
+            var budgets = new List<Budget>();
             var transfers = new List<AccountTransfer>();
             var allocations = new List<Allocation>();
-            foreach (var ledger in source.Ledgers)
+            foreach (var budget in source.Budgets)
             {
-                ledgers.Add(new LedgerBuilder(preset, source.Title, ledger, userId, today, clock, transfers, allocations).Build());
+                budgets.Add(new BudgetBuilder(preset, source.Title, budget, userId, today, clock, transfers, allocations).Build());
             }
 
-            users.Add(new DemoData.UserData(user, demoUser, ledgers, transfers, allocations));
+            users.Add(new DemoData.UserData(user, demoUser, budgets, transfers, allocations));
         }
         return new DemoData(users);
     }
@@ -51,22 +51,22 @@ public static class DemoBuilder
         public DateTimeOffset Next() => _last = _last.AddMicroseconds(1);
     }
 
-    private sealed class LedgerBuilder(
+    private sealed class BudgetBuilder(
         DemoUsersPreset preset,
         string userTitle,
-        DemoUsersPreset.Ledger source,
+        DemoUsersPreset.Budget source,
         Guid ownerId,
         DateTimeOffset today,
         Clock clock,
         List<AccountTransfer> transfers,
         List<Allocation> allocations)
     {
-        private Ledger _ledger = null!;
+        private Budget _budget = null!;
         private IReadOnlyCollection<Fund> _funds = null!;
 
         private sealed record Event(DateTimeOffset Date, string Title, Action Apply);
 
-        public Ledger Build()
+        public Budget Build()
         {
             Run("setup", Setup);
 
@@ -86,20 +86,20 @@ public static class DemoBuilder
 
             Run("archiving", Archive);
 
-            return _ledger;
+            return _budget;
         }
 
         private void Setup()
         {
-            _ledger = Ledger.Create(
+            _budget = Budget.Create(
                 ownerId,
                 source.Name,
                 source.Accounts.Select(x => (x.Name, new Money(x.Balance, x.Currency ?? preset.Currency))),
-                source.Budgets.Select(x => (x.Name, x.Funds.Select(f => f.Name))));
-            _funds = [.. _ledger.Budgets.SelectMany(x => x.Funds)];
+                source.Funds.Select(x => x.Name));
+            _funds = [.. _budget.Funds];
 
-            var initial = _ledger.AllocateInitialBalances(source.Budgets
-                .SelectMany(budget => budget.Funds.Where(f => f.Balance > 0).Select(f => (budget.Name, f.Name, new Money(f.Balance, preset.Currency)))));
+            var initial = _budget.AllocateInitialBalances(source.Funds
+                .Where(x => x.Balance > 0).Select(x => (x.Name, new Money(x.Balance, preset.Currency))));
             foreach (var allocation in initial)
             {
                 Add(allocation);
@@ -110,7 +110,7 @@ public static class DemoBuilder
         {
             foreach (var account in source.Accounts.Where(x => x.Archived))
             {
-                _ledger.UpdateAccount(AccountOf(account.Name), account.Name, true);
+                _budget.UpdateAccount(AccountOf(account.Name), account.Name, true);
             }
         }
 
@@ -171,14 +171,14 @@ public static class DemoBuilder
 
             if (row.Fund is not null)
             {
-                Add(Allocation.Create(_ledger.Id, sell, date, row.Title, [FixedStep(row.Fund, -row.Sell, 0)], _funds));
-                Add(Allocation.Create(_ledger.Id, buy, date, row.Title, [RemainderStep(row.Fund, 0)], _funds));
+                Add(Allocation.Create(_budget.Id, sell, date, row.Title, [FixedStep(row.Fund, -row.Sell, 0)], _funds));
+                Add(Allocation.Create(_budget.Id, buy, date, row.Title, [RemainderStep(row.Fund, 0)], _funds));
             }
         }
 
         private void Move(DemoUsersPreset.Move row, DateTimeOffset date)
             => Add(Allocation.Create(
-                _ledger.Id,
+                _budget.Id,
                 new Money(row.Amount, preset.Currency),
                 date,
                 row.Title,
@@ -218,18 +218,10 @@ public static class DemoBuilder
         }
 
         private Account AccountOf(string name)
-            => _ledger.Accounts.SingleOrDefault(x => x.Name == name) ?? throw UnknownAccount(name);
+            => _budget.Accounts.SingleOrDefault(x => x.Name == name) ?? throw UnknownAccount(name);
 
         private Fund FundOf(string name)
-        {
-            var matches = _funds.Where(x => x.Name == name).ToArray();
-            return matches.Length switch
-            {
-                0 => throw new InvalidOperationException($"fund '{name}' does not exist"),
-                1 => matches[0],
-                _ => throw new InvalidOperationException($"fund '{name}' exists in more than one budget"),
-            };
-        }
+            => _funds.SingleOrDefault(x => x.Name == name) ?? throw new InvalidOperationException($"fund '{name}' does not exist");
 
         private void Run(string title, Action action)
         {
@@ -246,6 +238,6 @@ public static class DemoBuilder
         private static InvalidOperationException UnknownAccount(string name) => new($"account '{name}' does not exist");
 
         private InvalidOperationException Failure(string title, string message, Exception? inner = null)
-            => new($"Demo user '{userTitle}', ledger '{source.Name}', '{title}': {message}", inner);
+            => new($"Demo user '{userTitle}', budget '{source.Name}', '{title}': {message}", inner);
     }
 }

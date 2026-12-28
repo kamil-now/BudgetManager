@@ -1,8 +1,8 @@
-@let l = store.ledger();
-@if (store.status() === 'ready' && l) {
+@let budget = store.budget();
+@if (store.status() === 'ready' && budget) {
   <div class="dash" [class.dragging]="dragged()">
     @if (viewport.phone()) {
-      <app-balance-card class="balance" layout="page" [name]="l.name" [totals]="store.totals()" />
+      <app-balance-card class="balance" layout="page" [name]="budget.name" [totals]="store.totals()" />
       <div class="segment tabs" role="group" [attr.aria-label]="'nav.dashboard' | t">
         @for (t of tabs; track t.id) {
           <button
@@ -89,14 +89,14 @@
             @switch (panel.name) {
               @case ('accounts') {
                 <app-accounts-panel
-                  [accounts]="l.accounts"
+                  [accounts]="budget.accounts"
                   [scope]="scope()"
                   (scopeChange)="scope.set($event)"
                 />
               }
-              @case ('budgets') {
-                <app-budgets-panel
-                  [budgets]="l.budgets"
+              @case ('funds') {
+                <app-funds-panel
+                  [funds]="budget.funds"
                   [scope]="scope()"
                   (scopeChange)="scope.set($event)"
                 />

@@ -8,8 +8,7 @@ namespace BudgetManager.IntegrationTests.Api.Accounts;
 
 public class GetTransactionTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
-    private sealed record LedgerShape(Guid Id, BudgetShape[] Budgets, AccountShape[] Accounts);
-    private sealed record BudgetShape(FundShape[] Funds);
+    private sealed record BudgetShape(Guid Id, FundShape[] Funds, AccountShape[] Accounts);
     private sealed record FundShape(Guid Id);
     private sealed record AccountShape(Guid Id);
     private sealed record TransactionShape(Guid Id, Guid AccountId, string? Title);
@@ -19,9 +18,9 @@ public class GetTransactionTests(ITestOutputHelper testOutputHelper, ApiFixture 
     {
         // Arrange
         await RegisterAndLogin();
-        var ledger = await CreateLedger();
-        var accountId = ledger.Accounts.Single().Id;
-        var transactionId = await CreateTransaction(accountId, ledger.Budgets.Single().Funds.Single().Id);
+        var budget = await CreateBudget();
+        var accountId = budget.Accounts.Single().Id;
+        var transactionId = await CreateTransaction(accountId, budget.Funds.Single().Id);
 
         // Act
         var response = await Client.GetAsync($"/api/accounts/{accountId}/transaction/{transactionId}");
@@ -44,11 +43,11 @@ public class GetTransactionTests(ITestOutputHelper testOutputHelper, ApiFixture 
         return await response.Content.ReadFromJsonAsync<Guid>();
     }
 
-    private async Task<LedgerShape> CreateLedger()
+    private async Task<BudgetShape> CreateBudget()
     {
-        var createResponse = await Client.PostAsJsonAsync("/api/ledgers", Ledgers.LedgersControllerTests.ValidCommand);
+        var createResponse = await Client.PostAsJsonAsync("/api/budgets", Budgets.BudgetsControllerTests.ValidCommand);
         createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
-        var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
-        return (await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}"))!;
+        var budgetId = await createResponse.Content.ReadFromJsonAsync<Guid>();
+        return (await Client.GetFromJsonAsync<BudgetShape>($"/api/budgets/{budgetId}"))!;
     }
 }

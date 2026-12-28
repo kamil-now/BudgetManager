@@ -13,7 +13,7 @@ public class DeleteTransferTests(ITestOutputHelper testOutputHelper, ApiFixture 
     {
         // Arrange
         await RegisterAndLogin();
-        var accountId = await CreateLedgerAndGetAccountIdAsync();
+        var accountId = await CreateBudgetAndGetAccountIdAsync();
         var transferId = await CreateExchangeAsync(accountId);
 
         // Act
@@ -33,15 +33,15 @@ public class DeleteTransferTests(ITestOutputHelper testOutputHelper, ApiFixture 
         return await response.Content.ReadFromJsonAsync<Guid>();
     }
 
-    private async Task<Guid> CreateLedgerAndGetAccountIdAsync()
+    private async Task<Guid> CreateBudgetAndGetAccountIdAsync()
     {
-        var createResponse = await Client.PostAsJsonAsync("/api/ledgers", Ledgers.LedgersControllerTests.ValidCommand);
+        var createResponse = await Client.PostAsJsonAsync("/api/budgets", Budgets.BudgetsControllerTests.ValidCommand);
         createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
-        var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
-        var ledger = await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}");
-        return ledger!.Accounts.First().Id;
+        var budgetId = await createResponse.Content.ReadFromJsonAsync<Guid>();
+        var budget = await Client.GetFromJsonAsync<BudgetShape>($"/api/budgets/{budgetId}");
+        return budget!.Accounts.First().Id;
     }
 
-    private sealed record LedgerShape(Guid Id, AccountShape[] Accounts);
+    private sealed record BudgetShape(Guid Id, AccountShape[] Accounts);
     private sealed record AccountShape(Guid Id);
 }

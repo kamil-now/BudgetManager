@@ -17,7 +17,7 @@
 
 - The mediator is written by hand instead of taken from a library. It finds the single handler registered for a request type and calls it, which is all this project needs.
 - There are no pipeline steps around a handler. Access is checked in the mediator, validation and transactions are plain code inside the handler, and request logging is middleware in the `Api`.
-- There are no roles or permissions. Only a ledger has an owner column, every other row reaches it through its parent, and a request lists the rows the mediator has to check against the user of the session.
+- There are no roles or permissions. Only a budget has an owner column, every other row reaches it through its parent, and a request lists the rows the mediator has to check against the user of the session.
 
 ## Code Rules
 
@@ -66,7 +66,7 @@ Only where it makes sense, no test fixtures, no database, no dependency injectio
 
 ### E2E tests
 - Playwright .NET (chromium) through the UI only, against the stack of `tests/BudgetManager.E2E/compose.yaml`, never the dev stack - its database lives in memory and is gone on `down`
-- the tests of a class share one page and build on each other in declaration order; its fixture sets the page up (`LedgerFixture`, `EmptyLedgerFixture`, `UserFixture` or a nested `PageFixture`)
+- the tests of a class share one page and build on each other in declaration order; its fixture sets the page up (`BudgetFixture`, `EmptyBudgetFixture`, `UserFixture` or a nested `PageFixture`)
 - a class deriving from `PageTest` gets a fresh page per test
 
 ### Tests coverage report
@@ -119,7 +119,7 @@ API setting is any value the API reads through `IConfiguration` or `IOptions`, e
 - never authenticate or authorize in handlers - `RequestAuthorizer` does both for every request sent through the mediator
 - every request needs a signed in user unless it implements `IAnonymousRequest`; `RequestAuthorizer` also checks on every such request that the user still exists (`Resource.Of<User>`), so a request of a deleted account gets `AuthenticationException` (401) - every test that sends authenticated requests needs a persisted user
 - to guard a resource implement `IRequiresAccess` and list its `Resources`:
-  - `Resource.Of<Ledger>(LedgerId)` - every entity declares where its owner is as `IAccessControlled<T>.OwnerSelector`, so the call is the same for a ledger and for anything owned through a parent
+  - `Resource.Of<Budget>(BudgetId)` - every entity declares where its owner is as `IAccessControlled<T>.OwnerSelector`, so the call is the same for a budget and for anything owned through a parent
 - a resource owned by somebody else and a resource that does not exist both give `AuthorizationException`
 - handlers that need the current user read `ICurrentUserService.UserId`
 - a request that declares neither is refused by `RequestAuthorizer`, and `RequestAccessDeclarationTests` fails on it; a create with no parent to check declares `IRequiresAccess` with an empty list

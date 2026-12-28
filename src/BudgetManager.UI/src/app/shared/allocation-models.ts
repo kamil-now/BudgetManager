@@ -34,7 +34,6 @@ export interface UpdateAllocationBody {
 }
 
 export interface InitialFundAmount {
-  budgetName: string;
   fundName: string;
   value: Money;
 }

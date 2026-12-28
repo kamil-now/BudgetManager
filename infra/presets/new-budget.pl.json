@@ -1,0 +1,15 @@
+{
+  "name": "Budżet",
+  "funds": [
+    "Czynsz",
+    "Media",
+    "Jedzenie",
+    "Rozrywka",
+    "Oszczędności"
+  ],
+  "accounts": [
+    "Gotówka",
+    "Konto osobiste",
+    "Konto oszczędnościowe"
+  ]
+}

@@ -1,6 +1,6 @@
-export type PanelName = 'accounts' | 'budgets' | 'transactions';
+export type PanelName = 'accounts' | 'funds' | 'transactions';
 
-export const PANELS: readonly PanelName[] = ['accounts', 'budgets', 'transactions'];
+export const PANELS: readonly PanelName[] = ['accounts', 'funds', 'transactions'];
 
 export interface DashboardPanel {
   name: PanelName;
@@ -27,7 +27,7 @@ export const DEFAULT_DASHBOARD: DashboardLayout = {
       width: 25,
       panels: [
         { name: 'accounts', height: 40 },
-        { name: 'budgets', height: 60 },
+        { name: 'funds', height: 60 },
       ],
     },
     { width: 75, panels: [{ name: 'transactions', height: 100 }] },

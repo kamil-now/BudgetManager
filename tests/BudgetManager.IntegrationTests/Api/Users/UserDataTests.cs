@@ -14,11 +14,11 @@ public class UserDataTests(ITestOutputHelper testOutputHelper, ApiFixture fixtur
     private const string ImportUrl = "/api/users/me/import";
 
     [Fact]
-    public async Task ExportUserData_WhenUserHasLedger_ShouldReturnJsonAttachment()
+    public async Task ExportUserData_WhenUserHasBudget_ShouldReturnJsonAttachment()
     {
         // Arrange
         await RegisterAndLogin();
-        (await Client.PostAsJsonAsync("/api/ledgers", Ledgers.LedgersControllerTests.ValidCommand)).StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await Client.PostAsJsonAsync("/api/budgets", Budgets.BudgetsControllerTests.ValidCommand)).StatusCode.ShouldBe(HttpStatusCode.Created);
 
         // Act
         var response = await Client.GetAsync(ExportUrl);
@@ -31,7 +31,7 @@ public class UserDataTests(ITestOutputHelper testOutputHelper, ApiFixture fixtur
             x => x.Content.Headers.ContentDisposition!.DispositionType.ShouldBe("attachment"),
             x => x.Content.Headers.ContentDisposition!.FileName!.ShouldMatch(@"^budget-manager-export-\d{4}-\d{2}-\d{2}\.json$"),
             x => body["formatVersion"]!.GetValue<int>().ShouldBe(1),
-            x => body["data"]!["ledgers"]![0]!["name"]!.GetValue<string>().ShouldBe("[ledger name]"));
+            x => body["data"]!["budgets"]![0]!["name"]!.GetValue<string>().ShouldBe("[budget name]"));
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class UserDataTests(ITestOutputHelper testOutputHelper, ApiFixture fixtur
     {
         // Arrange
         await RegisterAndLogin();
-        (await Client.PostAsJsonAsync("/api/ledgers", Ledgers.LedgersControllerTests.ValidCommand)).StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await Client.PostAsJsonAsync("/api/budgets", Budgets.BudgetsControllerTests.ValidCommand)).StatusCode.ShouldBe(HttpStatusCode.Created);
         var file = await (await Client.GetAsync(ExportUrl)).Content.ReadAsByteArrayAsync();
         using var body = new ByteArrayContent(file);
         body.Headers.ContentType = new MediaTypeHeaderValue("application/json");

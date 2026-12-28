@@ -12,28 +12,27 @@ namespace BudgetManager.IntegrationTests.Persistence;
 public class OwnerResolutionTests(ITestOutputHelper testOutputHelper, PersistenceFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task OwnerSelector_WhenEntityBelongsToALedger_ShouldSelectTheOwnerOfTheLedger()
+    public async Task OwnerSelector_WhenEntityBelongsToABudget_ShouldSelectTheOwnerOfTheBudget()
     {
         // Arrange
         var dbContext = GetContext();
-        var ledger = await SeedLedgerAsync(dbContext);
-        var account = AccountOf(ledger);
-        var fund = FundOf(ledger);
+        var budget = await SeedBudgetAsync(dbContext);
+        var account = AccountOf(budget);
+        var fund = FundOf(budget);
         AllocationStepDTO[] steps = [new(fund.Id, 0, AllocationStepType.Remainder, null)];
-        var transfer = AccountTransfer.Transfer(account, AccountOf(ledger, "Card"), new Money(1, "EUR"), Date, null);
-        var allocation = Allocation.Create(ledger.Id, new Money(1, "EUR"), Date, null, steps, [fund]);
-        var template = ledger.AddAllocationTemplate("Salary", steps, [fund]);
+        var transfer = AccountTransfer.Transfer(account, AccountOf(budget, "Card"), new Money(1, "EUR"), Date, null);
+        var allocation = Allocation.Create(budget.Id, new Money(1, "EUR"), Date, null, steps, [fund]);
+        var template = budget.AddAllocationTemplate("Salary", steps, [fund]);
         dbContext.AddRange(transfer, allocation, template);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act
         Guid[] ownerIds =
         [
-            await SelectOwnerIdAsync<Ledger>(ledger.Id),
+            await SelectOwnerIdAsync<Budget>(budget.Id),
             await SelectOwnerIdAsync<Account>(account.Id),
             await SelectOwnerIdAsync<AccountTransaction>(transfer.ExpenseId),
             await SelectOwnerIdAsync<AccountTransfer>(transfer.Id),
-            await SelectOwnerIdAsync<Budget>(fund.BudgetId),
             await SelectOwnerIdAsync<Fund>(fund.Id),
             await SelectOwnerIdAsync<Allocation>(allocation.Id),
             await SelectOwnerIdAsync<FundTransaction>(allocation.Transactions.Single().Id),
@@ -41,7 +40,7 @@ public class OwnerResolutionTests(ITestOutputHelper testOutputHelper, Persistenc
         ];
 
         // Assert
-        ownerIds.ShouldAllBe(x => x == ledger.OwnerId);
+        ownerIds.ShouldAllBe(x => x == budget.OwnerId);
     }
 
     private Task<Guid> SelectOwnerIdAsync<T>(Guid id) where T : Entity, IAccessControlled<T>

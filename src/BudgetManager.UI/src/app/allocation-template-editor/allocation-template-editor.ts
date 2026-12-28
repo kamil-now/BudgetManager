@@ -16,9 +16,9 @@ import {
   withRemainder,
 } from '../shared/allocation-steps/allocation-steps';
 import { httpErrorMessage } from '../shared/http-error';
-import { LedgerService } from '../shared/ledger';
+import { BudgetService } from '../shared/budget';
 import { Modal } from '../shared/modal';
-import { AllocationTemplateDTO, BudgetDTO } from '../shared/models';
+import { AllocationTemplateDTO, FundDTO } from '../shared/models';
 import { TemplateExamples } from '../shared/template-examples';
 
 const maxNameLength = 100;
@@ -30,13 +30,13 @@ const maxNameLength = 100;
   styleUrl: './allocation-template-editor.scss',
 })
 export class AllocationTemplateEditor implements OnInit {
-  private readonly ledgers = inject(LedgerService);
+  private readonly budgets = inject(BudgetService);
   private readonly examples = inject(TemplateExamples);
   private readonly destroyRef = inject(DestroyRef);
 
   /** The template to edit; null creates a new one. */
   readonly template = input<AllocationTemplateDTO | null>(null);
-  readonly budgets = input.required<readonly BudgetDTO[]>();
+  readonly funds = input.required<readonly FundDTO[]>();
   readonly templates = input<readonly AllocationTemplateDTO[]>([]);
   readonly closed = output<void>();
   readonly saved = output<void>();
@@ -49,7 +49,7 @@ export class AllocationTemplateEditor implements OnInit {
   protected readonly steps = signal<StepDraft[]>([]);
   protected readonly example = signal<number | null>(null);
 
-  protected readonly funds = computed(() => stepFunds(this.budgets(), this.steps().map((s) => s.fundId)));
+  protected readonly stepChoices = computed(() => stepFunds(this.funds(), this.steps().map((s) => s.fundId)));
 
   protected readonly sample = computed(
     () => this.example() ?? 2 * (minimumAmount(toAllocationSteps(this.steps())) ?? 0),
@@ -67,7 +67,7 @@ export class AllocationTemplateEditor implements OnInit {
     this.steps.set(
       template
         ? stepsFrom(template.steps)
-        : withRemainder([], firstFundId(this.budgets())),
+        : withRemainder([], firstFundId(this.funds())),
     );
   }
 
@@ -79,8 +79,8 @@ export class AllocationTemplateEditor implements OnInit {
 
   protected save(): void {
     if (this.submitting()) return;
-    const ledgerId = this.ledgers.currentLedgerId();
-    if (!ledgerId) return;
+    const budgetId = this.budgets.currentBudgetId();
+    if (!budgetId) return;
     const name = this.name.trim();
     const problem = name ? stepProblemText(stepsProblem(this.steps())) : translate('templates.nameRequired');
     if (problem) {
@@ -96,8 +96,8 @@ export class AllocationTemplateEditor implements OnInit {
     const body = { name, steps: toAllocationSteps(this.steps()) };
     const id = this.template()?.id;
     const request: Observable<unknown> = id
-      ? this.ledgers.updateAllocationTemplate(ledgerId, id, body)
-      : this.ledgers.createAllocationTemplate(ledgerId, body);
+      ? this.budgets.updateAllocationTemplate(budgetId, id, body)
+      : this.budgets.createAllocationTemplate(budgetId, body);
     this.error.set('');
     this.submitting.set(true);
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -111,7 +111,7 @@ export class AllocationTemplateEditor implements OnInit {
         this.error.set(
           httpErrorMessage(response, {
             invalid: translate('templates.linesInvalid'),
-            gone: translate('templates.ledgerGone'),
+            gone: translate('templates.budgetGone'),
             conflict: translate('templates.nameTaken'),
             fallback: translate('templates.saveFallback'),
           }),

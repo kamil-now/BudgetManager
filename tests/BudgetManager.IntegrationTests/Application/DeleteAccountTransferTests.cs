@@ -14,9 +14,9 @@ public class DeleteAccountTransferTests(ITestOutputHelper testOutputHelper, Appl
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
-        var card = await SeedAccountAsync(ledger.Id);
+        var budget = await SeedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
+        var card = await SeedAccountAsync(budget.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(cash, card, new(10, "EUR"), DateTimeOffset.UtcNow, "Move"));
         var transfer = await DbContext.AccountTransfers.AsNoTracking().SingleAsync(x => x.Id == transferId);
         Guid[] legs = [transfer.ExpenseId, transfer.IncomeId];
@@ -34,8 +34,8 @@ public class DeleteAccountTransferTests(ITestOutputHelper testOutputHelper, Appl
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
         var exchangeId = await Mediator.Send(new CreateCurrencyExchangeCommand(cash, null, new(110, "USD"), new(100, "EUR"), DateTimeOffset.UtcNow, "Exchange"));
         var exchange = await DbContext.AccountTransfers.AsNoTracking().SingleAsync(x => x.Id == exchangeId);
         Guid[] legs = [exchange.ExpenseId, exchange.IncomeId];
@@ -53,9 +53,9 @@ public class DeleteAccountTransferTests(ITestOutputHelper testOutputHelper, Appl
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
-        var card = await SeedAccountAsync(ledger.Id);
+        var budget = await SeedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
+        var card = await SeedAccountAsync(budget.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(cash, card, new(10, "EUR"), DateTimeOffset.UtcNow, "Move"));
 
         // Act
@@ -72,9 +72,9 @@ public class DeleteAccountTransferTests(ITestOutputHelper testOutputHelper, Appl
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
-        var card = await SeedAccountAsync(ledger.Id);
+        var budget = await SeedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
+        var card = await SeedAccountAsync(budget.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(cash, card, new(10, "EUR"), DateTimeOffset.UtcNow, "Move"));
         await Mediator.Send(new UpdateAccountCommand(sourceIsArchived ? cash : card, "Archived", IsArchived: true));
 
@@ -88,8 +88,8 @@ public class DeleteAccountTransferTests(ITestOutputHelper testOutputHelper, Appl
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
+        var budget = await SeedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
         var exchangeId = await Mediator.Send(new CreateCurrencyExchangeCommand(cash, null, new(110, "USD"), new(100, "EUR"), DateTimeOffset.UtcNow, "Exchange"));
         await Mediator.Send(new UpdateAccountCommand(cash, "Archived", IsArchived: true));
 
@@ -103,9 +103,9 @@ public class DeleteAccountTransferTests(ITestOutputHelper testOutputHelper, Appl
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync();
-        var cash = ledger.Accounts.Single().Id;
-        var card = await SeedAccountAsync(ledger.Id);
+        var budget = await SeedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
+        var card = await SeedAccountAsync(budget.Id);
         var transferId = await Mediator.Send(new CreateAccountTransferCommand(cash, card, new(10, "EUR"), DateTimeOffset.UtcNow, "Move"));
 
         await MockAuthenticatedUserAsync();

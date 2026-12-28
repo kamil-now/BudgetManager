@@ -10,91 +10,66 @@ namespace BudgetManager.IntegrationTests.Application;
 
 public class GetBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
-    private static CreateLedgerCommand ValidLedger() => new(
-        "Ledger",
-        [new("Main budget", [new CreateFundDTO("Food")])],
-        [new(new(100, "EUR"), "Cash")],
-        [new("Main budget", "Food", new(100, "EUR"))]);
-
-    [Fact]
-    public async Task GetBudget_WhenBudgetBelongsToUser_ShouldReturnBudgetWithFunds()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var budgetId = await CreateBudgetAsync();
-
-        // Act
-        var result = await Mediator.Send(new GetBudgetQuery(budgetId));
-
-        // Assert
-        result.ShouldNotBeNull();
-        result.Id.ShouldBe(budgetId);
-        result.Name.ShouldBe("Main budget");
-        result.Funds.ShouldHaveSingleItem().Name.ShouldBe("Food");
-    }
-
-    [Fact]
-    public async Task GetBudget_WhenBudgetIsCreated_ShouldListFundsInTheOrderOfTheCommand()
-    {
-        // Arrange
-        await MockAuthenticatedUserAsync();
-        var ledgerId = await Mediator.Send(new CreateLedgerCommand(
-            "Ledger",
-            [new("Main budget", [new CreateFundDTO("Rent"), new CreateFundDTO("Bills"), new CreateFundDTO("Food")])],
-            [new(new(0, "EUR"), "Cash")]));
-        var budgetId = (await Mediator.Send(new GetLedgerQuery(ledgerId))).Budgets.Single().Id;
-
-        // Act
-        var result = await Mediator.Send(new GetBudgetQuery(budgetId));
-
-        // Assert
-        result.Funds.Select(x => x.Name).ShouldBe(["Rent", "Bills", "Food"]);
-    }
-
     [Fact]
     public async Task GetBudget_WhenBudgetBelongsToAnotherUser_ShouldThrowAuthorizationException()
     {
         // Arrange
-        await MockAuthenticatedUserAsync();
-        var budgetId = await CreateBudgetAsync();
-
-        await MockAuthenticatedUserAsync();
+        var budgetId = await CreateBudgetOfAnotherUserAsync();
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetBudgetQuery(budgetId)));
     }
 
     [Fact]
-    public async Task GetBudget_WhenFundsHaveTransactions_ShouldReturnFundAndBudgetBalances()
+    public async Task GetBudget_WhenBudgetIsCreated_ShouldListAccountsAndFundsInTheOrderOfTheCommand()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledgerId = await Mediator.Send(new CreateLedgerCommand(
-            "Ledger",
-            [new("Main budget",
-            [
-                new CreateFundDTO("Food"),
-                new CreateFundDTO("Rent"),
-            ])],
-            [new(new(0, "EUR"), "Cash")]));
-        var ledger = await Mediator.Send(new GetLedgerQuery(ledgerId));
-        var budgetId = ledger.Budgets.Single().Id;
-        var food = FundId(ledger, "Food");
-        var rent = FundId(ledger, "Rent");
-        foreach (var value in new[] { new Money(100, "EUR"), new Money(50, "EUR"), new Money(30, "USD") })
-        {
-            await SeedAllocationAsync(ledgerId, value.Currency, DateTimeOffset.UtcNow, new FundAmount(food, value.Amount));
-        }
+        var budgetId = await Mediator.Send(new CreateBudgetCommand(
+            $"Budget {Guid.NewGuid()}",
+            [new CreateFundDTO("Rent"), new CreateFundDTO("Bills")],
+            [new CreateAccountDTO(new(0, "EUR"), "Savings"), new CreateAccountDTO(new(0, "EUR"), "Cash")]));
 
         // Act
         var result = await Mediator.Send(new GetBudgetQuery(budgetId));
 
         // Assert
-        var expected = new Balance([new Money(150, "EUR"), new Money(30, "USD")]);
-        result.ShouldSatisfyAllConditions(
-            x => x.Funds.Single(f => f.Id == food).Balance.ShouldBe(expected, ignoreOrder: true),
-            x => x.Funds.Single(f => f.Id == rent).Balance.ShouldBeEmpty(),
-            x => x.Balance.ShouldBe(expected, ignoreOrder: true));
+        result.Accounts.Select(x => x.Name).ShouldBe(["Savings", "Cash"]);
+        result.Funds.Select(x => x.Name).ShouldBe(["Rent", "Bills"]);
+    }
+
+    [Fact]
+    public async Task GetBudgetStatistics_WhenBudgetBelongsToAnotherUser_ShouldThrowAuthorizationException()
+    {
+        // Arrange
+        var budgetId = await CreateBudgetOfAnotherUserAsync();
+
+        // Act & Assert
+        await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetBudgetStatisticsQuery(budgetId, new())));
+    }
+
+    [Fact]
+    public async Task GetBudget_WhenAccountAndFundAreArchived_ShouldReturnThemMarkedWithTheirBalances()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync("Food");
+        var account = budget.Accounts.Single();
+        await SeedIncomeAsync(account.Id, amounts: new FundAmount(FundId(budget, "Food"), 40));
+        await SeedExpenseAsync(account.Id, FundId(budget, "Food"), 15);
+        await Mediator.Send(new UpdateAccountCommand(account.Id, account.Name, IsArchived: true));
+        await ArchiveFundAsync(budget, "Food");
+
+        // Act
+        var result = await Mediator.Send(new GetBudgetQuery(budget.Id));
+
+        // Assert
+        result.Accounts.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            x => x.IsArchived.ShouldBeTrue(),
+            x => x.Balance["EUR"].ShouldBe(25));
+        result.Funds.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            x => x.IsArchived.ShouldBeTrue(),
+            x => x.Balance["EUR"].ShouldBe(25));
     }
 
     [Fact]
@@ -102,20 +77,43 @@ public class GetBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var ledger = await SeedLedgerAsync("Food", "Rent");
-        await SeedExpenseAsync(ledger.Accounts.Single().Id, FundId(ledger, "Food"), 20);
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        await SeedExpenseAsync(budget.Accounts.Single().Id, FundId(budget, "Food"), 20);
 
         // Act
-        var result = await Mediator.Send(new GetBudgetQuery(ledger.Budgets.Single().Id));
+        var result = await Mediator.Send(new GetBudgetQuery(budget.Id));
 
         // Assert
         result.Funds.Where(x => x.IsUsed).ShouldHaveSingleItem().Name.ShouldBe("Food");
     }
 
-    private async Task<Guid> CreateBudgetAsync()
+    [Fact]
+    public async Task GetBudget_WhenFundsHaveAllocationsInSeveralCurrencies_ShouldReturnTheirBalances()
     {
-        var ledgerId = await Mediator.Send(ValidLedger());
-        var ledger = await Mediator.Send(new GetLedgerQuery(ledgerId));
-        return ledger.Budgets.First().Id;
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var food = FundId(budget, "Food");
+        foreach (var value in new[] { new Money(100, "EUR"), new Money(50, "EUR"), new Money(30, "USD") })
+        {
+            await SeedAllocationAsync(budget.Id, value.Currency, DateTimeOffset.UtcNow, new FundAmount(food, value.Amount));
+        }
+
+        // Act
+        var result = await Mediator.Send(new GetBudgetQuery(budget.Id));
+
+        // Assert
+        result.ShouldSatisfyAllConditions(
+            x => x.Funds.Single(f => f.Id == food).Balance.ShouldBe(new Balance([new Money(150, "EUR"), new Money(30, "USD")]), ignoreOrder: true),
+            x => x.Funds.Single(f => f.Name == "Rent").Balance.ShouldBeEmpty());
+    }
+
+    private async Task<Guid> CreateBudgetOfAnotherUserAsync()
+    {
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync();
+
+        await MockAuthenticatedUserAsync();
+        return budget.Id;
     }
 }

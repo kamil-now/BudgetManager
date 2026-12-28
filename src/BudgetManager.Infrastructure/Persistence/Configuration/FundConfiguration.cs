@@ -17,7 +17,10 @@ public class FundConfiguration : IEntityTypeConfiguration<Fund>
             .IsRequired()
             .HasMaxLength(Constants.MaxNameLength);
 
-        builder.HasIndex(x => x.BudgetId);
+        builder
+            .HasIndex(f => new { f.Name, f.BudgetId })
+            .IsUnique()
+            .HasFilter("NOT \"IsArchived\"");
 
         builder.HasMany(x => x.Transactions)
             .WithOne(x => x.Fund)

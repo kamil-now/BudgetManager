@@ -12,14 +12,14 @@ public sealed record DemoUsersPreset
     {
         public required string Title { get; init; }
         public required string Description { get; init; }
-        public required IEnumerable<Ledger> Ledgers { get; init; }
+        public required IEnumerable<Budget> Budgets { get; init; }
     }
 
-    public sealed record Ledger
+    public sealed record Budget
     {
         public required string Name { get; init; }
         public required IEnumerable<Account> Accounts { get; init; }
-        public required IEnumerable<Budget> Budgets { get; init; }
+        public required IEnumerable<Fund> Funds { get; init; }
         public IEnumerable<Income> Incomes { get; init; } = [];
         public IEnumerable<Expense> Expenses { get; init; } = [];
         public IEnumerable<Transfer> Transfers { get; init; } = [];
@@ -33,12 +33,6 @@ public sealed record DemoUsersPreset
         public string? Currency { get; init; }
         public required decimal Balance { get; init; }
         public bool Archived { get; init; }
-    }
-
-    public sealed record Budget
-    {
-        public required string Name { get; init; }
-        public required IEnumerable<Fund> Funds { get; init; }
     }
 
     public sealed record Fund

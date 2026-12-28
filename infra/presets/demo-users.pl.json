@@ -7,7 +7,7 @@
     {
       "title": "Jedna osoba z Sandomierza",
       "description": "Praca na etacie, małe miasto. Jedna pensja podzielona na rachunki, codzienne wydatki i cele, takie jak wyjazd i nowy laptop.",
-      "ledgers": [
+      "budgets": [
         {
           "name": "Dom",
           "accounts": [
@@ -15,34 +15,19 @@
             {"name": "Konto oszczędnościowe", "balance": 8000},
             {"name": "Gotówka", "balance": 200}
           ],
-          "budgets": [
-            {
-              "name": "Mieszkanie",
-              "funds": [
-                {"name": "Najem", "balance": 0},
-                {"name": "Czynsz administracyjny", "balance": 0},
-                {"name": "Prąd i gaz", "balance": 0},
-                {"name": "Internet i telefon", "balance": 0}
-              ]
-            },
-            {
-              "name": "Na co dzień",
-              "funds": [
-                {"name": "Jedzenie", "balance": 90},
-                {"name": "Samochód", "balance": 30},
-                {"name": "Zdrowie", "balance": 30},
-                {"name": "Ubrania", "balance": 0},
-                {"name": "Wyjścia", "balance": 0}
-              ]
-            },
-            {
-              "name": "Cele",
-              "funds": [
-                {"name": "Poduszka finansowa", "balance": 10050},
-                {"name": "Wyjazdy", "balance": 1200},
-                {"name": "Nowy laptop", "balance": 800}
-              ]
-            }
+          "funds": [
+            {"name": "Najem", "balance": 0},
+            {"name": "Czynsz administracyjny", "balance": 0},
+            {"name": "Prąd i gaz", "balance": 0},
+            {"name": "Internet i telefon", "balance": 0},
+            {"name": "Jedzenie", "balance": 90},
+            {"name": "Samochód", "balance": 30},
+            {"name": "Zdrowie", "balance": 30},
+            {"name": "Ubrania", "balance": 0},
+            {"name": "Wyjścia", "balance": 0},
+            {"name": "Poduszka finansowa", "balance": 10050},
+            {"name": "Wyjazdy", "balance": 1200},
+            {"name": "Nowy laptop", "balance": 800}
           ],
           "incomes": [
             {"day": 1, "title": "Wynagrodzenie", "amount": 5200, "account": "Konto osobiste", "split": {"Najem": 1500, "Czynsz administracyjny": 450, "Prąd i gaz": 230, "Internet i telefon": 100, "Jedzenie": 1150, "Samochód": 350, "Zdrowie": 150, "Ubrania": 200, "Wyjścia": 400, "Wyjazdy": 200, "Nowy laptop": 200}, "rest": "Poduszka finansowa"}
@@ -132,8 +117,8 @@
     },
     {
       "title": "Rodzina z dwójką dzieci z Lubonia",
-      "description": "Przedmieścia Poznania. Dwie pensje, 800+, kredyt hipoteczny, dwa samochody i odkładanie euro na wakacje w Chorwacji. Osobna księga na mieszkanie na wynajem.",
-      "ledgers": [
+      "description": "Przedmieścia Poznania. Dwie pensje, 800+, kredyt hipoteczny, dwa samochody i odkładanie euro na wakacje w Chorwacji. Osobny budżet na mieszkanie na wynajem.",
+      "budgets": [
         {
           "name": "Dom",
           "accounts": [
@@ -143,34 +128,19 @@
             {"name": "Konto walutowe", "currency": "EUR", "balance": 0},
             {"name": "Stare konto", "balance": 500, "archived": true}
           ],
-          "budgets": [
-            {
-              "name": "Dom",
-              "funds": [
-                {"name": "Kredyt hipoteczny", "balance": 0},
-                {"name": "Opłaty", "balance": 0},
-                {"name": "Naprawy i sprzęty", "balance": 1500},
-                {"name": "Ubezpieczenia", "balance": 1800}
-              ]
-            },
-            {
-              "name": "Rodzina",
-              "funds": [
-                {"name": "Jedzenie", "balance": 310},
-                {"name": "Dzieci", "balance": 0},
-                {"name": "Samochody", "balance": 1000},
-                {"name": "Zdrowie", "balance": 0},
-                {"name": "Ubrania", "balance": 0},
-                {"name": "Czas wolny", "balance": 40}
-              ]
-            },
-            {
-              "name": "Plany",
-              "funds": [
-                {"name": "Wakacje w Chorwacji", "balance": 3000},
-                {"name": "Poduszka finansowa", "balance": 19250}
-              ]
-            }
+          "funds": [
+            {"name": "Kredyt hipoteczny", "balance": 0},
+            {"name": "Opłaty", "balance": 0},
+            {"name": "Naprawy i sprzęty", "balance": 1500},
+            {"name": "Ubezpieczenia", "balance": 1800},
+            {"name": "Jedzenie", "balance": 310},
+            {"name": "Dzieci", "balance": 0},
+            {"name": "Samochody", "balance": 1000},
+            {"name": "Zdrowie", "balance": 0},
+            {"name": "Ubrania", "balance": 0},
+            {"name": "Czas wolny", "balance": 40},
+            {"name": "Wakacje w Chorwacji", "balance": 3000},
+            {"name": "Poduszka finansowa", "balance": 19250}
           ],
           "incomes": [
             {"day": 1, "title": "Wynagrodzenie, pierwsza osoba", "amount": 8200, "account": "Konto wspólne", "split": {"Kredyt hipoteczny": 3400, "Opłaty": 1050, "Naprawy i sprzęty": 300, "Ubezpieczenia": 250, "Jedzenie": 2800}, "rest": "Dzieci"},
@@ -288,18 +258,13 @@
             {"name": "Najem", "balance": 1500},
             {"name": "Kaucja najemcy", "balance": 2600}
           ],
-          "budgets": [
-            {
-              "name": "Wynajem",
-              "funds": [
-                {"name": "Kredyt", "balance": 0},
-                {"name": "Czynsz do wspólnoty", "balance": 0},
-                {"name": "Podatek od najmu", "balance": 0},
-                {"name": "Naprawy i ubezpieczenie", "balance": 600},
-                {"name": "Kaucja do zwrotu", "balance": 2600},
-                {"name": "Zysk", "balance": 900}
-              ]
-            }
+          "funds": [
+            {"name": "Kredyt", "balance": 0},
+            {"name": "Czynsz do wspólnoty", "balance": 0},
+            {"name": "Podatek od najmu", "balance": 0},
+            {"name": "Naprawy i ubezpieczenie", "balance": 600},
+            {"name": "Kaucja do zwrotu", "balance": 2600},
+            {"name": "Zysk", "balance": 900}
           ],
           "incomes": [
             {"day": 5, "title": "Czynsz od najemcy", "amount": 3320, "account": "Najem", "split": {"Kredyt": 1450, "Czynsz do wspólnoty": 620, "Podatek od najmu": 282.2, "Naprawy i ubezpieczenie": 300}, "rest": "Zysk"}
@@ -316,8 +281,8 @@
     },
     {
       "title": "Freelancer z Warszawy",
-      "description": "Usługi IT na własnej działalności, sklep internetowy w spółce z o.o. i życie prywatne w osobnych księgach. Nieregularne faktury, podatki, ZUS i miesiąc bez zleceń.",
-      "ledgers": [
+      "description": "Usługi IT na własnej działalności, sklep internetowy w spółce z o.o. i życie prywatne w osobnych budżetach. Nieregularne faktury, podatki, ZUS i miesiąc bez zleceń.",
+      "budgets": [
         {
           "name": "Usługi IT",
           "accounts": [
@@ -325,31 +290,16 @@
             {"name": "Podatki", "balance": 0},
             {"name": "Konto walutowe", "currency": "EUR", "balance": 0}
           ],
-          "budgets": [
-            {
-              "name": "Podatki i składki",
-              "funds": [
-                {"name": "VAT", "balance": 0},
-                {"name": "Ryczałt", "balance": 0},
-                {"name": "ZUS", "balance": 5000}
-              ]
-            },
-            {
-              "name": "Koszty firmy",
-              "funds": [
-                {"name": "Księgowość", "balance": 640},
-                {"name": "Coworking", "balance": 1500},
-                {"name": "Oprogramowanie", "balance": 300},
-                {"name": "Sprzęt", "balance": 5000}
-              ]
-            },
-            {
-              "name": "Dla mnie",
-              "funds": [
-                {"name": "Wypłata", "balance": 5500},
-                {"name": "Na miesiąc bez zleceń", "balance": 4000}
-              ]
-            }
+          "funds": [
+            {"name": "VAT", "balance": 0},
+            {"name": "Ryczałt", "balance": 0},
+            {"name": "ZUS", "balance": 5000},
+            {"name": "Księgowość", "balance": 640},
+            {"name": "Coworking", "balance": 1500},
+            {"name": "Oprogramowanie", "balance": 300},
+            {"name": "Sprzęt", "balance": 5000},
+            {"name": "Wypłata", "balance": 5500},
+            {"name": "Na miesiąc bez zleceń", "balance": 4000}
           ],
           "incomes": [
             {"month": -5, "day": 12, "title": "Faktura dla klienta 1", "amount": 18450, "account": "Konto firmowe", "split": {"VAT": 3450, "Ryczałt": 1800, "ZUS": 2757, "Księgowość": 320, "Coworking": 750, "Oprogramowanie": 150, "Sprzęt": 300, "Na miesiąc bez zleceń": 1500}, "rest": "Wypłata"},
@@ -397,19 +347,14 @@
             {"name": "Konto firmowe", "balance": 14215},
             {"name": "Podatki", "balance": 1890}
           ],
-          "budgets": [
-            {
-              "name": "Sklep",
-              "funds": [
-                {"name": "Towar", "balance": 6000},
-                {"name": "Wysyłka", "balance": 1000},
-                {"name": "Reklama", "balance": 1365},
-                {"name": "Koszty stałe", "balance": 850},
-                {"name": "VAT", "balance": 1290},
-                {"name": "CIT", "balance": 600},
-                {"name": "Rezerwa spółki", "balance": 5000}
-              ]
-            }
+          "funds": [
+            {"name": "Towar", "balance": 6000},
+            {"name": "Wysyłka", "balance": 1000},
+            {"name": "Reklama", "balance": 1365},
+            {"name": "Koszty stałe", "balance": 850},
+            {"name": "VAT", "balance": 1290},
+            {"name": "CIT", "balance": 600},
+            {"name": "Rezerwa spółki", "balance": 5000}
           ],
           "incomes": [
             {"month": -5, "day": 9, "title": "Sprzedaż tygodniowa", "amount": 4548.96, "account": "Konto firmowe", "split": {"Towar": 1837.5, "Wysyłka": 375, "Reklama": 341.25, "Koszty stałe": 212.5, "VAT": 322.5, "CIT": 150}, "rest": "Rezerwa spółki"},
@@ -473,25 +418,15 @@
             {"name": "Konto osobiste", "balance": 8000},
             {"name": "Oszczędności", "balance": 15000}
           ],
-          "budgets": [
-            {
-              "name": "Życie",
-              "funds": [
-                {"name": "Mieszkanie", "balance": 0},
-                {"name": "Jedzenie", "balance": 110},
-                {"name": "Restauracje i wyjścia", "balance": 40},
-                {"name": "Transport", "balance": 0},
-                {"name": "Zdrowie i sport", "balance": 40}
-              ]
-            },
-            {
-              "name": "Przyszłość",
-              "funds": [
-                {"name": "Wyjazdy", "balance": 1500},
-                {"name": "Emerytura", "balance": 2000},
-                {"name": "Poduszka finansowa", "balance": 19310}
-              ]
-            }
+          "funds": [
+            {"name": "Mieszkanie", "balance": 0},
+            {"name": "Jedzenie", "balance": 110},
+            {"name": "Restauracje i wyjścia", "balance": 40},
+            {"name": "Transport", "balance": 0},
+            {"name": "Zdrowie i sport", "balance": 40},
+            {"name": "Wyjazdy", "balance": 1500},
+            {"name": "Emerytura", "balance": 2000},
+            {"name": "Poduszka finansowa", "balance": 19310}
           ],
           "incomes": [
             {"day": 1, "title": "Wypłata z Usług IT", "amount": 5500, "account": "Konto osobiste", "split": {"Mieszkanie": 4420}, "rest": "Jedzenie"},

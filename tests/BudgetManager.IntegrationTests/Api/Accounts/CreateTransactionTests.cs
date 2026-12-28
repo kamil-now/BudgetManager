@@ -10,8 +10,7 @@ namespace BudgetManager.IntegrationTests.Api.Accounts;
 
 public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
-    private sealed record LedgerShape(Guid Id, BudgetShape[] Budgets, AccountShape[] Accounts);
-    private sealed record BudgetShape(Guid Id, FundShape[] Funds);
+    private sealed record BudgetShape(Guid Id, FundShape[] Funds, AccountShape[] Accounts);
     private sealed record FundShape(Guid Id, string Name);
     private sealed record AccountShape(Guid Id);
 
@@ -20,9 +19,9 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
     {
         // Arrange
         await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
+        var budget = await CreateBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
 
         // Act
         var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
@@ -40,9 +39,9 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
     {
         // Arrange
         await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
+        var budget = await CreateBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
         var create = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/transaction",
             new CreateExpenseCommand(new(-30, "EUR"), accountId, food, DateTimeOffset.UtcNow, "Groceries"));
         create.StatusCode.ShouldBe(HttpStatusCode.Created, await create.Content.ReadAsStringAsync());
@@ -61,9 +60,9 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
     {
         // Arrange
         await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-        var food = FundId(ledger, "Food");
+        var budget = await CreateBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
 
         // Act
         var response = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/income",
@@ -81,9 +80,9 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
     {
         // Arrange
         await RegisterAndLogin();
-        var ledger = await CreateLedgerAsync();
-        var accountId = ledger.Accounts.Single().Id;
-        AllocationStepDTO[] steps = [new(FundId(ledger, "Food"), 0, AllocationStepType.Remainder)];
+        var budget = await CreateBudgetAsync();
+        var accountId = budget.Accounts.Single().Id;
+        AllocationStepDTO[] steps = [new(FundId(budget, "Food"), 0, AllocationStepType.Remainder)];
         var create = await Client.PostAsJsonAsync($"/api/accounts/{accountId}/income",
             new CreateIncomeCommand(new(100, "EUR"), accountId, steps, DateTimeOffset.UtcNow, "Salary"));
         create.StatusCode.ShouldBe(HttpStatusCode.Created, await create.Content.ReadAsStringAsync());
@@ -97,17 +96,17 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
     }
 
-    private static Guid FundId(LedgerShape ledger, string name)
-        => ledger.Budgets.SelectMany(x => x.Funds).Single(x => x.Name == name).Id;
+    private static Guid FundId(BudgetShape budget, string name)
+        => budget.Funds.Single(x => x.Name == name).Id;
 
-    private async Task<LedgerShape> CreateLedgerAsync()
+    private async Task<BudgetShape> CreateBudgetAsync()
     {
-        var createResponse = await Client.PostAsJsonAsync("/api/ledgers", new CreateLedgerCommand(
-            "[ledger name]",
-            [new("[budget name]", [new CreateFundDTO("Food")])],
+        var createResponse = await Client.PostAsJsonAsync("/api/budgets", new CreateBudgetCommand(
+            "[budget name]",
+            [new CreateFundDTO("Food")],
             [new(new(0, "EUR"), "[account name]")]));
         createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
-        var ledgerId = await createResponse.Content.ReadFromJsonAsync<Guid>();
-        return (await Client.GetFromJsonAsync<LedgerShape>($"/api/ledgers/{ledgerId}"))!;
+        var budgetId = await createResponse.Content.ReadFromJsonAsync<Guid>();
+        return (await Client.GetFromJsonAsync<BudgetShape>($"/api/budgets/{budgetId}"))!;
     }
 }
