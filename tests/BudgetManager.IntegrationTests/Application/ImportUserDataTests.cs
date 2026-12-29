@@ -308,8 +308,8 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
 
         // Assert
         var exported = await Mediator.Send(new GetUserDataQuery());
-        var expected = JsonSerializer.Deserialize<UserDataFileDTO>(UserDataTestData.VersionOne, UserDataFileDTO.JsonOptions)!;
-        Normalized(exported.Data).ShouldBe(Normalized(expected.Data));
+        var expected = JsonNode.Parse(UserDataTestData.VersionOne)!["data"].Deserialize<UserDataDTO>(UserDataFileDTO.JsonOptions)!;
+        Normalized(exported.Data).ShouldBe(Normalized(UserDataV2DTO.From(expected)));
     }
 
     [Fact]
@@ -385,9 +385,28 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         Normalized(after.Data).ShouldBe(Normalized(before.Data));
     }
 
+    [Fact]
+    public async Task ImportUserData_WhenFileHasClosedBudget_ShouldLinkImportedBudgetToImportedSuccessor()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        await SeedClosedBudgetAsync();
+        var exported = await Mediator.Send(new GetUserDataQuery());
+        await MockAuthenticatedUserAsync();
+
+        // Act
+        await Mediator.Send(ImportCommandOf(exported));
+
+        // Assert
+        var budgets = (await Mediator.Send(new GetBudgetsQuery())).ToArray();
+        var successor = budgets.Single(x => x.Name == "Successor");
+        budgets.Single(x => x.Name != "Successor").SuccessorId.ShouldBe(successor.Id);
+        successor.SuccessorId.ShouldBeNull();
+    }
+
     [Theory]
     [InlineData(0)]
-    [InlineData(2)]
+    [InlineData(3)]
     public async Task ImportUserData_WhenFormatVersionIsNotSupported_ShouldThrowValidationException(int version)
     {
         // Arrange
@@ -395,7 +414,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         var command = UserDataTestData.Command(file =>
         {
             file["formatVersion"] = version;
-            file["data"] = "content that version 1 cannot read";
+            file["data"] = "content that no supported version can read";
         });
 
         // Act & Assert
@@ -482,7 +501,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
     /// <summary>
     /// The export without what a file does not hold: the order of fund rows inside one item and of initial allocations or initial balances that share a creation time.
     /// </summary>
-    private static string Normalized(UserDataDTO data)
+    private static string Normalized(UserDataV2DTO data)
     {
         var node = JsonSerializer.SerializeToNode(data, UserDataFileDTO.JsonOptions)!;
         foreach (var budget in node["budgets"]!.AsArray())
@@ -612,7 +631,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
             await Mediator.Send(new GetAllocationTemplatesQuery(budgetId)),
             await Mediator.Send(new GetUserPreferencesQuery()));
 
-    private async Task<(UserDataDTO Exported, UserDataDTO Imported)> ImportAsNewUserAsync()
+    private async Task<(UserDataV2DTO Exported, UserDataV2DTO Imported)> ImportAsNewUserAsync()
     {
         var exported = await Mediator.Send(new GetUserDataQuery());
         await MockAuthenticatedUserAsync();

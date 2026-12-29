@@ -2,6 +2,7 @@ using BudgetManager.Application.Models;
 using BudgetManager.Domain;
 using BudgetManager.Domain.Models;
 using static BudgetManager.Application.Models.UserDataDTO;
+using BudgetData = BudgetManager.Application.Models.UserDataV2DTO.BudgetData;
 
 namespace BudgetManager.Application.Validators;
 
@@ -10,13 +11,14 @@ namespace BudgetManager.Application.Validators;
 /// </summary>
 public static class UserDataValidator
 {
-    public static void EnsureValid(this UserDataDTO data)
+    public static void EnsureValid(this UserDataV2DTO data)
     {
         EnsureValidPreferences(data.Preferences);
         foreach (var (index, budget) in data.Budgets.Index())
         {
             EnsureValidBudget(budget, $"budgets[{index}]");
         }
+        EnsureValidSuccessors(data.Budgets);
     }
 
     private static void EnsureValidPreferences(PreferencesData preferences)
@@ -25,6 +27,37 @@ public static class UserDataValidator
 
         new UserPreferencesDTO(preferences.Theme, preferences.DateFormat, preferences.DefaultCurrency, preferences.FavoriteCurrencies, preferences.Language, dashboard)
             .EnsureValidPreferences();
+    }
+
+    private static void EnsureValidSuccessors(IReadOnlyList<BudgetData> budgets)
+    {
+        var ids = EnsureUnique(budgets.Select(x => x.Id), "budgets id");
+        foreach (var (index, budget) in budgets.Index())
+        {
+            if (budget.Successor is { } successor)
+            {
+                EnsureKnown(successor, ids, $"budgets[{index}] successor", "the file");
+            }
+        }
+        var successors = EnsureUnique(budgets.Select(x => x.Successor).OfType<int>(), "budgets successor");
+
+        // As no successor is shared, a budget that cannot be reached from one without a predecessor is a part of a cycle.
+        var successorsById = budgets.ToDictionary(x => x.Id, x => x.Successor);
+        var reached = new HashSet<int>();
+        foreach (var first in ids.Except(successors))
+        {
+            for (int? next = first; next is { } id; next = successorsById[id])
+            {
+                reached.Add(id);
+            }
+        }
+        foreach (var (index, budget) in budgets.Index())
+        {
+            if (!reached.Contains(budget.Id))
+            {
+                throw new ValidationException($"budgets[{index}] successor leads back to the budget itself.");
+            }
+        }
     }
 
     private static void EnsureValidBudget(BudgetData budget, string path)
@@ -165,11 +198,11 @@ public static class UserDataValidator
         return keys.ToHashSet();
     }
 
-    private static void EnsureKnown(int id, HashSet<int> known, string path)
+    private static void EnsureKnown(int id, HashSet<int> known, string path, string container = "the budget")
     {
         if (!known.Contains(id))
         {
-            throw new ValidationException($"{path} {id} does not exist in the budget.");
+            throw new ValidationException($"{path} {id} does not exist in {container}.");
         }
     }
 }

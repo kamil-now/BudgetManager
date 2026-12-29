@@ -59,6 +59,8 @@ public class Budget : Entity, IAccessControlled<Budget>
         return budget;
     }
 
+    public void RestoreSuccessor(Budget successor) => SuccessorId = successor.Id;
+
     public void RestoreArchived(IReadOnlySet<Guid> accountIds, IReadOnlySet<Guid> fundIds)
     {
         foreach (var account in Accounts.Where(x => accountIds.Contains(x.Id)))

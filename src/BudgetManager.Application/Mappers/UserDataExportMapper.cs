@@ -4,25 +4,27 @@ using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
 using static BudgetManager.Application.Models.UserDataDTO;
+using BudgetData = BudgetManager.Application.Models.UserDataV2DTO.BudgetData;
 
 namespace BudgetManager.Application.Mappers;
 
 internal static class UserDataExportMapper
 {
-    private const int FormatVersion = 1;
+    private const int FormatVersion = 2;
 
     public static UserDataFileDTO ToFile(string? name, string email, UserData data)
     {
         var transfersByBudget = data.Transfers.ToLookup(x => x.Expense.Account.BudgetId);
         var allocationsByBudget = data.Allocations.ToLookup(x => x.BudgetId);
+        var budgetNumbers = Number(data.Budgets.Select(x => x.Id));
 
         return new UserDataFileDTO(
             FormatVersion,
             DateTimeOffset.UtcNow,
             new UserDataFileDTO.UserInfo(name, email),
-            new UserDataDTO(
+            new UserDataV2DTO(
                 ToPreferencesData(data.Preferences),
-                [.. data.Budgets.Select(x => ToBudget(x, transfersByBudget[x.Id], allocationsByBudget[x.Id]))]));
+                [.. data.Budgets.Select(x => ToBudget(x, budgetNumbers, transfersByBudget[x.Id], allocationsByBudget[x.Id]))]));
     }
 
     private static PreferencesData ToPreferencesData(UserPreferences preferences)
@@ -34,7 +36,7 @@ internal static class UserDataExportMapper
             preferences.Language,
             new DashboardData([.. preferences.Dashboard.Columns.Select(c => new DashboardColumnData(c.Width, [.. c.Panels.Select(p => new DashboardPanelData(p.Name, p.Height))]))]));
 
-    private static BudgetData ToBudget(Budget budget, IEnumerable<AccountTransfer> transfers, IEnumerable<Allocation> allocations)
+    private static BudgetData ToBudget(Budget budget, Dictionary<Guid, int> budgetNumbers, IEnumerable<AccountTransfer> transfers, IEnumerable<Allocation> allocations)
     {
         var accountNumbers = Number(budget.Accounts.Select(x => x.Id));
         var fundNumbers = Number(budget.Funds.Select(x => x.Id));
@@ -42,6 +44,8 @@ internal static class UserDataExportMapper
         var allocationsByIncome = allocations.Where(x => x.IncomeId is not null).ToDictionary(x => x.IncomeId!.Value);
 
         return new BudgetData(
+            budgetNumbers[budget.Id],
+            budget.SuccessorId is { } successorId ? budgetNumbers[successorId] : null,
             budget.Name,
             [.. budget.Accounts.Select(x => ToAccount(x, accountNumbers[x.Id], transferTransactionIds, allocationsByIncome, fundNumbers))],
             [.. budget.Funds.Select(x => new FundData(fundNumbers[x.Id], x.Name, x.IsArchived))],

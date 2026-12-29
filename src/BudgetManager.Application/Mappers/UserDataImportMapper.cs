@@ -5,12 +5,13 @@ using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 using static BudgetManager.Application.Models.UserDataDTO;
+using BudgetData = BudgetManager.Application.Models.UserDataV2DTO.BudgetData;
 
 namespace BudgetManager.Application.Mappers;
 
 internal static class UserDataImportMapper
 {
-    public static UserData ToUserData(Guid ownerId, UserDataDTO data)
+    public static UserData ToUserData(Guid ownerId, UserDataV2DTO data)
     {
         var budgets = new List<Budget>();
         var transfers = new List<AccountTransfer>();
@@ -18,6 +19,15 @@ internal static class UserDataImportMapper
         foreach (var (index, budget) in data.Budgets.Index())
         {
             budgets.Add(ToBudget(ownerId, budget, $"budgets[{index}]", transfers, allocations));
+        }
+
+        var budgetsById = data.Budgets.Zip(budgets).ToDictionary(x => x.First.Id, x => x.Second);
+        foreach (var (budget, restored) in data.Budgets.Zip(budgets))
+        {
+            if (budget.Successor is { } successor)
+            {
+                restored.RestoreSuccessor(budgetsById[successor]);
+            }
         }
 
         return new UserData(ToPreferences(data.Preferences), budgets, transfers, allocations);

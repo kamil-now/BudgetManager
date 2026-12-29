@@ -22,7 +22,8 @@ public sealed class ImportUserDataHandler(IRepository repository, ICurrentUserSe
     {
         var data = command.FormatVersion switch
         {
-            1 => Read<UserDataDTO>(command.Data),
+            1 => UserDataV2DTO.From(Read<UserDataDTO>(command.Data)),
+            2 => Read<UserDataV2DTO>(command.Data),
             _ => throw new ValidationException($"File format version {command.FormatVersion} is not supported.")
         };
         data.EnsureValid();

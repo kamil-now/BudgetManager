@@ -24,7 +24,7 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
 
         // Assert
         result.ShouldSatisfyAllConditions(
-            x => x.FormatVersion.ShouldBe(1),
+            x => x.FormatVersion.ShouldBe(2),
             x => x.User.Name.ShouldBe("Test User"),
             x => x.Data.Budgets.ShouldBeEmpty(),
             x => x.Data.Preferences.Theme.ShouldBe("system"),
@@ -87,7 +87,7 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
     }
 
     [Fact]
-    public async Task GetUserData_WhenSerialized_ShouldHaveTheFieldsOfVersionOne()
+    public async Task GetUserData_WhenSerialized_ShouldHaveTheFieldsOfVersionTwo()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
@@ -110,7 +110,7 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
             x => FieldsOf(x["data"]!["preferences"]!["dashboard"]).ShouldBe(["columns"]),
             x => FieldsOf(x["data"]!["preferences"]!["dashboard"]!["columns"]![0]).ShouldBe(["width", "panels"]),
             x => FieldsOf(x["data"]!["preferences"]!["dashboard"]!["columns"]![0]!["panels"]![0]).ShouldBe(["name", "height"]),
-            x => FieldsOf(budget).ShouldBe(["name", "accounts", "funds", "transfers", "exchanges", "initialAllocations", "allocations", "allocationTemplates"]),
+            x => FieldsOf(budget).ShouldBe(["id", "successor", "name", "accounts", "funds", "transfers", "exchanges", "initialAllocations", "allocations", "allocationTemplates"]),
             x => FieldsOf(account).ShouldBe(["id", "name", "archived", "initialBalances", "incomes", "expenses"]),
             x => FieldsOf(account["initialBalances"]![0]).ShouldBe(["amount", "currency", "title", "createdAt"]),
             x => FieldsOf(income).ShouldBe(["amount", "currency", "date", "title", "createdAt", "allocation"]),
@@ -127,6 +127,23 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
             x => FieldsOf(budget["allocationTemplates"]![0]).ShouldBe(["name", "steps"]),
             x => income["allocation"]!["steps"]![1]!["type"]!.GetValue<string>().ShouldBe("remainder"),
             x => income["allocation"]!["steps"]![1]!["value"].ShouldBeNull());
+    }
+
+    [Fact]
+    public async Task GetUserData_WhenBudgetIsClosed_ShouldReferenceItsSuccessor()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        await SeedClosedBudgetAsync();
+
+        // Act
+        var result = await Mediator.Send(new GetUserDataQuery());
+
+        // Assert
+        var successor = result.Data.Budgets.Single(x => x.Name == "Successor");
+        var closed = result.Data.Budgets.Single(x => x.Name != "Successor");
+        closed.Successor.ShouldBe(successor.Id);
+        successor.Successor.ShouldBeNull();
     }
 
     private async Task SeedFullBudgetAsync()
