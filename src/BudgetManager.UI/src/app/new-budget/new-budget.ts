@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, signal, viewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { SessionService } from '../auth/session';
 import { TranslationKey, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
@@ -122,17 +123,43 @@ export class NewBudget {
           this.leaveClosing();
           return;
         }
-        this.closedBudget.set(budget);
+        this.setClosedBudget(budget);
         this.funds.set(pickable(budget.funds).map(({ id, name }) => ({ name, continuedFundId: id })));
-        this.accounts.set(
-          pickable(budget.accounts).flatMap(({ name, balance }) =>
-            Object.entries(balance).map(([currency, amount]) => ({ name, amount, currency })),
-          ),
-        );
         this.loading.set(false);
       },
       error: () => this.leaveClosing(),
     });
+  }
+
+  private setClosedBudget(budget: BudgetDTO): void {
+    this.closedBudget.set(budget);
+    this.accounts.set(
+      pickable(budget.accounts).flatMap(({ name, balance }) =>
+        Object.entries(balance).map(([currency, amount]) => ({ name, amount, currency })),
+      ),
+    );
+  }
+
+  /* The budget may have changed or been closed since the wizard loaded it. A fund that is no longer active stays as a new one. */
+  private reloadClosing(id: string): void {
+    this.budgets
+      .getBudget(id)
+      .pipe(finalize(() => this.submitting.set(false)))
+      .subscribe({
+        next: (budget) => {
+          if (budget.successorId) {
+            this.leaveClosing();
+            return;
+          }
+          this.setClosedBudget(budget);
+          const active = new Set<string | null>(pickable(budget.funds).map((fund) => fund.id));
+          this.funds.update((list) =>
+            list.map((fund) => (active.has(fund.continuedFundId) ? fund : blankFund(fund.name))),
+          );
+          this.plans.set(planAllocations(this.accounts(), this.plans()));
+        },
+        error: () => undefined,
+      });
   }
 
   private leaveClosing(): void {
@@ -286,8 +313,12 @@ export class NewBudget {
         this.router.navigateByUrl('/dashboard');
       },
       error: (response: HttpErrorResponse) => {
-        this.submitting.set(false);
-        if (closed) this.budgets.requestReload();
+        if (closed) {
+          this.budgets.requestReload();
+          this.reloadClosing(closed.id);
+        } else {
+          this.submitting.set(false);
+        }
         this.error.set(
           httpErrorMessage(response, {
             invalid: translate('error.invalidDetails'),
