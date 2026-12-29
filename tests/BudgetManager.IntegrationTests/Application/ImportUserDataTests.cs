@@ -517,29 +517,27 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
     }
 
     /// <summary>
-    /// The result without database ids, which differ between users, and without the order of fund rows inside one feed item.
+    /// The result without database ids, which differ between users, and without the order of fund rows inside one feed item and of currencies inside one balance.
     /// </summary>
     private static string WithoutIds(object? result)
     {
         var node = JsonSerializer.SerializeToNode(result, JsonSerializerOptions.Web);
-        RemoveIds(node);
+        RemoveIdsAndOrder(node);
         return node?.ToJsonString() ?? "null";
     }
 
-    private static void RemoveIds(JsonNode? node)
+    private static void RemoveIdsAndOrder(JsonNode? node)
     {
         switch (node)
         {
             case JsonObject obj:
-                foreach (var (name, value) in obj.ToArray())
+                foreach (var (name, value) in obj.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray())
                 {
-                    if (value is JsonValue text && text.TryGetValue<string>(out var s) && Guid.TryParse(s, out _))
+                    obj.Remove(name);
+                    if (value is not JsonValue text || !text.TryGetValue<string>(out var s) || !Guid.TryParse(s, out _))
                     {
-                        obj.Remove(name);
-                    }
-                    else
-                    {
-                        RemoveIds(value);
+                        RemoveIdsAndOrder(value);
+                        obj.Add(name, value);
                     }
                 }
                 if (obj["fundTransactions"] is JsonArray fundTransactions)
@@ -551,7 +549,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
             case JsonArray array:
                 foreach (var item in array)
                 {
-                    RemoveIds(item);
+                    RemoveIdsAndOrder(item);
                 }
                 break;
         }

@@ -67,7 +67,10 @@ public static class TestDatabase
         var connectionString = new NpgsqlConnectionStringBuilder(container.GetConnectionString())
         {
             Database = $"budgetmanager_test_{Guid.NewGuid():N}",
-            IncludeErrorDetail = true
+            IncludeErrorDetail = true,
+            // Every database has its own pool; with the default 5 minutes their idle connections together exceed the server's limit.
+            ConnectionIdleLifetime = 1,
+            ConnectionPruningInterval = 1
         }.ConnectionString;
 
         var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(connectionString).Options;
