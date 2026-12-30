@@ -74,11 +74,13 @@ It takes effect immediately. Removing an email from `allowed-emails.txt` does no
 
 ## Backups
 
-Every deploy saves a database dump to `/opt/budget-manager/backups` on the server first. Dumps are kept for 30 days, and the newest 10 of the older ones stay too. To copy them:
+Every deploy saves a database dump to `/opt/budget-manager/backups` on the server first. Dumps are kept for 30 days, and the newest 10 of the older ones stay too. To copy the newest one:
 
 ```powershell
-scp "<admin>@<ip>:/opt/budget-manager/backups/*" .
+scp <admin>@<ip>:/opt/budget-manager/backups/latest.sql.gz .
 ```
+
+To copy all of them, replace `latest.sql.gz` with `*`.
 
 ## Change the domain
 

@@ -44,7 +44,9 @@ docker compose pull
 database=$(docker compose ps -aq budget-manager-db)
 if [[ -n $database ]]; then
   docker compose exec -T budget-manager-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' | gzip > backups/dump.part
-  mv backups/dump.part "backups/$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+  dump=$(date -u +%Y%m%dT%H%M%SZ).sql.gz
+  mv backups/dump.part "backups/$dump"
+  ln -sf "$dump" backups/latest.sql.gz
   # the newest 10 are counted among the old ones, so a stolen deploy key cannot push those out with repeated deploys
   find backups -name '*.sql.gz' -mtime +30 | sort | head -n -10 | xargs -r rm --
 fi
