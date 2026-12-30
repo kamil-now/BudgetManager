@@ -19,16 +19,24 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 0 14px 10px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--line);
 }
 
+.card-head + .filters {
+  padding-top: 0;
+}
+
 .period {
-  flex: 0 1 150px;
+  flex: 0 1 130px;
+}
+
+.type {
+  flex: 0 1 115px;
 }
 
 .range .input {
-  flex: 0 1 150px;
+  flex: 0 1 132px;
   min-width: 0;
 }
 
@@ -45,46 +53,32 @@
 }
 
 .search {
-  flex: 1 1 180px;
+  flex: 1 1 130px;
+  max-width: 220px;
 }
 
 .input .icon {
   color: var(--muted);
 }
 
-.segment-wrap {
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.segment button {
-  flex: none;
-  padding: 0 10px;
-  font-size: 0.8rem;
-}
-
 .compact-filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  padding: 0 10px 10px;
-
   .period,
+  .type,
+  .search {
+    flex: 1 1 110px;
+  }
+
+  .search {
+    max-width: none;
+  }
+
   .range,
-  .search,
   .scope-chip {
-    flex: none;
-    min-width: 0;
+    flex: 1 1 100%;
   }
 
-  .search,
-  .range,
-  .scope-chip,
-  .clear {
-    grid-column: 1 / -1;
-  }
-
-  .clear {
-    justify-self: start;
+  .range .input {
+    flex: 1 1 0;
   }
 
   .scope-chip {
@@ -114,19 +108,6 @@
 
 .scope-chip button:hover {
   background: var(--card);
-}
-
-.clear {
-  margin-left: auto;
-}
-
-.day-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.85rem;
-  white-space: nowrap;
-  cursor: pointer;
 }
 
 .fill {
@@ -198,7 +179,8 @@
 
 .title-cell {
   grid-area: title;
-  font-weight: 600;
+  color: var(--ink-soft);
+  font-weight: 500;
 }
 
 .meta {
@@ -253,6 +235,7 @@
   padding: 0 10px;
   background: var(--field);
   border-bottom: 1px solid var(--line);
+  color: var(--muted);
   font-size: 0.74rem;
   font-weight: 600;
 }
@@ -286,7 +269,6 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-weight: 600;
   text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -353,7 +335,7 @@
 }
 
 .child .title-cell {
-  font-weight: 500;
+  color: inherit;
 }
 
 .gap {

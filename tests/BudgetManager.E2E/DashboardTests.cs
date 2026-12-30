@@ -8,6 +8,7 @@ public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture
     private ILocator Accounts => Section("h-accounts");
     private ILocator Funds => Section("h-funds");
     private ILocator Transactions => Section("h-transactions");
+    private ILocator TypeFilter => Transactions.GetByLabel("Transaction type");
     private ILocator Dialog => Page.GetByRole(AriaRole.Dialog);
 
     [Fact]
@@ -71,18 +72,17 @@ public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture
         await Page.GotoAsync("/dashboard");
 
         // Act
-        await TypeFilter("Expense").ClickAsync();
+        await TypeFilter.SelectOptionAsync(new SelectOptionValue { Label = "Expense" });
 
         // Assert
-        await Expect(TypeFilter("Expense")).ToHaveAttributeAsync("aria-pressed", "true");
         await Expect(Transactions.GetByText("Rent E2E")).ToBeVisibleAsync();
         await Expect(Transactions.GetByText("Salary E2E")).ToBeHiddenAsync();
 
-        await TypeFilter("Income").ClickAsync();
+        await TypeFilter.SelectOptionAsync(new SelectOptionValue { Label = "Income" });
         await Expect(Transactions.GetByText("Salary E2E")).ToBeVisibleAsync();
         await Expect(Transactions.GetByText("Rent E2E")).ToBeHiddenAsync();
 
-        await TypeFilter("All").ClickAsync();
+        await TypeFilter.SelectOptionAsync(new SelectOptionValue { Label = "All" });
         await Expect(Transactions.GetByText("Rent E2E")).ToBeVisibleAsync();
         await Expect(Transactions.GetByText("Salary E2E")).ToBeVisibleAsync();
     }
@@ -285,10 +285,10 @@ public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture
         // Assert
         await Expect(Dialog).ToBeHiddenAsync();
         await Expect(Transactions.GetByText("Transfer E2E")).ToBeVisibleAsync();
-        await TypeFilter("Transfers").ClickAsync();
+        await TypeFilter.SelectOptionAsync(new SelectOptionValue { Label = "Transfers" });
         await Expect(Transactions.GetByText("Transfer E2E")).ToBeVisibleAsync();
         await Expect(Transactions.GetByText("Salary E2E")).ToBeHiddenAsync();
-        await TypeFilter("All").ClickAsync();
+        await TypeFilter.SelectOptionAsync(new SelectOptionValue { Label = "All" });
     }
 
     [Fact]
@@ -309,7 +309,7 @@ public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture
         // Assert
         await Expect(Dialog).ToBeHiddenAsync();
         await Expect(Transactions.GetByText("Exchange E2E")).ToBeVisibleAsync();
-        await TypeFilter("Exchanges").ClickAsync();
+        await TypeFilter.SelectOptionAsync(new SelectOptionValue { Label = "Exchanges" });
         await Expect(Transactions.GetByText("Exchange E2E")).ToBeVisibleAsync();
         await Expect(Transactions.GetByText("Transfer E2E")).ToBeHiddenAsync();
         await Expect(Total("USD")).ToContainTextAsync("110.00");
@@ -343,9 +343,6 @@ public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture
     private ILocator Section(string id) => Page.Locator($"section[aria-labelledby=\"{id}\"]");
 
     private ILocator Total(string currency) => Page.GetByRole(AriaRole.Group, new() { Name = $"Total {currency}", Exact = true });
-
-    private ILocator TypeFilter(string name) =>
-        Transactions.GetByRole(AriaRole.Group, new() { Name = "Transaction type" }).GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
 
     private async Task AddTransactionAsync(string account, string amount, string title, string? fund = null, string? date = null)
     {

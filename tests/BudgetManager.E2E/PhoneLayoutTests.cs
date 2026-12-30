@@ -152,7 +152,7 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneBudgetFixture fixture) : ICl
     }
 
     [Fact]
-    public async Task Filters_WhenToggledOnPhone_ShouldBeVisible_And_TypeFilterShouldBeSelect()
+    public async Task Filters_WhenToggledOnPhone_ShouldBeVisible()
     {
         // Arrange
         await Page.GotoAsync("/dashboard");
@@ -163,7 +163,6 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneBudgetFixture fixture) : ICl
 
         // Assert
         await Expect(Transactions.Locator("#tx-type")).ToBeVisibleAsync();
-        await Expect(Transactions.GetByRole(AriaRole.Group, new() { Name = "Transaction type" })).ToHaveCountAsync(0);
     }
 
     [Fact]

@@ -47,7 +47,7 @@ public class TransactionsListTests(TransactionsListTests.TransactionsListFixture
         await Page.GotoAsync("/dashboard");
 
         // Act
-        await Transactions.GetByLabel("Group days", new() { Exact = true }).CheckAsync();
+        await Transactions.GetByRole(AriaRole.Button, new() { Name = "Group days", Exact = true }).ClickAsync();
 
         // Assert
         var today = Transactions.GetByRole(AriaRole.Row).Filter(new() { Has = Page.GetByRole(AriaRole.Rowheader, new() { Name = DayHeader(0), Exact = true }) });

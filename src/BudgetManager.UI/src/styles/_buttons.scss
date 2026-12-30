@@ -83,6 +83,11 @@
 .btn-icon:hover {
   border-color: var(--accent);
 }
+.btn-icon[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
 .btn-icon:disabled {
   opacity: 0.4;
   cursor: not-allowed;

@@ -56,7 +56,7 @@
               @if (!closed()) {
                 <button
                   type="button"
-                  class="btn-icon btn-icon-sm edit"
+                  class="btn-icon btn-icon-sm edit hover-actions"
                   [title]="'account.edit' | t"
                   [attr.aria-label]="'account.editFor' | t: { name: account.name }"
                   (click)="edit(account)"
