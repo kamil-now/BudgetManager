@@ -53,7 +53,8 @@ Keep this list current as the run proceeds. Do not print it to the user - a stat
 - [ ] Step 1: worktree ready, main up to date
 - [ ] Step 2: requirements gathered
 - [ ] Step 3: the plan's open questions answered, plan.md written
-- [ ] Step 4: code written, build green, unit tests green
+- [ ] Step 4: steps confirmed by the user, feature branch created if there is more than one
+- [ ] Step 4: code written, build green, unit tests green, review round done
 ```
 
 ## Step 1 - Git prep
@@ -156,9 +157,15 @@ Run the steps in order. Minor decisions are yours; don't ask.
 
 There are no changes outside the plan. If the plan must change, stop and return to Step 3: settle the new open questions and update `plan.md`, then resume the work. Only new major decisions go to the user. Tell the code execution subagent to stop and report when its step needs such a change.
 
-Before the first step, show the user the full list of steps with commit messages as numbered list items. The user might ask to refine the list of steps, split or merge. A plan with a single step is valid - run it as one step and do not split it further.
+Before the first step, show the user the full list of steps with commit messages as numbered list items. The user might ask to refine the list of steps, split or merge. Wait until the user confirms the list. A plan with a single step is valid - run it as one step and do not split it further.
 
-**Per plan step.** Start one code execution subagent for the first plan step and send it each later step with `SendMessage`, so it does not read the same files again; start a fresh one only when it cannot be continued. Give it one plan step at a time - never the whole plan - and after it finishes a step: build and run the affected unit tests. If either fails, start a fresh subagent at `effort: "high"` (`SendMessage` cannot raise the effort), give it the plan step and the failure output, and have it correct the code in place; the next plan step goes back to the first subagent, with the list of files changed since it stopped. Once green, run the review round, then give the user a short lowercase commit message for that step - no task number, no prefix, one line - followed by the remaining steps as a numbered list of their commit messages, or "no steps remaining" after the last one - and stop. Do not commit, stash, stage or unstage; the user reviews the diff and commits it themselves. If they ask for adjustments instead, apply them, rebuild, rerun the tests, run the review round and give the message again, then wait for the user to approve. Repeat until the user confirms the step is committed; start the next plan step only then.
+**Feature branch.** Only when the confirmed list has more than one step, run `git switch -c feature/<task-name> main` before any code is written; `<task-name>` is the change title in kebab-case. If the command fails or the branch already exists, report it, stop and wait for the user. With a single step stay on the current branch. Decide this once, before the first step.
+
+When the branch is created, the unit tests and the review round do not run per plan step. They run once, as the last step (see "Last step on a feature branch"); show it as the last item of every list of steps.
+
+**Per plan step.** Start one code execution subagent for the first plan step and send it each later step with `SendMessage`, so it does not read the same files again; start a fresh one only when it cannot be continued. Give it one plan step at a time - never the whole plan - and after it finishes a step: build and, without a feature branch, run the affected unit tests. If either fails, start a fresh subagent at `effort: "high"` (`SendMessage` cannot raise the effort), give it the plan step and the failure output, and have it correct the code in place; the next plan step goes back to the first subagent, with the list of files changed since it stopped. Once green, run the review round (without a feature branch only), then give the user a short lowercase commit message for that step - no task number, no prefix, one line - followed by the remaining steps as a numbered list of their commit messages, or "no steps remaining" after the last one - and stop. Do not commit, stash, stage or unstage; the user reviews the diff and commits it themselves. If they ask for adjustments instead, apply them, repeat the same checks and give the message again, then wait for the user to approve. Repeat until the user confirms the step is committed; start the next step only then.
+
+**Last step on a feature branch.** Starts once the user confirms the last plan step is committed. Run the unit tests affected by any plan step; if any fail, start one fresh subagent at `effort: "high"`, give it the output of all failures and have it correct them all. Once green, run the review round on the whole branch: `git diff main...HEAD` plus the uncommitted corrections. Give every review subagent that scope, because the plan steps are already committed. If this step changed code, give the user a commit message for it and stop, as after a plan step; if not, report that the tests and the review passed with no changes.
 
 Fix every build or test failure before continuing. Report the actual command output - never claim a pass you did not observe.
 
