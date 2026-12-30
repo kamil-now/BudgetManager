@@ -41,7 +41,7 @@
 
 <ng-template #cell let-t>
   <div class="bal" role="group" [attr.aria-label]="'totals.group' | t: { currency: t.currency }">
-    <span class="bal-total amount" [class.amount--out]="t.total < 0"
+    <span class="bal-total amount" [class.amount--negative]="t.total < 0"
       >{{ formatAmount(t.total) }}<span class="ccy">{{ t.currency }}</span></span
     >
   </div>

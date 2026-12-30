@@ -30,6 +30,9 @@
 .amount--out {
   color: var(--expense);
 }
+.amount--negative {
+  color: var(--danger);
+}
 .amount--neutral {
   color: var(--ink);
 }

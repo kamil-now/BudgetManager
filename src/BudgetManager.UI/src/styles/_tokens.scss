@@ -1,27 +1,27 @@
 :root {
-  --bg: #eeece2;
-  --card: #faf9f5;
-  --ink: #1a1a18;
-  --muted: #4a4943;
-  --line: #d6d2c5;
-  --field: #f4f2ea;
-  --accent: #377221;
+  --bg: #f5f5f5;
+  --card: #ffffff;
+  --ink: #141414;
+  --muted: #595959;
+  --line: #dedede;
+  --field: #f0f0f0;
+  --accent: #1d5fd1;
   --accent-ink: #ffffff;
-  --accent-soft: #e4eedd;
+  --accent-soft: #e1ebfb;
   --danger: #b3291a;
   --danger-soft: #f6e3e0;
-  --warn: #9f6e04;
+  --warn: #8a5f03;
   --info: #1e598f;
   --info-soft: #e1eaf3;
-  --income: #1a7e23;
-  --expense: #b83833;
-  --allocation: #2f60c0;
-  --transfer: #a16207;
+  --income: #15803d;
+  --expense: #141414;
+  --allocation: #595959;
+  --transfer: #595959;
   --radius: 12px;
   --radius-sm: 10px;
   --radius-chip: 999px;
-  --shadow: 0 10px 30px rgba(38, 38, 36, 0.14);
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234a4943' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23595959' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   --control-h: 36px;
   --row-h: 40px;
@@ -35,50 +35,50 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #1f1e1d;
-    --card: #262624;
-    --ink: #f6f5ef;
-    --muted: #c4c0b5;
-    --line: #48463f;
-    --field: #1a1917;
-    --accent: #8ecf6e;
-    --accent-ink: #11160d;
-    --accent-soft: #26311d;
+    --bg: #0a0a0a;
+    --card: #141414;
+    --ink: #f2f2f2;
+    --muted: #a3a3a3;
+    --line: #2c2c2c;
+    --field: #1c1c1c;
+    --accent: #6ea8fe;
+    --accent-ink: #0a0a0a;
+    --accent-soft: #16263f;
     --danger: #f38171;
-    --danger-soft: #3a2420;
+    --danger-soft: #3a1d19;
     --warn: #ecbf55;
     --info: #79b4ec;
-    --info-soft: #1f2b36;
-    --income: #62c86d;
-    --expense: #f06c65;
-    --allocation: #60a5fa;
-    --transfer: #eabf3a;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c4c0b5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --info-soft: #17242f;
+    --income: #4ade80;
+    --expense: #f2f2f2;
+    --allocation: #a3a3a3;
+    --transfer: #a3a3a3;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: #1f1e1d;
-  --card: #262624;
-  --ink: #f6f5ef;
-  --muted: #c4c0b5;
-  --line: #48463f;
-  --field: #1a1917;
-  --accent: #8ecf6e;
-  --accent-ink: #11160d;
-  --accent-soft: #26311d;
+  --bg: #0a0a0a;
+  --card: #141414;
+  --ink: #f2f2f2;
+  --muted: #a3a3a3;
+  --line: #2c2c2c;
+  --field: #1c1c1c;
+  --accent: #6ea8fe;
+  --accent-ink: #0a0a0a;
+  --accent-soft: #16263f;
   --danger: #f38171;
-  --danger-soft: #3a2420;
+  --danger-soft: #3a1d19;
   --warn: #ecbf55;
   --info: #79b4ec;
-  --info-soft: #1f2b36;
-  --income: #62c86d;
-  --expense: #f06c65;
-  --allocation: #60a5fa;
-  --transfer: #eabf3a;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c4c0b5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --info-soft: #17242f;
+  --income: #4ade80;
+  --expense: #f2f2f2;
+  --allocation: #a3a3a3;
+  --transfer: #a3a3a3;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
 }

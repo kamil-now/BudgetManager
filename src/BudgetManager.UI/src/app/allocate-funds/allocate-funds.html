@@ -19,7 +19,7 @@
   >
     <p class="af-left" aria-live="polite">
       {{ (editing() ? 'allocate.available' : 'common.unallocated') | t }}
-      <strong class="amount" [class.amount--out]="unallocated() < 0">{{
+      <strong class="amount" [class.amount--negative]="unallocated() < 0">{{
         formatMoney(unallocated(), currency())
       }}</strong>
     </p>

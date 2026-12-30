@@ -135,7 +135,7 @@ function flowCells(flow: FundFlowByCurrency[string], currency: string): FundCell
     {
       label: 'stats.balance',
       text: formatMoney(flow.ending, currency),
-      cls: flow.ending < 0 ? 'amount--out' : 'amount--neutral',
+      cls: flow.ending < 0 ? 'amount--negative' : 'amount--neutral',
     },
   ];
 }

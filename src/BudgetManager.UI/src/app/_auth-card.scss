@@ -144,12 +144,12 @@ button.submit {
   border-radius: 10px;
   cursor: pointer;
   transition:
-    filter 0.15s,
+    background 0.15s,
     transform 0.05s;
 }
 
 button.submit:hover {
-  filter: brightness(1.05);
+  background: color-mix(in srgb, var(--accent) 88%, var(--card));
 }
 
 button.submit:active {

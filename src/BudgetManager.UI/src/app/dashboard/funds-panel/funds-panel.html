@@ -61,7 +61,7 @@
               >
                 <span class="tile-money">
                   @for (line of balanceLines(fund.balance); track line.currency) {
-                    <span class="amount" [class.amount--out]="line.amount < 0"
+                    <span class="amount" [class.amount--negative]="line.amount < 0"
                       >{{ line.number }}<span class="ccy">{{ line.currency }}</span></span
                     >
                   } @empty {
