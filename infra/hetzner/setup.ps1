@@ -1,5 +1,9 @@
-# Creates the Hetzner server, then runs ../setup-github.ps1 to give GitHub access to it. Safe to run again: existing keys, settings and the server are kept.
-param([string]$Domain = '')
+# Creates the Hetzner server, then runs ../setup-github.ps1 to give GitHub access to it and ../install.ps1 to set it up. Safe to run again: existing keys, settings and the server are kept.
+param(
+    # your own user on the server, created by ../install.ps1
+    [Parameter(Mandatory)][string]$AdminUser,
+    [string]$Domain = ''
+)
 
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -54,29 +58,37 @@ if ($LASTEXITCODE -ne 0) {
 }
 $ip = terraform output -raw ipv4_address
 Assert-Success 'terraform output'
+$siteDomain = terraform output -raw domain
+Assert-Success 'terraform output'
+$serverId = terraform output -raw server_id
+Assert-Success 'terraform output'
 
-# the first connection records the host key for the workflow; .terraform is gitignored
-$knownHosts = '.terraform/known_hosts'
-if (Test-Path $knownHosts) { Remove-Item $knownHosts }
-$ssh = @('-i', $deployKey, '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'StrictHostKeyChecking=accept-new',
-    '-o', 'HostKeyAlgorithms=ssh-ed25519', '-o', "UserKnownHostsFile=$knownHosts", "deploy@$ip")
+# the first connection records the host key for the workflow; one file per server, so a changed key is refused but a new server with the old address is not; .terraform is gitignored
+$knownHosts = ".terraform/known_hosts-$serverId"
+$sshOptions = @('-o', 'IdentitiesOnly=yes', '-o', 'ConnectTimeout=10', '-o', 'StrictHostKeyChecking=accept-new',
+    '-o', 'HostKeyAlgorithms=ssh-ed25519', '-o', "UserKnownHostsFile=$knownHosts")
 
-Write-Host 'Waiting for the first boot to finish, this takes a few minutes'
-$ready = $false
-for ($i = 0; $i -lt 60 -and -not $ready; $i++) {
-    ssh @ssh 'cloud-init status --wait'
-    # a second connection, so it has the docker group cloud-init adds to the deploy user
-    ssh @ssh 'docker ps -q && test -s /opt/budget-manager/.env'
-    $ready = $LASTEXITCODE -eq 0
-    if (-not $ready) { Start-Sleep -Seconds 10 }
+# a server that install.ps1 has set up has its admin user; the deploy key gets no shell there
+ssh @sshOptions -i $adminKey -o PreferredAuthentications=publickey "$AdminUser@$ip" true
+if ($LASTEXITCODE -eq 0) {
+    $loginUser = $AdminUser
 }
-if (-not $ready) { throw "the server is not ready, see /var/log/cloud-init-output.log on $ip" }
+else {
+    $loginUser = 'root'
+    Write-Host 'Waiting for the first boot to finish, this takes a few minutes'
+    $ready = $false
+    for ($i = 0; $i -lt 60 -and -not $ready; $i++) {
+        # -n, because on a server that is already set up the deploy key starts server/deploy.sh, which would wait for its input
+        ssh @sshOptions -n -i $deployKey -o BatchMode=yes "deploy@$ip" 'cloud-init status --wait; systemctl is-active --quiet docker && test -s /opt/budget-manager/.env'
+        $ready = $LASTEXITCODE -eq 0
+        if (-not $ready) { Start-Sleep -Seconds 10 }
+    }
+    if (-not $ready) { throw "the server is not ready, see /var/log/cloud-init-output.log on $ip. If the server is already set up, $AdminUser is not its admin user" }
+}
 
 # another CI needs its own replacement for this step
 & (Join-Path $PSScriptRoot '..\setup-github.ps1') -HostAddress $ip -SshKey $deployKey -KnownHosts $knownHosts
-
-$siteDomain = ssh @ssh 'grep ^DOMAIN= /opt/budget-manager/.env | cut -d= -f2'
-Assert-Success 'reading the domain'
+& (Join-Path $PSScriptRoot '..\install.ps1') -HostAddress $ip -AdminUser $AdminUser -LoginUser $loginUser -AdminKey $adminKey
 
 Write-Host ''
 Write-Host "Server ready: $ip"

@@ -16,7 +16,6 @@ users:
 ssh_pwauth: false
 
 runcmd:
-  - usermod -aG docker deploy
   - systemctl enable --now docker
   - mkdir -p /opt/budget-manager
   # secrets are generated here and never leave the server
@@ -28,4 +27,3 @@ runcmd:
     DB_PASSWORD=$(openssl rand -hex 32)
     EOF
   - chmod 600 /opt/budget-manager/.env
-  - chown -R deploy:deploy /opt/budget-manager

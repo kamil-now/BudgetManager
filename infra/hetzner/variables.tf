@@ -5,7 +5,7 @@ variable "hcloud_token" {
 }
 
 variable "admin_ssh_public_key" {
-  description = "Public key allowed to log in as root"
+  description = "Public key allowed to log in as root until infra/install.ps1 has set up the server, and the key of the admin user. Only read when the server is created"
   type        = string
 }
 

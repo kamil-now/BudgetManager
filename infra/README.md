@@ -5,15 +5,14 @@ The server runs `compose.yaml`: Caddy (HTTPS), API, UI and postgres.
 ## First deploy
 
 1. Create the server: [hetzner/README.md](hetzner/README.md), or [Another provider](#another-provider).
-2. [Set up the server](#set-up-the-server).
-3. Push to `main`.
-4. Wait for the `Deploy` workflow on GitHub to finish.
-5. Allow your email to register (below).
-6. Open `https://<domain>`. The setup script printed the address.
+2. Push to `main`.
+3. Wait for the `Deploy` workflow on GitHub to finish.
+4. Allow your email to register (below).
+5. Open `https://<domain>`. The setup script printed the address.
 
 ## Set up the server
 
-Run from the repository root:
+On Hetzner `hetzner/setup.ps1` runs this script for a new server. On another provider run it yourself, from the repository root:
 
 ```powershell
 .\infra\install.ps1 -HostAddress <ip> -AdminUser <admin> -LoginUser root
@@ -88,7 +87,8 @@ scp "<admin>@<ip>:/opt/budget-manager/backups/*" .
    ```powershell
    ssh -t <admin>@<ip> "sudo sed -i 's/^DOMAIN=.*/DOMAIN=new.example.com/' /opt/budget-manager/.env"
    ```
-3. Run the `Deploy` workflow.
+3. On Hetzner also set `domain` in `infra/hetzner/terraform.tfvars`, which `setup.ps1` prints the address from.
+4. Run the `Deploy` workflow.
 
 ## Secrets
 
