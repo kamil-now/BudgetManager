@@ -1,5 +1,4 @@
-# runs on the server from /opt/budget-manager, next to the .env cloud-init.yaml generated
-# (DOMAIN, DB_*) and the IMAGE_* lines the deploy workflow writes
+# runs on the server from /opt/budget-manager, next to the .env with DOMAIN and DB_* from cloud-init.yaml, IMAGE_PREFIX from server/setup.sh and IMAGE_TAG from server/deploy.sh
 name: budget-manager
 
 services:

@@ -1,0 +1,2 @@
+# the timeout ends a deploy whose client stopped reading, because it would hold the lock
+deploy ALL=(root) TIMEOUT=30m NOPASSWD: /opt/budget-manager/server/deploy.sh ""
