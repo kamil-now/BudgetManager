@@ -1,0 +1,27 @@
+@if (budget()) {
+  <app-modal
+    size="sm"
+    [title]="'shell.renameBudget' | t"
+    [submitting]="submitting()"
+    [submitLabel]="'common.saveChanges' | t"
+    [busyLabel]="'common.saving' | t"
+    [error]="error()"
+    (closed)="closed.emit()"
+    (submitted)="submit()"
+  >
+    <div class="field">
+      <label for="rename-budget-name">{{ 'common.name' | t }}</label>
+      <div class="input">
+        <input
+          id="rename-budget-name"
+          name="name"
+          type="text"
+          maxlength="100"
+          autocomplete="off"
+          [placeholder]="'wizard.namePlaceholder' | t"
+          [(ngModel)]="name"
+        />
+      </div>
+    </div>
+  </app-modal>
+}

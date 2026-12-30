@@ -49,6 +49,7 @@ public interface IRepository
     Task UpdateAccountTransferAsync(UpdateAccountTransferCommand command, CancellationToken cancellationToken);
     Task UpdateAllocationAsync(UpdateAllocationCommand command, CancellationToken cancellationToken);
     Task UpdateAllocationTemplateAsync(UpdateAllocationTemplateCommand command, CancellationToken cancellationToken);
+    Task UpdateBudgetAsync(UpdateBudgetCommand command, CancellationToken cancellationToken);
     Task UpdateFundAsync(UpdateFundCommand command, CancellationToken cancellationToken);
     Task UpdateCurrencyExchangeAsync(UpdateCurrencyExchangeCommand command, CancellationToken cancellationToken);
     Task UpdateExpenseAsync(UpdateExpenseCommand command, CancellationToken cancellationToken);

@@ -58,6 +58,7 @@ public class ClosedBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         [nameof(CreateAllocationTemplateCommand)] = (s, m) => m.Send(new CreateAllocationTemplateCommand(s.Budget, "Bonus", StepsOf(new FundAmount(s.Food, 100)))),
         [nameof(UpdateAllocationTemplateCommand)] = (s, m) => m.Send(new UpdateAllocationTemplateCommand(s.Template, "Salary", StepsOf(new FundAmount(s.Food, 100)))),
         [nameof(DeleteAllocationTemplateCommand)] = (s, m) => m.Send(new DeleteAllocationTemplateCommand(s.Budget, s.Template)),
+        [nameof(UpdateBudgetCommand)] = (s, m) => m.Send(new UpdateBudgetCommand(s.Budget, "Renamed")),
         [nameof(DeleteBudgetCommand)] = (s, m) => m.Send(new DeleteBudgetCommand(s.Budget)),
         [nameof(CloseBudgetCommand)] = (s, m) => m.Send(new CloseBudgetCommand(s.Budget, "Again", [new("Food")])),
     };

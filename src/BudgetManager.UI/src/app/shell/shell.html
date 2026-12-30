@@ -279,6 +279,11 @@
   (closed)="ui.close()"
   (saved)="ui.close()"
 />
+<app-rename-budget
+  [budget]="ui.of('renameBudget')?.budget ?? null"
+  (closed)="ui.close()"
+  (saved)="ui.close()"
+/>
 <app-confirm-delete-budget
   [budget]="ui.of('deleteBudget')?.budget ?? null"
   (closed)="ui.close()"

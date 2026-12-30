@@ -26,6 +26,7 @@ export type ActiveDialog =
   | { kind: 'fund'; fund?: FundDTO }
   | { kind: 'templates'; funds: readonly FundDTO[] }
   | { kind: 'deleteFund'; fund: FundDTO }
+  | { kind: 'renameBudget'; budget: BudgetDTO }
   | { kind: 'deleteBudget'; budget: BudgetDTO }
   | {
     kind: 'allocate';

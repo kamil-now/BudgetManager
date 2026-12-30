@@ -72,6 +72,7 @@ export const en = {
   'shell.new': 'New',
   'shell.allBudgets': 'All budgets',
   'shell.budgetActions': 'Budget actions',
+  'shell.renameBudget': 'Rename budget',
   'shell.closeBudget': 'Close budget',
   'shell.showClosed': 'Show closed ({count})',
   'shell.closedBanner': 'This budget is closed and cannot be changed. It continues in {name}.',
@@ -266,6 +267,7 @@ export const en = {
   'split.noFunds': 'This budget has no funds yet. Add a fund first.',
   'split.fundEveryLine': 'Choose a fund for every step.',
 
+  'budgetRename.fallback': 'Could not rename the budget. Try again.',
   'budgetDelete.title': 'Delete budget?',
   'budgetDelete.body': '{name} and everything in it is deleted.',
   'budgetDelete.fallback': 'Could not delete the budget. Try again.',

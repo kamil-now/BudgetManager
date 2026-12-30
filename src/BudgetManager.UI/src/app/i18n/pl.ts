@@ -74,6 +74,7 @@ export const pl: Record<TranslationKey, string> = {
   'shell.new': 'Nowy',
   'shell.allBudgets': 'Wszystkie budżety',
   'shell.budgetActions': 'Akcje budżetu',
+  'shell.renameBudget': 'Zmień nazwę budżetu',
   'shell.closeBudget': 'Zamknij budżet',
   'shell.showClosed': 'Pokaż zamknięte ({count})',
   'shell.closedBanner': 'Ten budżet jest zamknięty i nie można go zmieniać. Jego dalszy ciąg to {name}.',
@@ -268,6 +269,7 @@ export const pl: Record<TranslationKey, string> = {
   'split.noFunds': 'Ten budżet nie ma jeszcze funduszy. Najpierw dodaj fundusz.',
   'split.fundEveryLine': 'Wybierz fundusz dla każdego kroku.',
 
+  'budgetRename.fallback': 'Nie udało się zmienić nazwy budżetu. Spróbuj ponownie.',
   'budgetDelete.title': 'Usunąć budżet?',
   'budgetDelete.body': 'Budżet {name} i wszystko, co w nim jest, zostanie usunięte.',
   'budgetDelete.fallback': 'Nie udało się usunąć budżetu. Spróbuj ponownie.',

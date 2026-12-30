@@ -34,6 +34,17 @@ public class BudgetsController(IMediator mediator) : BaseController
         return Ok(budgets);
     }
 
+    [HttpPut("{id}")]
+    public async Task<ActionResult> UpdateBudget([FromRoute] Guid id, [FromBody] UpdateBudgetCommand request)
+    {
+        if (id != request.Id)
+        {
+            return BadRequest();
+        }
+        await mediator.Send(request);
+        return NoContent();
+    }
+
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteBudget([FromRoute] Guid id)
     {

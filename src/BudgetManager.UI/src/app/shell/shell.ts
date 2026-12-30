@@ -25,6 +25,7 @@ import { FundForm } from '../fund-form/fund-form';
 import { TranslationKey, currentLocale, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { NewTransaction } from '../new-transaction/new-transaction';
+import { RenameBudget } from '../rename-budget/rename-budget';
 import { formatDate, toIso } from '../shared/date';
 import { BudgetService } from '../shared/budget';
 import { BudgetStore } from '../shared/budget-store';
@@ -63,6 +64,7 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
     FundForm,
     MenuButton,
     NewTransaction,
+    RenameBudget,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
@@ -136,6 +138,7 @@ export class Shell {
   );
 
   protected readonly budgetItems = computed<MenuEntry[]>(() => [
+    { type: 'item', id: 'rename', label: translate('shell.renameBudget') },
     { type: 'item', id: 'close', label: translate('shell.closeBudget'), disabledReason: this.noAccount() },
     { type: 'item', id: 'delete', label: translate('shell.deleteBudget') },
   ]);
@@ -205,6 +208,7 @@ export class Shell {
   protected onBudgetAction(id: string): void {
     this.menuOpen.set(false);
     const budget = this.store.budget();
+    if (id === 'rename' && budget) this.ui.open({ kind: 'renameBudget', budget });
     if (id === 'close') this.router.navigateByUrl('/close-budget');
     if (id === 'delete' && budget) this.ui.open({ kind: 'deleteBudget', budget });
   }

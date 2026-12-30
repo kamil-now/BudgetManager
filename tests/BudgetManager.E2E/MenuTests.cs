@@ -98,5 +98,24 @@ public class MenuTests(BudgetFixture fixture) : IClassFixture<BudgetFixture>
         await Expect(NewButton).ToBeFocusedAsync();
     }
 
+    [Fact]
+    public async Task BudgetMenu_WhenBudgetIsRenamed_ShouldShowNewNameInSidebar()
+    {
+        // Arrange
+        await Page.GotoAsync("/dashboard");
+        await Page.BudgetNav().GetByRole(AriaRole.Button, new() { Name = "Budget actions", Exact = true }).ClickAsync();
+        await Item("Rename budget").ClickAsync();
+        var dialog = Page.GetByRole(AriaRole.Dialog, new() { Name = "Rename budget" });
+        await Expect(dialog.GetByLabel("Name", new() { Exact = true })).ToHaveValueAsync("Default Budget");
+        await dialog.GetByLabel("Name", new() { Exact = true }).FillAsync("Renamed Budget E2E");
+
+        // Act
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Save changes", Exact = true }).ClickAsync();
+
+        // Assert
+        await Expect(dialog).ToBeHiddenAsync();
+        await Expect(Current).ToContainTextAsync("Renamed Budget E2E");
+    }
+
     private ILocator Item(string name) => Page.GetByRole(AriaRole.Menuitem, new() { Name = name, Exact = true });
 }

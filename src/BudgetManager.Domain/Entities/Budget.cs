@@ -84,6 +84,12 @@ public class Budget : Entity, IAccessControlled<Budget>
         }
     }
 
+    public void Rename(string name)
+    {
+        EnsureOpen();
+        Name = name;
+    }
+
     /// <summary>
     /// The returned successor has to be saved together with this budget.
     /// </summary>

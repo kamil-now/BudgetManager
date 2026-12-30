@@ -133,6 +133,10 @@ export class BudgetService {
     return this.http.post<string>(`/api/budgets/${id}/close`, { budgetId: id, ...command });
   }
 
+  updateBudget(id: string, name: string): Observable<void> {
+    return this.http.put<void>(`/api/budgets/${id}`, { id, name });
+  }
+
   deleteBudget(id: string): Observable<void> {
     return this.http.delete<void>(`/api/budgets/${id}`);
   }

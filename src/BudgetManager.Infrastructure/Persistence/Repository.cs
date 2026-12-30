@@ -511,6 +511,15 @@ public sealed class Repository(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task UpdateBudgetAsync(UpdateBudgetCommand command, CancellationToken cancellationToken)
+    {
+        var budget = await dbContext.GetAsync<Budget>(command.Id, cancellationToken);
+
+        budget.Rename(command.Name);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task UpdateCurrencyExchangeAsync(UpdateCurrencyExchangeCommand command, CancellationToken cancellationToken)
     {
         var transfer = await dbContext.GetAsync<AccountTransfer>(command.Id, [x => x.Expense.Account, x => x.Income.Account], cancellationToken);
