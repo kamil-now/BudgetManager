@@ -1,6 +1,9 @@
 import {
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -62,6 +65,8 @@ const isPositive = (value: number | null): value is number =>
 export class AllocationSplit {
   private readonly budgets = inject(BudgetService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly funds = input<readonly FundDTO[]>([]);
   readonly amount = input<number | null>(null);
@@ -80,11 +85,12 @@ export class AllocationSplit {
   readonly touched = this._touched.asReadonly();
 
   protected readonly templateId = signal('');
+  protected readonly templateSelectShown = signal(true);
   protected readonly steps = signal<StepDraft[]>([]);
   protected readonly templates = signal<AllocationTemplateDTO[] | null>(null);
 
   private pending: SplitPrefill | null = null;
-  /** Prefilled or edited steps, which a template picked automatically does not replace. */
+  /** Prefilled or edited steps, for which no template is picked automatically. */
   private keepSteps = false;
   private templateRequest?: Subscription;
 
@@ -173,9 +179,15 @@ export class AllocationSplit {
 
   protected pickOption(templateId: string): void {
     this.touch();
-    this.templateId.set(templateId);
-    const template = this.selectedTemplate();
-    if (template) this.steps.set(stepsFrom(template.steps));
+    this.useTemplate(templateId);
+  }
+
+  protected showTemplateSelect(): void {
+    this.templateSelectShown.set(true);
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLElement>(`#${this.headingId}-template`)?.focus(),
+      { injector: this.injector },
+    );
   }
 
   protected setSteps(steps: StepDraft[]): void {
@@ -197,6 +209,8 @@ export class AllocationSplit {
     this._touched.set(prefill?.touched ?? false);
     const steps = prefill?.steps ?? [];
     this.keepSteps = steps.length > 0;
+    this.templateId.set('');
+    this.templateSelectShown.set(!this.keepSteps);
     this.steps.set(this.keepSteps ? withRemainder(stepsFrom(steps), firstFundId(this.funds())) : []);
     const mode = prefill?.mode ?? (this.allowNone() ? 'none' : 'auto');
     this._mode.set(mode === 'auto' ? 'steps' : mode);
@@ -207,14 +221,16 @@ export class AllocationSplit {
   private pickTemplate(): void {
     if (this._mode() !== 'steps') return;
     const options = this.options();
-    if (!options.some((o) => o.template.id === this.templateId())) {
-      this.templateId.set(options.find((o) => o.usable)?.template.id ?? '');
-      const template = this.selectedTemplate();
-      if (template && !this.keepSteps) {
-        this.steps.set(stepsFrom(template.steps));
-      }
+    if (!this.keepSteps && !options.some((o) => o.template.id === this.templateId())) {
+      this.useTemplate(options.find((o) => o.usable)?.template.id ?? '');
     }
     if (this.steps().length === 0) this.steps.set([this.firstStep()]);
+  }
+
+  private useTemplate(templateId: string): void {
+    this.templateId.set(templateId);
+    const template = this.selectedTemplate();
+    if (template) this.steps.set(stepsFrom(template.steps));
   }
 
   private loadTemplates(): void {

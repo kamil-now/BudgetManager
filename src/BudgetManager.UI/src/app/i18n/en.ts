@@ -251,6 +251,7 @@ export const en = {
   'split.none': 'Don\'t allocate',
   'split.steps': 'Split by funds',
   'split.templateLabel': 'Template',
+  'split.useTemplate': 'Use a template',
   'split.chooseTemplateOption': 'Choose a template',
   'split.templateOption': '{name} · min {amount}',
   'split.needsAtLeast': '{name} (needs at least {amount})',
