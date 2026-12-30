@@ -5,10 +5,37 @@ The server runs `compose.yaml`: Caddy (HTTPS), API, UI and postgres.
 ## First deploy
 
 1. Create the server: [hetzner/README.md](hetzner/README.md), or [Another provider](#another-provider).
-2. Push to `main`.
-3. Wait for the `Deploy` workflow on GitHub to finish.
-4. Allow your email to register (below).
-5. Open `https://<domain>`. The setup script printed the address.
+2. [Set up the server](#set-up-the-server).
+3. Push to `main`.
+4. Wait for the `Deploy` workflow on GitHub to finish.
+5. Allow your email to register (below).
+6. Open `https://<domain>`. The setup script printed the address.
+
+## Set up the server
+
+Run from the repository root:
+
+```powershell
+.\infra\install.ps1 -HostAddress <ip> -AdminUser <admin> -LoginUser root
+```
+
+- `-AdminUser` is the name of your own user on the server. The script creates it if it is missing and asks for its new `sudo` password.
+- `-LoginUser` is the user that can log in now: `root` on a new Hetzner server. Leave it out once the admin user exists and has `sudo`.
+- The admin user logs in with `~/.ssh/id_ed25519`. For another key add `-AdminKey <private key file>`.
+
+What the script does:
+
+1. It copies `compose.yaml`, `Caddyfile`, `presets/` and `server/` to the server and runs `server/setup.sh` there, which:
+   - creates the admin user with `sudo` and adds its key;
+   - installs the copied files in `/opt/budget-manager` and makes `root` their owner. Without `sudo`, the admin user can edit the files in `config` and read `backups`, nothing else;
+   - limits the `deploy` key, which GitHub holds, to starting `server/deploy.sh`, and takes `deploy` out of the `docker` group, because access to docker equals `root`;
+   - turns on automatic security updates. If one needs a restart, the server restarts at 04:00 server time;
+   - adds a service that starts the app when the server boots.
+2. It logs in again as the admin user and runs `server/harden-ssh.sh`, which turns off `root` and password login. From then on only the admin user and `deploy` can log in, with a key. If this login or the check of the new SSH settings fails, the SSH settings stay as they were.
+
+It does not restart the app or change the database.
+
+Run the script again after every change to `compose.yaml`, `Caddyfile`, `presets/` or `server/`: commit, run it, then push. Until then a deploy stops with `server files differ from the commit` and the running app stays as it was.
 
 ## Deploy
 
@@ -19,7 +46,7 @@ Every push to `main` deploys once `Run Tests` passes. To deploy without a push: 
 `infra/presets/` holds files that define data of the app, one per language. The deploy copies them to `/opt/budget-manager/config/presets` on the server. The API reads them on every use, so an edit there works at once, without a deploy:
 
 ```powershell
-ssh -t -i infra/hetzner/budget-manager-deploy deploy@<ip> "nano /opt/budget-manager/config/presets/new-budget.en.json"
+ssh -t <admin>@<ip> "nano /opt/budget-manager/config/presets/new-budget.en.json"
 ```
 
 - `new-budget.<language>.json` holds the names that prefill the new-budget wizard of a user who selected that language: a budget name, its funds, and account names.
@@ -30,10 +57,10 @@ ssh -t -i infra/hetzner/budget-manager-deploy deploy@<ip> "nano /opt/budget-mana
 
 ## Allow an email to register
 
-Nobody can register until their email is on the list. Run from the repository root:
+Nobody can register until their email is on the list:
 
 ```powershell
-ssh -i infra/hetzner/budget-manager-deploy deploy@<ip> "echo you@example.com >> /opt/budget-manager/config/allowed-emails.txt"
+ssh <admin>@<ip> "echo you@example.com >> /opt/budget-manager/config/allowed-emails.txt"
 ```
 
 It takes effect immediately. Removing an email from `allowed-emails.txt` does not delete the account. The email is not verified, so whoever registers a listed address first gets it.
@@ -48,10 +75,10 @@ It takes effect immediately. Removing an email from `allowed-emails.txt` does no
 
 ## Backups
 
-Every deploy saves a database dump to `/opt/budget-manager/backups` on the server first and keeps the last 10. To copy them:
+Every deploy saves a database dump to `/opt/budget-manager/backups` on the server first. Dumps are kept for 30 days, and the newest 10 of the older ones stay too. To copy them:
 
 ```powershell
-scp -i infra/hetzner/budget-manager-deploy "deploy@<ip>:/opt/budget-manager/backups/*" .
+scp "<admin>@<ip>:/opt/budget-manager/backups/*" .
 ```
 
 ## Change the domain
@@ -59,7 +86,7 @@ scp -i infra/hetzner/budget-manager-deploy "deploy@<ip>:/opt/budget-manager/back
 1. Point the new domain's A record at the server.
 2. Set it on the server:
    ```powershell
-   ssh -i infra/hetzner/budget-manager-deploy deploy@<ip> "sed -i 's/^DOMAIN=.*/DOMAIN=new.example.com/' /opt/budget-manager/.env"
+   ssh -t <admin>@<ip> "sudo sed -i 's/^DOMAIN=.*/DOMAIN=new.example.com/' /opt/budget-manager/.env"
    ```
 3. Run the `Deploy` workflow.
 
@@ -74,6 +101,7 @@ The database password is generated on the server at first boot, in `/opt/budget-
 3. Turn IPv6 off. Over IPv6 the API sees docker's address instead of the client's, which breaks its login rate limit.
 4. Save the server's host key: `ssh-keyscan -t ed25519 <ip> > known_hosts`
 5. Run `.\infra\setup-github.ps1 -HostAddress <ip> -SshKey <deploy private key file> -KnownHosts known_hosts`
+6. [Set up the server](#set-up-the-server), with the first login user of the image as `-LoginUser`. The key of `-AdminKey` must be able to log in as that user.
 
 ## Another CI
 

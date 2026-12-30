@@ -1,0 +1,14 @@
+[Unit]
+Description=Budget Manager stack
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/budget-manager
+ExecStart=/usr/bin/docker compose -f compose.yaml up -d
+
+[Install]
+WantedBy=multi-user.target

@@ -31,12 +31,13 @@ exec 9< .
 flock -n 9 || { echo "another deploy is running" >&2; exit 5; }
 
 # dumps and images share the disk with the database, which stops when it is full
-(( $(df --output=avail -B1G . | tail -n 1) >= 2 )) || { echo "less than 2 GB free on the disk" >&2; exit 6; }
+(( $(df --output=avail -B1M . | tail -n 1) >= 2048 )) || { echo "less than 2 GB free on the disk" >&2; exit 6; }
 
 trap 'docker logout "$registry" > /dev/null' EXIT
 printf '%s\n' "$registry_token" | docker login "$registry" -u "$registry_user" --password-stdin
 
-export IMAGE_TAG=$image_tag
+# compose would also read a compose.override.yaml
+export COMPOSE_FILE=compose.yaml IMAGE_TAG=$image_tag
 docker compose pull
 
 # the API migrates on startup, so dump the database first; the first deploy has nothing to dump
