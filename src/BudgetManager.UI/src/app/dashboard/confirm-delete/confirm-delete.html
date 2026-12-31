@@ -1,6 +1,7 @@
 @if (row(); as r) {
   <app-modal
     size="sm"
+    [dismissible]="true"
     [title]="'delete.title' | t"
     [submitLabel]="'delete.submit' | t"
     [busyLabel]="'delete.busy' | t"

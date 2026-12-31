@@ -11,7 +11,7 @@ export type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
   selector: 'app-modal',
   imports: [CdkScrollable, DialogDirective, TranslatePipe],
   templateUrl: './modal.html',
-  host: { '(document:keydown.escape)': 'requestClose()' },
+  host: { '(document:keydown.escape)': 'dismiss()' },
 })
 export class Modal {
   readonly title = input('');
@@ -22,6 +22,7 @@ export class Modal {
   readonly size = input<ModalSize>('md');
   readonly danger = input(false);
   readonly hideSubmit = input(false);
+  readonly dismissible = input(false);
   readonly closed = output<void>();
   readonly submitted = output<void>();
 
@@ -31,8 +32,12 @@ export class Modal {
     if (!this.submitting()) this.closed.emit();
   }
 
+  protected dismiss(): void {
+    if (this.dismissible()) this.requestClose();
+  }
+
   protected onBackdrop(event: MouseEvent): void {
-    if (event.target === event.currentTarget) this.requestClose();
+    if (event.target === event.currentTarget) this.dismiss();
   }
 
   protected onSubmit(event: Event): void {
