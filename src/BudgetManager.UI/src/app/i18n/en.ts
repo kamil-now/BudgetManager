@@ -31,6 +31,7 @@ export const en = {
   'common.removeFund': 'Remove fund',
   'common.addAccount': 'Add account',
   'common.toggleTheme': 'Toggle theme',
+  'common.hideAmounts': 'Hide amounts',
   'common.empty': 'Empty',
   'common.archived': 'Archived',
   'common.closed': 'Closed',

@@ -33,6 +33,7 @@ import { MenuButton, MenuEntry } from '../shared/menu-button';
 import { pickable } from '../shared/models';
 import { balanceLines, sumBalances } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
+import { PrivateModeToggle } from '../shared/private-mode-toggle';
 import { ActiveDialog, UiActions } from '../shared/ui-actions';
 import { UiState } from '../shared/ui-state';
 import { Viewport } from '../shared/viewport';
@@ -64,6 +65,7 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
     FundForm,
     MenuButton,
     NewTransaction,
+    PrivateModeToggle,
     RenameBudget,
     RouterLink,
     RouterLinkActive,

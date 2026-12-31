@@ -56,7 +56,15 @@ export function sortCurrencies(currencies: Iterable<string>): string[] {
   return [...new Set(currencies)].sort(compareCurrencies);
 }
 
+const HIDDEN_AMOUNT = '•••';
+const _amountsHidden = signal(false);
+
+export function setAmountsHidden(hidden: boolean): void {
+  _amountsHidden.set(hidden);
+}
+
 export function formatAmount(amount: number): string {
+  if (_amountsHidden()) return HIDDEN_AMOUNT;
   // Round first so a value that rounds to zero (e.g. -0.004) never keeps a spurious minus sign.
   const rounded = Math.round(amount * 100) / 100;
   const sign = rounded < 0 ? MINUS : '';
@@ -69,7 +77,7 @@ export function formatMoney(amount: number, currency: string): string {
 
 export function signedMoney(amount: number, currency: string): string {
   const rounded = Math.round(amount * 100) / 100;
-  const sign = rounded > 0 ? '+' : '';
+  const sign = rounded > 0 && !_amountsHidden() ? '+' : '';
   return `${sign}${formatMoney(rounded, currency)}`;
 }
 
@@ -94,6 +102,10 @@ export function formatNumber(value: number, maxDigits = 2, minDigits = 0, groupi
     maximumFractionDigits: maxDigits,
     useGrouping: grouping,
   }).format(value);
+}
+
+export function formatAxisAmount(amount: number): string {
+  return _amountsHidden() ? HIDDEN_AMOUNT : formatNumber(amount);
 }
 
 export interface MoneyLine {

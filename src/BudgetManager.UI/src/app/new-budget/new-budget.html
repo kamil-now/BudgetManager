@@ -10,6 +10,7 @@
           {{ 'shell.signOut' | t }}
         </button>
       }
+      <app-private-mode-toggle (toggled)="error.set('')" />
       <button
         type="button"
         class="btn-icon"

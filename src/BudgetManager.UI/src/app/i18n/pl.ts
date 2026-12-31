@@ -33,6 +33,7 @@ export const pl: Record<TranslationKey, string> = {
   'common.removeFund': 'Usuń fundusz',
   'common.addAccount': 'Dodaj konto',
   'common.toggleTheme': 'Przełącz motyw',
+  'common.hideAmounts': 'Ukryj kwoty',
   'common.empty': 'Puste',
   'common.archived': 'Zarchiwizowane',
   'common.closed': 'Zamknięty',

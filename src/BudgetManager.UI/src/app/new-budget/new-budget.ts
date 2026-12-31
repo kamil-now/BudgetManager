@@ -12,6 +12,7 @@ import { BudgetService } from '../shared/budget';
 import { BudgetDTO, BudgetDefaults, CloseBudgetCommand, CreateBudgetCommand, pickable } from '../shared/models';
 import { balanceLines, formatMoney, hasAtMostTwoDecimals } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
+import { PrivateModeToggle } from '../shared/private-mode-toggle';
 import { AllocateStep } from './allocate-step';
 import {
   AllocationPlan,
@@ -50,7 +51,7 @@ const stepLabels: readonly TranslationKey[] = [
 
 @Component({
   selector: 'app-new-budget',
-  imports: [AllocateStep, FormsModule, RouterLink, TranslatePipe],
+  imports: [AllocateStep, FormsModule, PrivateModeToggle, RouterLink, TranslatePipe],
   templateUrl: './new-budget.html',
   styleUrl: './new-budget.scss',
 })
