@@ -55,7 +55,18 @@
   opacity: 0.75;
 }
 .input input[type='date'] {
+  // iOS otherwise keeps the native width and overflows the field.
+  appearance: none;
+  -webkit-appearance: none;
   color-scheme: inherit;
+}
+@media (min-width: 860px) {
+  .input:has(> input[type='date']) {
+    max-width: 9rem;
+  }
+}
+input[type='date']::-webkit-calendar-picker-indicator {
+  margin-inline-start: 4px;
 }
 .input input[type='file'] {
   min-height: 0;

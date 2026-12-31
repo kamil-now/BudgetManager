@@ -25,7 +25,8 @@
       "name": "API Debug",
       "type": "dotnet",
       "request": "launch",
-      "projectPath": "${workspaceFolder}/src/BudgetManager.Api/BudgetManager.Api.csproj"
+      "projectPath": "${workspaceFolder}/src/BudgetManager.Api/BudgetManager.Api.csproj",
+      "launchConfigurationId": "TargetFramework=;http"
     },
     {
       "name": "UI (ng serve)",

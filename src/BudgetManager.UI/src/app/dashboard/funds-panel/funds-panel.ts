@@ -57,7 +57,7 @@ export class FundsPanel {
   }
 
   protected toggle(fund: FundDTO): void {
-    this.scopeChange.emit(this.isScoped(fund) ? null : { kind: 'fund', id: fund.id, name: fund.name });
+    this.scopeChange.emit(this.isScoped(fund) ? null : { kind: 'fund', id: fund.id });
   }
 
   protected newFund(): void {

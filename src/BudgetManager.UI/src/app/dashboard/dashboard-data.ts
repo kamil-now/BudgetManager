@@ -60,18 +60,7 @@ export function metricsFor(width: number): RowMetrics {
   return width > 0 && width < COMPACT_WIDTH ? COMPACT_METRICS : WIDE_METRICS;
 }
 
-export type Scope =
-  | { kind: 'account'; id: string; name: string }
-  | { kind: 'fund'; id: string; name: string };
-
-export function scopeLabel(scope: Scope): string {
-  switch (scope.kind) {
-    case 'account':
-      return translate('scope.account', { name: scope.name });
-    case 'fund':
-      return translate('scope.fund', { name: scope.name });
-  }
-}
+export type Scope = { kind: 'account' | 'fund'; id: string };
 
 export function isScope(scope: Scope | null, kind: Scope['kind'], id: string): boolean {
   return scope !== null && scope.kind === kind && scope.id === id;
