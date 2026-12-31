@@ -49,6 +49,8 @@ import {
   rowOffsets,
   toAllocationCopy,
   toAllocationEdit,
+  toFundTransferCopy,
+  toFundTransferEdit,
   toTransaction,
   toTransactionCopy,
   toTransferCopy,
@@ -384,6 +386,8 @@ export class TransactionsPanel {
         return this.ui.open({ kind: row.kind, transfer: toTransferRef(row.item) });
       case 'allocation':
         return this.ui.open({ kind: 'allocate', allocation: toAllocationEdit(row.item) });
+      case 'fundTransfer':
+        return this.ui.open({ kind: row.kind, transfer: toFundTransferEdit(row.item) });
     }
   }
 
@@ -401,6 +405,8 @@ export class TransactionsPanel {
         return this.ui.open({ kind: row.kind, copy: toTransferCopy(row.item) });
       case 'allocation':
         return this.ui.open({ kind: 'allocate', copy: toAllocationCopy(row.item) });
+      case 'fundTransfer':
+        return this.ui.open({ kind: row.kind, copy: toFundTransferCopy(row.item) });
     }
   }
 

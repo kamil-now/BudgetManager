@@ -88,6 +88,8 @@ export const pl: Record<TranslationKey, string> = {
   'new.addAccountFirst': 'Najpierw dodaj konto',
   'new.needsTwoAccounts': 'Wymaga dwóch kont',
   'new.nothingUnallocated': 'Wszystko jest zaalokowane',
+  'new.fundTransfer': 'Transfer między funduszami',
+  'new.needsTwoFunds': 'Wymaga dwóch funduszy',
 
   'totals.balance': 'Saldo',
   'totals.more': '+{count} więcej',
@@ -156,6 +158,7 @@ export const pl: Record<TranslationKey, string> = {
   'kind.transfer': 'Przelew',
   'kind.exchange': 'Wymiana',
   'kind.allocation': 'Alokacja',
+  'kind.fundTransfer': 'Transfer między funduszami',
   'feed.currencyExchange': 'Wymiana walut',
   'feed.initialBalance': 'Saldo początkowe',
   'feed.initialAllocation': 'Alokacja początkowa',
@@ -217,6 +220,11 @@ export const pl: Record<TranslationKey, string> = {
   'transfer.invalid': 'Niektóre dane są nieprawidłowe. Oba konta muszą używać tej samej waluty.',
   'transfer.fallback': 'Nie udało się zapisać przelewu. Spróbuj ponownie.',
   'transfer.loadError': 'Nie udało się wczytać przelewu.',
+
+  'fundTransfer.new': 'Nowy transfer między funduszami',
+  'fundTransfer.edit': 'Edytuj transfer między funduszami',
+  'fundTransfer.chooseBoth': 'Wybierz oba fundusze.',
+  'fundTransfer.different': 'Wybierz dwa różne fundusze.',
 
   'exchange.edit': 'Edytuj wymianę walut',
   'exchange.save': 'Zapisz wymianę',

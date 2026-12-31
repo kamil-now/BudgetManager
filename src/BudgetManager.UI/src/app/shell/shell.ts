@@ -22,6 +22,7 @@ import { DemoService } from '../demo/demo';
 import { SwitchProfile } from '../demo/switch-profile/switch-profile';
 import { Exchange } from '../exchange/exchange';
 import { FundForm } from '../fund-form/fund-form';
+import { FundTransfer } from '../fund-transfer/fund-transfer';
 import { LANGUAGES, TranslationKey, currentLocale, isLanguage, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { NewTransaction } from '../new-transaction/new-transaction';
@@ -46,6 +47,7 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
   transfer: { kind: 'transfer' },
   exchange: { kind: 'exchange' },
   allocate: { kind: 'allocate' },
+  fundTransfer: { kind: 'fundTransfer' },
   account: { kind: 'account' },
   fund: { kind: 'fund' },
 };
@@ -63,6 +65,7 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
     ConfirmDeleteFund,
     Exchange,
     FundForm,
+    FundTransfer,
     MenuButton,
     NewTransaction,
     PrivateModeToggle,
@@ -175,6 +178,12 @@ export class Shell {
         id: 'allocate',
         label: translate('new.allocate'),
         disabledReason: allocatable ? null : translate('new.nothingUnallocated'),
+      },
+      {
+        type: 'item',
+        id: 'fundTransfer',
+        label: translate('new.fundTransfer'),
+        disabledReason: pickable(this.store.funds()).length < 2 ? translate('new.needsTwoFunds') : null,
       },
       { type: 'separator' },
       { type: 'item', id: 'account', label: translate('common.account') },

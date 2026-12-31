@@ -166,7 +166,7 @@ public class AllocateLaterTests(EmptyBudgetFixture fixture) : IClassFixture<Empt
         await Expect(Unallocated).ToContainTextAsync("300.00");
         await PickAsync("Food to savings E2E", "Edit");
         await Expect(Dialog.GetByLabel("Title", new() { Exact = true })).ToHaveValueAsync("Food to savings E2E");
-        await Expect(Dialog.GetByLabel("Amount", new() { Exact = true })).ToHaveValueAsync("0");
+        await Expect(Dialog.GetByLabel("Amount", new() { Exact = true })).ToHaveValueAsync("100");
     }
 
     private ILocator Fund(string name) =>

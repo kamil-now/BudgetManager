@@ -3,6 +3,8 @@ import {
   AllocationCopy,
   AllocationEdit,
   FeedItemDTO,
+  FundTransferCopy,
+  FundTransferEdit,
   TransactionCopy,
   TransferCopy,
   TransferRef,
@@ -21,6 +23,7 @@ export type ActiveDialog =
   }
   | { kind: 'transfer'; transfer?: TransferRef; copy?: TransferCopy }
   | { kind: 'exchange'; transfer?: TransferRef; copy?: TransferCopy }
+  | { kind: 'fundTransfer'; transfer?: FundTransferEdit; copy?: FundTransferCopy }
   | { kind: 'confirmDelete'; item: FeedItemDTO }
   | { kind: 'account'; account?: AccountDTO }
   | { kind: 'fund'; fund?: FundDTO }

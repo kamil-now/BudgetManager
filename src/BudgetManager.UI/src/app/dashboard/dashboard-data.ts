@@ -8,6 +8,8 @@ import {
   FeedItemDTO,
   FeedItemType,
   FeedItemTypeName,
+  FundTransferCopy,
+  FundTransferEdit,
   TransactionCopy,
   TransferCopy,
   TransferRef,
@@ -22,7 +24,7 @@ import {
   sortCurrencies,
 } from '../shared/money';
 
-export type TxKind = 'income' | 'expense' | 'transfer' | 'exchange' | 'allocation';
+export type TxKind = 'income' | 'expense' | 'transfer' | 'exchange' | 'allocation' | 'fundTransfer';
 
 export type TypeFilter = 'all' | 'income' | 'expense' | 'transfer' | 'exchange' | 'funds';
 
@@ -132,6 +134,7 @@ const kindInfo: Record<TxKind, { label: TranslationKey; symbol: string; symClass
   transfer: { label: 'kind.transfer', symbol: '→', symClass: 'sym--transfer' },
   exchange: { label: 'kind.exchange', symbol: '⇄', symClass: 'sym--neutral' },
   allocation: { label: 'kind.allocation', symbol: '↓', symClass: 'sym--info' },
+  fundTransfer: { label: 'kind.fundTransfer', symbol: '→', symClass: 'sym--info' },
 };
 
 const amountClasses: Record<TxKind, string> = {
@@ -140,6 +143,7 @@ const amountClasses: Record<TxKind, string> = {
   transfer: 'amount--transfer',
   exchange: 'amount--neutral',
   allocation: 'amount--info',
+  fundTransfer: 'amount--info',
 };
 
 export function isOpening(item: FeedItemDTO): boolean {
@@ -153,10 +157,11 @@ export function feedRow(item: FeedItemDTO, archivedIds: ReadonlySet<string> = ne
     item.fundId,
     ...item.fundTransactions.map((f) => f.fundId),
   ].some((id) => !!id && archivedIds.has(id));
-  const kind = typeKinds[item.type] ?? 'expense';
+  const transfer = fundTransferOf(item);
+  const kind = transfer ? 'fundTransfer' : (typeKinds[item.type] ?? 'expense');
   const info = kindInfo[kind];
   const { currency } = item.value;
-  const magnitude = Math.abs(item.value.amount);
+  const magnitude = transfer ? transfer.to.value.amount : Math.abs(item.value.amount);
   const opening = isOpening(item);
   const initialBalance = opening && kind !== 'allocation';
   const initialAllocation = opening && kind === 'allocation';
@@ -206,6 +211,15 @@ function fundNames(lines: readonly FeedFundTransactionDTO[]): string {
   return [...new Set(lines.map((a) => a.fundName))].join(', ');
 }
 
+function fundTransferOf(item: FeedItemDTO): { from: FeedFundTransactionDTO; to: FeedFundTransactionDTO } | null {
+  if (item.type !== FeedItemType.Allocation || isOpening(item) || item.fundTransactions.length !== 2) {
+    return null;
+  }
+  const [from, to] = [...item.fundTransactions].sort((a, b) => a.value.amount - b.value.amount);
+  const moves = from.fundId !== to.fundId && toCents(from.value.amount) + toCents(to.value.amount) === 0;
+  return moves ? { from, to } : null;
+}
+
 function metaOf(item: FeedItemDTO, kind: TxKind): string {
   const account = item.accountName ?? '';
   const target =
@@ -228,6 +242,10 @@ function metaOf(item: FeedItemDTO, kind: TxKind): string {
     }
     case 'allocation':
       return fundNames(item.fundTransactions);
+    case 'fundTransfer': {
+      const { from, to } = fundTransferOf(item)!;
+      return `${from.fundName} → ${to.fundName}`;
+    }
   }
 }
 
@@ -273,6 +291,15 @@ export function toAllocationEdit(item: FeedItemDTO): AllocationEdit {
 export function toAllocationCopy(item: FeedItemDTO): AllocationCopy {
   const { date: _, isInitial, ...copy } = toAllocationEdit(item);
   return isInitial ? { ...copy, title: null } : copy;
+}
+
+export function toFundTransferEdit(item: FeedItemDTO): FundTransferEdit {
+  return { ...toFundTransferCopy(item), id: item.id, date: item.date };
+}
+
+export function toFundTransferCopy(item: FeedItemDTO): FundTransferCopy {
+  const { from, to } = fundTransferOf(item)!;
+  return { fromFundId: from.fundId, toFundId: to.fundId, value: to.value, title: item.title ?? null };
 }
 
 export function toTransferRef(item: FeedItemDTO): TransferRef {

@@ -86,6 +86,8 @@ export const en = {
   'new.addAccountFirst': 'Add an account first',
   'new.needsTwoAccounts': 'Needs two accounts',
   'new.nothingUnallocated': 'Nothing unallocated',
+  'new.fundTransfer': 'Fund transfer',
+  'new.needsTwoFunds': 'Needs two funds',
 
   'totals.balance': 'Balance',
   'totals.more': '+{count} more',
@@ -154,6 +156,7 @@ export const en = {
   'kind.transfer': 'Transfer',
   'kind.exchange': 'Exchange',
   'kind.allocation': 'Allocation',
+  'kind.fundTransfer': 'Fund transfer',
   'feed.currencyExchange': 'Currency exchange',
   'feed.initialBalance': 'Initial balance',
   'feed.initialAllocation': 'Initial allocation',
@@ -215,6 +218,11 @@ export const en = {
   'transfer.invalid': 'Some of the details are not valid. Both accounts must use the same currency.',
   'transfer.fallback': 'Could not save the transfer. Try again.',
   'transfer.loadError': 'Could not load the transfer.',
+
+  'fundTransfer.new': 'New fund transfer',
+  'fundTransfer.edit': 'Edit fund transfer',
+  'fundTransfer.chooseBoth': 'Choose both funds.',
+  'fundTransfer.different': 'Choose two different funds.',
 
   'exchange.edit': 'Edit currency exchange',
   'exchange.save': 'Save exchange',
