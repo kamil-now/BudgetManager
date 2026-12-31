@@ -61,6 +61,7 @@ export const en = {
   'theme.light': 'Light',
   'theme.dark': 'Dark',
   'theme.current': 'Theme: {theme}',
+  'language.current': 'Language: {language}',
 
   'nav.main': 'Main',
   'nav.dashboard': 'Dashboard',

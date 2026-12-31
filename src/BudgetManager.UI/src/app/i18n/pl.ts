@@ -63,6 +63,7 @@ export const pl: Record<TranslationKey, string> = {
   'theme.light': 'Jasny',
   'theme.dark': 'Ciemny',
   'theme.current': 'Motyw: {theme}',
+  'language.current': 'Język: {language}',
 
   'nav.main': 'Nawigacja główna',
   'nav.dashboard': 'Pulpit',

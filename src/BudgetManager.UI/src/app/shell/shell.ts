@@ -22,7 +22,7 @@ import { DemoService } from '../demo/demo';
 import { SwitchProfile } from '../demo/switch-profile/switch-profile';
 import { Exchange } from '../exchange/exchange';
 import { FundForm } from '../fund-form/fund-form';
-import { TranslationKey, currentLocale, translate } from '../i18n/i18n';
+import { LANGUAGES, TranslationKey, currentLocale, isLanguage, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { NewTransaction } from '../new-transaction/new-transaction';
 import { RenameBudget } from '../rename-budget/rename-budget';
@@ -93,6 +93,17 @@ export class Shell {
   protected readonly theme = this.prefs.theme;
   protected readonly themeLabel = computed(() =>
     translate('theme.current', { theme: translate(themeNames[this.theme()]) }),
+  );
+  protected readonly language = this.prefs.language;
+  protected readonly languageItems: MenuEntry[] = LANGUAGES.map(({ value, name }) => ({
+    type: 'item',
+    id: value,
+    label: name,
+  }));
+  protected readonly languageLabel = computed(() =>
+    translate('language.current', {
+      language: LANGUAGES.find(({ value }) => value === this.language())?.name ?? '',
+    }),
   );
   protected readonly showClosed = inject(UiState).persisted('budgets.showClosed', false);
   protected readonly menuOpen = signal(false);
@@ -227,6 +238,10 @@ export class Shell {
 
   protected toggleTheme(): void {
     this.prefs.cycleTheme();
+  }
+
+  protected changeLanguage(id: string): void {
+    if (isLanguage(id)) this.prefs.setLanguage(id);
   }
 
   protected signOut(): void {

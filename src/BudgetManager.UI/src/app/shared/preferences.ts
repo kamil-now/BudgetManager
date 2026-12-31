@@ -113,6 +113,11 @@ export class PreferencesService {
     this.change({ dashboard });
   }
 
+  /* Saved before it is applied: a language change re-creates the page, which may load the preferences again. */
+  setLanguage(language: Language): void {
+    this.save({ ...this._preferences(), language }).subscribe({ error: () => undefined });
+  }
+
   private change(changes: Partial<UserPreferences>): void {
     const next = { ...this._preferences(), ...changes };
     this.set(next);
