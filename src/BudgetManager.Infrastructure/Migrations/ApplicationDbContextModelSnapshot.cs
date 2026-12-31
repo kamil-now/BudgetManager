@@ -36,6 +36,9 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsInvestmentAccount")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -465,6 +468,66 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.ToTable("FundTransactions", (string)null);
                 });
 
+            modelBuilder.Entity("BudgetManager.Domain.Entities.Position", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FundId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("LastValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset?>("LastValueDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("OpenedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ResultId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("TaxPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("FundId");
+
+                    b.HasIndex("ResultId")
+                        .IsUnique();
+
+                    b.ToTable("Positions", (string)null);
+                });
+
             modelBuilder.Entity("BudgetManager.Domain.Entities.Session", b =>
                 {
                     b.Property<Guid>("Id")
@@ -742,6 +805,59 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Navigation("Fund");
                 });
 
+            modelBuilder.Entity("BudgetManager.Domain.Entities.Position", b =>
+                {
+                    b.HasOne("BudgetManager.Domain.Entities.Account", "Account")
+                        .WithMany("Positions")
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BudgetManager.Domain.Entities.Fund", "Fund")
+                        .WithMany("Positions")
+                        .HasForeignKey("FundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BudgetManager.Domain.Entities.AccountTransaction", "Result")
+                        .WithOne("Position")
+                        .HasForeignKey("BudgetManager.Domain.Entities.Position", "ResultId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.OwnsOne("BudgetManager.Domain.Models.Money", "OpeningValue", b1 =>
+                        {
+                            b1.Property<Guid>("PositionId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("OpeningAmount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("Currency");
+
+                            b1.HasKey("PositionId");
+
+                            b1.ToTable("Positions");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PositionId");
+                        });
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Fund");
+
+                    b.Navigation("OpeningValue")
+                        .IsRequired();
+
+                    b.Navigation("Result");
+                });
+
             modelBuilder.Entity("BudgetManager.Domain.Entities.Session", b =>
                 {
                     b.HasOne("BudgetManager.Domain.Entities.User", "User")
@@ -809,6 +925,8 @@ namespace BudgetManager.Infrastructure.Migrations
 
             modelBuilder.Entity("BudgetManager.Domain.Entities.Account", b =>
                 {
+                    b.Navigation("Positions");
+
                     b.Navigation("Transactions");
                 });
 
@@ -817,6 +935,8 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Navigation("InTransfer");
 
                     b.Navigation("OutTransfer");
+
+                    b.Navigation("Position");
                 });
 
             modelBuilder.Entity("BudgetManager.Domain.Entities.Allocation", b =>
@@ -847,6 +967,8 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Navigation("AllocationTemplateSteps");
 
                     b.Navigation("Expenses");
+
+                    b.Navigation("Positions");
 
                     b.Navigation("Transactions");
                 });

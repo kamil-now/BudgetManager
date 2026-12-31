@@ -190,16 +190,17 @@ public class Budget : Entity, IAccessControlled<Budget>
             currency.Select(x => new FundAmount(FundIdOf(x.FundName), x.Value.Amount))))];
     }
 
-    public Account AddAccount(string name, Money initialBalance)
+    public Account AddAccount(string name, Money initialBalance, bool isInvestmentAccount = false)
     {
         EnsureOpen();
         EnsureAccountNameFree(name, null);
         var account = Account.Open(Id, name, initialBalance, SequenceOfNew(Accounts));
+        account.IsInvestmentAccount = isInvestmentAccount;
         Accounts.Add(account);
         return account;
     }
 
-    public void UpdateAccount(Account account, string name, bool isArchived)
+    public void UpdateAccount(Account account, string name, bool isArchived, bool isInvestmentAccount = false)
     {
         EnsureOpen();
         if (isArchived && name != account.Name)
@@ -217,6 +218,7 @@ public class Budget : Entity, IAccessControlled<Budget>
 
         account.Name = name;
         account.IsArchived = isArchived;
+        account.IsInvestmentAccount = isInvestmentAccount;
     }
 
     public void MoveAccount(Account account, int sequence)

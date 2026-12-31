@@ -45,7 +45,7 @@ public sealed class Repository(
             .FirstOrDefaultAsync(x => x.Id == command.BudgetId, cancellationToken)
             ?? throw new NotFoundException($"Budget with ID '{command.BudgetId}' not found.");
 
-        var account = budget.AddAccount(command.Name, command.InitialBalance);
+        var account = budget.AddAccount(command.Name, command.InitialBalance, command.IsInvestmentAccount);
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -166,6 +166,21 @@ public sealed class Repository(
         return transaction.Id;
     }
 
+    public async Task<Guid> CreatePositionAsync(CreatePositionCommand command, CancellationToken cancellationToken)
+    {
+        var account = await dbContext.GetAsync<Account>(command.AccountId, cancellationToken);
+        var fund = await dbContext.GetAsync<Fund>(command.FundId, cancellationToken);
+        await EnsureBudgetOpenAsync(account.BudgetId, cancellationToken);
+
+        var position = Position.Create(account, fund, command.Name, command.OpenedOn, command.OpeningValue);
+
+        await dbContext.AddAsync(position, cancellationToken);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return position.Id;
+    }
+
     public async Task<Guid> CreateBudgetAsync(CreateBudgetCommand command, CancellationToken cancellationToken)
     {
         var budget = Budget.Create(
@@ -215,7 +230,7 @@ public sealed class Repository(
 
     public async Task DeleteAccountTransactionAsync(DeleteAccountTransactionCommand command, CancellationToken cancellationToken)
     {
-        var transaction = await dbContext.GetAsync<AccountTransaction>(command.Id, [x => x.Account, x => x.Fund, x => x.InTransfer, x => x.OutTransfer], cancellationToken);
+        var transaction = await dbContext.GetAsync<AccountTransaction>(command.Id, [x => x.Account, x => x.Fund, x => x.InTransfer, x => x.OutTransfer, x => x.Position], cancellationToken);
 
         await EnsureBudgetOpenAsync(transaction.Account.BudgetId, cancellationToken);
         transaction.EnsureDeletable();
@@ -296,6 +311,7 @@ public sealed class Repository(
             .Include(x => x.AllocationTemplateSteps)
             .Include(x => x.AllocationSteps)
             .Include(x => x.Expenses)
+            .Include(x => x.Positions)
             .SingleOrDefaultAsync(x => x.Id == command.Id, cancellationToken)
             ?? throw new NotFoundException($"Fund {command.Id} not found.");
 
@@ -304,6 +320,39 @@ public sealed class Repository(
         dbContext.Remove(fund);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeletePositionAsync(DeletePositionCommand command, CancellationToken cancellationToken)
+    {
+        var position = await GetPositionAsync(command.Id, cancellationToken);
+        position.EnsureNotLocked();
+
+        dbContext.Remove(position);
+        if (position.Result is not null)
+        {
+            dbContext.Remove(position.Result);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task ClosePositionAsync(ClosePositionCommand command, CancellationToken cancellationToken)
+    {
+        var position = await GetPositionAsync(command.Id, cancellationToken);
+
+        var allocation = position.Close(command.ClosedOn, command.Value);
+
+        await SaveBookingAsync(position, null, allocation, cancellationToken);
+    }
+
+    public async Task ReopenPositionAsync(ReopenPositionCommand command, CancellationToken cancellationToken)
+    {
+        var position = await GetPositionAsync(command.Id, cancellationToken);
+        var booked = position.Result;
+
+        position.Reopen();
+
+        await SaveBookingAsync(position, booked, null, cancellationToken);
     }
 
     public async Task DeleteCurrentUserAsync(DeleteUserCommand command, CancellationToken cancellationToken)
@@ -466,7 +515,7 @@ public sealed class Repository(
         var account = await dbContext.GetAsync<Account>(command.Id, cancellationToken);
         var budget = await dbContext.GetAsync<Budget>(account.BudgetId, [x => x.Accounts], cancellationToken);
 
-        budget.UpdateAccount(account, command.Name, command.IsArchived);
+        budget.UpdateAccount(account, command.Name, command.IsArchived, command.IsInvestmentAccount);
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -520,6 +569,26 @@ public sealed class Repository(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task UpdatePositionAsync(UpdatePositionCommand command, CancellationToken cancellationToken)
+    {
+        var position = await GetPositionAsync(command.Id, cancellationToken);
+        var account = await dbContext.GetAsync<Account>(command.AccountId, cancellationToken);
+        var fund = await dbContext.GetAsync<Fund>(command.FundId, cancellationToken);
+        var booked = position.Result;
+
+        var allocation = position.Update(
+            account,
+            fund,
+            command.Name,
+            command.OpenedOn,
+            command.OpeningValue,
+            command.LastValue,
+            command.TaxPercent,
+            command.ClosedOn);
+
+        await SaveBookingAsync(position, booked, allocation, cancellationToken);
+    }
+
     public async Task UpdateCurrencyExchangeAsync(UpdateCurrencyExchangeCommand command, CancellationToken cancellationToken)
     {
         var transfer = await dbContext.GetAsync<AccountTransfer>(command.Id, [x => x.Expense.Account, x => x.Income.Account], cancellationToken);
@@ -534,7 +603,7 @@ public sealed class Repository(
 
     public async Task UpdateExpenseAsync(UpdateExpenseCommand command, CancellationToken cancellationToken)
     {
-        var transaction = await dbContext.GetAsync<AccountTransaction>(command.Id, [x => x.Account, x => x.Fund, x => x.InTransfer, x => x.OutTransfer], cancellationToken);
+        var transaction = await dbContext.GetAsync<AccountTransaction>(command.Id, [x => x.Account, x => x.Fund, x => x.InTransfer, x => x.OutTransfer, x => x.Position], cancellationToken);
 
         var account = await dbContext.GetAsync<Account>(command.AccountId, cancellationToken);
 
@@ -566,7 +635,7 @@ public sealed class Repository(
     {
         var account = await dbContext.GetAsync<Account>(command.AccountId, cancellationToken);
 
-        var transaction = await dbContext.GetAsync<AccountTransaction>(command.Id, [x => x.Account, x => x.Fund, x => x.InTransfer, x => x.OutTransfer], cancellationToken);
+        var transaction = await dbContext.GetAsync<AccountTransaction>(command.Id, [x => x.Account, x => x.Fund, x => x.InTransfer, x => x.OutTransfer, x => x.Position], cancellationToken);
         await EnsureBudgetOpenAsync(transaction.Account.BudgetId, cancellationToken);
 
         transaction.Update(account, command.Value, command.Date, command.Title, null);
@@ -638,7 +707,8 @@ public sealed class Repository(
             Id = account.Id,
             Balance = BalanceRows.BalanceOf(balances, account.Id),
             Name = account.Name,
-            IsArchived = account.IsArchived
+            IsArchived = account.IsArchived,
+            IsInvestmentAccount = account.IsInvestmentAccount
         };
     }
 
@@ -739,10 +809,12 @@ public sealed class Repository(
                t."Currency",
                NULL::numeric AS "ReceivedAmount",
                NULL::text AS "ReceivedCurrency",
-               t."IsInitial"
+               t."IsInitial",
+               p."Id" AS "PositionId"
         FROM "AccountTransactions" t
         JOIN "Accounts" a ON a."Id" = t."AccountId"
         LEFT JOIN "Funds" cf ON cf."Id" = t."FundId"
+        LEFT JOIN "Positions" p ON p."ResultId" = t."Id"
         WHERE a."BudgetId" = @feed_budget_id AND t."Amount" <> 0
           AND NOT EXISTS (SELECT 1 FROM "AccountTransfers" x WHERE x."ExpenseId" = t."Id" OR x."IncomeId" = t."Id")
         UNION ALL
@@ -760,7 +832,8 @@ public sealed class Repository(
                e."Currency",
                CASE WHEN e."Currency" <> i."Currency" THEN i."Amount" END,
                CASE WHEN e."Currency" <> i."Currency" THEN i."Currency" END,
-               FALSE
+               FALSE,
+               NULL::uuid
         FROM "AccountTransfers" tr
         JOIN "AccountTransactions" e ON e."Id" = tr."ExpenseId"
         JOIN "Accounts" ea ON ea."Id" = e."AccountId"
@@ -779,7 +852,8 @@ public sealed class Repository(
                s."Amount",
                al."Currency",
                NULL, NULL,
-               al."IsInitial"
+               al."IsInitial",
+               NULL::uuid
         FROM "Allocations" al
         JOIN LATERAL (
             SELECT SUM(f."Amount") AS "Amount",
@@ -872,6 +946,7 @@ public sealed class Repository(
                 new Money(row.Amount, row.Currency),
                 row.ReceivedAmount is { } received && row.ReceivedCurrency is { } currency ? new Money(received, currency) : null,
                 row.IsInitial,
+                row.PositionId,
                 (FeedItemType)row.Type == FeedItemType.Income ? fundTransactions.Sum(x => x.Value.Amount) : 0,
                 fundTransactions);
         });
@@ -892,12 +967,12 @@ public sealed class Repository(
                 Accounts = x.Accounts
                     .OrderBy(a => a.Sequence)
                     .ThenBy(a => a.Name)
-                    .Select(a => new { a.Id, a.Name, a.IsArchived })
+                    .Select(a => new { a.Id, a.Name, a.IsArchived, a.IsInvestmentAccount })
                     .ToList(),
                 Funds = x.Funds
                     .OrderBy(f => f.Sequence)
                     .ThenBy(f => f.Name)
-                    .Select(f => new { f.Id, f.Name, f.IsArchived, IsUsed = f.AllocationSteps.Any() || f.Expenses.Any() })
+                    .Select(f => new { f.Id, f.Name, f.IsArchived, IsUsed = f.AllocationSteps.Any() || f.Expenses.Any() || f.Positions.Any() })
                     .ToList()
             })
             .SingleOrDefaultAsync(cancellationToken) ?? throw new NotFoundException($"Budget {query.Id} not found.");
@@ -918,7 +993,8 @@ public sealed class Repository(
                 Id = a.Id,
                 Balance = BalanceRows.BalanceOf(accountBalances, a.Id),
                 Name = a.Name,
-                IsArchived = a.IsArchived
+                IsArchived = a.IsArchived,
+                IsInvestmentAccount = a.IsInvestmentAccount
             })
             .ToArray();
 
@@ -933,6 +1009,22 @@ public sealed class Repository(
             })
             .ToArray();
 
+        var positions = await dbContext.Positions
+            .AsNoTracking()
+            .Where(x => x.Account.BudgetId == query.Id)
+            .OrderBy(x => x.OpenedOn)
+            .ThenBy(x => x.CreatedAt)
+            .ToArrayAsync(cancellationToken);
+
+        var annualNetRois = new List<BudgetDTO.AnnualNetRoi>();
+        foreach (var group in positions.GroupBy(x => (x.AccountId, x.OpeningValue.Currency)))
+        {
+            if (AnnualReturn.PercentOf(group) is { } percent)
+            {
+                annualNetRois.Add(new BudgetDTO.AnnualNetRoi(group.Key.AccountId, group.Key.Currency, percent));
+            }
+        }
+
         return new BudgetDTO
         {
             Id = budget.Id,
@@ -940,6 +1032,19 @@ public sealed class Repository(
             SuccessorId = budget.SuccessorId,
             Accounts = accounts,
             Funds = funds,
+            Positions = [.. positions.Select(x => new BudgetDTO.Position(
+                x.Id,
+                x.AccountId,
+                x.FundId,
+                x.Name,
+                x.OpenedOn,
+                x.OpeningValue,
+                x.LastValue,
+                x.LastValueDate,
+                x.IsClosed,
+                x.TaxPercent,
+                AnnualReturn.PercentOf([x])))],
+            AnnualNetRois = annualNetRois,
             Balance = Balance.Sum(accounts.Select(x => x.Balance))
         };
     }
@@ -1160,6 +1265,31 @@ public sealed class Repository(
     private async Task EnsureBudgetOpenAsync(Guid budgetId, CancellationToken cancellationToken)
         => (await dbContext.GetAsync<Budget>(budgetId, cancellationToken)).EnsureOpen();
 
+    private async Task<Position> GetPositionAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var position = await dbContext.GetAsync<Position>(id, [x => x.Account, x => x.Fund, x => x.Result], cancellationToken);
+        await EnsureBudgetOpenAsync(position.Account.BudgetId, cancellationToken);
+        return position;
+    }
+
+    private async Task SaveBookingAsync(Position position, AccountTransaction? booked, Allocation? allocation, CancellationToken cancellationToken)
+    {
+        if (booked is not null && position.Result is null)
+        {
+            dbContext.Remove(booked);
+        }
+        else if (booked is not null && await dbContext.Allocations.SingleOrDefaultAsync(x => x.IncomeId == booked.Id, cancellationToken) is { } replaced)
+        {
+            dbContext.Remove(replaced);
+        }
+        if (allocation is not null)
+        {
+            await dbContext.AddAsync(allocation, cancellationToken);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     private async Task<Dictionary<Guid, Balance>> GetAccountBalancesAsync(Guid budgetId, CancellationToken cancellationToken)
         => BalanceRows.ToBalances(await dbContext.AccountTransactions
             .AsNoTracking()
@@ -1251,6 +1381,7 @@ internal sealed class FeedRow
     public decimal? ReceivedAmount { get; set; }
     public string? ReceivedCurrency { get; set; }
     public bool IsInitial { get; set; }
+    public Guid? PositionId { get; set; }
 }
 
 internal sealed record Aggregate(bool IsIncome, string Currency, decimal Total, decimal Average, decimal Min, decimal Max);

@@ -10,7 +10,8 @@ namespace BudgetManager.Application.Commands;
 public record CreateAccountCommand(
   Guid BudgetId,
   Money InitialBalance,
-  string Name
+  string Name,
+  bool IsInvestmentAccount = false
 ) : IRequest<Guid>, IRequiresAccess
 {
     IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Budget>(BudgetId)];

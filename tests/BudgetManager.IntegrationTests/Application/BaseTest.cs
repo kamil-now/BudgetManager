@@ -134,6 +134,26 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
     protected Task<Guid> SeedTemplateAsync(Guid budgetId, string name, params AllocationStepDTO[] steps)
         => Mediator.Send(new CreateAllocationTemplateCommand(budgetId, name, steps));
 
+    protected static readonly DateTimeOffset PositionDate = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    protected Task<Guid> SeedPositionAsync(Guid accountId, Guid fundId, decimal openingValue = 100, string name = "Bond")
+        => Mediator.Send(new CreatePositionCommand(accountId, fundId, name, PositionDate, new Money(openingValue, "EUR")));
+
+    protected Task ClosePositionAsync(Guid positionId, decimal value)
+        => Mediator.Send(new ClosePositionCommand(positionId, PositionDate.AddDays(365), value));
+
+    protected Task<Position> GetPositionAsync(Guid positionId)
+        => DbContext.Positions.AsNoTracking().SingleAsync(x => x.Id == positionId);
+
+    /// <summary>
+    /// A budget as of <see cref="SeedBudgetAsync"/> with the funds "Food" and "Rent" and a position of 100 EUR of "Food" in "Cash".
+    /// </summary>
+    protected async Task<(BudgetDTO Budget, Guid PositionId)> SeedBudgetWithPositionAsync()
+    {
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        return (budget, await SeedPositionAsync(budget.Accounts.Single().Id, FundId(budget, "Food")));
+    }
+
     protected sealed record RowCounts(
         int Budgets = 0,
         int Accounts = 0,
@@ -147,7 +167,7 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
         int AllocationTemplateSteps = 0);
 
     /// <summary>
-    /// A budget of the current user with a row in every table that belongs to a budget; returns its id.
+    /// A budget of the current user with a row in every table that belongs to a budget but Positions; returns its id.
     /// </summary>
     protected async Task<Guid> SeedDataAsync()
     {

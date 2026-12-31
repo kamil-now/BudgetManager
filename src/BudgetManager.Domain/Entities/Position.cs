@@ -1,0 +1,197 @@
+using System.Linq.Expressions;
+using BudgetManager.Domain.Enums;
+using BudgetManager.Domain.Interfaces;
+using BudgetManager.Domain.Models;
+
+namespace BudgetManager.Domain.Entities;
+
+public sealed class Position : Entity, IAccessControlled<Position>
+{
+    public Guid AccountId { get; private set; }
+    public Guid FundId { get; private set; }
+    public string Name { get; private set; } = null!;
+    public DateTimeOffset OpenedOn { get; private set; }
+    public Money OpeningValue { get; private set; } = null!;
+
+    // The current value of an open position or the closing value of a closed one; null means it was never updated and is still the opening value.
+    public decimal? LastValue { get; private set; }
+    public DateTimeOffset? LastValueDate { get; private set; }
+
+    public bool IsClosed { get; private set; }
+    public decimal? TaxPercent { get; private set; }
+    public Guid? ResultId { get; private set; }
+
+    public Account Account { get; private set; } = null!;
+    public Fund Fund { get; private set; } = null!;
+    public AccountTransaction? Result { get; private set; }
+
+    public static Expression<Func<Position, Guid>> OwnerSelector => x => x.Account.Budget.OwnerId;
+
+    private Position() { }
+
+    public static Position Create(Account account, Fund fund, string name, DateTimeOffset openedOn, Money openingValue)
+    {
+        var position = new Position();
+        position.Set(account, fund, name, openedOn, openingValue);
+        return position;
+    }
+
+    /// <summary>
+    /// Needs <see cref="Account"/>, <see cref="Fund"/> and <see cref="Result"/> loaded. Returns the new allocation of the booked income, which has to be saved in place of the old one.
+    /// </summary>
+    public Allocation? Update(
+        Account account,
+        Fund fund,
+        string name,
+        DateTimeOffset openedOn,
+        Money openingValue,
+        decimal? lastValue,
+        decimal? taxPercent,
+        DateTimeOffset? closedOn)
+    {
+        EnsureNotLocked();
+        if (account.BudgetId != Account.BudgetId)
+        {
+            throw new DomainException("Investment target account must belong to the same budget as the current account.");
+        }
+        if (taxPercent is < 0 or > 100)
+        {
+            throw new DomainException("Tax percent must be between 0 and 100.");
+        }
+        if (!IsClosed && closedOn is not null)
+        {
+            throw new DomainException("Only a closed investment has a closing date.");
+        }
+
+        Set(account, fund, name, openedOn, openingValue);
+        TaxPercent = taxPercent;
+
+        if (IsClosed)
+        {
+            if (lastValue is null || closedOn is null)
+            {
+                throw new DomainException("A closed investment needs a closing value and date.");
+            }
+            return Book(closedOn.Value, lastValue.Value);
+        }
+
+        if (lastValue != LastValue)
+        {
+            EnsureValidValue(lastValue);
+            LastValue = lastValue;
+            LastValueDate = lastValue is null ? null : new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero);
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Needs <see cref="Account"/> and <see cref="Fund"/> loaded. Returns the allocation of the booked income, which has to be saved with the position.
+    /// </summary>
+    public Allocation? Close(DateTimeOffset closedOn, decimal value)
+    {
+        if (IsClosed)
+        {
+            throw new DomainException("Investment is already closed.");
+        }
+        EnsureNotLocked();
+
+        var allocation = Book(closedOn, value);
+        IsClosed = true;
+        return allocation;
+    }
+
+    /// <summary>
+    /// Needs <see cref="Account"/> and <see cref="Fund"/> loaded. The booked transaction has to be deleted.
+    /// </summary>
+    public void Reopen()
+    {
+        if (!IsClosed)
+        {
+            throw new DomainException("Investment is not closed.");
+        }
+        EnsureNotLocked();
+
+        IsClosed = false;
+        Result = null;
+        ResultId = null;
+    }
+
+    public void EnsureNotLocked()
+    {
+        Account.EnsureNotArchived();
+        Fund.EnsureNotArchived();
+    }
+
+    private void Set(Account account, Fund fund, string name, DateTimeOffset openedOn, Money openingValue)
+    {
+        if (fund.BudgetId != account.BudgetId)
+        {
+            throw new DomainException("Fund must belong to the account's budget.");
+        }
+        account.EnsureNotArchived();
+        fund.EnsureNotArchived();
+        if (openingValue.Amount <= 0)
+        {
+            throw new DomainException("Opening value must be greater than zero.");
+        }
+
+        Account = account;
+        AccountId = account.Id;
+        Fund = fund;
+        FundId = fund.Id;
+        Name = name;
+        OpenedOn = openedOn;
+        OpeningValue = openingValue;
+    }
+
+    private static void EnsureValidValue(decimal? value)
+    {
+        if (value < 0)
+        {
+            throw new DomainException("Investment value cannot be negative.");
+        }
+    }
+
+    // The booked transaction is changed in place, so it keeps its place in the list.
+    private Allocation? Book(DateTimeOffset closedOn, decimal closingValue)
+    {
+        if (closedOn < OpenedOn)
+        {
+            throw new DomainException("Closing date cannot be before the opening date.");
+        }
+        EnsureValidValue(closingValue);
+
+        LastValue = closingValue;
+        LastValueDate = closedOn;
+
+        var gain = closingValue - OpeningValue.Amount;
+        if (gain == 0)
+        {
+            Result = null;
+            ResultId = null;
+            return null;
+        }
+
+        var value = OpeningValue with { Amount = gain };
+        var expenseFund = gain < 0 ? Fund : null;
+        if (Result is null)
+        {
+            Result = AccountTransaction.Create(Account, value, closedOn, Name, expenseFund);
+            ResultId = Result.Id;
+        }
+        else
+        {
+            Result.Set(Account, value, closedOn, Name);
+            Result.PayFrom(expenseFund, Account);
+        }
+
+        return gain > 0 ? Allocation.CreateForIncome(Result, [new FundStep(FundId)], [Fund]) : null;
+    }
+
+    private sealed record FundStep(Guid FundId) : IAllocationStep
+    {
+        public int Sequence => 0;
+        public AllocationStepType Type => AllocationStepType.Remainder;
+        public decimal? Value => null;
+    }
+}

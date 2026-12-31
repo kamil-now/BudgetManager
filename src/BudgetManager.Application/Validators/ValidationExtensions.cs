@@ -12,7 +12,6 @@ public static class ValidationExtensions
 {
     private const int MinPasswordLength = 8;
     private const int MaxPasswordBytes = 72; // bcrypt ignores everything past 72 bytes
-    private const int PercentDecimalPlaces = 2;
 
     public static IEnumerable<T> EnsureNotLongerThan<T>(this IEnumerable<T> val, int max, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
@@ -174,7 +173,7 @@ public static class ValidationExtensions
     }
 
     public static decimal EnsureValidPercent(this decimal val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
-        => val.EnsureNotMorePreciseThan(PercentDecimalPlaces, paramName);
+        => val.EnsureNotMorePreciseThan(Constants.PercentDecimalPlaces, paramName);
 
     public static string EnsureValidCurrency(this string val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {

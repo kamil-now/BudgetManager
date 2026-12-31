@@ -10,4 +10,21 @@ public record BudgetDTO
     public required Guid? SuccessorId { get; init; }
     public required IEnumerable<FundDTO> Funds { get; init; }
     public required IEnumerable<AccountDTO> Accounts { get; init; }
+    public required IEnumerable<Position> Positions { get; init; }
+    public required IEnumerable<AnnualNetRoi> AnnualNetRois { get; init; }
+
+    public record Position(
+        Guid Id,
+        Guid AccountId,
+        Guid FundId,
+        string Name,
+        DateTimeOffset OpenedOn,
+        Money OpeningValue,
+        decimal? LastValue,
+        DateTimeOffset? LastValueDate,
+        bool IsClosed,
+        decimal? TaxPercent,
+        decimal? AnnualNetRoi);
+
+    public record AnnualNetRoi(Guid AccountId, string Currency, decimal Percent);
 }

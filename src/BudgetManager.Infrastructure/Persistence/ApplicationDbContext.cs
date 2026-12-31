@@ -19,6 +19,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<FundTransaction> FundTransactions { get; set; }
     public DbSet<Allocation> Allocations { get; set; }
     public DbSet<AllocationStep> AllocationSteps { get; set; }
+    public DbSet<Position> Positions { get; set; }
     public DbSet<Session> Sessions { get; set; }
     public DbSet<DemoUser> DemoUsers { get; set; }
 

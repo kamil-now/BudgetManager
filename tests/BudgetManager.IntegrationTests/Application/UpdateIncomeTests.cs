@@ -239,6 +239,22 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
         ex.Message.ShouldBe("This operation is not allowed on an archived fund.");
     }
 
+    [Fact]
+    public async Task UpdateIncome_WhenTransactionIsBookedByAPosition_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, positionId) = await SeedBudgetWithPositionAsync();
+        var cash = budget.Accounts.Single().Id;
+        await ClosePositionAsync(positionId, 130);
+        var bookedId = (await GetPositionAsync(positionId)).ResultId!.Value;
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            Mediator.Send(new UpdateIncomeCommand(bookedId, cash, new(1, "EUR"), Date, null, null)));
+        ex.Message.ShouldBe("Transaction is the result of a closed investment and can only be changed through the investment.");
+    }
+
     private Task<AccountTransaction> GetTransactionAsync(Guid id)
         => DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.Id == id);
 }

@@ -150,4 +150,20 @@ public class DeleteAccountTransactionTests(ITestOutputHelper testOutputHelper, A
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new DeleteAccountTransactionCommand(cash, expense)));
     }
+
+    [Fact]
+    public async Task DeleteAccountTransaction_WhenTransactionIsBookedByAPosition_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, positionId) = await SeedBudgetWithPositionAsync();
+        var cash = budget.Accounts.Single().Id;
+        await ClosePositionAsync(positionId, 130);
+        var bookedId = (await GetPositionAsync(positionId)).ResultId!.Value;
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            Mediator.Send(new DeleteAccountTransactionCommand(cash, bookedId)));
+        ex.Message.ShouldBe("Transaction is the result of a closed investment and can only be changed through the investment.");
+    }
 }

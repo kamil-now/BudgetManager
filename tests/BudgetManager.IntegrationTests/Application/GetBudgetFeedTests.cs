@@ -551,4 +551,19 @@ public class GetBudgetFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
 
     private Task<Guid> AllocationAsync(BudgetDTO budget, params FundAmount[] amounts)
         => SeedAllocationAsync(budget.Id, "EUR", Today, amounts);
+
+    [Fact]
+    public async Task GetBudgetFeed_WhenTransactionIsBookedByAPosition_ShouldReturnItsPositionId()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, positionId) = await SeedBudgetWithPositionAsync();
+        await ClosePositionAsync(positionId, 130);
+
+        // Act
+        var result = await Mediator.Send(new GetBudgetFeedQuery(budget.Id, new() { Types = [FeedItemType.Income] }));
+
+        // Assert
+        result.Items.ShouldHaveSingleItem().PositionId.ShouldBe(positionId);
+    }
 }

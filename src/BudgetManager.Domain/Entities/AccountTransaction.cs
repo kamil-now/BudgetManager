@@ -17,6 +17,7 @@ public sealed class AccountTransaction : Entity, IAccessControlled<AccountTransa
     public Fund? Fund { get; private set; }
     public AccountTransfer? InTransfer { get; private set; }
     public AccountTransfer? OutTransfer { get; private set; }
+    public Position? Position { get; private set; }
     public Account Account { get; private set; } = null!;
 
     private bool IsInTransfer => InTransfer is not null || OutTransfer is not null;
@@ -52,7 +53,7 @@ public sealed class AccountTransaction : Entity, IAccessControlled<AccountTransa
     };
 
     /// <summary>
-    /// Needs <see cref="Account"/>, <see cref="Fund"/>, <see cref="InTransfer"/> and <see cref="OutTransfer"/> loaded.
+    /// Needs <see cref="Account"/>, <see cref="Fund"/>, <see cref="InTransfer"/>, <see cref="OutTransfer"/> and <see cref="Position"/> loaded.
     /// </summary>
     public void Update(Account account, Money value, DateTimeOffset date, string? title, Fund? fund)
     {
@@ -64,6 +65,7 @@ public sealed class AccountTransaction : Entity, IAccessControlled<AccountTransa
         {
             throw new DomainException("Initial balance cannot be changed as an income or an expense.");
         }
+        EnsureNotBooked();
         EnsureNotLocked();
         if (account.Id != AccountId && account.BudgetId != Account.BudgetId)
         {
@@ -97,7 +99,16 @@ public sealed class AccountTransaction : Entity, IAccessControlled<AccountTransa
         {
             throw new DomainException("Transaction is part of a transfer and can only be deleted with the transfer.");
         }
+        EnsureNotBooked();
         EnsureNotLocked();
+    }
+
+    private void EnsureNotBooked()
+    {
+        if (Position is not null)
+        {
+            throw new DomainException("Transaction is the result of a closed investment and can only be changed through the investment.");
+        }
     }
 
     internal void EnsureNotLocked()
@@ -124,7 +135,7 @@ public sealed class AccountTransaction : Entity, IAccessControlled<AccountTransa
         Title = title;
     }
 
-    private void PayFrom(Fund? fund, Account account)
+    internal void PayFrom(Fund? fund, Account account)
     {
         if (fund is not null)
         {

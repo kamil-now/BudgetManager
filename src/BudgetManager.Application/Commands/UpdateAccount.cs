@@ -9,7 +9,8 @@ namespace BudgetManager.Application.Commands;
 public record UpdateAccountCommand(
   Guid Id,
   string Name,
-  bool IsArchived = false
+  bool IsArchived = false,
+  bool IsInvestmentAccount = false
 ) : IRequest, IRequiresAccess
 {
     IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Account>(Id)];

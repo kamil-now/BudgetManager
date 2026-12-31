@@ -29,6 +29,8 @@ public class ClosedBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         Guid Exchange,
         Guid Allocation,
         Guid Template,
+        Guid Position,
+        Guid ClosedPosition,
         Guid OtherBudget,
         Guid OtherAccount);
 
@@ -61,6 +63,11 @@ public class ClosedBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         [nameof(UpdateBudgetCommand)] = (s, m) => m.Send(new UpdateBudgetCommand(s.Budget, "Renamed")),
         [nameof(DeleteBudgetCommand)] = (s, m) => m.Send(new DeleteBudgetCommand(s.Budget)),
         [nameof(CloseBudgetCommand)] = (s, m) => m.Send(new CloseBudgetCommand(s.Budget, "Again", [new("Food")])),
+        [nameof(CreatePositionCommand)] = (s, m) => m.Send(new CreatePositionCommand(s.Cash, s.Food, "Shares", Date, new(1, "EUR"))),
+        [nameof(UpdatePositionCommand)] = (s, m) => m.Send(new UpdatePositionCommand(s.Position, s.Cash, s.Food, "Bond", Date, new(1, "EUR"))),
+        [nameof(ClosePositionCommand)] = (s, m) => m.Send(new ClosePositionCommand(s.Position, Date, 2)),
+        [nameof(ReopenPositionCommand)] = (s, m) => m.Send(new ReopenPositionCommand(s.ClosedPosition)),
+        [nameof(DeletePositionCommand)] = (s, m) => m.Send(new DeletePositionCommand(s.Position)),
     };
 
     /// <summary>
@@ -157,8 +164,12 @@ public class ClosedBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
             await Mediator.Send(new CreateCurrencyExchangeCommand(cash, null, new(90, "EUR"), new(100, "USD"), Date, null)),
             await SeedAllocationAsync(budgetId, "EUR", Date, new FundAmount(food, 5)),
             await SeedTemplateAsync(budgetId, "Salary", StepsOf(new FundAmount(food, 100))),
+            await SeedPositionAsync(cash, food, 1),
+            await SeedPositionAsync(cash, food, 1),
             (await SeedBudgetAsync("Food")).Id,
             (await SeedBudgetAsync("Food")).Accounts.Single().Id);
+
+        await ClosePositionAsync(seed.ClosedPosition, 2);
 
         var balance = (await Mediator.Send(new GetBudgetQuery(budgetId))).Balance;
         await Mediator.Send(new CloseBudgetCommand(
