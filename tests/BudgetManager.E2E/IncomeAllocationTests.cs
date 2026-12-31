@@ -8,6 +8,7 @@ public class IncomeAllocationTests(EmptyBudgetFixture fixture) : IClassFixture<E
     private ILocator Funds => Page.Locator("section[aria-labelledby=\"h-funds\"]");
     private ILocator Transactions => Page.Locator("section[aria-labelledby=\"h-transactions\"]");
     private ILocator Dialog => Page.GetByRole(AriaRole.Dialog);
+    private ILocator Allocation => Dialog.GetByRole(AriaRole.Group, new() { Name = "Allocation", Exact = true });
     private ILocator RemoveButtons => Dialog.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Remove line") });
 
     [Fact]
@@ -16,7 +17,7 @@ public class IncomeAllocationTests(EmptyBudgetFixture fixture) : IClassFixture<E
         // Arrange
         await Page.GotoAsync("/dashboard");
         await StartIncomeAsync("3000", "Salary Template E2E");
-        await Expect(Mode("Don't allocate")).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(Mode("Allocate")).ToHaveAttributeAsync("aria-pressed", "true");
         await UseTemplateAsync();
         await Expect(Takes(1)).ToContainTextAsync("3,000.00 EUR − 800.00 EUR = 2,200.00 EUR");
         await Expect(Takes(2)).ToContainTextAsync("2,200.00 EUR − 200.00 EUR = 2,000.00 EUR");
@@ -41,7 +42,6 @@ public class IncomeAllocationTests(EmptyBudgetFixture fixture) : IClassFixture<E
         // Arrange
         await Page.GotoAsync("/dashboard");
         await StartIncomeAsync("500", "Bonus Custom E2E");
-        await Mode("Split by funds").ClickAsync();
         await Dialog.AddStepAsync(1);
         await Dialog.GetByLabel("Fund 1", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Food" });
         await Dialog.GetByLabel("Fund 1 amount", new() { Exact = true }).FillAsync("600");
@@ -72,7 +72,7 @@ public class IncomeAllocationTests(EmptyBudgetFixture fixture) : IClassFixture<E
         await Page.GotoAsync("/dashboard");
         await Transactions.GetByRole(AriaRole.Button, new() { Name = "Edit transaction: Bonus Custom E2E" }).ClickAsync();
         await Expect(Dialog).ToBeVisibleAsync();
-        await Expect(Mode("Split by funds")).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(Mode("Allocate")).ToHaveAttributeAsync("aria-pressed", "true");
         await Expect(RemoveButtons).ToHaveCountAsync(2);
         await Expect(Dialog.GetByLabel("Fund 1 amount", new() { Exact = true })).ToHaveValueAsync("100");
         await Expect(Dialog.GetByLabel("Fund 2 percent", new() { Exact = true })).ToHaveValueAsync("50");
@@ -94,7 +94,6 @@ public class IncomeAllocationTests(EmptyBudgetFixture fixture) : IClassFixture<E
         // Arrange
         await Page.GotoAsync("/dashboard");
         await StartIncomeAsync("1000", "Repeat Fund E2E");
-        await Mode("Split by funds").ClickAsync();
         await Dialog.AddStepAsync(1);
         await Dialog.GetByLabel("Fund 1", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Food" });
         await Dialog.GetByLabel("Fund 1 amount", new() { Exact = true }).FillAsync("100");
@@ -131,7 +130,7 @@ public class IncomeAllocationTests(EmptyBudgetFixture fixture) : IClassFixture<E
         await UseTemplateAsync();
 
         // Assert
-        await Expect(Mode("Split by funds")).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(Mode("Allocate")).ToHaveAttributeAsync("aria-pressed", "true");
         await Expect(RemoveButtons).ToHaveCountAsync(4);
         await Expect(Dialog.GetByLabel("Fund 1 amount", new() { Exact = true })).ToHaveValueAsync("800");
         await Expect(Dialog.GetByLabel("Fund 4 percent", new() { Exact = true })).ToHaveValueAsync("20");
@@ -147,7 +146,6 @@ public class IncomeAllocationTests(EmptyBudgetFixture fixture) : IClassFixture<E
         // Arrange
         await Page.GotoAsync("/dashboard");
         await StartIncomeAsync("1000", "Zero Step E2E");
-        await Mode("Split by funds").ClickAsync();
         await Dialog.AddStepAsync(1);
         await Dialog.GetByLabel("Fund 1", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Food" });
 
@@ -165,16 +163,12 @@ public class IncomeAllocationTests(EmptyBudgetFixture fixture) : IClassFixture<E
     {
         // Arrange
         await Page.GotoAsync("/dashboard");
-        await StartIncomeAsync("100", "Too Small E2E");
 
         // Act
-        await Mode("Split by funds").ClickAsync();
+        await StartIncomeAsync("100", "Too Small E2E");
 
         // Assert
         await Expect(Dialog.Locator("option", new() { HasTextRegex = new Regex("needs at least") })).ToBeDisabledAsync();
-        await Dialog.GetByLabel("Amount", new() { Exact = true }).FillAsync("2000");
-        await Expect(Dialog.GetByLabel("Template", new() { Exact = true })).Not.ToHaveValueAsync("");
-        await Expect(Takes(1)).ToBeVisibleAsync();
         await CancelAsync();
     }
 
@@ -184,14 +178,13 @@ public class IncomeAllocationTests(EmptyBudgetFixture fixture) : IClassFixture<E
         // Arrange
         await Page.GotoAsync("/dashboard");
         await Page.OpenNewAsync("Income");
-        var heading = Dialog.GetByRole(AriaRole.Heading, new() { Name = "Allocation", Exact = true });
-        await Expect(heading).ToBeVisibleAsync();
+        await Expect(Allocation).ToBeVisibleAsync();
         await Dialog.GetByRole(AriaRole.Button, new() { Name = "Expense", Exact = true }).ClickAsync();
-        await Expect(heading).ToBeHiddenAsync();
+        await Expect(Allocation).ToBeHiddenAsync();
         await CancelAsync();
         await Page.OpenNewAsync("Expense");
         await Expect(Dialog.GetByRole(AriaRole.Button, new() { Name = "Expense", Exact = true })).ToHaveAttributeAsync("aria-pressed", "true");
-        await Expect(heading).ToBeHiddenAsync();
+        await Expect(Allocation).ToBeHiddenAsync();
         await Dialog.GetByLabel("Account").SelectOptionAsync(new SelectOptionValue { Label = "Main Account" });
         await Dialog.GetByLabel("Amount", new() { Exact = true }).FillAsync("50");
         await Dialog.GetByLabel("Title", new() { Exact = true }).FillAsync("Groceries Fund E2E");
@@ -212,7 +205,7 @@ public class IncomeAllocationTests(EmptyBudgetFixture fixture) : IClassFixture<E
         Funds.Locator("ul.tiles button.tile").Filter(new() { Has = Page.Locator(".tile-name", new() { HasTextRegex = new Regex($@"^\s*{name}\s*$") }) });
 
     private ILocator Mode(string name) =>
-        Dialog.GetByRole(AriaRole.Group, new() { Name = "Allocation", Exact = true }).GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
+        Allocation.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
 
     private ILocator LineType(int line, string type) =>
         Dialog.GetByRole(AriaRole.Group, new() { Name = $"Line {line} type" }).GetByRole(AriaRole.Button, new() { Name = type, Exact = true });
@@ -233,8 +226,7 @@ public class IncomeAllocationTests(EmptyBudgetFixture fixture) : IClassFixture<E
 
     private async Task UseTemplateAsync()
     {
-        await Mode("Split by funds").ClickAsync();
-        await Expect(Dialog.GetByLabel("Template", new() { Exact = true })).Not.ToHaveValueAsync("");
+        await Dialog.GetByLabel("Template", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Index = 1 });
     }
 
     private async Task SaveAsync(string label = "Save transaction")

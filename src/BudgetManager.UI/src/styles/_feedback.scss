@@ -75,6 +75,10 @@
   flex-direction: column;
   gap: var(--gap-form);
 }
+.modal .modal-error {
+  flex: none;
+  padding: 0 var(--modal-pad-x) var(--modal-pad-y);
+}
 .modal-foot {
   flex: none;
   display: flex;
@@ -115,6 +119,7 @@
   }
   .modal-head,
   .modal-body,
+  .modal .modal-error,
   .modal-foot {
     padding-left: 16px;
     padding-right: 16px;

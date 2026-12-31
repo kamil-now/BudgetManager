@@ -24,7 +24,14 @@
       }}</strong>
     </p>
 
-    <div class="form-grid">
+    <div class="form-grid" [class.dated]="!editing()?.isInitial">
+      @if (!editing()?.isInitial) {
+        <div class="field">
+          <label for="af-date">{{ 'common.date' | t }}</label>
+          <div class="input"><input id="af-date" name="date" type="date" [(ngModel)]="date" /></div>
+        </div>
+      }
+
       <div class="field">
         <label for="af-amount">{{ 'common.amount' | t }}</label>
         <div class="input">
@@ -54,13 +61,6 @@
         </div>
       </div>
 
-      @if (!editing()?.isInitial) {
-        <div class="field">
-          <label for="af-date">{{ 'common.date' | t }}</label>
-          <div class="input"><input id="af-date" name="date" type="date" [(ngModel)]="date" /></div>
-        </div>
-      }
-
       <div class="field span-2">
         <label for="af-title">{{ 'common.title' | t }}</label>
         <div class="input">
@@ -77,7 +77,6 @@
     </div>
 
     <app-allocation-split
-      [heading]="'allocate.split' | t"
       [funds]="store.funds()"
       [amount]="amount()"
       [currency]="currency()"

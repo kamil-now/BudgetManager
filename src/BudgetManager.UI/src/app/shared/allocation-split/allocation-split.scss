@@ -18,32 +18,24 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
+  gap: 8px;
+
+  &:empty {
+    display: none;
+  }
+
+  .input,
+  .hint {
+    flex: 1 1 140px;
+  }
 }
 
-.split-head .segment {
+.segment {
   flex-wrap: wrap;
   height: auto;
   max-width: 100%;
 
   button {
     min-height: 26px;
-  }
-}
-
-.split-title {
-  margin: 0;
-  font-size: 0.9rem;
-}
-
-.template-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px;
-
-  .field {
-    flex: 1 1 200px;
   }
 }

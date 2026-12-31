@@ -51,7 +51,7 @@ export interface StepDraft extends AllocationStep {
 let draftSeq = 0;
 let hostSeq = 0;
 
-export function newStep(
+function newStep(
   fundId = '',
   kind: AllocationKind = 'Fixed',
   value: number | null = null,
@@ -149,7 +149,7 @@ export class AllocationSteps {
       const last = list.at(-1);
       return last?.kind === 'Remainder' ? [...list.slice(0, -1), step, last] : [...list, step];
     });
-    this.focusAfterRender(`#${this.id}-${step.key}-fund`);
+    this.focusAfterRender(`#${this.id}-${step.key}-value`);
   }
 
   protected remove(key: number): void {

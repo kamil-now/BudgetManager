@@ -1,3 +1,4 @@
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { Component, input, output } from '@angular/core';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { DialogDirective } from './dialog';
@@ -8,7 +9,7 @@ export type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
 
 @Component({
   selector: 'app-modal',
-  imports: [DialogDirective, TranslatePipe],
+  imports: [CdkScrollable, DialogDirective, TranslatePipe],
   templateUrl: './modal.html',
   host: { '(document:keydown.escape)': 'requestClose()' },
 })

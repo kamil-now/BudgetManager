@@ -189,7 +189,12 @@ export class NewTransaction {
     this.initialBalance.set(!!tx && isOpeningDate(tx.date));
     this.allocLoading.set(false);
     this.allocError.set('');
-    this.prefill.set(tx && this.startAllocating() ? { mode: 'auto', touched: true } : null);
+    if (this.startAllocating()) {
+      this.prefill.set({ mode: 'steps', touched: true });
+    } else {
+      const savedIncome = !!source && source.value.amount > 0;
+      this.prefill.set(savedIncome || pickable(this.store.funds()).length === 0 ? { mode: 'none' } : null);
+    }
     this.detailRequest?.unsubscribe();
     if (tx && tx.value.amount > 0 && !this.initialBalance()) {
       this.loadAllocations(tx, (steps) => this.applySteps(steps));
@@ -199,12 +204,8 @@ export class NewTransaction {
   }
 
   private applySteps(steps: readonly AllocationStepDTO[]): void {
-    if (this.split()?.touched() && !this.startAllocating()) return;
-    if (this.startAllocating()) {
-      this.prefill.set({ mode: 'auto', steps, touched: true });
-    } else if (steps.length > 0) {
-      this.prefill.set({ mode: 'steps', steps });
-    }
+    const touched = this.startAllocating();
+    if (touched || steps.length > 0) this.prefill.set({ mode: 'steps', steps, touched });
   }
 
   private loadAllocations(source: { accountId: string; id: string }, apply: (steps: readonly AllocationStepDTO[]) => void): void {

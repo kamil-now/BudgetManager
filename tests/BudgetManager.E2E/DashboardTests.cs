@@ -360,7 +360,11 @@ public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture
         await Expect(type).ToHaveAttributeAsync("aria-pressed", "true");
         await Dialog.GetByLabel("Account").SelectOptionAsync(new SelectOptionValue { Label = account });
         await Dialog.GetByLabel("Amount", new() { Exact = true }).FillAsync(amount);
-        if (fund is not null)
+        if (fund is null)
+        {
+            await Dialog.GetByRole(AriaRole.Button, new() { Name = "Don't allocate", Exact = true }).ClickAsync();
+        }
+        else
         {
             await Dialog.GetByLabel("Fund", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = fund });
         }

@@ -22,7 +22,6 @@ import {
   AllocationSteps,
   StepDraft,
   firstFundId,
-  newStep,
   stepFunds,
   stepProblemText,
   stepsFrom,
@@ -35,7 +34,7 @@ import { formatMoney, hasAtMostTwoDecimals } from '../money';
 export type SplitMode = 'none' | 'steps';
 
 export interface SplitPrefill {
-  mode: SplitMode | 'auto';
+  mode: SplitMode;
   steps?: readonly AllocationStepDTO[];
   touched?: boolean;
 }
@@ -72,12 +71,15 @@ export class AllocationSplit {
   readonly amount = input<number | null>(null);
   readonly currency = input('EUR');
   readonly allowNone = input(false);
-  readonly heading = input('');
   readonly disabled = input(false);
   readonly prefill = input<SplitPrefill | null>(null);
   readonly allowNegative = input(false);
 
-  protected readonly headingId = `split-title-${++splitSeq}`;
+  protected readonly templateSelectId = `split-template-${++splitSeq}`;
+  protected readonly modes: readonly { value: SplitMode; label: TranslationKey }[] = [
+    { value: 'steps', label: 'split.steps' },
+    { value: 'none', label: 'split.none' },
+  ];
 
   private readonly _mode = signal<SplitMode>('none');
   readonly mode = this._mode.asReadonly();
@@ -89,18 +91,7 @@ export class AllocationSplit {
   protected readonly steps = signal<StepDraft[]>([]);
   protected readonly templates = signal<AllocationTemplateDTO[] | null>(null);
 
-  private pending: SplitPrefill | null = null;
-  /** Prefilled or edited steps, for which no template is picked automatically. */
-  private keepSteps = false;
   private templateRequest?: Subscription;
-
-  protected readonly modes = computed(() => {
-    const all: { value: SplitMode; label: TranslationKey }[] = [
-      { value: 'none', label: 'split.none' },
-      { value: 'steps', label: 'split.steps' },
-    ];
-    return all.filter((m) => m.value !== 'none' || this.allowNone());
-  });
 
   protected readonly amountReady = computed(() => {
     const amount = this.amount();
@@ -128,10 +119,6 @@ export class AllocationSplit {
       });
   });
 
-  protected readonly selectedTemplate = computed(
-    () => this.options().find((o) => o.template.id === this.templateId())?.template,
-  );
-
   protected readonly stepChoices = computed(() =>
     stepFunds(this.funds(), this.steps().map((s) => s.fundId)),
   );
@@ -158,10 +145,6 @@ export class AllocationSplit {
       const prefill = this.prefill();
       untracked(() => this.apply(prefill));
     });
-    effect(() => {
-      this.options();
-      untracked(() => this.pickTemplate());
-    });
   }
 
   build(): SplitResult {
@@ -173,64 +156,36 @@ export class AllocationSplit {
 
   protected setMode(mode: SplitMode): void {
     this._mode.set(mode);
-    if (mode === 'steps') this.pickTemplate();
-    this.touch();
+    this._touched.set(true);
   }
 
   protected pickOption(templateId: string): void {
-    this.touch();
-    this.useTemplate(templateId);
+    this._touched.set(true);
+    this.templateId.set(templateId);
+    const template = this.templates()?.find((t) => t.id === templateId);
+    if (template) this.steps.set(stepsFrom(template.steps));
   }
 
   protected showTemplateSelect(): void {
     this.templateSelectShown.set(true);
     afterNextRender(
-      () => this.host.nativeElement.querySelector<HTMLElement>(`#${this.headingId}-template`)?.focus(),
+      () => this.host.nativeElement.querySelector<HTMLElement>(`#${this.templateSelectId}`)?.focus(),
       { injector: this.injector },
     );
   }
 
   protected setSteps(steps: StepDraft[]): void {
-    this.touch();
-    this.keepSteps = true;
-    this.steps.set(steps);
-  }
-
-  private touch(): void {
     this._touched.set(true);
-    this.pending = null;
-  }
-
-  private firstStep(): StepDraft {
-    return newStep(firstFundId(this.funds()), 'Remainder');
+    this.steps.set(steps);
   }
 
   private apply(prefill: SplitPrefill | null): void {
     this._touched.set(prefill?.touched ?? false);
     const steps = prefill?.steps ?? [];
-    this.keepSteps = steps.length > 0;
     this.templateId.set('');
-    this.templateSelectShown.set(!this.keepSteps);
-    this.steps.set(this.keepSteps ? withRemainder(stepsFrom(steps), firstFundId(this.funds())) : []);
-    const mode = prefill?.mode ?? (this.allowNone() ? 'none' : 'auto');
-    this._mode.set(mode === 'auto' ? 'steps' : mode);
-    this.pending = mode === 'auto' && this.templates() === null ? { ...prefill, mode } : null;
-    if (!this.pending) this.pickTemplate();
-  }
-
-  private pickTemplate(): void {
-    if (this._mode() !== 'steps') return;
-    const options = this.options();
-    if (!this.keepSteps && !options.some((o) => o.template.id === this.templateId())) {
-      this.useTemplate(options.find((o) => o.usable)?.template.id ?? '');
-    }
-    if (this.steps().length === 0) this.steps.set([this.firstStep()]);
-  }
-
-  private useTemplate(templateId: string): void {
-    this.templateId.set(templateId);
-    const template = this.selectedTemplate();
-    if (template) this.steps.set(stepsFrom(template.steps));
+    this.templateSelectShown.set(steps.length === 0);
+    this.steps.set(withRemainder(stepsFrom(steps), firstFundId(this.funds())));
+    this._mode.set(prefill?.mode ?? 'steps');
   }
 
   private loadTemplates(): void {
@@ -238,7 +193,6 @@ export class AllocationSplit {
     const budgetId = this.budgets.currentBudgetId();
     if (!budgetId) {
       this.templates.set([]);
-      this.afterTemplates();
       return;
     }
     this.templates.set(null);
@@ -248,14 +202,6 @@ export class AllocationSplit {
         catchError(() => of<AllocationTemplateDTO[]>([])),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((list) => {
-        this.templates.set(list);
-        this.afterTemplates();
-      });
-  }
-
-  private afterTemplates(): void {
-    if (this.pending) this.apply(this.pending);
-    else this.pickTemplate();
+      .subscribe((list) => this.templates.set(list));
   }
 }

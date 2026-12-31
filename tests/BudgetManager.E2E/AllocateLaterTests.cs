@@ -22,7 +22,7 @@ public class AllocateLaterTests(EmptyBudgetFixture fixture) : IClassFixture<Empt
         await Expect(Dialog.GetByRole(AriaRole.Heading, new() { Name = "Allocation", Exact = true })).ToBeVisibleAsync();
         await Expect(Dialog.Locator(".af-left")).ToContainTextAsync("2,000.00");
         await Expect(Dialog.GetByLabel("Amount", new() { Exact = true })).ToHaveValueAsync("2000");
-        await Expect(Mode("Split by funds")).ToHaveAttributeAsync("aria-pressed", "true");
+        await Dialog.GetByLabel("Template", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Index = 1 });
         await Expect(Takes(1)).ToContainTextAsync("2,000.00 EUR − 800.00 EUR = 1,200.00 EUR");
         await Expect(Takes(3)).ToContainTextAsync("1,000.00 EUR − 600.00 EUR = 400.00 EUR");
         await Expect(Takes(4)).ToContainTextAsync("400.00 EUR × 20% = 80.00 EUR");
@@ -48,7 +48,6 @@ public class AllocateLaterTests(EmptyBudgetFixture fixture) : IClassFixture<Empt
         await Page.OpenNewAsync("Allocation");
         await Expect(Dialog.Locator(".af-left")).ToContainTextAsync("500.00");
         await Dialog.GetByLabel("Amount", new() { Exact = true }).FillAsync("200");
-        await Mode("Split by funds").ClickAsync();
         await Dialog.AddStepAsync(1);
         await Dialog.GetByLabel("Fund 1", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Savings" });
         await Dialog.GetByRole(AriaRole.Group, new() { Name = "Line 1 type" }).GetByRole(AriaRole.Button, new() { Name = "Percent", Exact = true }).ClickAsync();
@@ -75,8 +74,7 @@ public class AllocateLaterTests(EmptyBudgetFixture fixture) : IClassFixture<Empt
         await PickAsync("Row Income E2E", "Allocate");
         await Expect(Dialog.GetByRole(AriaRole.Heading, new() { Name = "Edit transaction" })).ToBeVisibleAsync();
         var allocation = Dialog.GetByRole(AriaRole.Group, new() { Name = "Allocation", Exact = true });
-        await Expect(allocation.GetByRole(AriaRole.Button, new() { Name = "Don't allocate" })).Not.ToHaveAttributeAsync("aria-pressed", "true");
-        await allocation.GetByRole(AriaRole.Button, new() { Name = "Split by funds", Exact = true }).ClickAsync();
+        await Expect(allocation.GetByRole(AriaRole.Button, new() { Name = "Allocate", Exact = true })).ToHaveAttributeAsync("aria-pressed", "true");
         await Dialog.AddStepAsync(1);
         await Dialog.GetByLabel("Fund 1", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Food" });
         await Dialog.GetByLabel("Fund 1 amount", new() { Exact = true }).FillAsync("300");
@@ -151,12 +149,6 @@ public class AllocateLaterTests(EmptyBudgetFixture fixture) : IClassFixture<Empt
         await Page.GotoAsync("/dashboard");
         await Page.OpenNewAsync("Allocation");
         await Dialog.GetByLabel("Amount", new() { Exact = true }).FillAsync("0");
-        await Mode("Split by funds").ClickAsync();
-        for (var i = 0; i < 4; i++)
-        {
-            await Dialog.GetByRole(AriaRole.Button, new() { Name = "Remove line 1", Exact = true }).ClickAsync();
-        }
-
         await Dialog.AddStepAsync(1);
         await Dialog.GetByLabel("Fund 1", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Food" });
         await Dialog.GetByLabel("Fund 1 amount", new() { Exact = true }).FillAsync("-100");
@@ -180,9 +172,6 @@ public class AllocateLaterTests(EmptyBudgetFixture fixture) : IClassFixture<Empt
     private ILocator Fund(string name) =>
         Funds.Locator("ul.tiles button.tile").Filter(new() { Has = Page.Locator(".tile-name", new() { HasTextRegex = new Regex($@"^\s*{name}\s*$") }) });
 
-    private ILocator Mode(string name) =>
-        Dialog.GetByRole(AriaRole.Group, new() { Name = "Split" }).GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
-
     private ILocator LoadingAllocations => Dialog.GetByText("Loading the fund allocations…");
 
     private ILocator Takes(int line) => Dialog.Locator(".takes").Nth(line - 1);
@@ -205,6 +194,7 @@ public class AllocateLaterTests(EmptyBudgetFixture fixture) : IClassFixture<Empt
         await Dialog.GetByLabel("Account").SelectOptionAsync(new SelectOptionValue { Label = "Main Account" });
         await Dialog.GetByLabel("Amount", new() { Exact = true }).FillAsync(amount);
         await Dialog.GetByLabel("Title", new() { Exact = true }).FillAsync(title);
+        await Dialog.GetByRole(AriaRole.Button, new() { Name = "Don't allocate", Exact = true }).ClickAsync();
         await Dialog.GetByRole(AriaRole.Button, new() { Name = "Save transaction" }).ClickAsync();
         await Expect(Dialog).ToBeHiddenAsync();
     }
