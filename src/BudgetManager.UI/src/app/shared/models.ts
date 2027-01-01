@@ -20,6 +20,27 @@ export interface AccountDTO {
   balance: Balance;
   name: string;
   isArchived: boolean;
+  isInvestmentAccount: boolean;
+}
+
+export interface PositionDTO {
+  id: string;
+  accountId: string;
+  fundId: string;
+  name: string;
+  openingValue: Money;
+  /** The current value of an open position or the closing value of a closed one; null until it is updated. */
+  lastValue: number | null;
+  lastValueDate: string | null;
+  isClosed: boolean;
+  payouts: { amount: number }[];
+  earlierPayouts: { amount: number }[];
+}
+
+export interface AnnualNetRoiDTO {
+  accountId: string;
+  currency: string;
+  percent: number;
 }
 
 export function pickable<T extends { id: string; isArchived: boolean }>(
@@ -40,6 +61,8 @@ export interface BudgetDTO {
   successorId: string | null;
   funds: FundDTO[];
   accounts: AccountDTO[];
+  positions: PositionDTO[];
+  annualNetRois: AnnualNetRoiDTO[];
 }
 
 export interface BudgetListItem {

@@ -9,6 +9,7 @@ import { AccountService } from '../../shared/account';
 import { httpErrorMessage } from '../../shared/http-error';
 import { BudgetService } from '../../shared/budget';
 import { BudgetStore } from '../../shared/budget-store';
+import { InvestmentIcon } from '../../shared/investment-icon';
 import { AccountDTO } from '../../shared/models';
 import { balanceLines } from '../../shared/money';
 import { UiActions } from '../../shared/ui-actions';
@@ -16,7 +17,7 @@ import { Scope, isScope } from '../dashboard-data';
 
 @Component({
   selector: 'app-accounts-panel',
-  imports: [CdkDrag, CdkDragHandle, CdkDropList, CdkScrollable, TranslatePipe],
+  imports: [CdkDrag, CdkDragHandle, CdkDropList, CdkScrollable, InvestmentIcon, TranslatePipe],
   templateUrl: './accounts-panel.html',
   styleUrl: './accounts-panel.scss',
 })

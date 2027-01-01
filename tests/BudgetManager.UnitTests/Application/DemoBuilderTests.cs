@@ -107,6 +107,61 @@ public class DemoBuilderTests
         ex.Message.ShouldContain("Missing");
     }
 
+    [Fact]
+    public void Build_WhenPositionHasPayout_ShouldLinkTheIncome_And_AllocateItToTheFund()
+    {
+        // Arrange
+        var preset = PresetOf(Budget(positions: [Position(payouts: [new() { Month = -1, Day = 10, Title = "Dividend", Amount = 5 }])]));
+
+        // Act
+        var result = Build(preset);
+
+        // Assert
+        var user = result.Users.Single();
+        var account = user.Budgets.Single().Accounts.Single();
+        var payout = account.Transactions.Single(x => x.Title == "Dividend");
+        payout.PositionId.ShouldBe(account.Positions.Single().Id);
+        user.Allocations.Single(x => x.IncomeId == payout.Id).Total.ShouldBe(5);
+    }
+
+    [Fact]
+    public void Build_WhenPositionIsClosedWithGain_ShouldAddItsResult_And_Allocation()
+    {
+        // Arrange
+        var preset = PresetOf(Budget(positions: [Position(new() { Month = -1, Day = 20, Amount = 60 }, closed: true)]));
+
+        // Act
+        var result = Build(preset);
+
+        // Assert
+        var user = result.Users.Single();
+        var account = user.Budgets.Single().Accounts.Single();
+        var booked = account.Transactions.Single(x => x.Id == account.Positions.Single().ResultId);
+        booked.Value.Amount.ShouldBe(10);
+        user.Allocations.Single(x => x.IncomeId == booked.Id).Total.ShouldBe(10);
+    }
+
+    [Fact]
+    public void Build_WhenClosingIsAfterStart_ShouldLeaveThePositionOpen()
+    {
+        // Arrange
+        var preset = PresetOf(Budget(positions: [Position(new() { Month = 0, Day = 21, Amount = 60 }, closed: true)]));
+
+        // Act
+        var result = Build(preset);
+
+        // Assert
+        var position = result.Users.Single().Budgets.Single().Accounts.Single().Positions.Single();
+        position.IsClosed.ShouldBeFalse();
+        position.LastValue.ShouldBeNull();
+    }
+
+    private static DemoUsersPreset.Position Position(
+        DemoUsersPreset.Valuation? value = null,
+        bool closed = false,
+        IEnumerable<DemoUsersPreset.Payout>? payouts = null)
+        => new() { Month = -2, Day = 1, Title = "Investment", Amount = 50, Account = Main, Fund = Fund, Value = value, Closed = closed, Payouts = payouts ?? [] };
+
     private static DemoData Build(DemoUsersPreset preset) => DemoBuilder.Build(preset, "en", Now, Now.AddHours(24), "hash");
 
     private static DateTimeOffset Utc(int year, int month, int day) => new(year, month, day, 0, 0, 0, TimeSpan.Zero);
@@ -129,7 +184,8 @@ public class DemoBuilderTests
     private static DemoUsersPreset.Budget Budget(
         IEnumerable<DemoUsersPreset.Account>? accounts = null,
         IEnumerable<DemoUsersPreset.Expense>? expenses = null,
-        IEnumerable<DemoUsersPreset.Exchange>? exchanges = null)
+        IEnumerable<DemoUsersPreset.Exchange>? exchanges = null,
+        IEnumerable<DemoUsersPreset.Position>? positions = null)
     {
         accounts ??= [new() { Name = Main, Balance = 100 }];
         return new()
@@ -139,6 +195,7 @@ public class DemoBuilderTests
             Funds = [new() { Name = Fund, Balance = accounts.Where(x => x.Currency is null).Sum(x => x.Balance) }],
             Expenses = expenses ?? [],
             Exchanges = exchanges ?? [],
+            Positions = positions ?? [],
         };
     }
 }

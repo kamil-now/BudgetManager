@@ -4,14 +4,9 @@
     @if (viewport.phone()) {
       <app-balance-card class="balance" layout="page" [name]="budget.name" [totals]="store.totals()" />
       <div class="segment tabs" role="group" [attr.aria-label]="'nav.dashboard' | t">
-        @for (t of tabs; track t.id) {
-          <button
-            type="button"
-            [class.active]="tab() === t.id"
-            [attr.aria-pressed]="tab() === t.id"
-            (click)="tab.set(t.id)"
-          >
-            {{ t.label | t }}
+        @for (t of tabs(); track t) {
+          <button type="button" [class.active]="tab() === t" [attr.aria-pressed]="tab() === t" (click)="tab.set(t)">
+            {{ panelLabels[t] | t }}
           </button>
         }
       </div>
@@ -56,7 +51,7 @@
         (cdkDropListDropped)="dropPanel($event)"
         [style.--share]="column.width"
       >
-        @for (panel of column.panels; track panel.accountId ?? panel.name; let i = $index) {
+        @for (panel of column.panels; track panelKey(panel); let i = $index) {
           @if (i > 0) {
             <div
               class="handle"
@@ -68,7 +63,7 @@
               aria-valuemax="90"
               [attr.aria-label]="
                 'dashboard.resizePanels'
-                  | t: { panel: panelLabels[column.panels[i - 1].name] | t, next: panelLabels[panel.name] | t }
+                  | t: { panel: panelLabel(column.panels[i - 1]), next: panelLabel(panel) }
               "
               (pointerdown)="$any($event.target).setPointerCapture($event.pointerId)"
               (pointermove)="resize($event, c, i - 1)"
@@ -79,9 +74,9 @@
           <div
             class="dash-slot"
             cdkDrag
-            [cdkDragData]="panel.name"
+            [cdkDragData]="panelKey(panel)"
             [cdkDragDisabled]="viewport.phone()"
-            (cdkDragStarted)="dragged.set(panel.name)"
+            (cdkDragStarted)="dragged.set(panelKey(panel))"
             (cdkDragEnded)="dragged.set(null)"
             [class]="panel.name"
             [style.--share]="panel.height"
@@ -104,6 +99,9 @@
               }
               @case ('transactions') {
                 <app-transactions-panel [(scope)]="scope" />
+              }
+              @case ('investments') {
+                <app-investments-panel [account]="cardsById().get(panel.accountId!)!" />
               }
             }
           </div>

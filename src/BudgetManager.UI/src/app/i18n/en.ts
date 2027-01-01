@@ -111,8 +111,16 @@ export const en = {
   'funds.create': 'Create a fund',
   'funds.actionsFor': 'Actions for {name}',
 
-  'tx.title': 'Transactions',
   'investments.title': 'Investments',
+  'investments.totals': 'Investments in {currency}',
+  'investments.value': 'Current value',
+  'investments.gain': 'Gain/loss',
+  'investments.roi': 'Annual net ROI',
+  'investments.waiting': 'Waiting to invest',
+  'investments.none': 'No investments yet.',
+  'investments.closedOn': 'closed {date}',
+
+  'tx.title': 'Transactions',
   'tx.updating': 'Updating…',
   'tx.period': 'Period',
   'tx.type': 'Transaction type',
@@ -185,6 +193,7 @@ export const en = {
   'account.saveFallback': 'Could not save the account. Try again.',
   'account.moveFallback': 'Could not move the account. Try again.',
   'account.archivedHint': 'An archived account keeps its history and money, but nothing on it can be changed until it is restored.',
+  'account.investment': 'Investments account',
 
   'fund.create': 'Create fund',
   'fund.namePlaceholder': 'e.g. Holidays',

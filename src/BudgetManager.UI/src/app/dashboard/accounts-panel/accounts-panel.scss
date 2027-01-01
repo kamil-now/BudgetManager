@@ -15,6 +15,13 @@
   border-bottom: 0;
 }
 
+.tile-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
 .account-row .edit {
   flex: none;
 }

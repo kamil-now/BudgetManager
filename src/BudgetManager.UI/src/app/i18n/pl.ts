@@ -113,8 +113,16 @@ export const pl: Record<TranslationKey, string> = {
   'funds.create': 'Utwórz fundusz',
   'funds.actionsFor': 'Akcje dla: {name}',
 
-  'tx.title': 'Transakcje',
   'investments.title': 'Inwestycje',
+  'investments.totals': 'Inwestycje w {currency}',
+  'investments.value': 'Bieżąca wartość',
+  'investments.gain': 'Zysk/strata',
+  'investments.roi': 'Roczna stopa zwrotu netto',
+  'investments.waiting': 'Czeka na inwestycję',
+  'investments.none': 'Nie masz jeszcze inwestycji.',
+  'investments.closedOn': 'zamknięta {date}',
+
+  'tx.title': 'Transakcje',
   'tx.updating': 'Aktualizowanie…',
   'tx.period': 'Okres',
   'tx.type': 'Typ transakcji',
@@ -187,6 +195,7 @@ export const pl: Record<TranslationKey, string> = {
   'account.saveFallback': 'Nie udało się zapisać konta. Spróbuj ponownie.',
   'account.moveFallback': 'Nie udało się przenieść konta. Spróbuj ponownie.',
   'account.archivedHint': 'Zarchiwizowane konto zachowuje historię i pieniądze, ale do czasu przywrócenia nie można na nim nic zmienić.',
+  'account.investment': 'Konto inwestycyjne',
 
   'fund.create': 'Utwórz fundusz',
   'fund.namePlaceholder': 'np. Wakacje',

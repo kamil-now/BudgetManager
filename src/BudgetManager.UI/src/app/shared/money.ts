@@ -104,6 +104,16 @@ export function formatNumber(value: number, maxDigits = 2, minDigits = 0, groupi
   }).format(value);
 }
 
+/** A percent to one decimal with its sign, and the colour of a gain or a loss. */
+export function signedPercent(value: number): { text: string; amountClass: string } {
+  const rounded = Math.round(value * 10) / 10;
+  const text = `${formatNumber(Math.abs(rounded), 1, 1)}%`;
+  if (rounded === 0) return { text, amountClass: 'amount--neutral' };
+  return rounded > 0
+    ? { text: `+${text}`, amountClass: 'amount--in' }
+    : { text: `${MINUS}${text}`, amountClass: 'amount--negative' };
+}
+
 export function formatAxisAmount(amount: number): string {
   return _amountsHidden() ? HIDDEN_AMOUNT : formatNumber(amount);
 }

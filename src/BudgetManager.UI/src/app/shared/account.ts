@@ -46,6 +46,7 @@ export interface CreateAccountBody {
   budgetId: string;
   initialBalance: Money;
   name: string;
+  isInvestmentAccount: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -56,8 +57,8 @@ export class AccountService {
     return this.http.post<string>('/api/accounts', body);
   }
 
-  updateAccount(accountId: string, name: string, isArchived: boolean): Observable<void> {
-    return this.http.put<void>(`/api/accounts/${accountId}`, { id: accountId, name, isArchived });
+  updateAccount(accountId: string, name: string, isArchived: boolean, isInvestmentAccount: boolean): Observable<void> {
+    return this.http.put<void>(`/api/accounts/${accountId}`, { id: accountId, name, isArchived, isInvestmentAccount });
   }
 
   moveAccount(accountId: string, sequence: number): Observable<void> {

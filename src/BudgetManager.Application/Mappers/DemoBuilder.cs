@@ -63,6 +63,7 @@ public static class DemoBuilder
     {
         private Budget _budget = null!;
         private IReadOnlyCollection<Fund> _funds = null!;
+        private readonly Dictionary<DemoUsersPreset.Position, Position> _positions = [];
 
         private sealed record Event(DateTimeOffset Date, string Title, Action Apply);
 
@@ -74,6 +75,8 @@ public static class DemoBuilder
             Event[] events =
             [
                 .. Dated(source.Incomes, Income),
+                .. Dated(source.Positions, OpenPosition),
+                .. source.Positions.SelectMany(position => Dated(position.Payouts, (row, date) => Payout(position, row, date))),
                 .. Dated(source.Transfers, Transfer),
                 .. Dated(source.Exchanges, Exchange),
                 .. Dated(source.Moves, Move),
@@ -97,6 +100,7 @@ public static class DemoBuilder
                 source.Accounts.Select(x => (x.Name, new Money(x.Balance, x.Currency ?? preset.Currency))),
                 source.Funds.Select(x => x.Name));
             _funds = [.. _budget.Funds];
+            _budget.RestoreInvestmentAccounts(source.Accounts.Where(x => x.InvestmentAccount).Select(x => AccountOf(x.Name).Id).ToHashSet());
 
             var initial = _budget.AllocateInitialBalances(source.Funds
                 .Where(x => x.Balance > 0).Select(x => (x.Name, new Money(x.Balance, preset.Currency))));
@@ -118,21 +122,24 @@ public static class DemoBuilder
             => rows.SelectMany(row => DatesOf(row).Select(date => new Event(date, row.Title, () => apply(row, date))));
 
         private IEnumerable<DateTimeOffset> DatesOf(DemoUsersPreset.Row row)
+            => DatesOf(row.Title, row.Month, row.Day);
+
+        private IEnumerable<DateTimeOffset> DatesOf(string title, int? month, int day)
         {
-            if (row.Day is < 1 or > 31)
+            if (day is < 1 or > 31)
             {
-                throw Failure(row.Title, $"day {row.Day} is not a day of a month");
+                throw Failure(title, $"day {day} is not a day of a month");
             }
-            if (row.Month > 0 || row.Month <= -preset.Months)
+            if (month > 0 || month <= -preset.Months)
             {
-                throw Failure(row.Title, $"month {row.Month} is outside of the history of {preset.Months} months");
+                throw Failure(title, $"month {month} is outside of the history of {preset.Months} months");
             }
 
             var currentMonth = today.AddDays(1 - today.Day);
-            var offsets = row.Month is { } month ? [month] : Enumerable.Range(1 - preset.Months, preset.Months);
+            var offsets = month is { } offsetOfRow ? [offsetOfRow] : Enumerable.Range(1 - preset.Months, preset.Months);
             return offsets
                 .Select(offset => currentMonth.AddMonths(offset))
-                .Select(first => first.AddDays(Math.Min(row.Day, DateTime.DaysInMonth(first.Year, first.Month)) - 1))
+                .Select(first => first.AddDays(Math.Min(day, DateTime.DaysInMonth(first.Year, first.Month)) - 1))
                 .Where(date => date <= today);
         }
 
@@ -152,6 +159,49 @@ public static class DemoBuilder
                 steps.Add(RemainderStep(row.Rest, steps.Count));
             }
             Add(Allocation.CreateForIncome(transaction, steps, _funds));
+        }
+
+        private void OpenPosition(DemoUsersPreset.Position row, DateTimeOffset date)
+        {
+            if (row.Month is null)
+            {
+                throw new InvalidOperationException("an investment needs a month");
+            }
+
+            // a value dated after the start of the demo is left out, which leaves the investment open
+            var value = row.Value;
+            DateTimeOffset? valueDate = value is null ? null : DatesOf(row.Title, value.Month, value.Day).Cast<DateTimeOffset?>().SingleOrDefault();
+            var position = Position.Restore(
+                AccountOf(row.Account),
+                FundOf(row.Fund),
+                row.Title,
+                date,
+                MoneyOf(row.Account, row.Amount),
+                valueDate is null ? null : value!.Amount,
+                valueDate,
+                row.Closed && (value is null || valueDate is not null),
+                row.TaxPercent,
+                [],
+                out var allocation);
+            position.CreatedAt = clock.Next();
+            _positions[row] = position;
+
+            if (position.Result is not null)
+            {
+                Add(position.Result);
+            }
+            if (allocation is not null)
+            {
+                Add(allocation);
+            }
+        }
+
+        private void Payout(DemoUsersPreset.Position investment, DemoUsersPreset.Payout row, DateTimeOffset date)
+        {
+            var position = _positions.GetValueOrDefault(investment) ?? throw new InvalidOperationException($"investment '{investment.Title}' is not open yet");
+            var transaction = AccountTransaction.Create(position.Account, MoneyOf(investment.Account, row.Amount), date, row.Title, position: position);
+            Add(transaction);
+            Add(Allocation.CreateForIncome(transaction, [RemainderStep(investment.Fund, 0)], _funds));
         }
 
         private void Expense(DemoUsersPreset.Expense row, DateTimeOffset date)

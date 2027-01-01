@@ -26,6 +26,11 @@
       </div>
     </div>
 
+    <label class="check">
+      <input type="checkbox" name="investment" [(ngModel)]="investment" />
+      {{ 'account.investment' | t }}
+    </label>
+
     @if (editing) {
       <label class="check">
         <input type="checkbox" name="archived" [ngModel]="archived" (ngModelChange)="setArchived($event)" />
