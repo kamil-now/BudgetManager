@@ -35,6 +35,8 @@ export interface FeedItemDTO {
   received?: Money | null;
   /** True for any opening row (initial balance or initial allocation). */
   isInitial: boolean;
+  /** Set when the item is the closing result of an investment, which is changed only through the investment. */
+  positionId?: string | null;
   allocated: number;
   fundTransactions: FeedFundTransactionDTO[];
 }

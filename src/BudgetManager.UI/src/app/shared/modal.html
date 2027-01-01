@@ -30,9 +30,12 @@
       <div class="modal-foot-start">
         <ng-content select="[modalFootStart]" />
       </div>
-      <button type="button" class="btn btn-ghost" (click)="requestClose()">
-        {{ 'common.cancel' | t }}
-      </button>
+      @if (!hideCancel()) {
+        <button type="button" class="btn btn-ghost" (click)="requestClose()">
+          {{ 'common.cancel' | t }}
+        </button>
+      }
+      <ng-content select="[modalFootEnd]" />
       @if (!hideSubmit()) {
         <button
           type="submit"

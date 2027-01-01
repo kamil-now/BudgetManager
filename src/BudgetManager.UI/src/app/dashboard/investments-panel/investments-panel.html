@@ -7,6 +7,21 @@
         <app-investment-icon />
       }
     </div>
+    @if (!closed() && !account().isArchived) {
+      @let addLabel = 'investments.add' | t: { name: account().name };
+      <button
+        type="button"
+        class="btn-icon btn-icon-sm"
+        [attr.aria-label]="addLabel"
+        [title]="noFund() ? ('new.addFundFirst' | t) : addLabel"
+        [disabled]="noFund()"
+        (click)="add()"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    }
   </div>
   <div class="panel-scroll" cdkScrollable>
     @for (t of totals(); track t.currency) {
@@ -49,22 +64,24 @@
       <ul class="positions">
         @for (position of group.positions; track position.id) {
           @let percent = gainPercent([position]);
-          <li class="position" [class.closed]="position.isClosed">
-            <span class="name">
-              <span class="text" [title]="position.name">{{ position.name }}</span>
-              @if (position.isClosed) {
-                <span class="muted tiny">{{ 'investments.closedOn' | t: { date: formatDate(position.lastValueDate!) } }}</span>
-              }
-            </span>
-            <span class="amount"
-              >{{ formatAmount(positionValue(position)) }}<span class="ccy">{{ position.openingValue.currency }}</span></span
-            >
-            <span class="percent">
-              @if (percent !== null) {
-                @let gain = signedPercent(percent);
-                <span class="amount" [class]="gain.amountClass">{{ gain.text }}</span>
-              }
-            </span>
+          <li>
+            <button type="button" class="position" [class.closed]="position.isClosed" (click)="openDetails(position.id)">
+              <span class="name">
+                <span class="text" [title]="position.name">{{ position.name }}</span>
+                @if (position.isClosed) {
+                  <span class="muted tiny">{{ 'investments.closedOn' | t: { date: formatDate(position.lastValueDate!) } }}</span>
+                }
+              </span>
+              <span class="amount"
+                >{{ formatAmount(positionValue(position)) }}<span class="ccy">{{ position.openingValue.currency }}</span></span
+              >
+              <span class="percent">
+                @if (percent !== null) {
+                  @let gain = signedPercent(percent);
+                  <span class="amount" [class]="gain.amountClass">{{ gain.text }}</span>
+                }
+              </span>
+            </button>
           </li>
         }
       </ul>

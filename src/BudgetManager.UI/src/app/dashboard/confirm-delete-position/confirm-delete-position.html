@@ -1,0 +1,23 @@
+@if (position(); as p) {
+  <app-modal
+    size="sm"
+    [dismissible]="true"
+    [danger]="true"
+    [title]="'position.deleteTitle' | t"
+    [submitLabel]="'delete.submit' | t"
+    [busyLabel]="'delete.busy' | t"
+    [submitting]="submitting()"
+    [error]="error()"
+    (closed)="closed.emit()"
+    (submitted)="confirm()"
+  >
+    <p>{{ 'position.deleteBody' | t: { name: p.name } }}</p>
+    @if (p.isClosed && p.lastValue !== p.openingValue.amount) {
+      <p>{{ 'position.deleteResult' | t }}</p>
+    }
+    @if (p.payouts.length > 0) {
+      <p>{{ 'position.deletePayouts' | t }}</p>
+    }
+    <div class="muted small">{{ 'delete.cannotUndo' | t }}</div>
+  </app-modal>
+}

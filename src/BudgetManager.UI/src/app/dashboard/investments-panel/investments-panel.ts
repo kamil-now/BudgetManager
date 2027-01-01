@@ -5,8 +5,9 @@ import { TranslatePipe } from '../../i18n/t.pipe';
 import { BudgetStore } from '../../shared/budget-store';
 import { formatDate } from '../../shared/date';
 import { InvestmentIcon } from '../../shared/investment-icon';
-import { AccountDTO } from '../../shared/models';
+import { AccountDTO, pickable } from '../../shared/models';
 import { formatAmount, signedPercent } from '../../shared/money';
+import { UiActions } from '../../shared/ui-actions';
 import { UiState } from '../../shared/ui-state';
 import { fundPositions, gainPercent, investmentTotals, positionValue } from './investments';
 
@@ -18,6 +19,9 @@ import { fundPositions, gainPercent, investmentTotals, positionValue } from './i
 })
 export class InvestmentsPanel {
   private readonly store = inject(BudgetStore);
+  private readonly ui = inject(UiActions);
+  protected readonly closed = this.store.closed;
+  protected readonly noFund = computed(() => pickable(this.store.funds()).length === 0);
 
   readonly account = input.required<AccountDTO>();
 
@@ -45,4 +49,12 @@ export class InvestmentsPanel {
       this.positions().filter((p) => this.showClosed() || !p.isClosed),
     ),
   );
+
+  protected add(): void {
+    this.ui.open({ kind: 'positionForm', accountId: this.account().id });
+  }
+
+  protected openDetails(id: string): void {
+    this.ui.open({ kind: 'position', id });
+  }
 }

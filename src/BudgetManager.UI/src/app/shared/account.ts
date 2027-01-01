@@ -16,6 +16,8 @@ export interface IncomeBody {
   date: string;
   title?: string | null;
   allocations: AllocationStepDTO[];
+  /** The investment that paid it; null removes the link. */
+  positionId: string | null;
 }
 
 export interface UpdateIncomeBody extends Omit<IncomeBody, 'allocations'> {

@@ -251,6 +251,7 @@
   [transaction]="ui.of('transaction')?.transaction ?? null"
   [copyOf]="ui.of('transaction')?.copy ?? null"
   [startAllocating]="ui.of('transaction')?.startAllocating ?? false"
+  [payoutOf]="ui.of('transaction')?.payoutOf ?? null"
   (closed)="ui.close()"
   (saved)="ui.close()"
 />
@@ -279,6 +280,22 @@
   [open]="active?.kind === 'account'"
   [account]="ui.of('account')?.account ?? null"
   (closed)="ui.close()"
+  (saved)="ui.close()"
+/>
+<app-position-details [id]="ui.of('position')?.id ?? null" (closed)="ui.close()" />
+<app-position-form
+  [dialog]="ui.of('positionForm')"
+  (closed)="showPosition(ui.of('positionForm')?.position?.id)"
+  (saved)="showPosition(ui.of('positionForm')?.position?.id)"
+/>
+<app-close-position
+  [position]="ui.of('closePosition')?.position ?? null"
+  (closed)="showPosition(ui.of('closePosition')?.position?.id)"
+  (saved)="showPosition(ui.of('closePosition')?.position?.id)"
+/>
+<app-confirm-delete-position
+  [position]="ui.of('deletePosition')?.position ?? null"
+  (closed)="showPosition(ui.of('deletePosition')?.position?.id)"
   (saved)="ui.close()"
 />
 <app-fund-form

@@ -339,6 +339,10 @@ export class TransactionsPanel {
     this.ui.open({ kind: 'transaction', initialKind: 'expense' });
   }
 
+  protected openInvestment(id: string): void {
+    this.ui.open({ kind: 'position', id });
+  }
+
   protected toggle(row: FeedRow): void {
     this.uiState.toggle(this.expandedSet(), row.key);
   }

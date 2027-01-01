@@ -31,13 +31,21 @@ export function positionValue(position: PositionDTO): number {
   return position.lastValue ?? position.openingValue.amount;
 }
 
+/** What positions of one currency are worth together with everything they have paid out. */
+function returned(positions: readonly PositionDTO[]): number {
+  const payouts = positions.flatMap((p) => [...p.payouts, ...p.earlierPayouts]);
+  return [...positions.map(positionValue), ...payouts.map((p) => p.amount)].reduce((total, a) => total + a, 0);
+}
+
+export function gainAmount(position: PositionDTO): number {
+  return returned([position]) - position.openingValue.amount;
+}
+
 /** Of positions of one currency, payouts included and before tax; null while none has an updated value or a payout. */
 export function gainPercent(positions: readonly PositionDTO[]): number | null {
-  const payouts = positions.flatMap((p) => [...p.payouts, ...p.earlierPayouts]);
-  if (payouts.length === 0 && positions.every((p) => p.lastValue === null)) return null;
-  const sum = (amounts: number[]) => amounts.reduce((total, a) => total + a, 0);
-  const returned = sum(positions.map(positionValue)) + sum(payouts.map((p) => p.amount));
-  return (returned / sum(positions.map((p) => p.openingValue.amount)) - 1) * 100;
+  if (positions.every((p) => p.lastValue === null && p.payouts.length === 0 && p.earlierPayouts.length === 0)) return null;
+  const opened = positions.reduce((total, p) => total + p.openingValue.amount, 0);
+  return (returned(positions) / opened - 1) * 100;
 }
 
 /** The totals of an account, one per currency. */

@@ -1,0 +1,134 @@
+@if (view(); as v) {
+  @let p = v.position;
+  @let currency = p.openingValue.currency;
+  @let readOnly = store.closed();
+  @let actions = !readOnly && !v.locked;
+  <app-modal
+    size="sm"
+    [dismissible]="true"
+    [title]="p.name"
+    [hideCancel]="actions"
+    [hideSubmit]="!actions"
+    [submitLabel]="(p.isClosed ? 'position.reopen' : 'position.close') | t"
+    [busyLabel]="'common.saving' | t"
+    [submitting]="submitting()"
+    [error]="error()"
+    (closed)="closed.emit()"
+    (submitted)="submit()"
+  >
+    <div class="head">
+      <span class="amount value">{{ formatAmount(v.value) }}<span class="ccy">{{ currency }}</span></span>
+      @if (v.percent !== null) {
+        @let percent = signedPercent(v.percent);
+        <span class="gain">
+          <span class="amount" [class]="percent.amountClass">{{ signedMoney(v.gain, currency) }}</span>
+          <span class="amount" [class]="percent.amountClass">{{ percent.text }}</span>
+        </span>
+      }
+    </div>
+
+    <dl>
+      <div>
+        @if (p.isClosed) {
+          <dt>{{ 'position.closingDate' | t }}</dt>
+          <dd>{{ formatDate(p.lastValueDate!) }}</dd>
+        } @else {
+          <dt>{{ 'position.lastUpdated' | t }}</dt>
+          <dd>{{ p.lastValueDate ? formatDate(p.lastValueDate) : ('position.neverUpdated' | t) }}</dd>
+        }
+      </div>
+      @if (p.annualNetRoi !== null) {
+        @let roi = signedPercent(p.annualNetRoi);
+        <div>
+          <dt>{{ 'investments.roi' | t }}</dt>
+          <dd class="amount" [class]="roi.amountClass">{{ roi.text }}</dd>
+        </div>
+      }
+      <div class="group">
+        <dt>{{ 'position.opened' | t }}</dt>
+        <dd>{{ formatDate(p.openedOn) }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'position.openingValue' | t }}</dt>
+        <dd class="amount">{{ formatMoney(p.openingValue.amount, currency) }}</dd>
+      </div>
+      <div class="group">
+        <dt>{{ 'common.fund' | t }}</dt>
+        <dd>{{ v.fund.name }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'common.account' | t }}</dt>
+        <dd>{{ v.account.name }}</dd>
+      </div>
+    </dl>
+
+    @if (v.payouts.length > 0 || !readOnly) {
+      <section class="payouts" aria-labelledby="h-payouts">
+        <h3 id="h-payouts">{{ 'position.payouts' | t }}</h3>
+        <ul>
+          @for (payout of v.payouts; track $index) {
+            <li>
+              <span class="when">
+                {{ formatDate(payout.date) }}
+                @if (payout.account && payout.account.id !== v.account.id) {
+                  <span class="muted tiny">{{ payout.account.name }}</span>
+                }
+              </span>
+              <span class="amount">{{ formatMoney(payout.amount, currency) }}</span>
+              <span class="row-actions">
+                @if (payout.linked && !readOnly && !payout.account.isArchived) {
+                  @let date = formatDate(payout.date);
+                  @let editLabel = 'position.editPayout' | t: { date };
+                  @let deleteLabel = 'position.deletePayout' | t: { date };
+                  <button
+                    type="button"
+                    class="btn-icon btn-icon-sm"
+                    [attr.aria-label]="editLabel"
+                    [title]="editLabel"
+                    (click)="editPayout(payout.linked)"
+                  >
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-icon btn-icon-sm remove"
+                    [attr.aria-label]="deleteLabel"
+                    [title]="deleteLabel"
+                    (click)="deletePayout(payout.linked)"
+                  >
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                    </svg>
+                  </button>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+        @if (!readOnly) {
+          <button type="button" class="btn btn-dashed btn-sm" (click)="addPayout()">
+            <span aria-hidden="true">+</span>
+            {{ 'position.addPayout' | t }}
+          </button>
+        }
+      </section>
+    }
+
+    @if (v.locked && !readOnly) {
+      <p class="muted small locked">{{ 'tx.locked' | t }}</p>
+    }
+
+    @if (actions) {
+      <button modalFootStart type="button" class="btn btn-danger" (click)="remove()">
+        {{ 'delete.submit' | t }}
+      </button>
+    }
+    @if (actions) {
+      <button modalFootEnd type="button" class="btn btn-secondary" (click)="edit()">
+        {{ 'tx.action.edit' | t }}
+      </button>
+    }
+  </app-modal>
+}

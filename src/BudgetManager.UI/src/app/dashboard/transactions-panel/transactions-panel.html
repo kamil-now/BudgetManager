@@ -212,7 +212,16 @@
                     <span class="cell date" role="cell">{{ x.date }}</span>
                   }
                   <span class="cell title-cell" role="cell">
-                    @if (x.editable) {
+                    @if (x.item.positionId) {
+                      <button
+                        type="button"
+                        class="row-main"
+                        [attr.aria-label]="'tx.openInvestment' | t: { title: x.title }"
+                        (click)="openInvestment(x.item.positionId)"
+                      >
+                        {{ x.title }}
+                      </button>
+                    } @else if (x.editable) {
                       <button
                         type="button"
                         class="row-main"

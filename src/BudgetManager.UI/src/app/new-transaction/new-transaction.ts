@@ -17,6 +17,7 @@ import { Observable, Subscription } from 'rxjs';
 import { translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { AccountService } from '../shared/account';
+import { allocationType } from '../shared/allocation';
 import { AllocationStepDTO } from '../shared/allocation-models';
 import { AllocationSplit, SplitPrefill, SplitResult } from '../shared/allocation-split/allocation-split';
 import { calendarDate, isOpeningDate, toIso, today } from '../shared/date';
@@ -25,7 +26,7 @@ import { httpErrorMessage } from '../shared/http-error';
 import { BudgetService } from '../shared/budget';
 import { BudgetStore } from '../shared/budget-store';
 import { Modal } from '../shared/modal';
-import { AccountTransactionDTO, pickable } from '../shared/models';
+import { AccountTransactionDTO, PositionDTO, pickable } from '../shared/models';
 import { currencyOptions, hasAtMostTwoDecimals } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 import { TransactionKind } from '../shared/ui-actions';
@@ -54,6 +55,8 @@ export class NewTransaction {
   readonly transaction = input<AccountTransactionDTO | null>(null);
   readonly copyOf = input<TransactionCopy | null>(null);
   readonly startAllocating = input(false);
+  /** The investment a new income is a payout of. */
+  readonly payoutOf = input<PositionDTO | null>(null);
   readonly closed = output<void>();
   readonly saved = output<void>();
 
@@ -76,10 +79,13 @@ export class NewTransaction {
   protected date = today();
   protected title = '';
   protected fundId = '';
+  protected positionId = '';
 
   protected readonly currencyOptions = computed(() =>
     currencyOptions(this.prefs.favoriteCurrencies(), [this.currency()]),
   );
+
+  protected readonly positions = computed(() => this.store.budget()?.positions ?? []);
 
   protected get isEdit(): boolean {
     return this.transaction() !== null;
@@ -103,6 +109,16 @@ export class NewTransaction {
 
   protected setCurrency(currency: string): void {
     this.currency.set(currency);
+  }
+
+  protected setPosition(positionId: string): void {
+    this.positionId = positionId;
+    const position = this.positions().find((p) => p.id === positionId);
+    if (position) this.currency.set(position.openingValue.currency);
+  }
+
+  protected accountName(accountId: string): string {
+    return this.store.accounts().find((a) => a.id === accountId)!.name;
   }
 
   protected submit(): void {
@@ -159,9 +175,10 @@ export class NewTransaction {
         ? this.accountsApi.updateExpense(this.accountId, tx.id, body)
         : this.accountsApi.createExpense(this.accountId, body);
     }
+    const income = { ...details, positionId: this.positionId || null };
     return tx
-      ? this.accountsApi.updateIncome(this.accountId, tx.id, { ...details, allocations })
-      : this.accountsApi.createIncome(this.accountId, { ...details, allocations: allocations ?? [] });
+      ? this.accountsApi.updateIncome(this.accountId, tx.id, { ...income, allocations })
+      : this.accountsApi.createIncome(this.accountId, { ...income, allocations: allocations ?? [] });
   }
 
   private buildSteps(): SplitResult {
@@ -176,21 +193,28 @@ export class NewTransaction {
 
   private reset(tx: AccountTransactionDTO | null, copy: TransactionCopy | null): void {
     const source = tx ?? copy;
+    const payoutOf = this.payoutOf();
+    const accounts = pickable(this.store.accounts());
     this.error.set('');
     this.submitting.set(false);
     this.fundId = source?.fundId ?? '';
     this.kind.set(source ? (source.value.amount < 0 ? 'expense' : 'income') : this.initialKind());
     this.amount.set(source ? Math.abs(source.value.amount) : null);
-    this.currency.set(source?.value.currency ?? this.prefs.defaultCurrency());
+    this.currency.set(source?.value.currency ?? payoutOf?.openingValue.currency ?? this.prefs.defaultCurrency());
     this.date = tx ? calendarDate(tx.date) : today();
-    this.title = source?.title ?? '';
-    this.accountId = source?.accountId ?? pickable(this.store.accounts())[0]?.id ?? '';
+    this.title = source?.title ?? payoutOf?.name ?? '';
+    this.accountId = source?.accountId ?? (accounts.find((a) => a.id === payoutOf?.accountId) ?? accounts[0])?.id ?? '';
+    this.positionId = payoutOf?.id ?? '';
 
     this.initialBalance.set(!!tx && isOpeningDate(tx.date));
     this.allocLoading.set(false);
     this.allocError.set('');
+    const payoutFund = pickable(this.store.funds()).find((f) => f.id === payoutOf?.fundId);
     if (this.startAllocating()) {
       this.prefill.set({ mode: 'steps', touched: true });
+    } else if (payoutFund) {
+      const remainder = { fundId: payoutFund.id, sequence: 0, type: allocationType.Remainder, value: null };
+      this.prefill.set({ mode: 'steps', steps: [remainder] });
     } else {
       const savedIncome = !!source && source.value.amount > 0;
       this.prefill.set(savedIncome || pickable(this.store.funds()).length === 0 ? { mode: 'none' } : null);
@@ -198,8 +222,11 @@ export class NewTransaction {
     this.detailRequest?.unsubscribe();
     if (tx && tx.value.amount > 0 && !this.initialBalance()) {
       this.loadAllocations(tx, (steps) => this.applySteps(steps));
-    } else if (copy && copy.value.amount > 0 && copy.allocated) {
-      this.loadAllocations(copy, (steps) => this.prefill.set({ mode: 'steps', steps }));
+    } else if (copy && copy.value.amount > 0) {
+      // Loaded also without allocations, for the investment that paid the income.
+      this.loadAllocations(copy, (steps) => {
+        if (copy.allocated) this.prefill.set({ mode: 'steps', steps });
+      });
     }
   }
 
@@ -216,6 +243,7 @@ export class NewTransaction {
       .subscribe({
         next: (detail) => {
           this.allocLoading.set(false);
+          this.positionId = detail.positionId ?? '';
           apply(detail.steps ?? []);
         },
         error: () => {

@@ -22,6 +22,7 @@ export class Modal {
   readonly size = input<ModalSize>('md');
   readonly danger = input(false);
   readonly hideSubmit = input(false);
+  readonly hideCancel = input(false);
   readonly dismissible = input(false);
   readonly closed = output<void>();
   readonly submitted = output<void>();

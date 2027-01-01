@@ -23,18 +23,32 @@ export interface AccountDTO {
   isInvestmentAccount: boolean;
 }
 
+export interface PayoutDTO {
+  date: string;
+  amount: number;
+}
+
+/** A payout whose money came to an account as an income of this budget. */
+export interface LinkedPayoutDTO extends PayoutDTO {
+  id: string;
+  accountId: string;
+}
+
 export interface PositionDTO {
   id: string;
   accountId: string;
   fundId: string;
   name: string;
+  openedOn: string;
   openingValue: Money;
   /** The current value of an open position or the closing value of a closed one; null until it is updated. */
   lastValue: number | null;
   lastValueDate: string | null;
   isClosed: boolean;
-  payouts: { amount: number }[];
-  earlierPayouts: { amount: number }[];
+  taxPercent: number | null;
+  annualNetRoi: number | null;
+  payouts: LinkedPayoutDTO[];
+  earlierPayouts: PayoutDTO[];
 }
 
 export interface AnnualNetRoiDTO {
@@ -82,6 +96,8 @@ export interface AccountTransactionDTO {
   title?: string | null;
   steps?: AllocationStepDTO[] | null;
   fundId?: string | null;
+  /** The investment that paid an income. */
+  positionId?: string | null;
 }
 
 export interface StatisticsFilters {

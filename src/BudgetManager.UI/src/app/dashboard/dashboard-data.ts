@@ -201,8 +201,8 @@ export function feedRow(item: FeedItemDTO, archivedIds: ReadonlySet<string> = ne
     notAllocated,
     opening,
     locked,
-    editable: !locked && !closed,
-    actions: locked || closed ? [] : rowActions(notAllocated !== undefined),
+    editable: !locked && !closed && !item.positionId,
+    actions: locked || closed || item.positionId ? [] : rowActions(notAllocated !== undefined),
     net,
   };
 }
