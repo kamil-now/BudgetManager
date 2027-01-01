@@ -12,6 +12,9 @@
     @if (draft.total <= 0) {
       <p class="muted small">{{ 'wizard.closeNoMoney' | t }}</p>
     }
+    @if (needsText(draft.currency); as list) {
+      <p class="muted small">{{ 'wizard.closeInvestmentNeeds' | t: { list } }}</p>
+    }
     <app-allocation-steps
       [typedFunds]="true"
       [funds]="suggestions()"
