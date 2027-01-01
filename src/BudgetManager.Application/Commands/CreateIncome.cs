@@ -13,11 +13,16 @@ public record CreateIncomeCommand(
   Guid AccountId,
   IEnumerable<AllocationStepDTO> Allocations,
   DateTimeOffset Date,
-  string? Title
+  string? Title,
+  Guid? PositionId = null
 ) : IRequest<Guid>, IRequiresAccess
 {
     IEnumerable<Resource> IRequiresAccess.Resources =>
-      [Resource.Of<Account>(AccountId), .. AllocationStepDTO.ToResources(Allocations)];
+      [
+        Resource.Of<Account>(AccountId),
+        .. AllocationStepDTO.ToResources(Allocations),
+        .. PositionId is { } positionId ? [Resource.Of<Position>(positionId)] : Array.Empty<Resource>(),
+      ];
 }
 
 public sealed class CreateIncomeHandler(IRepository repository)

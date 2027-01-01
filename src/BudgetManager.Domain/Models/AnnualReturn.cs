@@ -3,7 +3,7 @@ using BudgetManager.Domain.Entities;
 namespace BudgetManager.Domain.Models;
 
 /// <summary>
-/// The yearly rate after tax that takes positions from their opening values and dates to their current or closing ones (money-weighted).
+/// The yearly rate after tax that takes positions from their opening values and dates to their payouts and current or closing values (money-weighted).
 /// </summary>
 public static class AnnualReturn
 {
@@ -16,17 +16,18 @@ public static class AnnualReturn
     private const double MinGrowth = -1_000_000;
 
     /// <summary>
-    /// The rate nearest 0%. Null when no position has a value dated after its opening, above 10,000%, and when no rate fits.
+    /// The rate nearest 0%. Null when no position has a value or payout dated after its opening, above 10,000%, and when no rate fits. Needs the <see cref="Position.Payouts"/> loaded.
     /// </summary>
     public static decimal? PercentOf(IEnumerable<Position> positions)
     {
-        var valued = positions.Where(x => x.LastValueDate > x.OpenedOn).ToArray();
+        var valued = positions.Where(x => ReturnsOf(x).Any(r => r.Date > x.OpenedOn)).ToArray();
         if (valued.Length == 0)
         {
             return null;
         }
 
-        var gain = valued.Sum(x => NetValueOf(x) - x.OpeningValue.Amount);
+        var returns = valued.SelectMany(ReturnsOf).ToArray();
+        var gain = returns.Sum(x => x.Amount) - valued.Sum(x => x.OpeningValue.Amount);
         if (gain == 0)
         {
             return 0;
@@ -36,14 +37,17 @@ public static class AnnualReturn
         (double Amount, double Years)[] flows =
         [
             .. valued.Select(x => (-(double)x.OpeningValue.Amount, YearsBetween(start, x.OpenedOn))),
-            .. valued.Where(x => NetValueOf(x) != 0).Select(x => ((double)NetValueOf(x), YearsBetween(start, x.LastValueDate!.Value)))
+            .. returns.Where(x => x.Amount != 0).Select(x => ((double)x.Amount, YearsBetween(start, x.Date)))
         ];
 
         if ((gain > 0 ? GrowthOfGain(flows) : GrowthOfLoss(flows)) is { } growth)
         {
             return Math.Round((decimal)((Math.Exp(growth) - 1) * 100), 2);
         }
-        return valued.All(x => NetValueOf(x) == 0) ? -100 : null;
+
+        // a payout on an opening day only lowers what was put in that day
+        var isTotalLoss = flows.GroupBy(x => x.Years).All(x => x.Sum(f => f.Amount) <= 0);
+        return isTotalLoss ? -100 : null;
     }
 
     private static double? GrowthOfGain((double Amount, double Years)[] flows)
@@ -87,11 +91,21 @@ public static class AnnualReturn
 
     private static double YearsBetween(DateTimeOffset from, DateTimeOffset to) => (to - from).TotalDays / DaysPerYear;
 
+    private static (decimal Amount, DateTimeOffset Date)[] ReturnsOf(Position position)
+        => [(NetValueOf(position), ValueDateOf(position)), .. position.AllPayouts().Select(x => (x.Amount, x.Date))];
+
+    // The value of an open position still holds on the day of a later payout.
+    private static DateTimeOffset ValueDateOf(Position position)
+        => position.IsClosed
+            ? position.LastValueDate!.Value
+            : position.AllPayouts().Select(x => x.Date).Append(position.LastValueDate ?? position.OpenedOn).Max();
+
     private static decimal NetValueOf(Position position)
     {
-        var gain = position.LastValue!.Value - position.OpeningValue.Amount;
+        var value = position.LastValue ?? position.OpeningValue.Amount;
+        var gain = value - position.OpeningValue.Amount;
         var tax = gain > 0 ? gain * (position.TaxPercent ?? 0) / 100 : 0;
-        return position.LastValue.Value - tax;
+        return value - tax;
     }
 
     /* Only the sign matters, so every factor is divided by the largest one, which keeps them from overflowing. */

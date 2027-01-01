@@ -13,7 +13,8 @@ public abstract class PositionTest(ITestOutputHelper testOutputHelper, ApiFixtur
 
     protected sealed record BudgetShape(Guid Id, Shape[] Accounts, Shape[] Funds, PositionShape[] Positions);
     protected sealed record Shape(Guid Id);
-    protected sealed record PositionShape(Guid Id, string Name, bool IsClosed, decimal? LastValue, decimal? TaxPercent);
+    protected sealed record PositionShape(Guid Id, string Name, bool IsClosed, decimal? LastValue, decimal? TaxPercent, PayoutShape[] EarlierPayouts);
+    protected sealed record PayoutShape(decimal Amount);
 
     protected async Task<BudgetShape> CreateBudgetAsync()
     {
@@ -29,7 +30,7 @@ public abstract class PositionTest(ITestOutputHelper testOutputHelper, ApiFixtur
         => (await Client.GetFromJsonAsync<BudgetShape>($"/api/budgets/{budgetId}"))!;
 
     protected static CreatePositionCommand NewPosition(BudgetShape budget)
-        => new(budget.Accounts.Single().Id, budget.Funds.Single().Id, "Bond", Date, new(100, "EUR"));
+        => new(budget.Accounts.Single().Id, budget.Funds.Single().Id, "Bond", Date, new(100, "EUR"), [new(Date, 5)]);
 
     protected async Task<(BudgetShape Budget, Guid PositionId)> CreatePositionAsync()
     {

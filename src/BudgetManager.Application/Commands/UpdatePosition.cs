@@ -16,7 +16,8 @@ public record UpdatePositionCommand(
   Money OpeningValue,
   decimal? LastValue = null,
   decimal? TaxPercent = null,
-  DateTimeOffset? ClosedOn = null
+  DateTimeOffset? ClosedOn = null,
+  IEnumerable<Payout>? EarlierPayouts = null
 ) : IRequest, IRequiresAccess
 {
     IEnumerable<Resource> IRequiresAccess.Resources =>
@@ -31,6 +32,7 @@ public sealed class UpdatePositionHandler(IRepository repository) : IRequestHand
         command.OpeningValue.EnsureValidMoney("Opening value");
         command.LastValue?.EnsureValidAmount("Investment value");
         command.TaxPercent?.EnsureValidPercent("Tax percent");
+        command.EarlierPayouts?.EnsureValidPayouts();
 
         await repository.UpdatePositionAsync(command, cancellationToken);
     }

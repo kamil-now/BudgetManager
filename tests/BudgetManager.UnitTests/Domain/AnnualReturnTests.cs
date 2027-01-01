@@ -97,6 +97,62 @@ public class AnnualReturnTests
         result.ShouldBeNull();
     }
 
+    [Fact]
+    public void PercentOf_WhenPayoutsWithoutAnUpdate_ShouldCountEachOnItsDate()
+    {
+        // Arrange
+        var position = NewPosition(0, payouts: [new(Opened.AddDays(365), 5), new(Opened.AddDays(730), 5)]);
+
+        // Act
+        var result = AnnualReturn.PercentOf([position]);
+
+        // Assert
+        result.ShouldBe(5);
+    }
+
+    [Fact]
+    public void PercentOf_WhenPayoutIsAfterTheLastUpdate_ShouldCountTheValueOnItsDate()
+    {
+        // Arrange
+        var position = NewPosition(0, payouts: [new(Opened.AddDays(365), 5)]);
+        position.Close(Opened.AddDays(100), 110);
+        position.Reopen();
+
+        // Act
+        var result = AnnualReturn.PercentOf([position]);
+
+        // Assert
+        result.ShouldBe(15);
+    }
+
+    [Fact]
+    public void PercentOf_WhenClosedOnTheOpeningDay_And_PayoutIsLater_ShouldCountThePosition()
+    {
+        // Arrange
+        var position = NewPosition(0, payouts: [new(Opened.AddDays(365), 15)]);
+        position.Close(Opened, 90);
+
+        // Act
+        var result = AnnualReturn.PercentOf([position]);
+
+        // Assert
+        result.ShouldBe(50);
+    }
+
+    [Fact]
+    public void PercentOf_WhenTotalLoss_And_PayoutOnTheOpeningDay_ShouldBeMinusHundred()
+    {
+        // Arrange
+        var position = NewPosition(0, payouts: [new(Opened, 5)]);
+        position.Close(Opened.AddDays(365), 0);
+
+        // Act
+        var result = AnnualReturn.PercentOf([position]);
+
+        // Assert
+        result.ShouldBe(-100);
+    }
+
     private static Position Closed(decimal value, double days, decimal? tax = null, double openedAfter = 0, decimal openingValue = 100)
     {
         var position = NewPosition(openedAfter, openingValue);
@@ -108,9 +164,9 @@ public class AnnualReturnTests
         return position;
     }
 
-    private static Position NewPosition(double openedAfter, decimal openingValue = 100)
+    private static Position NewPosition(double openedAfter, decimal openingValue = 100, Payout[]? payouts = null)
     {
         var budget = Budget.Create(Guid.NewGuid(), "Budget", [("Cash", new Money(100, "EUR"))], ["Food"]);
-        return Position.Create(budget.Accounts.Single(), budget.Funds.Single(), "Bond", Opened.AddDays(openedAfter), new Money(openingValue, "EUR"));
+        return Position.Create(budget.Accounts.Single(), budget.Funds.Single(), "Bond", Opened.AddDays(openedAfter), new Money(openingValue, "EUR"), payouts);
     }
 }

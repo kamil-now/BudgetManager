@@ -139,11 +139,17 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
     protected Task<Guid> SeedPositionAsync(Guid accountId, Guid fundId, decimal openingValue = 100, string name = "Bond")
         => Mediator.Send(new CreatePositionCommand(accountId, fundId, name, PositionDate, new Money(openingValue, "EUR")));
 
+    protected Task<Guid> SeedPayoutAsync(Guid accountId, Guid positionId)
+        => Mediator.Send(new CreateIncomeCommand(new(5, "EUR"), accountId, [], PositionDate.AddDays(30), "Income", positionId));
+
     protected Task ClosePositionAsync(Guid positionId, decimal value)
         => Mediator.Send(new ClosePositionCommand(positionId, PositionDate.AddDays(365), value));
 
     protected Task<Position> GetPositionAsync(Guid positionId)
         => DbContext.Positions.AsNoTracking().SingleAsync(x => x.Id == positionId);
+
+    protected Task<AccountTransaction> GetTransactionAsync(Guid id)
+        => DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.Id == id);
 
     /// <summary>
     /// A budget as of <see cref="SeedBudgetAsync"/> with the funds "Food" and "Rent" and a position of 100 EUR of "Food" in "Cash".

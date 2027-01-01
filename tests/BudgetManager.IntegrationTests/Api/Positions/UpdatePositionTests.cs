@@ -22,6 +22,7 @@ public class UpdatePositionTests(ITestOutputHelper testOutputHelper, ApiFixture 
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
         var position = (await GetBudgetAsync(budget.Id)).Positions.ShouldHaveSingleItem();
         (position.Name, position.LastValue, position.TaxPercent).ShouldBe(("Shares", 120, 19));
+        position.EarlierPayouts.ShouldBe([new(7)]);
     }
 
     [Fact]
@@ -39,5 +40,5 @@ public class UpdatePositionTests(ITestOutputHelper testOutputHelper, ApiFixture 
     }
 
     private static UpdatePositionCommand Change(BudgetShape budget, Guid id)
-        => new(id, budget.Accounts.Single().Id, budget.Funds.Single().Id, "Shares", Date, new(100, "EUR"), 120, 19);
+        => new(id, budget.Accounts.Single().Id, budget.Funds.Single().Id, "Shares", Date, new(100, "EUR"), 120, 19, EarlierPayouts: [new(Date, 7)]);
 }

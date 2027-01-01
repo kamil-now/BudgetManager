@@ -21,23 +21,33 @@ public sealed class Position : Entity, IAccessControlled<Position>
     public decimal? TaxPercent { get; private set; }
     public Guid? ResultId { get; private set; }
 
+    // The payouts whose money is already in the initial balance, in the currency of the position; the others are the linked incomes.
+    public IReadOnlyList<Payout> EarlierPayouts { get; private set; } = [];
+
     public Account Account { get; private set; } = null!;
     public Fund Fund { get; private set; } = null!;
     public AccountTransaction? Result { get; private set; }
+    public ICollection<AccountTransaction> Payouts { get; private set; } = [];
 
     public static Expression<Func<Position, Guid>> OwnerSelector => x => x.Account.Budget.OwnerId;
 
     private Position() { }
 
-    public static Position Create(Account account, Fund fund, string name, DateTimeOffset openedOn, Money openingValue)
+    public static Position Create(Account account, Fund fund, string name, DateTimeOffset openedOn, Money openingValue, IEnumerable<Payout>? earlierPayouts = null)
     {
         var position = new Position();
         position.Set(account, fund, name, openedOn, openingValue);
+        position.SetEarlierPayouts(earlierPayouts);
         return position;
     }
 
     /// <summary>
-    /// Needs <see cref="Account"/>, <see cref="Fund"/> and <see cref="Result"/> loaded. Returns the new allocation of the booked income, which has to be saved in place of the old one.
+    /// Needs <see cref="Payouts"/> loaded.
+    /// </summary>
+    public IEnumerable<Payout> AllPayouts() => EarlierPayouts.Concat(Payouts.Select(x => new Payout(x.Date, x.Value.Amount)));
+
+    /// <summary>
+    /// Needs <see cref="Account"/>, <see cref="Fund"/>, <see cref="Result"/> and <see cref="Payouts"/> loaded. Returns the new allocation of the booked income, which has to be saved in place of the old one.
     /// </summary>
     public Allocation? Update(
         Account account,
@@ -47,7 +57,8 @@ public sealed class Position : Entity, IAccessControlled<Position>
         Money openingValue,
         decimal? lastValue,
         decimal? taxPercent,
-        DateTimeOffset? closedOn)
+        DateTimeOffset? closedOn,
+        IEnumerable<Payout>? earlierPayouts = null)
     {
         EnsureNotLocked();
         if (account.BudgetId != Account.BudgetId)
@@ -62,8 +73,17 @@ public sealed class Position : Entity, IAccessControlled<Position>
         {
             throw new DomainException("Only a closed investment has a closing date.");
         }
+        if (openingValue.Currency != OpeningValue.Currency && AllPayouts().Any())
+        {
+            throw new DomainException("The currency of an investment with payouts cannot be changed.");
+        }
+        if (Payouts.Any(x => x.Date < openedOn))
+        {
+            throw new DomainException("Opening date cannot be after the first payout.");
+        }
 
         Set(account, fund, name, openedOn, openingValue);
+        SetEarlierPayouts(earlierPayouts);
         TaxPercent = taxPercent;
 
         if (IsClosed)
@@ -142,6 +162,21 @@ public sealed class Position : Entity, IAccessControlled<Position>
         Name = name;
         OpenedOn = openedOn;
         OpeningValue = openingValue;
+    }
+
+    private void SetEarlierPayouts(IEnumerable<Payout>? payouts)
+    {
+        Payout[] ordered = [.. (payouts ?? []).OrderBy(x => x.Date)];
+        if (ordered.Any(x => x.Amount <= 0))
+        {
+            throw new DomainException("Payout amount must be greater than zero.");
+        }
+        if (ordered.Any(x => x.Date < OpenedOn))
+        {
+            throw new DomainException("Payout date cannot be before the opening date.");
+        }
+
+        EarlierPayouts = ordered;
     }
 
     private static void EnsureValidValue(decimal? value)

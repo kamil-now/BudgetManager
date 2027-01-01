@@ -82,13 +82,14 @@ public class DeleteBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     [Fact]
-    public async Task DeleteBudget_WhenItHasPositions_ShouldRemoveThem()
+    public async Task DeleteBudget_WhenItHasPositionsWithALinkedIncome_ShouldRemoveThem()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var (budget, open) = await SeedBudgetWithPositionAsync();
         var closed = await SeedPositionAsync(budget.Accounts.Single().Id, FundId(budget, "Food"));
         await ClosePositionAsync(closed, 130);
+        await SeedPayoutAsync(budget.Accounts.Single().Id, closed);
 
         // Act
         await Mediator.Send(new DeleteBudgetCommand(budget.Id));

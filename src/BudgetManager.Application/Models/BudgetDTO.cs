@@ -24,7 +24,11 @@ public record BudgetDTO
         DateTimeOffset? LastValueDate,
         bool IsClosed,
         decimal? TaxPercent,
-        decimal? AnnualNetRoi);
+        decimal? AnnualNetRoi,
+        IEnumerable<Payout> Payouts,
+        IEnumerable<Domain.Models.Payout> EarlierPayouts);
+
+    public record Payout(Guid Id, Guid AccountId, DateTimeOffset Date, decimal Amount);
 
     public record AnnualNetRoi(Guid AccountId, string Currency, decimal Percent);
 }

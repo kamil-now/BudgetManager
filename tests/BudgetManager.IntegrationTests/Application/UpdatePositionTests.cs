@@ -99,4 +99,66 @@ public class UpdatePositionTests(ITestOutputHelper testOutputHelper, Application
             id, other.Accounts.Single().Id, FundId(other, "Food"), "Bond", PositionDate, new(100, "EUR"))));
         ex.Message.ShouldBe("Investment target account must belong to the same budget as the current account.");
     }
+
+    [Fact]
+    public async Task UpdatePosition_WhenEarlierPayoutsAreSent_ShouldReplaceThem()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, id) = await SeedBudgetWithPositionAsync();
+        var command = new UpdatePositionCommand(
+            id, budget.Accounts.Single().Id, FundId(budget, "Food"), "Bond", PositionDate, new(100, "EUR"), EarlierPayouts: [new(PositionDate, 1)]);
+        await Mediator.Send(command);
+
+        // Act
+        await Mediator.Send(command with { EarlierPayouts = [new(PositionDate, 2)] });
+
+        // Assert
+        (await GetPositionAsync(id)).EarlierPayouts.ShouldBe([new(PositionDate, 2)]);
+    }
+
+    [Fact]
+    public async Task UpdatePosition_WhenItHasALinkedIncome_ShouldLeaveTheIncomeUnchanged()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, id) = await SeedBudgetWithPositionAsync();
+        var cash = budget.Accounts.Single().Id;
+        var bank = await SeedAccountAsync(budget.Id);
+        var incomeId = await SeedPayoutAsync(cash, id);
+
+        // Act
+        await Mediator.Send(new UpdatePositionCommand(id, bank, FundId(budget, "Rent"), "Shares", PositionDate, new(100, "EUR")));
+
+        // Assert
+        var income = await GetTransactionAsync(incomeId);
+        (income.AccountId, income.Title, income.PositionId).ShouldBe((cash, "Income", id));
+    }
+
+    [Theory]
+    [InlineData(true, "USD", 0, "The currency of an investment with payouts cannot be changed.")]
+    [InlineData(false, "USD", 0, "The currency of an investment with payouts cannot be changed.")]
+    [InlineData(true, "EUR", 31, "Opening date cannot be after the first payout.")]
+    [InlineData(false, "EUR", 31, "Payout date cannot be before the opening date.")]
+    public async Task UpdatePosition_WhenChangeDoesNotFitThePayouts_ShouldThrowDomainException(bool isLinked, string currency, int days, string message)
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, id) = await SeedBudgetWithPositionAsync();
+        var command = new UpdatePositionCommand(id, budget.Accounts.Single().Id, FundId(budget, "Food"), "Bond", PositionDate, new(100, "EUR"));
+        if (isLinked)
+        {
+            await SeedPayoutAsync(command.AccountId, id);
+        }
+        else
+        {
+            command = command with { EarlierPayouts = [new(PositionDate.AddDays(30), 5)] };
+            await Mediator.Send(command);
+        }
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(
+            command with { OpenedOn = PositionDate.AddDays(days), OpeningValue = new(100, currency) }));
+        ex.Message.ShouldBe(message);
+    }
 }

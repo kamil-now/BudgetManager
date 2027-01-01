@@ -1,3 +1,4 @@
+using BudgetManager.Application.Commands;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
 using BudgetManager.Domain.Models;
@@ -68,5 +69,49 @@ public class CreatePositionTests(ITestOutputHelper testOutputHelper, Application
 
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => SeedPositionAsync(budget.Accounts.Single().Id, FundId(other, "Food")));
+    }
+
+    [Fact]
+    public async Task CreatePosition_WhenEarlierPayoutsAreGiven_ShouldStoreThemByDate()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync("Food");
+
+        // Act
+        var id = await Mediator.Send(new CreatePositionCommand(
+            budget.Accounts.Single().Id, FundId(budget, "Food"), "Bond", PositionDate, new(100, "EUR"),
+            [new(PositionDate.AddDays(2), 2), new(PositionDate, 1)]));
+
+        // Assert
+        (await GetPositionAsync(id)).EarlierPayouts.ShouldBe([new(PositionDate, 1), new(PositionDate.AddDays(2), 2)]);
+    }
+
+    [Fact]
+    public async Task CreatePosition_WhenEarlierPayoutHasThreeDecimals_ShouldThrowValidationException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync("Food");
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new CreatePositionCommand(
+            budget.Accounts.Single().Id, FundId(budget, "Food"), "Bond", PositionDate, new(100, "EUR"), [new(PositionDate, 1.001m)])));
+        ex.Message.ShouldBe("Payout amount value '1.001' cannot have more than 2 decimal places.");
+    }
+
+    [Theory]
+    [InlineData(0, 0, "Payout amount must be greater than zero.")]
+    [InlineData(1, -1, "Payout date cannot be before the opening date.")]
+    public async Task CreatePosition_WhenEarlierPayoutBreaksARule_ShouldThrowDomainException(decimal amount, int days, string message)
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync("Food");
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new CreatePositionCommand(
+            budget.Accounts.Single().Id, FundId(budget, "Food"), "Bond", PositionDate, new(100, "EUR"), [new(PositionDate.AddDays(days), amount)])));
+        ex.Message.ShouldBe(message);
     }
 }

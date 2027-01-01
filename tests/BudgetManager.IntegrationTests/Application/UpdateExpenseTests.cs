@@ -1,7 +1,6 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
-using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
@@ -221,6 +220,22 @@ public class UpdateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
     }
 
     [Fact]
+    public async Task UpdateExpense_WhenTransactionIsALinkedIncome_ShouldRemoveTheLink()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, positionId) = await SeedBudgetWithPositionAsync();
+        var cash = budget.Accounts.Single().Id;
+        var id = await SeedPayoutAsync(cash, positionId);
+
+        // Act
+        await Mediator.Send(new UpdateExpenseCommand(id, cash, FundId(budget, "Food"), new(-5, "EUR"), PositionDate, "Fee"));
+
+        // Assert
+        (await GetTransactionAsync(id)).PositionId.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task UpdateExpense_WhenTransactionIsBookedByAPosition_ShouldThrowDomainException()
     {
         // Arrange
@@ -235,7 +250,4 @@ public class UpdateExpenseTests(ITestOutputHelper testOutputHelper, ApplicationF
             Mediator.Send(new UpdateExpenseCommand(bookedId, cash, FundId(budget, "Food"), new(-1, "EUR"), Date, null)));
         ex.Message.ShouldBe("Transaction is the result of a closed investment and can only be changed through the investment.");
     }
-
-    private Task<AccountTransaction> GetTransactionAsync(Guid id)
-        => DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.Id == id);
 }

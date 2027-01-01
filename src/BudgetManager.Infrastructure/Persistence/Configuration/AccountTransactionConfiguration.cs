@@ -40,6 +40,11 @@ public class AccountTransactionConfiguration : IEntityTypeConfiguration<AccountT
             .HasForeignKey(x => x.FundId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        builder.HasOne(x => x.Position)
+            .WithMany(x => x.Payouts)
+            .HasForeignKey(x => x.PositionId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         // also serves the foreign key, which then gets no index of its own
         builder.HasIndex(x => new { x.AccountId, x.Date });
     }

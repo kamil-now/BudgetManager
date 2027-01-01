@@ -8,7 +8,7 @@ namespace BudgetManager.IntegrationTests.Api.Positions;
 public class CreatePositionTests(ITestOutputHelper testOutputHelper, ApiFixture fixture) : PositionTest(testOutputHelper, fixture)
 {
     [Fact]
-    public async Task CreatePosition_WhenValid_ShouldReturnCreated()
+    public async Task CreatePosition_WhenValid_ShouldReturnCreated_And_BindTheValues()
     {
         // Arrange
         await RegisterAndLogin();
@@ -20,6 +20,8 @@ public class CreatePositionTests(ITestOutputHelper testOutputHelper, ApiFixture 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         var id = await response.Content.ReadFromJsonAsync<Guid>();
-        (await GetBudgetAsync(budget.Id)).Positions.ShouldHaveSingleItem().Id.ShouldBe(id);
+        var position = (await GetBudgetAsync(budget.Id)).Positions.ShouldHaveSingleItem();
+        position.Id.ShouldBe(id);
+        position.EarlierPayouts.ShouldBe([new(5)]);
     }
 }

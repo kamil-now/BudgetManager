@@ -87,6 +87,9 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Property<bool>("IsInitial")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("PositionId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Title")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -103,6 +106,8 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FundId");
+
+                    b.HasIndex("PositionId");
 
                     b.HasIndex("AccountId", "Date");
 
@@ -479,6 +484,10 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("EarlierPayouts")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
                     b.Property<Guid>("FundId")
                         .HasColumnType("uuid");
 
@@ -630,6 +639,11 @@ namespace BudgetManager.Infrastructure.Migrations
                         .HasForeignKey("FundId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("BudgetManager.Domain.Entities.Position", "Position")
+                        .WithMany("Payouts")
+                        .HasForeignKey("PositionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.OwnsOne("BudgetManager.Domain.Models.Money", "Value", b1 =>
                         {
                             b1.Property<Guid>("AccountTransactionId")
@@ -657,6 +671,8 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Navigation("Account");
 
                     b.Navigation("Fund");
+
+                    b.Navigation("Position");
 
                     b.Navigation("Value")
                         .IsRequired();
@@ -820,7 +836,7 @@ namespace BudgetManager.Infrastructure.Migrations
                         .IsRequired();
 
                     b.HasOne("BudgetManager.Domain.Entities.AccountTransaction", "Result")
-                        .WithOne("Position")
+                        .WithOne("ClosedPosition")
                         .HasForeignKey("BudgetManager.Domain.Entities.Position", "ResultId")
                         .OnDelete(DeleteBehavior.SetNull);
 
@@ -932,11 +948,11 @@ namespace BudgetManager.Infrastructure.Migrations
 
             modelBuilder.Entity("BudgetManager.Domain.Entities.AccountTransaction", b =>
                 {
+                    b.Navigation("ClosedPosition");
+
                     b.Navigation("InTransfer");
 
                     b.Navigation("OutTransfer");
-
-                    b.Navigation("Position");
                 });
 
             modelBuilder.Entity("BudgetManager.Domain.Entities.Allocation", b =>
@@ -971,6 +987,11 @@ namespace BudgetManager.Infrastructure.Migrations
                     b.Navigation("Positions");
 
                     b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("BudgetManager.Domain.Entities.Position", b =>
+                {
+                    b.Navigation("Payouts");
                 });
 
             modelBuilder.Entity("BudgetManager.Domain.Entities.User", b =>

@@ -1,6 +1,9 @@
+using System.Text.Json;
 using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
+using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BudgetManager.Infrastructure.Persistence.Configuration;
@@ -37,6 +40,18 @@ public class PositionConfiguration : IEntityTypeConfiguration<Position>
         builder.Property(x => x.TaxPercent)
             .HasPrecision(PercentPrecision, Constants.PercentDecimalPlaces);
 
+        builder.Property(x => x.EarlierPayouts)
+            .HasColumnType("jsonb")
+            .HasConversion(
+                payouts => SerializePayouts(payouts),
+                value => DeserializePayouts(value))
+            .IsRequired()
+            .Metadata.SetValueComparer(
+                new ValueComparer<IReadOnlyList<Payout>>(
+                (p1, p2) => SerializePayouts(p1!) == SerializePayouts(p2!),
+                p => SerializePayouts(p).GetHashCode(),
+                p => DeserializePayouts(SerializePayouts(p))));
+
         builder.HasOne(x => x.Account)
             .WithMany(x => x.Positions)
             .HasForeignKey(x => x.AccountId)
@@ -49,8 +64,14 @@ public class PositionConfiguration : IEntityTypeConfiguration<Position>
 
         // SetNull: a cascade that deletes the transaction must not be blocked by its position
         builder.HasOne(x => x.Result)
-            .WithOne(x => x.Position)
+            .WithOne(x => x.ClosedPosition)
             .HasForeignKey<Position>(x => x.ResultId)
             .OnDelete(DeleteBehavior.SetNull);
     }
+
+    private static string SerializePayouts(IReadOnlyList<Payout> payouts)
+        => JsonSerializer.Serialize(payouts);
+
+    private static IReadOnlyList<Payout> DeserializePayouts(string value)
+        => JsonSerializer.Deserialize<Payout[]>(value)!;
 }

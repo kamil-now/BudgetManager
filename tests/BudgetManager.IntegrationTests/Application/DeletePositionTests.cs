@@ -43,4 +43,19 @@ public class DeletePositionTests(ITestOutputHelper testOutputHelper, Application
         var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new DeletePositionCommand(id)));
         ex.Message.ShouldBe("This operation is not allowed on an archived account.");
     }
+
+    [Fact]
+    public async Task DeletePosition_WhenAnIncomeIsLinked_ShouldKeepItWithoutTheLink()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, id) = await SeedBudgetWithPositionAsync();
+        var incomeId = await SeedPayoutAsync(budget.Accounts.Single().Id, id);
+
+        // Act
+        await Mediator.Send(new DeletePositionCommand(id));
+
+        // Assert
+        (await GetTransactionAsync(incomeId)).PositionId.ShouldBeNull();
+    }
 }

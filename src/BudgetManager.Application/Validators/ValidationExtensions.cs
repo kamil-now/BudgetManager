@@ -96,6 +96,18 @@ public static class ValidationExtensions
         return array;
     }
 
+    public static void EnsureValidPayouts(this IEnumerable<Payout> payouts)
+    {
+        foreach (var payout in payouts)
+        {
+            if (payout == null)
+            {
+                throw new ValidationException("Payout cannot be empty.");
+            }
+            payout.Amount.EnsureValidAmount("Payout amount");
+        }
+    }
+
     public static void EnsureValidRange(this DateTimeOffset? from, DateTimeOffset? to)
     {
         if (from > to)

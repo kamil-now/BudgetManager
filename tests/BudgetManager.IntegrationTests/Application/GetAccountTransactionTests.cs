@@ -73,4 +73,20 @@ public class GetAccountTransactionTests(ITestOutputHelper testOutputHelper, Appl
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new GetAccountTransactionQuery(accountId, id)));
     }
+
+    [Fact]
+    public async Task GetAccountTransaction_WhenIncomeIsLinkedToAPosition_ShouldReturnThePosition()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, positionId) = await SeedBudgetWithPositionAsync();
+        var cash = budget.Accounts.Single().Id;
+        var id = await SeedPayoutAsync(cash, positionId);
+
+        // Act
+        var result = await Mediator.Send(new GetAccountTransactionQuery(cash, id));
+
+        // Assert
+        result.PositionId.ShouldBe(positionId);
+    }
 }
