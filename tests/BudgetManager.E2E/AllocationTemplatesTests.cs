@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace BudgetManager.E2E;
 
 public class AllocationTemplatesTests(BudgetFixture fixture) : IClassFixture<BudgetFixture>
@@ -132,12 +134,30 @@ public class AllocationTemplatesTests(BudgetFixture fixture) : IClassFixture<Bud
     }
 
     [Fact]
+    public async Task New_WhenOpened_ShouldHaveStepForEachFund()
+    {
+        // Arrange
+        await OpenListAsync();
+
+        // Act
+        await NewAsync();
+
+        // Assert
+        await Expect(Dialog.GetByLabel(new Regex(@"^Fund \d+$")).Locator("option:checked"))
+            .ToHaveTextAsync(["Rent", "Utilities", "Food", "Entertainment", "Savings"]);
+        await CancelAsync();
+        await CloseListAsync();
+    }
+
+    [Fact]
     public async Task Save_WhenNewTemplateIsNamed_ShouldAddSecondTemplate()
     {
         // Arrange
         await OpenListAsync();
-        await Dialog.GetByRole(AriaRole.Button, new() { Name = "New template", Exact = true }).ClickAsync();
+        await NewAsync();
         await Dialog.GetByLabel("Name", new() { Exact = true }).FillAsync("Dollar plan");
+        await Dialog.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
+        await Expect(FundOf(2)).ToHaveCountAsync(0);
         await Dialog.AddStepAsync(1);
         await FundOf(1).SelectOptionAsync(new SelectOptionValue { Label = "Food" });
         await Amount(1).FillAsync("100");
@@ -203,6 +223,8 @@ public class AllocationTemplatesTests(BudgetFixture fixture) : IClassFixture<Bud
     private Task SaveAsync() => Dialog.GetByRole(AriaRole.Button, new() { Name = "Save template", Exact = true }).ClickAsync();
 
     private Task CancelAsync() => Dialog.GetByRole(AriaRole.Button, new() { Name = "Cancel", Exact = true }).ClickAsync();
+
+    private Task NewAsync() => Dialog.GetByRole(AriaRole.Button, new() { Name = "New template", Exact = true }).ClickAsync();
 
     private async Task EditAsync(string name)
     {

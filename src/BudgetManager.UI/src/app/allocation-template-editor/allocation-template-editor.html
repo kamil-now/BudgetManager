@@ -44,5 +44,11 @@
     [funds]="stepChoices()"
     [(steps)]="steps"
     [sample]="sample()"
-  />
+  >
+    @if (!template()) {
+      <button type="button" class="btn btn-sm btn-ghost" (click)="clearSteps()">
+        {{ 'common.clear' | t }}
+      </button>
+    }
+  </app-allocation-steps>
 </app-modal>

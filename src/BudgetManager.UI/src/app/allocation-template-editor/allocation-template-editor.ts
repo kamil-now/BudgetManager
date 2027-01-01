@@ -10,6 +10,7 @@ import {
   AllocationSteps,
   StepDraft,
   firstFundId,
+  newStep,
   stepFunds,
   stepProblemText,
   stepsFrom,
@@ -18,7 +19,7 @@ import {
 import { httpErrorMessage } from '../shared/http-error';
 import { BudgetService } from '../shared/budget';
 import { Modal } from '../shared/modal';
-import { AllocationTemplateDTO, FundDTO } from '../shared/models';
+import { AllocationTemplateDTO, FundDTO, pickable } from '../shared/models';
 import { TemplateExamples } from '../shared/template-examples';
 
 const maxNameLength = 100;
@@ -64,10 +65,18 @@ export class AllocationTemplateEditor implements OnInit {
       ? translate('templates.editNamed', { name: template.name })
       : translate('templates.newTitle');
     this.example.set(template ? this.examples.get(template.id) : null);
-    this.steps.set(
-      template
-        ? stepsFrom(template.steps)
-        : withRemainder([], firstFundId(this.funds())),
+    this.steps.set(template ? stepsFrom(template.steps) : this.stepsOfAllFunds());
+  }
+
+  protected clearSteps(): void {
+    this.steps.set(withRemainder([], firstFundId(this.funds())));
+  }
+
+  private stepsOfAllFunds(): StepDraft[] {
+    const funds = pickable(this.funds());
+    return withRemainder(
+      funds.slice(0, -1).map((fund) => newStep(fund.id)),
+      funds.at(-1)?.id,
     );
   }
 
