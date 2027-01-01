@@ -61,48 +61,10 @@ export interface AccountTransactionDTO {
   fundId?: string | null;
 }
 
-export interface StatisticsFilters {
-  includeInitialBalance?: boolean;
-  from?: string;
-  to?: string;
-}
-
-export interface Summary {
-  total: number;
-  average: number;
-  min: number;
-  max: number;
-}
-
-export type SummaryByCurrency = Record<string, Summary>;
-
-export interface NamedStatisticsDTO {
-  name: string;
-  income: SummaryByCurrency;
-  expense: SummaryByCurrency;
-}
-
-export interface FundFlowDTO {
-  allocated: number;
-  spent: number;
-  netChange: number;
-  ending: number;
-}
-
-export type FundFlowByCurrency = Record<string, FundFlowDTO>;
-
-export interface FundStatisticsDTO {
-  id: string;
-  name: string;
-  flows: FundFlowByCurrency;
-}
-
 export interface BudgetStatisticsDTO {
-  totalIncome: SummaryByCurrency;
-  totalExpense: SummaryByCurrency;
-  accounts: NamedStatisticsDTO[];
-  fundTotals: FundFlowByCurrency;
-  funds: FundStatisticsDTO[];
+  net: Balance;
+  allocated: Balance;
+  spent: Balance;
 }
 
 export interface AllocationTemplateDTO {

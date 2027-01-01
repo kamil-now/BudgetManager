@@ -145,6 +145,24 @@ public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture
     }
 
     [Fact]
+    public async Task ScopeChip_WhenCleared_ShouldShowAllTransactions()
+    {
+        // Arrange
+        await Page.GotoAsync("/dashboard");
+        var cash = Accounts.Locator("button.tile").Filter(new() { HasText = "Cash" });
+        await cash.ClickAsync();
+        await Expect(Transactions.GetByText("Salary E2E")).ToBeHiddenAsync();
+
+        // Act
+        await Transactions.GetByRole(AriaRole.Button, new() { Name = "Clear scope Account: Cash" }).ClickAsync();
+
+        // Assert
+        await Expect(cash).ToHaveAttributeAsync("aria-pressed", "false");
+        await Expect(Transactions.GetByText("Account: Cash")).ToBeHiddenAsync();
+        await Expect(Transactions.GetByText("Salary E2E")).ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task Period_WhenPicked_ShouldFillDates_And_ShowOnlyTransactionsInThem()
     {
         // Arrange
@@ -315,26 +333,32 @@ public class DashboardTests(BudgetFixture fixture) : IClassFixture<BudgetFixture
     }
 
     [Fact]
-    public async Task Navigation_WhenLinksAreClicked_ShouldOpenMainSections_And_RedirectRetiredRoutes()
+    public async Task Navigation_WhenLinksAreClicked_ShouldOpenMainSections()
     {
         // Arrange
         await Page.GotoAsync("/dashboard");
         var nav = Page.GetByRole(AriaRole.Navigation, new() { Name = "Main" });
-        await Expect(nav.GetByRole(AriaRole.Link)).ToHaveCountAsync(3);
+        await Expect(nav.GetByRole(AriaRole.Link)).ToHaveCountAsync(2);
 
         // Act
-        await nav.GetByRole(AriaRole.Link, new() { Name = "Statistics", Exact = true }).ClickAsync();
+        await nav.GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true }).ClickAsync();
 
         // Assert
-        await Expect(Page).ToHaveURLAsync(new Regex("/statistics"));
-        await nav.GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true }).ClickAsync();
         await Expect(Page).ToHaveURLAsync(new Regex("/settings"));
         await nav.GetByRole(AriaRole.Link, new() { Name = "Dashboard", Exact = true }).ClickAsync();
         await Expect(Page).ToHaveURLAsync(new Regex("/dashboard"));
+    }
 
-        await Page.GotoAsync("/transactions");
-        await Expect(Page).ToHaveURLAsync(new Regex("/dashboard"));
-        await Page.GotoAsync("/budgets");
+    [Theory]
+    [InlineData("/transactions")]
+    [InlineData("/budgets")]
+    [InlineData("/statistics")]
+    public async Task RetiredRoute_WhenOpened_ShouldRedirectToDashboard(string route)
+    {
+        // Act
+        await Page.GotoAsync(route);
+
+        // Assert
         await Expect(Page).ToHaveURLAsync(new Regex("/dashboard"));
     }
 

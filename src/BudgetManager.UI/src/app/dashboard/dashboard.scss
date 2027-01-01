@@ -164,9 +164,8 @@
   }
 }
 
-// After the rules above so it wins over their `display: flex`.
-.tab-hidden {
-  display: none;
+.below-picked {
+  order: 1;
 }
 
 @container (max-width: 700px) {
@@ -176,7 +175,7 @@
 @media (max-width: 859.98px) {
   @include stacked;
 
-  // A column whose panels are all on other tabs must not add its gap.
+  // The panels of all columns form one list, so the picked one can move to the top.
   .column {
     display: contents;
   }

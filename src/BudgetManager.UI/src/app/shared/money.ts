@@ -104,10 +104,6 @@ export function formatNumber(value: number, maxDigits = 2, minDigits = 0, groupi
   }).format(value);
 }
 
-export function formatAxisAmount(amount: number): string {
-  return _amountsHidden() ? HIDDEN_AMOUNT : formatNumber(amount);
-}
-
 export interface MoneyLine {
   currency: string;
   amount: number;

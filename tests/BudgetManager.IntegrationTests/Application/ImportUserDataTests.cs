@@ -640,11 +640,11 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         await Mediator.Send(new UpdateDashboardCommand(budgetId, UserPreferencesTestData.ThreeColumns));
     }
 
-    private async Task<(BudgetDTO Budget, BudgetFeedDTO Feed, BudgetStatisticsDTO? Statistics, IEnumerable<AllocationTemplateDTO> Templates, CurrentUserPreferencesDTO Preferences)> QueryAllAsync(Guid budgetId)
+    private async Task<(BudgetDTO Budget, BudgetFeedDTO Feed, BudgetStatisticsDTO Statistics, IEnumerable<AllocationTemplateDTO> Templates, CurrentUserPreferencesDTO Preferences)> QueryAllAsync(Guid budgetId)
         => (
             await Mediator.Send(new GetBudgetQuery(budgetId)),
             await Mediator.Send(new GetBudgetFeedQuery(budgetId, new BudgetFeedFiltersDTO { Limit = 200 })),
-            await Mediator.Send(new GetBudgetStatisticsQuery(budgetId, new BudgetStatisticsFiltersDTO { IncludeInitialBalance = true })),
+            await Mediator.Send(new GetBudgetStatisticsQuery(budgetId, new FeedItemFiltersDTO())),
             await Mediator.Send(new GetAllocationTemplatesQuery(budgetId)),
             await Mediator.Send(new GetUserPreferencesQuery()));
 

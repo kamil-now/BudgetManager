@@ -11,7 +11,6 @@ import {
   BudgetDTO,
   BudgetListItem,
   BudgetStatisticsDTO,
-  StatisticsFilters,
   UpdateAllocationTemplateBody,
 } from './models';
 
@@ -113,13 +112,12 @@ export class BudgetService {
     offset: number,
     limit: number,
   ): Observable<BudgetFeedPageDTO> {
-    const { types, ...rest } = filters;
-    let params = toParams({ ...rest, offset, limit });
-    for (const type of types ?? []) params = params.append('types', type);
-    return this.http.get<BudgetFeedPageDTO>(`/api/budgets/${id}/feed`, { params });
+    return this.http.get<BudgetFeedPageDTO>(`/api/budgets/${id}/feed`, {
+      params: toParams({ ...filters, offset, limit }),
+    });
   }
 
-  getStatistics(id: string, filters?: StatisticsFilters): Observable<BudgetStatisticsDTO> {
+  getStatistics(id: string, filters: FeedFilters): Observable<BudgetStatisticsDTO> {
     return this.http.get<BudgetStatisticsDTO>(`/api/budgets/${id}/statistics`, {
       params: toParams(filters),
     });
@@ -174,12 +172,13 @@ export class BudgetService {
   }
 }
 
-function toParams(filters?: object): HttpParams {
+function toParams({ types, ...rest }: FeedFilters & { offset?: number; limit?: number }): HttpParams {
   let params = new HttpParams();
-  for (const [key, value] of Object.entries(filters ?? {})) {
+  for (const [key, value] of Object.entries(rest)) {
     if (value !== undefined && value !== null && value !== '') {
       params = params.set(key, String(value));
     }
   }
+  for (const type of types ?? []) params = params.append('types', type);
   return params;
 }

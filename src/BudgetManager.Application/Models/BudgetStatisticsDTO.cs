@@ -1,35 +1,10 @@
+using BudgetManager.Domain.Models;
+
 namespace BudgetManager.Application.Models;
 
 public record BudgetStatisticsDTO
 {
-    public required Dictionary<string, Statistics> TotalIncome { get; init; }
-    public required Dictionary<string, Statistics> TotalExpense { get; init; }
-
-    public required IEnumerable<ItemStatistics> Accounts { get; init; }
-
-    public required Dictionary<string, FundFlow> FundTotals { get; init; }
-    public required IEnumerable<FundStatistics> Funds { get; init; }
-
-    public record ItemStatistics(
-        string Name,
-        Dictionary<string, Statistics> Income,
-        Dictionary<string, Statistics> Expense
-    );
-
-    public record Statistics(
-        decimal Total,
-        decimal Average,
-        decimal Min,
-        decimal Max);
-
-    public record FundStatistics(
-        Guid Id,
-        string Name,
-        Dictionary<string, FundFlow> Flows);
-
-    public record FundFlow(
-        decimal Allocated,
-        decimal Spent,
-        decimal NetChange,
-        decimal Ending);
+    public required Balance Net { get; init; }
+    public required Balance Allocated { get; init; }
+    public required Balance Spent { get; init; }
 }

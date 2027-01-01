@@ -146,7 +146,7 @@ public class BudgetsController(IMediator mediator) : BaseController
     }
 
     [HttpGet("{id}/statistics")]
-    public async Task<ActionResult> GetBudgetStatistics([FromRoute] Guid id, [FromQuery] BudgetStatisticsFiltersDTO filters)
+    public async Task<ActionResult> GetBudgetStatistics([FromRoute] Guid id, [FromQuery] FeedItemFiltersDTO filters)
     {
         var statistics = await mediator.Send(new GetBudgetStatisticsQuery(id, filters));
         return Ok(statistics);

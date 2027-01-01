@@ -13,6 +13,7 @@ public static class ValidationExtensions
     private const int MinPasswordLength = 8;
     private const int MaxPasswordBytes = 72; // bcrypt ignores everything past 72 bytes
     private const int PercentDecimalPlaces = 2;
+    private const int MaxSearchLength = 100;
 
     public static IEnumerable<T> EnsureNotLongerThan<T>(this IEnumerable<T> val, int max, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {
@@ -102,6 +103,19 @@ public static class ValidationExtensions
         if (from > to)
         {
             throw new ValidationException("From cannot be later than To.");
+        }
+    }
+
+    public static void EnsureValid(this FeedItemFiltersDTO filters)
+    {
+        filters.From.EnsureValidRange(filters.To);
+        filters.Search?.EnsureNotLongerThan(MaxSearchLength, nameof(filters.Search));
+        foreach (var type in filters.Types ?? [])
+        {
+            if (!Enum.IsDefined(type))
+            {
+                throw new ValidationException($"Type '{type}' is not valid.");
+            }
         }
     }
 

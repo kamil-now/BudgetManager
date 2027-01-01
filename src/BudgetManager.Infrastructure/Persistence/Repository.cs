@@ -738,109 +738,7 @@ public sealed class Repository(
     public async Task<BudgetFeedDTO> GetBudgetFeedAsync(GetBudgetFeedQuery query, CancellationToken cancellationToken)
     {
         var filters = query.Filters;
-        var sql = """
-        SELECT t."Id",
-               CASE WHEN t."Amount" > 0 THEN 0 ELSE 1 END AS "Type",
-               t."Date",
-               t."CreatedAt",
-               t."Title",
-               t."AccountId",
-               a."Name" AS "AccountName",
-               NULL::uuid AS "TargetAccountId",
-               NULL::text AS "TargetAccountName",
-               t."FundId" AS "FundId",
-               cf."Name" AS "FundName",
-               t."Amount",
-               t."Currency",
-               NULL::numeric AS "ReceivedAmount",
-               NULL::text AS "ReceivedCurrency",
-               t."IsInitial"
-        FROM "AccountTransactions" t
-        JOIN "Accounts" a ON a."Id" = t."AccountId"
-        LEFT JOIN "Funds" cf ON cf."Id" = t."FundId"
-        WHERE a."BudgetId" = @feed_budget_id AND t."Amount" <> 0
-          AND NOT EXISTS (SELECT 1 FROM "AccountTransfers" x WHERE x."ExpenseId" = t."Id" OR x."IncomeId" = t."Id")
-        UNION ALL
-        SELECT tr."Id",
-               CASE WHEN e."Currency" = i."Currency" THEN 2 ELSE 3 END,
-               i."Date",
-               tr."CreatedAt",
-               i."Title",
-               e."AccountId",
-               ea."Name",
-               i."AccountId",
-               ia."Name",
-               NULL, NULL,
-               -e."Amount",
-               e."Currency",
-               CASE WHEN e."Currency" <> i."Currency" THEN i."Amount" END,
-               CASE WHEN e."Currency" <> i."Currency" THEN i."Currency" END,
-               FALSE
-        FROM "AccountTransfers" tr
-        JOIN "AccountTransactions" e ON e."Id" = tr."ExpenseId"
-        JOIN "Accounts" ea ON ea."Id" = e."AccountId"
-        JOIN "AccountTransactions" i ON i."Id" = tr."IncomeId"
-        JOIN "Accounts" ia ON ia."Id" = i."AccountId"
-        WHERE ea."BudgetId" = @feed_budget_id
-        UNION ALL
-        SELECT al."Id",
-               4,
-               al."Date",
-               al."CreatedAt",
-               al."Title",
-               NULL, NULL, NULL, NULL,
-               NULL::uuid,
-               s."FundNames",
-               s."Amount",
-               al."Currency",
-               NULL, NULL,
-               al."IsInitial"
-        FROM "Allocations" al
-        JOIN LATERAL (
-            SELECT SUM(f."Amount") AS "Amount",
-                   string_agg(DISTINCT fu."Name", ', ') AS "FundNames"
-            FROM "FundTransactions" f
-            JOIN "Funds" fu ON fu."Id" = f."FundId"
-            WHERE f."AllocationId" = al."Id") s ON TRUE
-        WHERE al."BudgetId" = @feed_budget_id AND al."IncomeId" IS NULL AND s."Amount" IS NOT NULL
-        """;
-        var rows = dbContext.Database.SqlQueryRaw<FeedRow>(sql, new NpgsqlParameter("feed_budget_id", query.BudgetId));
-
-        if (filters.From is { } from)
-        {
-            rows = rows.Where(x => x.Date >= from);
-        }
-        if (filters.To is { } to)
-        {
-            rows = rows.Where(x => x.Date <= to);
-        }
-        if (filters.Types is { Length: > 0 } types)
-        {
-            var codes = types.Select(x => (int)x).Distinct().ToArray();
-            rows = rows.Where(x => codes.Contains(x.Type));
-        }
-        if (filters.AccountId is { } accountId)
-        {
-            rows = rows.Where(x => x.AccountId == accountId || x.TargetAccountId == accountId);
-        }
-        if (filters.FundId is { } fundId)
-        {
-            var linked = dbContext.FundTransactions.Where(f => f.FundId == fundId);
-
-            rows = rows.Where(x => x.FundId == fundId || linked.Any(f => (f.Allocation.IncomeId ?? f.AllocationId) == x.Id));
-        }
-
-        if (!string.IsNullOrWhiteSpace(filters.Search))
-        {
-            var search = filters.Search.Trim().ToLower();
-#pragma warning disable CA1862 // EF cannot translate StringComparison to SQL
-            rows = rows.Where(x =>
-                x.Title!.ToLower().Contains(search)
-                || x.AccountName!.ToLower().Contains(search)
-                || x.TargetAccountName!.ToLower().Contains(search)
-                || x.FundName!.ToLower().Contains(search));
-#pragma warning restore CA1862
-        }
+        var rows = FilteredFeedRows(query.BudgetId, filters);
 
         var total = await rows.CountAsync(cancellationToken);
 
@@ -988,109 +886,32 @@ public sealed class Repository(
 
     public async Task<BudgetStatisticsDTO> GetBudgetStatisticsAsync(GetBudgetStatisticsQuery query, CancellationToken cancellationToken)
     {
-        var budgetId = query.BudgetId;
         var filters = query.Filters;
+        var rows = FilteredFeedRows(query.BudgetId, filters);
 
-        var structure = await dbContext.Budgets
+        var movements = FundMovement.Create(dbContext)
             .AsNoTracking()
-            .Where(x => x.Id == budgetId)
-            .Select(x => new
-            {
-                Accounts = x.Accounts
-                    .OrderBy(a => a.Sequence)
-                    .ThenBy(a => a.Name)
-                    .Select(a => new { a.Id, a.Name, a.IsArchived })
-                    .ToList(),
-                Funds = x.Funds
-                    .OrderBy(f => f.Sequence)
-                    .ThenBy(f => f.Name)
-                    .Select(f => new { f.Id, f.Name, f.IsArchived })
-                    .ToList()
-            })
-            .SingleOrDefaultAsync(cancellationToken) ?? throw new NotFoundException($"Budget {budgetId} not found.");
+            .Where(x => x.BudgetId == query.BudgetId && rows.Any(r => r.Id == x.FeedRowId));
+        if (filters.FundId is { } fundId)
+        {
+            movements = movements.Where(x => x.FundId == fundId);
+        }
 
-
-        var transactions = dbContext.AccountTransactions.AsNoTracking()
-            .Where(x => x.Account.BudgetId == budgetId)
-            .Where(x => x.OutTransfer == null && x.InTransfer == null)
-            .Where(x => x.Value.Amount != 0)
-            .Where(x => (filters.From == null || x.Date >= filters.From) && (filters.To == null || x.Date <= filters.To))
-            .Where(x => filters.IncludeInitialBalance || !x.IsInitial);
-
-        var totals = await transactions
-            .GroupBy(x => new { IsIncome = x.Value.Amount > 0, x.Value.Currency })
-            .Select(g => new Aggregate(
-                g.Key.IsIncome,
-                g.Key.Currency,
-                g.Sum(x => x.Value.Amount),
-                g.Average(x => x.Value.Amount),
-                g.Min(x => x.Value.Amount),
-                g.Max(x => x.Value.Amount)))
+        var fundSums = await movements
+            .GroupBy(x => new { x.IsSpending, x.Currency })
+            .Select(g => new { g.Key.IsSpending, g.Key.Currency, Amount = g.Sum(x => x.Amount) })
             .ToArrayAsync(cancellationToken);
 
-        var accountTotals = await transactions
-            .GroupBy(x => new { x.AccountId, IsIncome = x.Value.Amount > 0, x.Value.Currency })
-            .Select(g => new AccountAggregate(
-                g.Key.AccountId,
-                new Aggregate(
-                    g.Key.IsIncome,
-                    g.Key.Currency,
-                    g.Sum(x => x.Value.Amount),
-                    g.Average(x => x.Value.Amount),
-                    g.Min(x => x.Value.Amount),
-                    g.Max(x => x.Value.Amount))))
-            .ToArrayAsync(cancellationToken);
-
-        var from = filters.From;
-        var to = filters.To;
-        var includeInitial = filters.IncludeInitialBalance;
-
-        var fundTotals = await FundMovement.Create(dbContext)
-            .AsNoTracking()
-            .Where(x => x.BudgetId == budgetId && x.Amount != 0)
-            .Where(x => to == null || x.Date <= to)
-            .GroupBy(x => new { x.FundId, x.Currency })
-            .Select(g => new FundAggregate(
-                g.Key.FundId,
-                g.Key.Currency,
-                g.Sum(x => !x.IsSpending && (from == null || x.Date >= from) && (includeInitial || !x.IsInitial) ? x.Amount : 0),
-                g.Sum(x => x.IsSpending && (from == null || x.Date >= from) ? x.Amount : 0),
-                g.Sum(x => x.Amount)))
-            .ToArrayAsync(cancellationToken);
-
-        var accountTotalsById = accountTotals.ToLookup(x => x.AccountId, x => x.Value);
-        var fundTotalsById = fundTotals.ToLookup(x => x.FundId);
-
-        static Dictionary<string, BudgetStatisticsDTO.FundFlow> CreateFlows(IEnumerable<FundAggregate> aggregates)
-            => aggregates
-                .GroupBy(x => x.Currency)
-                .Select(g => (Currency: g.Key, Allocated: g.Sum(x => x.Allocated), Spent: g.Sum(x => x.Spent), Ending: g.Sum(x => x.Ending)))
-                .Where(x => x is not { Allocated: 0, Spent: 0, Ending: 0 })
-                .ToDictionary(
-                    x => x.Currency,
-                    x => new BudgetStatisticsDTO.FundFlow(x.Allocated, x.Spent, x.Allocated + x.Spent, x.Ending));
-
-        static Dictionary<string, BudgetStatisticsDTO.Statistics> CreateStatistics(IEnumerable<Aggregate> aggregates, bool isIncome)
-            => aggregates
-                .Where(x => x.IsIncome == isIncome)
-                .ToDictionary(
-                    x => x.Currency,
-                    x => new BudgetStatisticsDTO.Statistics(x.Total, x.Average, x.Min, x.Max));
+        var allocated = new Balance(fundSums.Where(x => !x.IsSpending).Select(x => new Money(x.Amount, x.Currency)));
+        var spent = new Balance(fundSums.Where(x => x.IsSpending).Select(x => new Money(x.Amount, x.Currency)));
 
         return new BudgetStatisticsDTO
         {
-            TotalIncome = CreateStatistics(totals, isIncome: true),
-            TotalExpense = CreateStatistics(totals, isIncome: false),
-            Accounts = [.. structure.Accounts
-                .Where(a => !a.IsArchived || accountTotalsById.Contains(a.Id))
-                .Select(account => new BudgetStatisticsDTO.ItemStatistics(
-                    Name: account.Name,
-                    Income: CreateStatistics(accountTotalsById[account.Id], isIncome: true),
-                    Expense: CreateStatistics(accountTotalsById[account.Id], isIncome: false)))],
-            FundTotals = CreateFlows(fundTotals),
-            Funds = [.. structure.Funds
-                .Where(f => !f.IsArchived || fundTotalsById.Contains(f.Id))
-                .Select(fund => new BudgetStatisticsDTO.FundStatistics(fund.Id, fund.Name, CreateFlows(fundTotalsById[fund.Id])))]
+            Net = filters.FundId is null
+                ? await GetNetAsync(rows, filters.AccountId, cancellationToken)
+                : Balance.Sum([allocated, spent]),
+            Allocated = allocated,
+            Spent = spent
         };
     }
 
@@ -1148,6 +969,159 @@ public sealed class Repository(
             .ToArrayAsync(cancellationToken);
 
         return (user.Name, user.Email, new UserData(user.Preferences, budgets, transfers, allocations));
+    }
+
+    private IQueryable<FeedRow> FilteredFeedRows(Guid budgetId, FeedItemFiltersDTO filters)
+    {
+        var sql = """
+        SELECT t."Id",
+               CASE WHEN t."Amount" > 0 THEN 0 ELSE 1 END AS "Type",
+               t."Date",
+               t."CreatedAt",
+               t."Title",
+               t."AccountId",
+               a."Name" AS "AccountName",
+               NULL::uuid AS "TargetAccountId",
+               NULL::text AS "TargetAccountName",
+               t."FundId" AS "FundId",
+               cf."Name" AS "FundName",
+               t."Amount",
+               t."Currency",
+               NULL::numeric AS "ReceivedAmount",
+               NULL::text AS "ReceivedCurrency",
+               t."IsInitial"
+        FROM "AccountTransactions" t
+        JOIN "Accounts" a ON a."Id" = t."AccountId"
+        LEFT JOIN "Funds" cf ON cf."Id" = t."FundId"
+        WHERE a."BudgetId" = @feed_budget_id AND t."Amount" <> 0
+          AND NOT EXISTS (SELECT 1 FROM "AccountTransfers" x WHERE x."ExpenseId" = t."Id" OR x."IncomeId" = t."Id")
+        UNION ALL
+        SELECT tr."Id",
+               CASE WHEN e."Currency" = i."Currency" THEN 2 ELSE 3 END,
+               i."Date",
+               tr."CreatedAt",
+               i."Title",
+               e."AccountId",
+               ea."Name",
+               i."AccountId",
+               ia."Name",
+               NULL, NULL,
+               -e."Amount",
+               e."Currency",
+               CASE WHEN e."Currency" <> i."Currency" THEN i."Amount" END,
+               CASE WHEN e."Currency" <> i."Currency" THEN i."Currency" END,
+               FALSE
+        FROM "AccountTransfers" tr
+        JOIN "AccountTransactions" e ON e."Id" = tr."ExpenseId"
+        JOIN "Accounts" ea ON ea."Id" = e."AccountId"
+        JOIN "AccountTransactions" i ON i."Id" = tr."IncomeId"
+        JOIN "Accounts" ia ON ia."Id" = i."AccountId"
+        WHERE ea."BudgetId" = @feed_budget_id
+        UNION ALL
+        SELECT al."Id",
+               4,
+               al."Date",
+               al."CreatedAt",
+               al."Title",
+               NULL, NULL, NULL, NULL,
+               NULL::uuid,
+               s."FundNames",
+               s."Amount",
+               al."Currency",
+               NULL, NULL,
+               al."IsInitial"
+        FROM "Allocations" al
+        JOIN LATERAL (
+            SELECT SUM(f."Amount") AS "Amount",
+                   string_agg(DISTINCT fu."Name", ', ') AS "FundNames"
+            FROM "FundTransactions" f
+            JOIN "Funds" fu ON fu."Id" = f."FundId"
+            WHERE f."AllocationId" = al."Id") s ON TRUE
+        WHERE al."BudgetId" = @feed_budget_id AND al."IncomeId" IS NULL AND s."Amount" IS NOT NULL
+        """;
+        var rows = dbContext.Database.SqlQueryRaw<FeedRow>(sql, new NpgsqlParameter("feed_budget_id", budgetId));
+
+        if (filters.From is { } from)
+        {
+            rows = rows.Where(x => x.Date >= from);
+        }
+        if (filters.To is { } to)
+        {
+            rows = rows.Where(x => x.Date <= to);
+        }
+        if (filters.Types is { Length: > 0 } types)
+        {
+            var codes = types.Select(x => (int)x).Distinct().ToArray();
+            rows = rows.Where(x => codes.Contains(x.Type));
+        }
+        if (filters.AccountId is { } accountId)
+        {
+            rows = rows.Where(x => x.AccountId == accountId || x.TargetAccountId == accountId);
+        }
+        if (filters.FundId is { } fundId)
+        {
+            var linked = dbContext.FundTransactions.Where(f => f.FundId == fundId);
+
+            rows = rows.Where(x => x.FundId == fundId || linked.Any(f => (f.Allocation.IncomeId ?? f.AllocationId) == x.Id));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filters.Search))
+        {
+            var search = filters.Search.Trim().ToLower();
+#pragma warning disable CA1862 // EF cannot translate StringComparison to SQL
+            rows = rows.Where(x =>
+                x.Title!.ToLower().Contains(search)
+                || x.AccountName!.ToLower().Contains(search)
+                || x.TargetAccountName!.ToLower().Contains(search)
+                || x.FundName!.ToLower().Contains(search));
+#pragma warning restore CA1862
+        }
+
+        return rows;
+    }
+
+    private static async Task<Balance> GetNetAsync(IQueryable<FeedRow> rows, Guid? accountId, CancellationToken cancellationToken)
+    {
+        var sums = await rows
+            .GroupBy(x => new
+            {
+                x.Type,
+                x.Currency,
+                x.ReceivedCurrency,
+                IsSource = accountId == null || x.AccountId == accountId,
+                IsTarget = accountId == null || x.TargetAccountId == accountId
+            })
+            .Select(g => new
+            {
+                g.Key,
+                Amount = g.Sum(x => x.Amount),
+                Received = g.Sum(x => x.ReceivedAmount ?? x.Amount)
+            })
+            .ToArrayAsync(cancellationToken);
+
+        var amounts = new List<Money>();
+        foreach (var sum in sums)
+        {
+            switch ((FeedItemType)sum.Key.Type)
+            {
+                case FeedItemType.Income or FeedItemType.Expense:
+                    amounts.Add(new Money(sum.Amount, sum.Key.Currency));
+                    break;
+
+                case FeedItemType.Transfer or FeedItemType.Exchange:
+                    if (sum.Key.IsSource)
+                    {
+                        amounts.Add(new Money(-sum.Amount, sum.Key.Currency));
+                    }
+                    if (sum.Key.IsTarget)
+                    {
+                        amounts.Add(new Money(sum.Received, sum.Key.ReceivedCurrency ?? sum.Key.Currency));
+                    }
+                    break;
+            }
+        }
+
+        return new Balance(amounts);
     }
 
     private SessionDTO AddSession(User user, DateTimeOffset expiresAt)
@@ -1222,8 +1196,7 @@ internal sealed class FundMovement
     public Guid BudgetId { get; init; }
     public string Currency { get; init; } = null!;
     public decimal Amount { get; init; }
-    public DateTimeOffset Date { get; init; }
-    public bool IsInitial { get; init; }
+    public Guid FeedRowId { get; init; }
     public bool IsSpending { get; init; }
 
     public static IQueryable<FundMovement> Create(ApplicationDbContext dbContext)
@@ -1234,8 +1207,7 @@ internal sealed class FundMovement
                 BudgetId = x.Fund.BudgetId,
                 Currency = x.Allocation.Currency,
                 Amount = x.Amount,
-                Date = x.Allocation.Date,
-                IsInitial = x.Allocation.IsInitial,
+                FeedRowId = x.Allocation.IncomeId ?? x.AllocationId,
                 IsSpending = false
             })
             .Concat(dbContext.AccountTransactions
@@ -1246,8 +1218,7 @@ internal sealed class FundMovement
                     BudgetId = x.Fund!.BudgetId,
                     Currency = x.Value.Currency,
                     Amount = x.Value.Amount,
-                    Date = x.Date,
-                    IsInitial = false,
+                    FeedRowId = x.Id,
                     IsSpending = true
                 }));
 }
@@ -1271,9 +1242,3 @@ internal sealed class FeedRow
     public string? ReceivedCurrency { get; set; }
     public bool IsInitial { get; set; }
 }
-
-internal sealed record Aggregate(bool IsIncome, string Currency, decimal Total, decimal Average, decimal Min, decimal Max);
-
-internal sealed record AccountAggregate(Guid AccountId, Aggregate Value);
-
-internal sealed record FundAggregate(Guid FundId, string Currency, decimal Allocated, decimal Spent, decimal Ending);
