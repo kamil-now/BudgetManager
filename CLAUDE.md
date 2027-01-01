@@ -26,6 +26,8 @@ pwsh tests/BudgetManager.E2E/bin/Debug/net10.0/playwright.ps1 install chromium  
 dotnet format                                  # applies .editorconfig; pre-commit hook runs it on staged .cs files
 ```
 
+Run only the tests a change affects, with `--filter`. Run the integration suite once, before reporting done. Leave the full E2E suite to CI. Before running E2E tests, wait until the UI answers on :4300.
+
 Run the API:
 
 ```powershell
