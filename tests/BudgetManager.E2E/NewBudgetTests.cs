@@ -16,8 +16,7 @@ public class NewBudgetTests(UserFixture fixture) : IClassFixture<UserFixture>
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Create your budget" })).ToBeVisibleAsync();
         await Continue.ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Set up your funds" })).ToBeVisibleAsync();
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Add fund" }).ClickAsync();
-        await Page.GetByLabel("Fund name").Last.FillAsync("Emergency");
+        await Page.AddFundAsync("Emergency");
         await Continue.ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Add your accounts" })).ToBeVisibleAsync();
         await Page.FillDefaultBalancesAsync();

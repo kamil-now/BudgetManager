@@ -43,8 +43,7 @@ public class PhoneSignUpTests(PhoneSignUpTests.PhoneFixture fixture) : IClassFix
         await Continue.ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Set up your funds" })).ToBeVisibleAsync();
         await Page.ExpectNoHorizontalScrollAsync();
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Add fund" }).ClickAsync();
-        await Page.GetByLabel("Fund name").Last.FillAsync("Emergency");
+        await Page.AddFundAsync("Emergency");
         await Continue.ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Add your accounts" })).ToBeVisibleAsync();
         await Page.ExpectNoHorizontalScrollAsync();
