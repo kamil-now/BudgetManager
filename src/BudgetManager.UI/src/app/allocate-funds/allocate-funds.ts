@@ -34,8 +34,6 @@ import { DialogOf } from '../shared/ui-actions';
 
 const cents = (amount: number): number => Math.round(amount * 100);
 
-const autoPrefill: SplitPrefill = { mode: 'auto' };
-
 @Component({
   selector: 'app-allocate-funds',
   imports: [AllocationSplit, FormsModule, Modal, NewTransaction, TranslatePipe],
@@ -61,7 +59,7 @@ export class AllocateFunds {
   protected readonly amount = signal<number | null>(null);
   protected readonly submitting = signal(false);
   protected readonly error = signal('');
-  protected readonly prefill = signal<SplitPrefill>(autoPrefill);
+  protected readonly prefill = signal<SplitPrefill | null>(null);
   protected readonly loading = signal(false);
   protected readonly loadError = signal('');
   private detailRequest?: Subscription;
@@ -154,7 +152,7 @@ export class AllocateFunds {
     this.amount.set(source ? Math.max(source.amount, 0) : this.defaultAmount(chosen));
     this.date = dialog.allocation ? calendarDate(dialog.allocation.date) : today();
     this.title = source?.title ?? '';
-    this.prefill.set(autoPrefill);
+    this.prefill.set(null);
     this.error.set('');
     this.submitting.set(false);
     if (source) this.loadSteps(source.id);

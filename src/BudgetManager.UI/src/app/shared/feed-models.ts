@@ -73,6 +73,18 @@ export interface TransferRef {
   accountId: string;
 }
 
+export interface FundTransferCopy {
+  fromFundId: string;
+  toFundId: string;
+  value: Money;
+  title: string | null;
+}
+
+export interface FundTransferEdit extends FundTransferCopy {
+  id: string;
+  date: string;
+}
+
 export interface TransferCopy {
   accountId: string;
   targetAccountId?: string | null;

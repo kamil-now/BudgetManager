@@ -1,6 +1,7 @@
 @if (budget(); as b) {
   <app-modal
     size="sm"
+    [dismissible]="true"
     [danger]="true"
     [title]="'budgetDelete.title' | t"
     [submitLabel]="'delete.submit' | t"

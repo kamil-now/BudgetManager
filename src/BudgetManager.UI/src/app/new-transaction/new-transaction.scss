@@ -5,6 +5,12 @@
   gap: 12px;
 }
 
+@media (min-width: 720px) {
+  .form-grid.dated {
+    grid-template-columns: var(--date-w) repeat(3, minmax(0, 1fr));
+  }
+}
+
 .amount-input {
   display: flex;
   align-items: center;

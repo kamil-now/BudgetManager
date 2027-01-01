@@ -62,18 +62,18 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                 .HasColumnName("Language")
                 .HasMaxLength(MaxPreferenceValueLength)
                 .IsRequired();
-            preferences.Property(x => x.Dashboard)
-                .HasColumnName("Dashboard")
+            preferences.Property(x => x.Dashboards)
+                .HasColumnName("Dashboards")
                 .HasColumnType("jsonb")
                 .HasConversion(
-                    dashboard => SerializeDashboard(dashboard),
-                    value => DeserializeDashboard(value))
+                    dashboards => SerializeDashboards(dashboards),
+                    value => DeserializeDashboards(value))
                 .IsRequired()
                 .Metadata.SetValueComparer(
-                    new ValueComparer<DashboardLayout>(
-                    (d1, d2) => SerializeDashboard(d1!) == SerializeDashboard(d2!),
-                    d => SerializeDashboard(d).GetHashCode(),
-                    d => DeserializeDashboard(SerializeDashboard(d))));
+                    new ValueComparer<IReadOnlyDictionary<Guid, DashboardLayout>>(
+                    (d1, d2) => SerializeDashboards(d1!) == SerializeDashboards(d2!),
+                    d => SerializeDashboards(d).GetHashCode(),
+                    d => DeserializeDashboards(SerializeDashboards(d))));
         });
         builder.Navigation(x => x.Preferences).IsRequired();
 
@@ -85,9 +85,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(x => x.Email).IsUnique();
     }
 
-    private static string SerializeDashboard(DashboardLayout dashboard)
-        => JsonSerializer.Serialize(dashboard);
+    private static string SerializeDashboards(IReadOnlyDictionary<Guid, DashboardLayout> dashboards)
+        => JsonSerializer.Serialize(dashboards);
 
-    private static DashboardLayout DeserializeDashboard(string value)
-        => JsonSerializer.Deserialize<DashboardLayout>(value)!;
+    private static IReadOnlyDictionary<Guid, DashboardLayout> DeserializeDashboards(string value)
+        => JsonSerializer.Deserialize<Dictionary<Guid, DashboardLayout>>(value)!;
 }

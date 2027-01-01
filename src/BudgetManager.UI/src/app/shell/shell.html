@@ -183,6 +183,16 @@
           </svg>
           {{ 'shell.new' | t }}
         </app-menu-button>
+        <app-menu-button
+          triggerClass="btn-icon"
+          align="end"
+          [label]="languageLabel()"
+          [items]="languageItems"
+          (picked)="changeLanguage($event)"
+        >
+          <span class="language-code">{{ language() }}</span>
+        </app-menu-button>
+        <app-private-mode-toggle />
         <button
           type="button"
           class="btn-icon"
@@ -290,3 +300,4 @@
   (saved)="ui.close()"
 />
 <app-allocate-funds [dialog]="ui.of('allocate')" (closed)="ui.close()" (saved)="ui.close()" />
+<app-fund-transfer [dialog]="ui.of('fundTransfer')" (closed)="ui.close()" (saved)="ui.close()" />

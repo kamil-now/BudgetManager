@@ -47,9 +47,10 @@ import {
   periodDates,
   periodOf,
   rowOffsets,
-  scopeLabel,
   toAllocationCopy,
   toAllocationEdit,
+  toFundTransferCopy,
+  toFundTransferEdit,
   toTransaction,
   toTransactionCopy,
   toTransferCopy,
@@ -95,6 +96,9 @@ interface PageResult {
 
 const asString = (raw: unknown): string | undefined => (typeof raw === 'string' ? raw : undefined);
 
+const asBoolean = (raw: unknown): boolean | undefined =>
+  typeof raw === 'boolean' ? raw : undefined;
+
 const sameRequest = (a: PageRequest | null, b: PageRequest | null): boolean =>
   a === b ||
   (!!a && !!b && a.query.key === b.query.key && a.page === b.page && a.generation === b.generation);
@@ -116,11 +120,9 @@ export class TransactionsPanel {
   readonly scope = model<Scope | null>(null);
 
   protected readonly phone = inject(Viewport).phone;
-  protected readonly filtersOpen = signal(false);
 
   protected readonly typeOptions = TYPE_OPTIONS;
   protected readonly periodOptions = PERIOD_OPTIONS;
-  protected readonly scopeLabel = scopeLabel;
 
   private readonly uiState = inject(UiState);
   protected readonly from = this.uiState.persisted('tx.from', '', asString);
@@ -133,9 +135,8 @@ export class TransactionsPanel {
   );
   protected readonly searchText = this.uiState.persisted('tx.search', '', asString);
   private readonly search = signal(this.searchText().trim());
-  protected readonly showDays = this.uiState.persisted('tx.showDays', false, (raw) =>
-    typeof raw === 'boolean' ? raw : undefined,
-  );
+  protected readonly showDays = this.uiState.persisted('tx.showDays', false, asBoolean);
+  protected readonly filtersOpen = this.uiState.persisted('tx.filtersOpen', false, asBoolean);
 
   private readonly range = computed(() => dateRange(this.from(), this.to()));
   protected readonly rangeError = computed(() =>
@@ -385,6 +386,8 @@ export class TransactionsPanel {
         return this.ui.open({ kind: row.kind, transfer: toTransferRef(row.item) });
       case 'allocation':
         return this.ui.open({ kind: 'allocate', allocation: toAllocationEdit(row.item) });
+      case 'fundTransfer':
+        return this.ui.open({ kind: row.kind, transfer: toFundTransferEdit(row.item) });
     }
   }
 
@@ -402,6 +405,8 @@ export class TransactionsPanel {
         return this.ui.open({ kind: row.kind, copy: toTransferCopy(row.item) });
       case 'allocation':
         return this.ui.open({ kind: 'allocate', copy: toAllocationCopy(row.item) });
+      case 'fundTransfer':
+        return this.ui.open({ kind: row.kind, copy: toFundTransferCopy(row.item) });
     }
   }
 

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
@@ -24,6 +25,22 @@ public class CloseBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFix
         // Assert
         (await DbContext.Budgets.AsNoTracking().SingleAsync(x => x.Id == budget.Id)).SuccessorId.ShouldBe(successor);
         (await Mediator.Send(new GetBudgetQuery(successor))).Name.ShouldBe("Next");
+    }
+
+    [Fact]
+    public async Task CloseBudget_WhenBudgetHasLayout_ShouldCopyItToSuccessor()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync("Food");
+        await Mediator.Send(new UpdateDashboardCommand(budget.Id, UserPreferencesTestData.ThreeColumns));
+
+        // Act
+        var successor = await Mediator.Send(new CloseBudgetCommand(budget.Id, "Next", [new("Food")]));
+
+        // Assert
+        var dashboards = (await Mediator.Send(new GetUserPreferencesQuery())).Dashboards;
+        JsonSerializer.Serialize(dashboards[successor]).ShouldBe(JsonSerializer.Serialize(UserPreferencesTestData.ThreeColumns));
     }
 
     [Fact]
@@ -71,6 +88,26 @@ public class CloseBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFix
 
         // Assert
         (await Mediator.Send(new GetBudgetQuery(successor))).Accounts.Select(x => x.Name).ShouldBe(["Cash"]);
+    }
+
+    [Fact]
+    public async Task CloseBudget_WhenAccountIsExcluded_ShouldAllocateOnlyTheRest()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budgetId = await Mediator.Send(new CreateBudgetCommand(
+            "Budget",
+            [new("Food")],
+            [new(new(50, "EUR"), "Cash"), new(new(20, "EUR"), "Card")],
+            [new("Food", new(70, "EUR"))]));
+        var card = (await Mediator.Send(new GetBudgetQuery(budgetId))).Accounts.Single(x => x.Name == "Card").Id;
+
+        // Act
+        var successor = await Mediator.Send(new CloseBudgetCommand(budgetId, "Next", [new("Food")], [new("Food", new(50, "EUR"))], [card]));
+
+        // Assert
+        var result = await Mediator.Send(new GetBudgetQuery(successor));
+        result.Funds.Single().Balance.ShouldBe(new Balance([new Money(50, "EUR")]));
     }
 
     [Fact]

@@ -144,6 +144,7 @@ export interface CloseBudgetCommand {
   successorName: string;
   funds: (CreateFundInput & { continuedFundId: string | null })[];
   initialFundAmounts: InitialFundAmount[];
+  excludedAccountIds: string[];
 }
 
 export interface CreateBudgetCommand {

@@ -4,29 +4,7 @@
   [attr.aria-busy]="status() === 'loading'"
 >
   <h2 class="sr-only" id="h-transactions">{{ 'tx.title' | t }}</h2>
-  @if (phone()) {
-    <div class="card-head">
-      <button
-        type="button"
-        class="btn btn-ghost btn-sm filters-toggle"
-        aria-controls="tx-filters"
-        [attr.aria-expanded]="filtersOpen()"
-        (click)="filtersOpen.set(!filtersOpen())"
-      >
-        {{ (pristine() ? 'tx.filters' : 'tx.filtersActive') | t }}
-        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-    </div>
-  }
-
-  <div
-    id="tx-filters"
-    class="filters"
-    [class.compact-filters]="compact()"
-    [hidden]="phone() && !filtersOpen()"
-  >
+  <div class="filters" [class.compact-filters]="compact()">
     @if (!phone()) {
       <span class="drag-handle" cdkDragHandle aria-hidden="true">
         <svg class="icon icon-sm" viewBox="0 0 24 24">
@@ -36,54 +14,19 @@
         </svg>
       </span>
     }
-    <div class="field period">
-      <label class="sr-only" for="tx-period">{{ 'tx.period' | t }}</label>
-      <div class="input">
-        <select id="tx-period" [ngModel]="period()" (ngModelChange)="fillPeriod($event)">
-          @for (option of periodOptions; track option.value) {
-            <option [value]="option.value" [disabled]="option.value === 'custom'">
-              {{ option.label | t }}
-            </option>
-          }
-        </select>
-      </div>
-    </div>
-    <div class="field type">
-      <label class="sr-only" for="tx-type">{{ 'tx.type' | t }}</label>
-      <div class="input">
-        <select id="tx-type" [ngModel]="type()" (ngModelChange)="type.set($event)">
-          @for (option of typeOptions; track option.value) {
-            <option [value]="option.value">{{ option.label | t }}</option>
-          }
-        </select>
-      </div>
-    </div>
-    <div class="field inline range">
-      <label class="sr-only" for="tx-from">{{ 'common.from' | t }}</label>
-      <div class="input">
-        <!-- A partly typed date reads as empty, so nothing else would remove its text. -->
-        <input
-          #fromInput
-          id="tx-from"
-          type="date"
-          [ngModel]="from()"
-          (ngModelChange)="from.set($event ?? '')"
-          (blur)="fromInput.value = from()"
-        />
-      </div>
-      <span aria-hidden="true">-</span>
-      <label class="sr-only" for="tx-to">{{ 'common.to' | t }}</label>
-      <div class="input">
-        <input
-          #toInput
-          id="tx-to"
-          type="date"
-          [ngModel]="to()"
-          (ngModelChange)="to.set($event ?? '')"
-          (blur)="toInput.value = to()"
-        />
-      </div>
-    </div>
+    <button
+      type="button"
+      class="btn-icon"
+      [attr.aria-label]="'tx.showDays' | t"
+      [title]="'tx.showDays' | t"
+      [attr.aria-pressed]="showDays()"
+      (click)="showDays.set(!showDays())"
+    >
+      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M16 2v4M8 2v4M3 10h18" />
+      </svg>
+    </button>
     <div class="field search">
       <label class="sr-only" for="tx-search">{{ 'tx.search' | t }}</label>
       <div class="input">
@@ -103,20 +46,71 @@
     </div>
     <button
       type="button"
-      class="btn-icon"
-      [attr.aria-label]="'tx.showDays' | t"
-      [title]="'tx.showDays' | t"
-      [attr.aria-pressed]="showDays()"
-      (click)="showDays.set(!showDays())"
+      class="btn-icon filters-toggle"
+      [class.active]="!pristine()"
+      [attr.aria-label]="(pristine() ? 'tx.filters' : 'tx.filtersActive') | t"
+      [title]="(pristine() ? 'tx.filters' : 'tx.filtersActive') | t"
+      aria-controls="tx-filters"
+      [attr.aria-expanded]="filtersOpen()"
+      (click)="filtersOpen.set(!filtersOpen())"
     >
       <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="4" width="18" height="18" rx="2" />
-        <path d="M16 2v4M8 2v4M3 10h18" />
+        <path d="M22 3H2l8 9.5V19l4 2v-8.5Z" />
       </svg>
     </button>
+    <div id="tx-filters" class="date-type" [hidden]="!filtersOpen()">
+      <div class="field period">
+        <label class="sr-only" for="tx-period">{{ 'tx.period' | t }}</label>
+        <div class="input">
+          <select id="tx-period" [ngModel]="period()" (ngModelChange)="fillPeriod($event)">
+            @for (option of periodOptions; track option.value) {
+              <option [value]="option.value" [disabled]="option.value === 'custom'">
+                {{ option.label | t }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="field type">
+        <label class="sr-only" for="tx-type">{{ 'tx.type' | t }}</label>
+        <div class="input">
+          <select id="tx-type" [ngModel]="type()" (ngModelChange)="type.set($event)">
+            @for (option of typeOptions; track option.value) {
+              <option [value]="option.value">{{ option.label | t }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="field inline range">
+        <label class="sr-only" for="tx-from">{{ 'common.from' | t }}</label>
+        <div class="input">
+          <!-- A partly typed date reads as empty, so nothing else would remove its text. -->
+          <input
+            #fromInput
+            id="tx-from"
+            type="date"
+            [ngModel]="from()"
+            (ngModelChange)="from.set($event ?? '')"
+            (blur)="fromInput.value = from()"
+          />
+        </div>
+        <span aria-hidden="true">-</span>
+        <label class="sr-only" for="tx-to">{{ 'common.to' | t }}</label>
+        <div class="input">
+          <input
+            #toInput
+            id="tx-to"
+            type="date"
+            [ngModel]="to()"
+            (ngModelChange)="to.set($event ?? '')"
+            (blur)="toInput.value = to()"
+          />
+        </div>
+      </div>
+    </div>
     <button
       type="button"
-      class="btn-icon"
+      class="btn-icon clear"
       [attr.aria-label]="'tx.clear' | t"
       [title]="'tx.clear' | t"
       [disabled]="pristine()"
@@ -126,18 +120,6 @@
         <path d="M18 6 6 18M6 6l12 12" />
       </svg>
     </button>
-    @if (scope(); as s) {
-      <span class="chip chip--accent scope-chip">
-        {{ scopeLabel(s) }}
-        <button
-          type="button"
-          [attr.aria-label]="'tx.clearScope' | t: { scope: scopeLabel(s) }"
-          (click)="scope.set(null)"
-        >
-          ×
-        </button>
-      </span>
-    }
   </div>
 
   @if (rangeError()) {

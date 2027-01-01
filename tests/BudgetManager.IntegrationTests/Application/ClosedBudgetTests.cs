@@ -89,6 +89,7 @@ public class ClosedBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         nameof(DeleteUserCommand),
         nameof(ImportUserDataCommand),
         nameof(UpdateUserPreferencesCommand),
+        nameof(UpdateDashboardCommand),
         nameof(LoginCommand),
         nameof(LogoutCommand),
         nameof(StartDemoCommand),

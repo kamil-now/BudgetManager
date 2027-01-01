@@ -30,7 +30,7 @@ public class UserDataTests(ITestOutputHelper testOutputHelper, ApiFixture fixtur
             x => x.Content.Headers.ContentType!.MediaType.ShouldBe("application/json"),
             x => x.Content.Headers.ContentDisposition!.DispositionType.ShouldBe("attachment"),
             x => x.Content.Headers.ContentDisposition!.FileName!.ShouldMatch(@"^budget-manager-export-\d{4}-\d{2}-\d{2}\.json$"),
-            x => body["formatVersion"]!.GetValue<int>().ShouldBe(2),
+            x => body["formatVersion"]!.GetValue<int>().ShouldBe(1),
             x => body["data"]!["budgets"]![0]!["name"]!.GetValue<string>().ShouldBe("[budget name]"));
     }
 

@@ -8,6 +8,7 @@ import {
   inject,
   input,
   model,
+  viewChildren,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { translate } from '../../i18n/i18n';
@@ -93,6 +94,19 @@ export function stepProblemText(problem: StepProblem): string {
   }
 }
 
+export function stepsProblemText(
+  steps: readonly StepDraft[],
+  allowNegative: boolean,
+  allowZero: boolean,
+  typedFunds: boolean,
+): string {
+  if (!typedFunds) return stepProblemText(stepsProblem(steps, allowNegative, allowZero));
+  if (steps.some((s) => !s.fundId.trim())) return translate('error.fundName');
+  /* A typed fund may be created empty, so a missing amount counts as 0. */
+  const amounts = steps.map((s) => ({ ...s, value: s.value ?? 0 }));
+  return stepProblemText(stepsProblem(amounts, allowNegative, allowZero));
+}
+
 @Component({
   selector: 'app-allocation-steps',
   imports: [CdkDrag, CdkDragHandle, CdkDropList, FormsModule, TranslatePipe],
@@ -110,29 +124,44 @@ export class AllocationSteps {
   readonly allowNegative = input(false);
   readonly allowZero = input(false);
   readonly disabled = input(false);
+  /** The fund is typed with `funds` as suggestions, and a step's `fundId` holds the typed name. */
+  readonly typedFunds = input(false);
 
   protected readonly id = `steps-${++hostSeq}`;
   /** The step added last in this editor; its fund is the default of the next one. */
   private lastAddedKey: number | null = null;
   protected readonly formatNumber = formatNumber;
+  private readonly valueInputs = viewChildren<ElementRef<HTMLInputElement>>('valueInput');
 
   private readonly allocationSteps = computed(() => toAllocationSteps(this.steps()));
   protected readonly minimum = computed(() => (takesBack(this.steps()) ? 0 : minimumAmount(this.allocationSteps())));
   protected readonly problem = computed(() =>
-    stepProblemText(stepsProblem(this.steps(), this.allowNegative(), this.allowZero())),
+    stepsProblemText(this.steps(), this.allowNegative(), this.allowZero(), this.typedFunds()),
   );
+
+  /* With typed funds a sample of 0 or less means no money to allocate, elsewhere it means that no sample was entered. */
+  private readonly available = computed(() => {
+    const sample = this.sample();
+    if (sample === null) return null;
+    if (this.typedFunds()) return Math.max(0, sample);
+    return sample > 0 ? sample : null;
+  });
 
   protected readonly run = computed(() => {
     if (takesBack(this.steps())) return null;
-    const sample = this.sample();
-    return runPipeline(sample !== null && sample > 0 ? sample : (this.minimum() ?? 0), this.allocationSteps());
+    return runPipeline(this.available() ?? this.minimum() ?? 0, this.allocationSteps());
   });
 
   protected readonly belowMinimum = computed(() => {
-    const sample = this.sample();
+    const available = this.available();
     const minimum = this.minimum();
-    return sample !== null && sample > 0 && minimum !== null && sample < minimum;
+    return available !== null && minimum !== null && available < minimum;
   });
+
+  /** Whether a value holds text that is not a number, which the steps only see as no value. */
+  hasBadInput(): boolean {
+    return this.valueInputs().some((input) => input.nativeElement.validity.badInput);
+  }
 
   protected money(amount: number): string {
     const currency = this.currency();
@@ -143,13 +172,13 @@ export class AllocationSteps {
     const steps = this.steps();
     const added = steps.find((s) => s.key === this.lastAddedKey);
     const previous = steps.filter((s) => s.kind !== 'Remainder').at(-1);
-    const step = newStep(added?.fundId || previous?.fundId || this.funds()[0]?.id || '');
+    const step = newStep(this.typedFunds() ? '' : added?.fundId || previous?.fundId || this.funds()[0]?.id || '');
     this.lastAddedKey = step.key;
     this.steps.update((list) => {
       const last = list.at(-1);
       return last?.kind === 'Remainder' ? [...list.slice(0, -1), step, last] : [...list, step];
     });
-    this.focusAfterRender(`#${this.id}-${step.key}-fund`);
+    this.focusAfterRender(`#${this.id}-${step.key}-value`);
   }
 
   protected remove(key: number): void {

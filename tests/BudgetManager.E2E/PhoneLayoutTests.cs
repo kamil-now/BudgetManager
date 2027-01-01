@@ -233,7 +233,6 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneBudgetFixture fixture) : ICl
         await Dialog.GetByLabel("Amount", new() { Exact = true }).FillAsync("1000");
 
         // Act
-        await Dialog.GetByRole(AriaRole.Group, new() { Name = "Allocation", Exact = true }).GetByRole(AriaRole.Button, new() { Name = "Split by funds", Exact = true }).ClickAsync();
         await Dialog.AddStepAsync(1);
 
         // Assert

@@ -397,6 +397,43 @@ public class BudgetTests
     }
 
     [Fact]
+    public void Close_WhenAccountIsExcluded_ShouldNotCopyIt()
+    {
+        // Arrange
+        var budget = NewBudget([new(0, "EUR"), new(0, "EUR")]);
+        var excluded = budget.Accounts.First().Id;
+
+        // Act
+        var successor = budget.Close("Next", ContinuedFunds(budget), new Dictionary<Guid, Balance>(), [excluded]);
+
+        // Assert
+        successor.Accounts.Select(x => x.Name).ShouldBe(["Account 1"]);
+    }
+
+    [Fact]
+    public void Close_WhenExcludedAccountIsNotActiveInBudget_ShouldThrowDomainException()
+    {
+        // Arrange
+        var budget = NewBudget([new(0, "EUR")]);
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => budget.Close("Next", ContinuedFunds(budget), new Dictionary<Guid, Balance>(), [Guid.NewGuid()]));
+        ex.Message.ShouldBe("Only an active account of the closed budget can be excluded.");
+    }
+
+    [Fact]
+    public void Close_WhenEveryAccountIsExcluded_ShouldThrowDomainException()
+    {
+        // Arrange
+        var budget = NewBudget([new(0, "EUR")]);
+        var account = budget.Accounts.Single().Id;
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => budget.Close("Next", ContinuedFunds(budget), new Dictionary<Guid, Balance>(), [account]));
+        ex.Message.ShouldBe("A closed budget needs an account to continue.");
+    }
+
+    [Fact]
     public void Close_WhenAccountHasManyCurrencies_ShouldOpenWithEach()
     {
         // Arrange

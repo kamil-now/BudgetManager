@@ -96,15 +96,12 @@ public class Budget : Entity, IAccessControlled<Budget>
     public Budget Close(
         string successorName,
         IReadOnlyCollection<(string Name, Guid? ContinuedFundId)> successorFunds,
-        IReadOnlyDictionary<Guid, Balance> accountBalances)
+        IReadOnlyDictionary<Guid, Balance> accountBalances,
+        IReadOnlyCollection<Guid>? excludedAccountIds = null)
     {
         EnsureOpen();
 
-        var accounts = Accounts.Where(x => !x.IsArchived).OrderBy(x => x.Sequence).ThenBy(x => x.Name).ToArray();
-        if (accounts.Length == 0)
-        {
-            throw new DomainException("A budget needs an active account to be closed.");
-        }
+        var accounts = AccountsToContinue(excludedAccountIds ?? []);
         EnsureContinuable([.. successorFunds.Select(x => x.ContinuedFundId).OfType<Guid>()]);
 
         var successor = Restore(OwnerId, successorName, accounts.Select(x => x.Name), successorFunds.Select(x => x.Name));
@@ -133,6 +130,22 @@ public class Budget : Entity, IAccessControlled<Budget>
 
         SuccessorId = successor.Id;
         return successor;
+    }
+
+    private Account[] AccountsToContinue(IReadOnlyCollection<Guid> excludedIds)
+    {
+        var active = Accounts.Where(x => !x.IsArchived).OrderBy(x => x.Sequence).ThenBy(x => x.Name).ToArray();
+        if (active.Length == 0)
+        {
+            throw new DomainException("A budget needs an active account to be closed.");
+        }
+        if (excludedIds.Except(active.Select(x => x.Id)).Any())
+        {
+            throw new DomainException("Only an active account of the closed budget can be excluded.");
+        }
+
+        Account[] continued = [.. active.Where(x => !excludedIds.Contains(x.Id))];
+        return continued.Length > 0 ? continued : throw new DomainException("A closed budget needs an account to continue.");
     }
 
     public IReadOnlyList<Allocation> AllocateInitialBalances(IEnumerable<(string FundName, Money Value)> allocations)

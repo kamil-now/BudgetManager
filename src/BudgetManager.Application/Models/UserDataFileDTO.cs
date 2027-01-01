@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace BudgetManager.Application.Models;
 
-public sealed record UserDataFileDTO(int FormatVersion, DateTimeOffset ExportedAt, UserDataFileDTO.UserInfo User, UserDataV2DTO Data)
+public sealed record UserDataFileDTO(int FormatVersion, DateTimeOffset ExportedAt, UserDataFileDTO.UserInfo User, UserDataDTO Data)
 {
     /// <summary>
     /// The file's own options, so a change of the API's JSON settings cannot change the file.

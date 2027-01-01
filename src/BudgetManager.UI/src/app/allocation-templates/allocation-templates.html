@@ -10,6 +10,7 @@
   } @else {
     <app-modal
       size="md"
+      [dismissible]="true"
       [title]="'templates.title' | t"
       [submitLabel]="'templates.new' | t"
       [hideSubmit]="readOnly()"

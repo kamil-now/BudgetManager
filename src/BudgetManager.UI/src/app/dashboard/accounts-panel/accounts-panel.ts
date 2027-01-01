@@ -50,9 +50,7 @@ export class AccountsPanel {
   }
 
   protected toggle(account: AccountDTO): void {
-    this.scopeChange.emit(
-      this.isScoped(account) ? null : { kind: 'account', id: account.id, name: account.name },
-    );
+    this.scopeChange.emit(this.isScoped(account) ? null : { kind: 'account', id: account.id });
   }
 
   protected addAccount(): void {

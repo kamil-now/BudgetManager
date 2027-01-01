@@ -1,6 +1,6 @@
 @if (open()) {
   <app-modal
-    size="lg"
+    size="xl"
     [title]="(isEdit ? 'txd.edit' : 'tx.new') | t"
     [submitting]="submitting()"
     [submitLabel]="(isEdit ? 'common.saveChanges' : 'txd.save') | t"
@@ -9,45 +9,37 @@
     (closed)="closed.emit()"
     (submitted)="submit()"
   >
-    <div class="tx-top">
-      <div
-        class="segment"
-        [class.seg-in]="kind() === 'income'"
-        [class.seg-out]="kind() === 'expense'"
-        role="group"
-        [attr.aria-label]="'tx.type' | t"
-      >
-        <button
-          type="button"
-          [class.active]="kind() === 'income'"
-          [attr.aria-pressed]="kind() === 'income'"
-          (click)="kind.set('income')"
+    @if (!isEdit || initialBalance()) {
+      <div class="tx-top">
+        <div
+          class="segment"
+          [class.seg-in]="kind() === 'income'"
+          [class.seg-out]="kind() === 'expense'"
+          role="group"
+          [attr.aria-label]="'tx.type' | t"
         >
-          {{ 'common.income' | t }}
-        </button>
-        <button
-          type="button"
-          [class.active]="kind() === 'expense'"
-          [attr.aria-pressed]="kind() === 'expense'"
-          (click)="kind.set('expense')"
-        >
-          {{ 'common.expense' | t }}
-        </button>
-      </div>
-    </div>
-
-    <div class="form-grid">
-      <div class="field">
-        <label for="tx-account">{{ 'common.account' | t }}</label>
-        <div class="input">
-          <select id="tx-account" name="account" [(ngModel)]="accountId" [disabled]="initialBalance()">
-            @for (a of pickable(store.accounts()); track a.id) {
-              <option [value]="a.id">{{ a.name }}</option>
-            }
-          </select>
+          <button
+            type="button"
+            [class.active]="kind() === 'income'"
+            [attr.aria-pressed]="kind() === 'income'"
+            (click)="kind.set('income')"
+          >
+            {{ 'common.income' | t }}
+          </button>
+          <button
+            type="button"
+            [class.active]="kind() === 'expense'"
+            [attr.aria-pressed]="kind() === 'expense'"
+            (click)="kind.set('expense')"
+          >
+            {{ 'common.expense' | t }}
+          </button>
         </div>
       </div>
+    }
 
+    @let paidFromFund = kind() === 'expense' && !initialBalance();
+    <div class="form-grid" [class.dated]="!initialBalance()">
       @if (!initialBalance()) {
         <div class="field">
           <label for="tx-date">{{ 'common.date' | t }}</label>
@@ -103,6 +95,31 @@
       </div>
 
       <div class="field">
+        <label for="tx-account">{{ 'common.account' | t }}</label>
+        <div class="input">
+          <select id="tx-account" name="account" [(ngModel)]="accountId" [disabled]="initialBalance()">
+            @for (a of pickable(store.accounts()); track a.id) {
+              <option [value]="a.id">{{ a.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      @if (paidFromFund) {
+        <div class="field">
+          <label for="tx-fund">{{ 'txd.fund' | t }}</label>
+          <div class="input">
+            <select id="tx-fund" name="fund" [(ngModel)]="fundId">
+              <option value="" disabled>{{ 'split.chooseFund' | t }}</option>
+              @for (f of pickable(store.funds()); track f.id) {
+                <option [value]="f.id">{{ f.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      }
+
+      <div class="field" [class.span-2]="paidFromFund">
         <label for="tx-title-input">{{ 'common.title' | t }}</label>
         <div class="input">
           <input
@@ -115,20 +132,6 @@
           />
         </div>
       </div>
-
-      @if (kind() === 'expense' && !initialBalance()) {
-        <div class="field span-2">
-          <label for="tx-fund">{{ 'txd.fund' | t }}</label>
-          <div class="input">
-            <select id="tx-fund" name="fund" [(ngModel)]="fundId">
-              <option value="" disabled>{{ 'split.chooseFund' | t }}</option>
-              @for (f of pickable(store.funds()); track f.id) {
-                <option [value]="f.id">{{ f.name }}</option>
-              }
-            </select>
-          </div>
-        </div>
-      }
     </div>
 
     @if (!initialBalance()) {

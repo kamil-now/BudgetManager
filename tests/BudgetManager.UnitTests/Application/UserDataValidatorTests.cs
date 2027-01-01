@@ -2,7 +2,6 @@ using BudgetManager.Application.Models;
 using BudgetManager.Application.Validators;
 using Shouldly;
 using static BudgetManager.Application.Models.UserDataDTO;
-using BudgetData = BudgetManager.Application.Models.UserDataV2DTO.BudgetData;
 
 namespace BudgetManager.UnitTests.Application;
 
@@ -12,12 +11,15 @@ public class UserDataValidatorTests
     private static readonly StepData[] Steps = [new(2, StepType.Fixed, 900m), new(1, StepType.Percent, 10m), new(1, StepType.Remainder, null)];
     private static readonly FundAmountData[] Amounts = [new(2, 900m), new(1, 2100m)];
 
-    private static readonly UserDataV2DTO Valid = new(
-        new PreferencesData("dark", "dd.MM.yyyy", "EUR", ["EUR", "USD"], "en", new DashboardData(
+    private static readonly UserDataDTO Valid = new(
+        new PreferencesData("dark", "dd.MM.yyyy", "EUR", ["EUR", "USD"], "en",
         [
-            new(25, [new("accounts", 40), new("budgets", 60)]),
-            new(75, [new("transactions", 100)])
-        ])),
+            new DashboardData(1,
+            [
+                new(25, [new("accounts", 40), new("budgets", 60)]),
+                new(75, [new("transactions", 100)])
+            ])
+        ]),
         [
             new BudgetData(
                 1,
@@ -41,7 +43,7 @@ public class UserDataValidatorTests
                 [new AllocationTemplateData("Salary", [new(2, StepType.Fixed, 900m), new(1, StepType.Remainder, null)])])
         ]);
 
-    public sealed class InvalidFiles : TheoryData<UserDataV2DTO, string>
+    public sealed class InvalidFiles : TheoryData<UserDataDTO, string>
     {
         public InvalidFiles()
         {
@@ -53,6 +55,8 @@ public class UserDataValidatorTests
             var longTitle = new string('a', 201);
 
             Add(Valid with { Preferences = Valid.Preferences with { Theme = "blue" } }, "Theme value 'blue' is not valid. Allowed values are: system, light, dark.");
+            Add(WithDashboards(Valid.Preferences.Dashboards[0] with { Budget = 9 }), "preferences.dashboards[0] budget 9 does not exist in the file.");
+            Add(WithDashboards(Valid.Preferences.Dashboards[0], Valid.Preferences.Dashboards[0]), "preferences.dashboards budget 1 is used more than once.");
             Add(WithBudgets(Valid.Budgets[0] with { Successor = 9 }), "budgets[0] successor 9 does not exist in the file.");
             Add(WithBudgets(Valid.Budgets[0] with { Id = 1 }, Valid.Budgets[0] with { Id = 1 }), "budgets id 1 is used more than once.");
             Add(WithBudgets(Valid.Budgets[0] with { Successor = 1 }), "budgets[0] successor leads back to the budget itself.");
@@ -100,25 +104,28 @@ public class UserDataValidatorTests
 
     [Theory]
     [ClassData(typeof(InvalidFiles))]
-    public void EnsureValid_WhenFileIsInvalid_ShouldThrowValidationExceptionWithPath(UserDataV2DTO data, string expectedException)
+    public void EnsureValid_WhenFileIsInvalid_ShouldThrowValidationExceptionWithPath(UserDataDTO data, string expectedException)
     {
         // Act & Assert
         var ex = Should.Throw<ValidationException>(data.EnsureValid);
         ex.Message.ShouldBe(expectedException);
     }
 
-    private static UserDataV2DTO WithBudgets(params BudgetData[] budgets)
+    private static UserDataDTO WithDashboards(params DashboardData[] dashboards)
+        => Valid with { Preferences = Valid.Preferences with { Dashboards = dashboards } };
+
+    private static UserDataDTO WithBudgets(params BudgetData[] budgets)
         => Valid with { Budgets = budgets };
 
-    private static UserDataV2DTO WithBudget(Func<BudgetData, BudgetData> change)
+    private static UserDataDTO WithBudget(Func<BudgetData, BudgetData> change)
         => Valid with { Budgets = [change(Valid.Budgets[0])] };
 
-    private static UserDataV2DTO WithAccount(Func<AccountData, AccountData> change)
+    private static UserDataDTO WithAccount(Func<AccountData, AccountData> change)
         => WithBudget(x => x with { Accounts = [change(x.Accounts[0]), .. x.Accounts.Skip(1)] });
 
-    private static UserDataV2DTO WithIncome(Func<IncomeData, IncomeData> change)
+    private static UserDataDTO WithIncome(Func<IncomeData, IncomeData> change)
         => WithAccount(x => x with { Incomes = [change(x.Incomes[0])] });
 
-    private static UserDataV2DTO WithExpense(Func<ExpenseData, ExpenseData> change)
+    private static UserDataDTO WithExpense(Func<ExpenseData, ExpenseData> change)
         => WithAccount(x => x with { Expenses = [change(x.Expenses[0])] });
 }

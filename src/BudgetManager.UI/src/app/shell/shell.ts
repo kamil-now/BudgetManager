@@ -22,7 +22,8 @@ import { DemoService } from '../demo/demo';
 import { SwitchProfile } from '../demo/switch-profile/switch-profile';
 import { Exchange } from '../exchange/exchange';
 import { FundForm } from '../fund-form/fund-form';
-import { TranslationKey, currentLocale, translate } from '../i18n/i18n';
+import { FundTransfer } from '../fund-transfer/fund-transfer';
+import { LANGUAGES, TranslationKey, currentLocale, isLanguage, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { NewTransaction } from '../new-transaction/new-transaction';
 import { RenameBudget } from '../rename-budget/rename-budget';
@@ -33,6 +34,7 @@ import { MenuButton, MenuEntry } from '../shared/menu-button';
 import { pickable } from '../shared/models';
 import { balanceLines, sumBalances } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
+import { PrivateModeToggle } from '../shared/private-mode-toggle';
 import { ActiveDialog, UiActions } from '../shared/ui-actions';
 import { UiState } from '../shared/ui-state';
 import { Viewport } from '../shared/viewport';
@@ -45,6 +47,7 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
   transfer: { kind: 'transfer' },
   exchange: { kind: 'exchange' },
   allocate: { kind: 'allocate' },
+  fundTransfer: { kind: 'fundTransfer' },
   account: { kind: 'account' },
   fund: { kind: 'fund' },
 };
@@ -62,8 +65,10 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
     ConfirmDeleteFund,
     Exchange,
     FundForm,
+    FundTransfer,
     MenuButton,
     NewTransaction,
+    PrivateModeToggle,
     RenameBudget,
     RouterLink,
     RouterLinkActive,
@@ -91,6 +96,17 @@ export class Shell {
   protected readonly theme = this.prefs.theme;
   protected readonly themeLabel = computed(() =>
     translate('theme.current', { theme: translate(themeNames[this.theme()]) }),
+  );
+  protected readonly language = this.prefs.language;
+  protected readonly languageItems: MenuEntry[] = LANGUAGES.map(({ value, name }) => ({
+    type: 'item',
+    id: value,
+    label: name,
+  }));
+  protected readonly languageLabel = computed(() =>
+    translate('language.current', {
+      language: LANGUAGES.find(({ value }) => value === this.language())?.name ?? '',
+    }),
   );
   protected readonly showClosed = inject(UiState).persisted('budgets.showClosed', false);
   protected readonly menuOpen = signal(false);
@@ -163,6 +179,12 @@ export class Shell {
         label: translate('new.allocate'),
         disabledReason: allocatable ? null : translate('new.nothingUnallocated'),
       },
+      {
+        type: 'item',
+        id: 'fundTransfer',
+        label: translate('new.fundTransfer'),
+        disabledReason: pickable(this.store.funds()).length < 2 ? translate('new.needsTwoFunds') : null,
+      },
       { type: 'separator' },
       { type: 'item', id: 'account', label: translate('common.account') },
       { type: 'item', id: 'fund', label: translate('common.fund') },
@@ -225,6 +247,10 @@ export class Shell {
 
   protected toggleTheme(): void {
     this.prefs.cycleTheme();
+  }
+
+  protected changeLanguage(id: string): void {
+    if (isLanguage(id)) this.prefs.setLanguage(id);
   }
 
   protected signOut(): void {

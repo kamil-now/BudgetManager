@@ -1,6 +1,7 @@
 @if (fund(); as f) {
   <app-modal
     size="sm"
+    [dismissible]="true"
     [danger]="true"
     [hideSubmit]="f.isUsed"
     [title]="'fundDelete.title' | t"

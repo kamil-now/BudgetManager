@@ -24,12 +24,12 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
 
         // Assert
         result.ShouldSatisfyAllConditions(
-            x => x.FormatVersion.ShouldBe(2),
+            x => x.FormatVersion.ShouldBe(1),
             x => x.User.Name.ShouldBe("Test User"),
             x => x.Data.Budgets.ShouldBeEmpty(),
             x => x.Data.Preferences.Theme.ShouldBe("system"),
             x => x.Data.Preferences.FavoriteCurrencies.ShouldBe(["EUR", "USD", "PLN"]),
-            x => x.Data.Preferences.Dashboard.Columns.Count.ShouldBe(2));
+            x => x.Data.Preferences.Dashboards.ShouldBeEmpty());
     }
 
     [Fact]
@@ -87,11 +87,13 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
     }
 
     [Fact]
-    public async Task GetUserData_WhenSerialized_ShouldHaveTheFieldsOfVersionTwo()
+    public async Task GetUserData_WhenSerialized_ShouldHaveTheFieldsOfVersionOne()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         await SeedFullBudgetAsync();
+        var budgetId = (await Mediator.Send(new GetBudgetsQuery())).Single().Id;
+        await Mediator.Send(new UpdateDashboardCommand(budgetId, UserPreferencesTestData.ThreeColumns));
 
         // Act
         var file = await Mediator.Send(new GetUserDataQuery());
@@ -106,10 +108,10 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
             x => FieldsOf(x).ShouldBe(["formatVersion", "exportedAt", "user", "data"]),
             x => FieldsOf(x["user"]).ShouldBe(["name", "email"]),
             x => FieldsOf(x["data"]).ShouldBe(["preferences", "budgets"]),
-            x => FieldsOf(x["data"]!["preferences"]).ShouldBe(["theme", "dateFormat", "defaultCurrency", "favoriteCurrencies", "language", "dashboard"]),
-            x => FieldsOf(x["data"]!["preferences"]!["dashboard"]).ShouldBe(["columns"]),
-            x => FieldsOf(x["data"]!["preferences"]!["dashboard"]!["columns"]![0]).ShouldBe(["width", "panels"]),
-            x => FieldsOf(x["data"]!["preferences"]!["dashboard"]!["columns"]![0]!["panels"]![0]).ShouldBe(["name", "height"]),
+            x => FieldsOf(x["data"]!["preferences"]).ShouldBe(["theme", "dateFormat", "defaultCurrency", "favoriteCurrencies", "language", "dashboards"]),
+            x => FieldsOf(x["data"]!["preferences"]!["dashboards"]![0]).ShouldBe(["budget", "columns"]),
+            x => FieldsOf(x["data"]!["preferences"]!["dashboards"]![0]!["columns"]![0]).ShouldBe(["width", "panels"]),
+            x => FieldsOf(x["data"]!["preferences"]!["dashboards"]![0]!["columns"]![0]!["panels"]![0]).ShouldBe(["name", "height"]),
             x => FieldsOf(budget).ShouldBe(["id", "successor", "name", "accounts", "funds", "transfers", "exchanges", "initialAllocations", "allocations", "allocationTemplates"]),
             x => FieldsOf(account).ShouldBe(["id", "name", "archived", "initialBalances", "incomes", "expenses"]),
             x => FieldsOf(account["initialBalances"]![0]).ShouldBe(["amount", "currency", "title", "createdAt"]),

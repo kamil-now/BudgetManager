@@ -1,7 +1,7 @@
 @let ccy = currency();
 <div class="steps">
   <ol
-    class="flat-rows steps-list"
+    class="flat-list steps-list"
     [attr.aria-label]="'steps.list' | t"
     cdkDropList
     cdkDropListLockAxis="y"
@@ -23,28 +23,10 @@
             </svg>
           }
         </span>
-        <div class="pick">
-          <span class="n" aria-hidden="true">{{ n }}</span>
-          <div class="input">
-            <select
-              [id]="id + '-' + step.key + '-fund'"
-              [name]="id + 'fund' + step.key"
-              [attr.aria-label]="'split.fundN' | t: { n: n }"
-              [disabled]="disabled()"
-              [ngModel]="step.fundId"
-              (ngModelChange)="patch(step.key, { fundId: $event })"
-            >
-              <option value="" disabled>{{ 'split.chooseFund' | t }}</option>
-              @for (f of funds(); track f.id) {
-                <option [value]="f.id">{{ f.label }}</option>
-              }
-            </select>
-          </div>
-        </div>
+        <span class="n" aria-hidden="true">{{ n }}</span>
         @if (rest) {
-          <div class="segment type" role="group" [attr.aria-label]="'split.lineType' | t: { n: n }">
-            <button type="button" class="active" aria-pressed="true" disabled>{{ 'common.remainder' | t }}</button>
-          </div>
+          @let single = steps().length === 1;
+          <span class="type rest">{{ (single ? 'common.all' : 'common.remainder') | t }}</span>
           <div class="valcell">
             <div class="input val">
               <input
@@ -52,7 +34,7 @@
                 type="text"
                 readonly
                 tabindex="-1"
-                [attr.aria-label]="'steps.remainderOf' | t: { n: n }"
+                [attr.aria-label]="(single ? 'split.fundAmount' : 'steps.remainderOf') | t: { n: n }"
                 [value]="row ? money(row.amount) : ''"
               />
             </div>
@@ -62,31 +44,40 @@
             <button
               type="button"
               [class.active]="step.kind === 'Fixed'"
+              [attr.aria-label]="'common.fixed' | t"
+              [title]="'common.fixed' | t"
               [attr.aria-pressed]="step.kind === 'Fixed'"
               [disabled]="disabled()"
               (click)="setKind(step, 'Fixed')"
             >
-              {{ 'common.fixed' | t }}
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" />
+                <path d="M18.09 10.37A6 6 0 1 1 10.34 18M7 6h1v4M16.71 13.88l.7.71-2.82 2.82" />
+              </svg>
             </button>
             <button
               type="button"
               [class.active]="step.kind === 'Percent'"
+              [attr.aria-label]="'common.percent' | t"
+              [title]="'common.percent' | t"
               [attr.aria-pressed]="step.kind === 'Percent'"
               [disabled]="disabled()"
               (click)="setKind(step, 'Percent')"
             >
-              {{ 'common.percent' | t }}
+              %
             </button>
           </div>
           <div class="valcell">
           <div class="input val">
             <input
+              #valueInput
               class="num-in"
               type="number"
               inputmode="decimal"
               step="0.01"
               placeholder="0.00"
               [attr.min]="allowNegative() && step.kind === 'Fixed' ? null : 0"
+              [id]="id + '-' + step.key + '-value'"
               [name]="id + 'value' + step.key"
               [attr.aria-label]="(step.kind === 'Fixed' ? 'split.fundAmount' : 'split.fundPercent') | t: { n: n }"
               [disabled]="disabled()"
@@ -102,6 +93,35 @@
           </div>
           </div>
         }
+        <div class="input fund">
+          @if (typedFunds()) {
+            <input
+              type="text"
+              maxlength="100"
+              [attr.list]="id + '-funds'"
+              [name]="id + 'fund' + step.key"
+              [attr.aria-label]="'split.fundN' | t: { n: n }"
+              [placeholder]="'split.newFundName' | t"
+              [disabled]="disabled()"
+              [ngModel]="step.fundId"
+              (ngModelChange)="patch(step.key, { fundId: $event })"
+              (keydown.enter)="$event.preventDefault()"
+            />
+          } @else {
+            <select
+              [name]="id + 'fund' + step.key"
+              [attr.aria-label]="'split.fundN' | t: { n: n }"
+              [disabled]="disabled()"
+              [ngModel]="step.fundId"
+              (ngModelChange)="patch(step.key, { fundId: $event })"
+            >
+              <option value="" disabled>{{ 'split.chooseFund' | t }}</option>
+              @for (f of funds(); track f.id) {
+                <option [value]="f.id">{{ f.label }}</option>
+              }
+            </select>
+          }
+        </div>
         @if (row && !rest) {
           <p class="takes" aria-live="off">
             @if (row.kind === 'Percent') {
@@ -134,6 +154,14 @@
       <li class="hint">{{ 'split.noLines' | t }}</li>
     }
   </ol>
+
+  @if (typedFunds()) {
+    <datalist [id]="id + '-funds'">
+      @for (f of funds(); track f.id) {
+        <option [value]="f.label"></option>
+      }
+    </datalist>
+  }
 
   <div class="steps-foot">
     <button type="button" class="btn btn-sm btn-secondary" [id]="id + '-add'" [disabled]="disabled()" (click)="add()">

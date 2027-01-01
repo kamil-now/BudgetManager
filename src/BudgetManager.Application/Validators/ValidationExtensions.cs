@@ -239,7 +239,6 @@ public static class ValidationExtensions
         preferences.DefaultCurrency.EnsureValidCurrency();
         preferences.FavoriteCurrencies.EnsureValidFavoriteCurrencies();
         preferences.Language.EnsureValidLanguage();
-        preferences.Dashboard.EnsureValidDashboard();
     }
 
     public static string EnsureValidLanguage(this string language, [CallerArgumentExpression(nameof(language))] string? paramName = null)

@@ -13,9 +13,16 @@ public sealed class UserPreferences
     public string DefaultCurrency { get; private set; } = DefaultCurrencyCode;
     public List<string> FavoriteCurrencies { get; private set; } = [.. DefaultFavoriteCurrencies];
     public string Language { get; private set; } = DefaultLanguage;
-    public DashboardLayout Dashboard { get; private set; } = DashboardLayout.Default;
+    public IReadOnlyDictionary<Guid, DashboardLayout> Dashboards { get; private set; } = new Dictionary<Guid, DashboardLayout>();
 
-    public static UserPreferences Create(string theme, string dateFormat, string defaultCurrency, IEnumerable<string> favoriteCurrencies, string language, DashboardLayout dashboard)
+    public static UserPreferences Create(string theme, string dateFormat, string defaultCurrency, IEnumerable<string> favoriteCurrencies, string language)
+    {
+        var preferences = new UserPreferences();
+        preferences.Update(theme, dateFormat, defaultCurrency, favoriteCurrencies, language);
+        return preferences;
+    }
+
+    public void Update(string theme, string dateFormat, string defaultCurrency, IEnumerable<string> favoriteCurrencies, string language)
     {
         var favorites = favoriteCurrencies.ToList();
         if (favorites.Count > Constants.MaxFavoriteCurrencies)
@@ -26,16 +33,28 @@ public sealed class UserPreferences
         {
             throw new DomainException("FavoriteCurrencies must be unique.");
         }
-        dashboard.EnsureValid();
 
-        return new UserPreferences
+        Theme = theme;
+        DateFormat = dateFormat;
+        DefaultCurrency = defaultCurrency;
+        FavoriteCurrencies = favorites;
+        Language = language;
+    }
+
+    public void SetDashboard(Guid budgetId, DashboardLayout dashboard)
+    {
+        dashboard.EnsureValid();
+        Dashboards = new Dictionary<Guid, DashboardLayout>(Dashboards) { [budgetId] = dashboard };
+    }
+
+    public void RemoveDashboard(Guid budgetId)
+        => Dashboards = Dashboards.Where(x => x.Key != budgetId).ToDictionary();
+
+    public void CopyDashboard(Guid fromBudgetId, Guid toBudgetId)
+    {
+        if (Dashboards.TryGetValue(fromBudgetId, out var dashboard))
         {
-            Theme = theme,
-            DateFormat = dateFormat,
-            DefaultCurrency = defaultCurrency,
-            FavoriteCurrencies = favorites,
-            Language = language,
-            Dashboard = dashboard
-        };
+            SetDashboard(toBudgetId, dashboard);
+        }
     }
 }

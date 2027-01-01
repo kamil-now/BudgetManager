@@ -8,8 +8,8 @@ import {
 import {
   amountClass,
   compareCurrencies,
+  formatAxisAmount,
   formatMoney,
-  formatNumber,
   signedMoney,
   sortCurrencies,
 } from '../shared/money';
@@ -176,7 +176,7 @@ export function chart(
   const max = step * TICK_COUNT;
   const ticks = Array.from({ length: TICK_COUNT + 1 }, (_, i) => ({
     at: (i / TICK_COUNT) * 100,
-    text: formatNumber(i * step),
+    text: formatAxisAmount(i * step),
   }));
   const none = translate('stats.noneLower');
   const description = rows

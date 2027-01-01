@@ -7,24 +7,19 @@
   overflow: hidden;
 }
 
-.tx > .card-head {
-  flex: none;
-  padding: 12px 14px 0;
-  margin-bottom: 8px;
-}
-
 .filters {
   flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 10px 14px 10px 12px;
   border-bottom: 1px solid var(--line);
 }
 
-.card-head + .filters {
-  padding-top: 0;
+// Puts the dots over the signs of the rows below.
+.drag-handle {
+  margin-left: -8px;
 }
 
 .period {
@@ -35,20 +30,23 @@
   flex: 0 1 115px;
 }
 
-.range .input {
-  flex: 0 1 132px;
-  min-width: 0;
+.date-type {
+  display: contents;
+}
+
+.clear {
+  margin-left: auto;
 }
 
 .filters-toggle {
-  margin-left: auto;
-
-  .icon {
-    transition: transform 0.15s;
+  &[aria-expanded='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
-  &[aria-expanded='true'] .icon {
-    transform: rotate(180deg);
+  &.active .icon {
+    fill: currentColor;
   }
 }
 
@@ -62,52 +60,30 @@
 }
 
 .compact-filters {
-  .period,
-  .type,
-  .search {
-    flex: 1 1 110px;
+  .date-type {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1 1 100%;
+    gap: 8px;
+    order: 1;
   }
 
   .search {
+    flex: 1 1 110px;
     max-width: none;
   }
 
-  .range,
-  .scope-chip {
-    flex: 1 1 100%;
+  .range {
+    display: contents;
+  }
+
+  .range > span {
+    display: none;
   }
 
   .range .input {
-    flex: 1 1 0;
+    max-width: none;
   }
-
-  .scope-chip {
-    justify-content: space-between;
-  }
-}
-
-.scope-chip {
-  font-weight: 600;
-  padding-right: 4px;
-}
-
-.scope-chip button {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 1rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.scope-chip button:hover {
-  background: var(--card);
 }
 
 .fill {
@@ -367,4 +343,34 @@
   align-items: center;
   gap: 6px;
   color: var(--danger);
+}
+
+// The sign and the row actions share their centers with the first and the last button above them.
+@media (max-width: 859.98px) {
+  .filters {
+    padding-inline: 8px;
+  }
+
+  .row {
+    grid-template-columns: 1.25rem var(--tx-amt) minmax(0, 1fr) 1.5rem var(--tx-act);
+    padding-right: 12px;
+  }
+
+  .tgl {
+    grid-column: 4;
+  }
+
+  .row:not(:has(.toggle)) .title-cell,
+  .row:not(:has(.toggle)) .meta {
+    grid-column-end: 5;
+  }
+
+  .actions {
+    grid-column: 5;
+  }
+
+  .sym {
+    width: var(--control-h);
+    text-align: center;
+  }
 }

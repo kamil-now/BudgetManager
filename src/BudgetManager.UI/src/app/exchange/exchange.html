@@ -9,42 +9,13 @@
     (closed)="closed.emit()"
     (submitted)="submit()"
   >
-    <div class="form-grid">
-      <div class="field">
-        <label for="ex-account">{{ 'common.account' | t }}</label>
-        <div class="input">
-          <select
-            id="ex-account"
-            name="account"
-            [ngModel]="accountId()"
-            (ngModelChange)="setAccount($event)"
-          >
-            @for (a of sources(); track a.id) {
-              <option [value]="a.id">{{ a.name }}</option>
-            }
-          </select>
-        </div>
-      </div>
-      <div class="field">
-        <label for="ex-target">{{ 'exchange.toAccount' | t }}</label>
-        <div class="input">
-          <select
-            id="ex-target"
-            name="target"
-            [ngModel]="targetId()"
-            (ngModelChange)="targetId.set($event)"
-          >
-            <option value="">{{ 'exchange.sameAccount' | t }}</option>
-            @for (a of targets(); track a.id) {
-              <option [value]="a.id">{{ a.name }}</option>
-            }
-          </select>
-        </div>
-      </div>
-    </div>
-
     @let ccy = currencyOptions();
-    <div class="swap-row">
+    <div class="swap-row values">
+      <div class="field date">
+        <label for="ex-date">{{ 'common.date' | t }}</label>
+        <div class="input"><input id="ex-date" name="date" type="date" [(ngModel)]="date" /></div>
+      </div>
+
       <div class="field side side--sell">
         <label for="ex-sell-amt">
           <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
@@ -154,11 +125,37 @@
 
     <div class="form-grid">
       <div class="field">
-        <label for="ex-date">{{ 'common.date' | t }}</label>
-        <div class="input"><input id="ex-date" name="date" type="date" [(ngModel)]="date" /></div>
+        <label for="ex-account">{{ 'common.account' | t }}</label>
+        <div class="input">
+          <select
+            id="ex-account"
+            name="account"
+            [ngModel]="accountId()"
+            (ngModelChange)="setAccount($event)"
+          >
+            @for (a of sources(); track a.id) {
+              <option [value]="a.id">{{ a.name }}</option>
+            }
+          </select>
+        </div>
       </div>
-
       <div class="field">
+        <label for="ex-target">{{ 'exchange.toAccount' | t }}</label>
+        <div class="input">
+          <select
+            id="ex-target"
+            name="target"
+            [ngModel]="targetId()"
+            (ngModelChange)="targetId.set($event)"
+          >
+            <option value="">{{ 'exchange.sameAccount' | t }}</option>
+            @for (a of targets(); track a.id) {
+              <option [value]="a.id">{{ a.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="field span-2">
         <label for="ex-title-input">{{ 'common.title' | t }}</label>
         <div class="input">
           <input

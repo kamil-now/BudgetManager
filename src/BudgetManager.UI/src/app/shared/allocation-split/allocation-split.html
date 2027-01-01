@@ -1,48 +1,57 @@
-<section class="split" [attr.aria-labelledby]="headingId">
+<section class="split">
   <div class="split-head">
-    <h3 class="split-title" [id]="headingId">{{ heading() || ('new.allocate' | t) }}</h3>
-    <div class="segment" role="group" [attr.aria-labelledby]="headingId">
-      @for (m of modes(); track m.value) {
-        <button
-          type="button"
-          [class.active]="mode() === m.value"
-          [attr.aria-pressed]="mode() === m.value"
-          [disabled]="disabled()"
-          (click)="setMode(m.value)"
-        >
-          {{ m.label | t }}
-        </button>
+    @if (allowNone()) {
+      <div class="segment" role="group" [attr.aria-label]="'new.allocate' | t">
+        @for (m of modes; track m.value) {
+          <button
+            type="button"
+            [class.active]="mode() === m.value"
+            [attr.aria-pressed]="mode() === m.value"
+            [disabled]="disabled()"
+            (click)="setMode(m.value)"
+          >
+            {{ m.label | t }}
+          </button>
+        }
+      </div>
+    }
+    @if (mode() === 'steps') {
+      @if (!templateSelectShown()) {
+        @if (options().length > 0) {
+          <button
+            type="button"
+            class="btn btn-sm btn-secondary"
+            [disabled]="disabled()"
+            (click)="showTemplateSelect()"
+          >
+            {{ 'split.useTemplate' | t }}
+          </button>
+        }
+      } @else if (templates() === null) {
+        <p class="hint" role="status">{{ 'split.checking' | t }}</p>
+      } @else if (options().length === 0) {
+        <p class="hint">{{ 'split.noTemplate' | t }}</p>
+      } @else {
+        <div class="input">
+          <select
+            [id]="templateSelectId"
+            [attr.aria-label]="'split.templateLabel' | t"
+            name="splitTemplate"
+            [disabled]="disabled()"
+            [ngModel]="templateId()"
+            (ngModelChange)="pickOption($event)"
+          >
+            <option value="" disabled>{{ 'split.chooseTemplateOption' | t }}</option>
+            @for (o of options(); track o.template.id) {
+              <option [value]="o.template.id" [disabled]="!o.usable">{{ o.label }}</option>
+            }
+          </select>
+        </div>
       }
-    </div>
+    }
   </div>
 
   @if (mode() === 'steps') {
-    @if (templates() === null) {
-      <p class="hint" role="status">{{ 'split.checking' | t }}</p>
-    } @else if (options().length === 0) {
-      <p class="hint">{{ 'split.noTemplate' | t }}</p>
-    } @else {
-      <div class="template-row">
-        <div class="field">
-          <label [for]="headingId + '-template'">{{ 'split.templateLabel' | t }}</label>
-          <div class="input">
-            <select
-              [id]="headingId + '-template'"
-              name="splitTemplate"
-              [disabled]="disabled()"
-              [ngModel]="templateId()"
-              (ngModelChange)="pickOption($event)"
-            >
-              <option value="" disabled>{{ 'split.chooseTemplateOption' | t }}</option>
-              @for (o of options(); track o.template.id) {
-                <option [value]="o.template.id" [disabled]="!o.usable">{{ o.label }}</option>
-              }
-            </select>
-          </div>
-        </div>
-      </div>
-    }
-
     <app-allocation-steps
       [funds]="stepChoices()"
       [currency]="currency()"

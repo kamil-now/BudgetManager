@@ -4,7 +4,6 @@ using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
-using BudgetManager.Domain.Models;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -30,7 +29,7 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, Applicatio
             x => x.DefaultCurrency.ShouldBe("EUR"),
             x => x.FavoriteCurrencies.ShouldBe(["EUR", "USD", "PLN"]),
             x => x.Language.ShouldBe("en"),
-            x => JsonSerializer.Serialize(x.Dashboard).ShouldBe(JsonSerializer.Serialize(DashboardLayout.Default)));
+            x => x.Dashboards.ShouldBeEmpty());
     }
 
     [Fact]
@@ -49,8 +48,7 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, Applicatio
             x => x.DateFormat.ShouldBe("dd.MM.yyyy"),
             x => x.DefaultCurrency.ShouldBe("PLN"),
             x => x.FavoriteCurrencies.ShouldBe(["PLN", "EUR"]),
-            x => x.Language.ShouldBe("pl"),
-            x => JsonSerializer.Serialize(x.Dashboard).ShouldBe(JsonSerializer.Serialize(UserPreferencesTestData.ThreeColumns)));
+            x => x.Language.ShouldBe("pl"));
     }
 
     [Fact]
@@ -64,6 +62,22 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, Applicatio
 
         // Assert
         (await Mediator.Send(new GetUserPreferencesQuery())).FavoriteCurrencies.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateUserPreferences_WhenBudgetHasLayout_ShouldKeepIt()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync();
+        await Mediator.Send(new UpdateDashboardCommand(budget.Id, UserPreferencesTestData.ThreeColumns));
+
+        // Act
+        await Mediator.Send(ValidCommand);
+
+        // Assert
+        var dashboards = (await Mediator.Send(new GetUserPreferencesQuery())).Dashboards;
+        JsonSerializer.Serialize(dashboards[budget.Id]).ShouldBe(JsonSerializer.Serialize(UserPreferencesTestData.ThreeColumns));
     }
 
     [Fact]
@@ -111,6 +125,5 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, Applicatio
         preferences.DateFormat,
         preferences.DefaultCurrency,
         preferences.FavoriteCurrencies,
-        preferences.Language,
-        preferences.Dashboard);
+        preferences.Language);
 }

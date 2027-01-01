@@ -38,7 +38,15 @@ printf '%s\n' "$registry_token" | docker login "$registry" -u "$registry_user" -
 
 # compose would also read a compose.override.yaml
 export COMPOSE_FILE=compose.yaml IMAGE_TAG=$image_tag
-docker compose pull
+# GHCR sometimes does not find an image pushed seconds ago
+pull() {
+  for delay in 5 15 30; do
+    docker compose pull && return
+    sleep "$delay"
+  done
+  docker compose pull
+}
+pull
 
 # the API migrates on startup, so dump the database first; the first deploy has nothing to dump
 database=$(docker compose ps -aq budget-manager-db)

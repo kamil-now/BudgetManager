@@ -93,7 +93,7 @@ public class MenuTests(BudgetFixture fixture) : IClassFixture<BudgetFixture>
         await Expect(dialog).ToBeVisibleAsync();
         await Expect(Menu).ToBeHiddenAsync();
 
-        await Page.Keyboard.PressAsync("Escape");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Cancel", Exact = true }).ClickAsync();
         await Expect(dialog).ToBeHiddenAsync();
         await Expect(NewButton).ToBeFocusedAsync();
     }

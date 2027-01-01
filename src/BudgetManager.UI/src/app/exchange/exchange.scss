@@ -1,3 +1,15 @@
+@media (min-width: 720px) {
+  .values {
+    grid-template-columns: var(--date-w) minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+}
+@media (max-width: 719.98px) {
+  .date {
+    grid-column: 1 / -1;
+    width: var(--date-w);
+  }
+}
+
 .side label {
   display: flex;
   align-items: center;

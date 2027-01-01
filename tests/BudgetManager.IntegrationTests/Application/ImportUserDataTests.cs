@@ -16,6 +16,7 @@ namespace BudgetManager.IntegrationTests.Application;
 public class ImportUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFixture fixture) : BaseTest(testOutputHelper, fixture)
 {
     private static readonly DateTimeOffset Date = new(2026, 5, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly Dictionary<Guid, DashboardLayout> NoDashboards = [];
 
     [Fact]
     public async Task ImportUserData_WhenFileIsExported_ShouldRestoreEverything()
@@ -40,7 +41,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
             x => WithoutIds(x.Feed).ShouldBe(WithoutIds(resultsOfA.Feed)),
             x => WithoutIds(x.Statistics).ShouldBe(WithoutIds(resultsOfA.Statistics)),
             x => WithoutIds(x.Templates).ShouldBe(WithoutIds(resultsOfA.Templates)),
-            x => WithoutIds(x.Preferences).ShouldBe(WithoutIds(resultsOfA.Preferences)));
+            x => WithoutIds(x.Preferences with { Dashboards = NoDashboards }).ShouldBe(WithoutIds(resultsOfA.Preferences with { Dashboards = NoDashboards })));
         Normalized(reexported.Data).ShouldBe(Normalized(exported.Data));
     }
 
@@ -309,7 +310,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         // Assert
         var exported = await Mediator.Send(new GetUserDataQuery());
         var expected = JsonNode.Parse(UserDataTestData.VersionOne)!["data"].Deserialize<UserDataDTO>(UserDataFileDTO.JsonOptions)!;
-        Normalized(exported.Data).ShouldBe(Normalized(UserDataV2DTO.From(expected)));
+        Normalized(exported.Data).ShouldBe(Normalized(expected));
     }
 
     [Fact]
@@ -318,7 +319,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         // Arrange
         await MockAuthenticatedUserAsync();
         var budget = await SeedBudgetAsync();
-        await Mediator.Send(new UpdateUserPreferencesCommand("light", "yyyy-MM-dd", "PLN", ["PLN"], "pl", DashboardLayout.Default));
+        await Mediator.Send(new UpdateUserPreferencesCommand("light", "yyyy-MM-dd", "PLN", ["PLN"], "pl"));
 
         // Act
         await Mediator.Send(UserDataTestData.Command());
@@ -333,6 +334,22 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
             x => x.DefaultCurrency.ShouldBe("EUR"),
             x => x.FavoriteCurrencies.ShouldBe(["EUR", "USD"]),
             x => x.Language.ShouldBe("en"));
+    }
+
+    [Fact]
+    public async Task ImportUserData_WhenAccountHasBudgetWithLayout_ShouldKeepIt()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync();
+        await Mediator.Send(new UpdateDashboardCommand(budget.Id, UserPreferencesTestData.ThreeColumns));
+
+        // Act
+        await Mediator.Send(UserDataTestData.Command());
+
+        // Assert
+        var dashboards = (await Mediator.Send(new GetUserPreferencesQuery())).Dashboards;
+        JsonSerializer.Serialize(dashboards[budget.Id]).ShouldBe(JsonSerializer.Serialize(UserPreferencesTestData.ThreeColumns));
     }
 
     [Fact]
@@ -358,6 +375,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         {
             var budgets = file["data"]!["budgets"]!.AsArray();
             budgets.Add(budgets[0]!.DeepClone());
+            budgets[1]!["id"] = 2;
             budgets[1]!["transfers"]![0]!["to"] = 1;
         });
 
@@ -406,7 +424,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
 
     [Theory]
     [InlineData(0)]
-    [InlineData(3)]
+    [InlineData(2)]
     public async Task ImportUserData_WhenFormatVersionIsNotSupported_ShouldThrowValidationException(int version)
     {
         // Arrange
@@ -464,7 +482,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
             Add(UserDataTestData.Edit(file => file["data"]!["budgets"]![0]!["accounts"]![0]!["incomes"]![0]!["allocation"]!["amounts"]![0]!["amount"] = 4000), "budgets[0].accounts[0].incomes[0].allocation: Allocated amounts cannot be more than the income.");
             Add(UserDataTestData.Edit(file => file["data"]!["budgets"]![0]!["allocations"]![0]!["amounts"]![0]!["amount"] = 0), "budgets[0].allocations[0]: Allocated amount cannot be zero.");
             Add(UserDataTestData.Edit(file => file["data"]!["budgets"]![0]!["exchanges"]![0]!["bought"]!["currency"] = "EUR"), "budgets[0].exchanges[0]: Buy and sell values cannot have the same currency.");
-            Add(UserDataTestData.Edit(file => file["data"]!["preferences"]!["dashboard"]!["columns"]![0]!["width"] = 50), "preferences: Dashboard column widths must each be at least 10 and add up to 100.");
+            Add(UserDataTestData.Edit(file => file["data"]!["preferences"]!["dashboards"]![0]!["columns"]![0]!["width"] = 50), "preferences.dashboards[0]: Dashboard column widths must each be at least 10 and add up to 100.");
         }
     }
 
@@ -501,7 +519,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
     /// <summary>
     /// The export without what a file does not hold: the order of fund rows inside one item and of initial allocations or initial balances that share a creation time.
     /// </summary>
-    private static string Normalized(UserDataV2DTO data)
+    private static string Normalized(UserDataDTO data)
     {
         var node = JsonSerializer.SerializeToNode(data, UserDataFileDTO.JsonOptions)!;
         foreach (var budget in node["budgets"]!.AsArray())
@@ -618,10 +636,11 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         await SeedAllocationAsync(budgetId, "EUR", Date.AddDays(4), new FundAmount(food, -50), new FundAmount(rent, 50));
         await SeedTemplateAsync(budgetId, "Salary", new AllocationStepDTO(rent, 0, AllocationStepType.Fixed, 900), new AllocationStepDTO(food, 1, AllocationStepType.Remainder));
         await SeedAccountAsync(budgetId, 7, isArchived: true);
-        await Mediator.Send(new UpdateUserPreferencesCommand("dark", "dd.MM.yyyy", "PLN", ["PLN", "EUR"], "pl", UserPreferencesTestData.ThreeColumns));
+        await Mediator.Send(new UpdateUserPreferencesCommand("dark", "dd.MM.yyyy", "PLN", ["PLN", "EUR"], "pl"));
+        await Mediator.Send(new UpdateDashboardCommand(budgetId, UserPreferencesTestData.ThreeColumns));
     }
 
-    private async Task<(BudgetDTO Budget, BudgetFeedDTO Feed, BudgetStatisticsDTO? Statistics, IEnumerable<AllocationTemplateDTO> Templates, UserPreferencesDTO Preferences)> QueryAllAsync(Guid budgetId)
+    private async Task<(BudgetDTO Budget, BudgetFeedDTO Feed, BudgetStatisticsDTO? Statistics, IEnumerable<AllocationTemplateDTO> Templates, CurrentUserPreferencesDTO Preferences)> QueryAllAsync(Guid budgetId)
         => (
             await Mediator.Send(new GetBudgetQuery(budgetId)),
             await Mediator.Send(new GetBudgetFeedQuery(budgetId, new BudgetFeedFiltersDTO { Limit = 200 })),
@@ -629,7 +648,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
             await Mediator.Send(new GetAllocationTemplatesQuery(budgetId)),
             await Mediator.Send(new GetUserPreferencesQuery()));
 
-    private async Task<(UserDataV2DTO Exported, UserDataV2DTO Imported)> ImportAsNewUserAsync()
+    private async Task<(UserDataDTO Exported, UserDataDTO Imported)> ImportAsNewUserAsync()
     {
         var exported = await Mediator.Send(new GetUserDataQuery());
         await MockAuthenticatedUserAsync();

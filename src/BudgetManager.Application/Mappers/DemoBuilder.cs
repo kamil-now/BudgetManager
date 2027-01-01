@@ -26,7 +26,7 @@ public static class DemoBuilder
                 Name = source.Title,
                 Email = $"{userId}@{EmailDomain}",
                 HashedPassword = hashedPassword,
-                Preferences = UserPreferences.Create("system", preset.DateFormat, preset.Currency, preset.FavoriteCurrencies, language, DashboardLayout.Default),
+                Preferences = UserPreferences.Create("system", preset.DateFormat, preset.Currency, preset.FavoriteCurrencies, language),
             };
             var demoUser = new DemoUser { DemoId = demoId, UserId = userId, Description = source.Description, Sequence = sequence, ExpiresAt = expiresAt };
 

@@ -7,16 +7,7 @@ public sealed record DashboardLayout(IReadOnlyList<DashboardColumn> Columns)
 {
     private const int MaxColumns = 3;
     private const int MinPercent = 10;
-    private const string AccountsPanel = "accounts";
-    private const string FundsPanel = "funds";
-    private const string TransactionsPanel = "transactions";
-    private static readonly string[] PanelNames = [AccountsPanel, FundsPanel, TransactionsPanel];
-
-    public static DashboardLayout Default => new(
-    [
-        new(25, [new(AccountsPanel, 40), new(FundsPanel, 60)]),
-        new(75, [new(TransactionsPanel, 100)])
-    ]);
+    private static readonly string[] PanelNames = ["accounts", "funds", "transactions"];
 
     internal void EnsureValid()
     {
