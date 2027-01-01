@@ -58,6 +58,30 @@
         <path d="M22 3H2l8 9.5V19l4 2v-8.5Z" />
       </svg>
     </button>
+    @if (scopeChip(); as chip) {
+      <span class="chip chip--accent scope-chip" [title]="chip.label">
+        <span class="scope-name">{{ compact() ? chip.name : chip.label }}</span>
+        <button
+          type="button"
+          [attr.aria-label]="'tx.clearScope' | t: { scope: chip.label }"
+          (click)="scope.set(null)"
+        >
+          ×
+        </button>
+      </span>
+    }
+    <button
+      type="button"
+      class="btn-icon"
+      [attr.aria-label]="'common.clear' | t"
+      [title]="'common.clear' | t"
+      [disabled]="pristine()"
+      (click)="clear()"
+    >
+      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
     <div id="tx-filters" class="date-type" [hidden]="!filtersOpen()">
       <div class="field period">
         <label class="sr-only" for="tx-period">{{ 'tx.period' | t }}</label>
@@ -108,19 +132,11 @@
         </div>
       </div>
     </div>
-    <button
-      type="button"
-      class="btn-icon clear"
-      [attr.aria-label]="'tx.clear' | t"
-      [title]="'tx.clear' | t"
-      [disabled]="pristine()"
-      (click)="clear()"
-    >
-      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M18 6 6 18M6 6l12 12" />
-      </svg>
-    </button>
   </div>
+
+  @if (filteredQuery(); as shown) {
+    <app-transactions-statistics [budgetId]="shown.budgetId" [filters]="shown.filters" />
+  }
 
   @if (rangeError()) {
     <div class="empty fill" role="alert">{{ rangeError() }}</div>

@@ -16,6 +16,11 @@
   gap: 2px;
 }
 
+.steps-foot {
+  display: flex;
+  gap: 8px;
+}
+
 .step {
   display: grid;
   grid-template-columns: 28px 22px 108px 9rem minmax(12rem, 1fr) 32px;

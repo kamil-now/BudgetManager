@@ -1,0 +1,43 @@
+:host {
+  flex: none;
+}
+
+.statistics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 24px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.84rem;
+}
+
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.amount {
+  font-weight: 650;
+
+  & + &::before {
+    content: '|';
+    margin-right: 8px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+}
+
+@media (max-width: 859.98px) {
+  .statistics {
+    flex-direction: column;
+  }
+}

@@ -80,7 +80,7 @@
             (cdkDragEnded)="dragged.set(null)"
             [class]="panel.name"
             [style.--share]="panel.height"
-            [class.tab-hidden]="viewport.phone() && tab() !== panel.name"
+            [class.below-picked]="viewport.phone() && tab() !== panel.name"
           >
             @switch (panel.name) {
               @case ('accounts') {

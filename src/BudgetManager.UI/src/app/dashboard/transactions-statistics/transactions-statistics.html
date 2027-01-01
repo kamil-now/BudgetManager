@@ -1,0 +1,21 @@
+<section class="statistics" [attr.aria-label]="'stats.title' | t" [attr.aria-busy]="loading()">
+  @if (failed()) {
+    <span role="alert">{{ 'stats.error' | t }}</span>
+    <button type="button" class="btn btn-ghost btn-sm" (click)="retry()">
+      {{ 'common.tryAgain' | t }}
+    </button>
+  } @else {
+    @for (figure of figures(); track figure.label) {
+      <div class="figure" role="group" [attr.aria-label]="figure.label | t">
+        <span class="label">{{ figure.label | t }}</span>
+        @for (line of figure.amounts; track line.currency) {
+          <span class="amount" [class]="line.cls">{{ line.text }}</span>
+        } @empty {
+          <span class="amount">—</span>
+        }
+      </div>
+    } @empty {
+      <span role="status">{{ 'stats.loading' | t }}</span>
+    }
+  }
+</section>

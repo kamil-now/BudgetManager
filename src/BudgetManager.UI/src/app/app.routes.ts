@@ -38,11 +38,7 @@ export const routes: Routes = [
       },
       { path: 'transactions', redirectTo: 'dashboard' },
       { path: 'budgets', redirectTo: 'dashboard' },
-      {
-        path: 'statistics',
-        loadComponent: () => import('./statistics/statistics').then((m) => m.Statistics),
-        data: title('nav.statistics'),
-      },
+      { path: 'statistics', redirectTo: 'dashboard' },
       {
         path: 'settings',
         loadComponent: () => import('./settings/settings').then((m) => m.Settings),

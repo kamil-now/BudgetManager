@@ -114,10 +114,6 @@ export function signedPercent(value: number): { text: string; amountClass: strin
     : { text: `${MINUS}${text}`, amountClass: 'amount--negative' };
 }
 
-export function formatAxisAmount(amount: number): string {
-  return _amountsHidden() ? HIDDEN_AMOUNT : formatNumber(amount);
-}
-
 export interface MoneyLine {
   currency: string;
   amount: number;

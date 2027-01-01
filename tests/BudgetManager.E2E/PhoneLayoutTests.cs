@@ -263,12 +263,17 @@ public class PhoneLayoutTests(PhoneLayoutTests.PhoneBudgetFixture fixture) : ICl
     [Fact]
     public async Task Statistics_WhenOnPhone_ShouldNotScrollSideways()
     {
+        // Arrange
+        await Page.GotoAsync("/dashboard");
+        await ShowTabAsync("Transactions");
+
         // Act
-        await Page.GotoAsync("/statistics");
+        await Transactions.GetByLabel("Search", new() { Exact = true }).FillAsync("Phone");
 
         // Assert
-        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Fund balances" })).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Group, new() { Name = "Net", Exact = true })).ToBeVisibleAsync();
         await Page.ExpectNoHorizontalScrollAsync();
+        await Transactions.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
     }
 
     [Fact]

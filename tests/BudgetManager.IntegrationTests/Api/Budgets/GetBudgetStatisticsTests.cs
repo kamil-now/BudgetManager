@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using BudgetManager.Application.Commands;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -25,7 +26,7 @@ public class GetBudgetStatisticsTests(ITestOutputHelper testOutputHelper, ApiFix
     }
 
     [Fact]
-    public async Task GetBudgetStatistics_WhenBudgetHasFunds_200_WithFundFlowsAndNoTags()
+    public async Task GetBudgetStatistics_WhenBudgetHasInitialBalances_ShouldReturn200WithBalances()
     {
         // Arrange
         await RegisterAndLogin();
@@ -37,11 +38,33 @@ public class GetBudgetStatisticsTests(ITestOutputHelper testOutputHelper, ApiFix
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var fund = json.RootElement.GetProperty("funds")[0];
-        fund.GetProperty("flows").GetProperty("EUR").GetProperty("allocated").GetDecimal().ShouldBe(0);
-        fund.GetProperty("flows").GetProperty("EUR").GetProperty("ending").GetDecimal().ShouldBe(123);
-        json.RootElement.GetProperty("fundTotals").GetProperty("EUR").GetProperty("ending").GetDecimal().ShouldBe(123);
-        json.RootElement.TryGetProperty("tags", out _).ShouldBeFalse();
+        json.RootElement.GetProperty("net").GetProperty("EUR").GetDecimal().ShouldBe(123);
+        json.RootElement.GetProperty("allocated").GetProperty("EUR").GetDecimal().ShouldBe(123);
+        json.RootElement.GetProperty("spent").EnumerateObject().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task GetBudgetStatistics_WhenTypesAndAccountAreGiven_ShouldReturn200WithOnlyMatchingRows()
+    {
+        // Arrange
+        await RegisterAndLogin();
+        var created = await Client.PostAsJsonAsync("/api/budgets", new CreateBudgetCommand(
+            "Budget",
+            [new("Food")],
+            [new(new(123, "EUR"), "Cash"), new(new(-5, "EUR"), "Debt")],
+            [new("Food", new(118, "EUR"))]));
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var budgetId = await created.Content.ReadFromJsonAsync<Guid>();
+        var budget = await Client.GetFromJsonAsync<JsonElement>($"/api/budgets/{budgetId}");
+        var debtId = budget.GetProperty("accounts").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "Debt").GetProperty("id").GetGuid();
+
+        // Act
+        var response = await Client.GetAsync(Url(budgetId, $"?types=Income&accountId={debtId}"));
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("net").EnumerateObject().ShouldBeEmpty();
     }
 
     private async Task<Guid> CreateBudgetAsync()

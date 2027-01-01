@@ -115,6 +115,15 @@ public static class PageExtensions
     }
 
     // The new step goes before the remainder; until it renders, "Fund {line}" still names the remainder.
+    public static async Task AddFundAsync(this IPage page, string name)
+    {
+        await page.GetByRole(AriaRole.Button, new() { Name = "Add fund" }).ClickAsync();
+        var added = page.GetByLabel("Fund name").Last;
+        // Until the new row is rendered, the last row is an existing fund.
+        await Expect(added).ToHaveValueAsync("");
+        await added.FillAsync(name);
+    }
+
     public static async Task AddStepAsync(this ILocator dialog, int line)
     {
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Add step", Exact = true }).ClickAsync();

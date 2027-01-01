@@ -58,6 +58,7 @@ import {
   windowBlocks,
   windowRange,
 } from '../dashboard-data';
+import { TransactionsStatistics } from '../transactions-statistics/transactions-statistics';
 
 export type LoadStatus = 'loading' | 'ready' | 'error';
 
@@ -105,7 +106,14 @@ const sameRequest = (a: PageRequest | null, b: PageRequest | null): boolean =>
 
 @Component({
   selector: 'app-transactions-panel',
-  imports: [CdkDragHandle, CdkScrollable, FormsModule, MenuButton, TranslatePipe],
+  imports: [
+    CdkDragHandle,
+    CdkScrollable,
+    FormsModule,
+    MenuButton,
+    TransactionsStatistics,
+    TranslatePipe,
+  ],
   templateUrl: './transactions-panel.html',
   styleUrl: './transactions-panel.scss',
 })
@@ -158,6 +166,10 @@ export class TransactionsPanel {
     },
     { equal: (a, b) => a?.key === b?.key },
   );
+  protected readonly filteredQuery = computed(() => {
+    const query = this.query();
+    return query && Object.keys(query.filters).length > 0 ? query : null;
+  });
 
   private readonly pages = signal<ReadonlyMap<number, PageEntry>>(new Map());
   protected readonly total = signal<number | null>(null);
@@ -239,6 +251,16 @@ export class TransactionsPanel {
   );
 
   private readonly menus = new WeakMap<FeedRow, MenuEntry[]>();
+
+  protected readonly scopeChip = computed(() => {
+    const scope = this.scope();
+    if (!scope) return null;
+    const items = scope.kind === 'account' ? this.store.accounts() : this.store.funds();
+    const name = items.find((x) => x.id === scope.id)?.name;
+    return name
+      ? { name, label: translate(scope.kind === 'account' ? 'scope.account' : 'scope.fund', { name }) }
+      : null;
+  });
 
   protected readonly pristine = computed(
     () =>

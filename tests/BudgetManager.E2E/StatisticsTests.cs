@@ -19,43 +19,35 @@ public class StatisticsTests(StatisticsTests.StatisticsFixture fixture) : IClass
 
     private IPage Page => fixture.Page;
 
+    private ILocator Row => Page.GetByRole(AriaRole.Region, new() { Name = "Statistics", Exact = true });
+
     [Fact]
-    public async Task Statistics_WhenOpened_ShouldShowFundChartAndBalances()
+    public async Task Statistics_WhenTransactionsAreFiltered_ShouldShowNetAllocatedAndSpent()
     {
+        // Arrange
+        await Page.GotoAsync("/dashboard");
+
         // Act
-        await Page.GotoAsync("/statistics");
+        await Page.GetByLabel("Search", new() { Exact = true }).FillAsync("Stats E2E");
 
         // Assert
-        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "By fund", Exact = true })).ToBeVisibleAsync();
-        var balances = Page.GetByRole(AriaRole.Region, new() { Name = "Fund balances" });
-        await Expect(balances).ToBeVisibleAsync();
-        var food = balances.GetByRole(AriaRole.Row).Filter(new() { Has = Page.GetByRole(AriaRole.Rowheader, new() { Name = "Food", Exact = true }) });
-        await Expect(food).ToContainTextAsync("+600.00");
-        await Expect(food).ToContainTextAsync("−50.00");
-        await Expect(food).ToContainTextAsync("550.00");
-        await Expect(food).ToContainTextAsync("EUR");
-        await Expect(Page.GetByRole(AriaRole.Main).GetByText(new Regex("[€$£]|zł"))).ToHaveCountAsync(0);
+        await Expect(Row.GetByRole(AriaRole.Group, new() { Name = "Net", Exact = true })).ToContainTextAsync("+2,950.00");
+        await Expect(Row.GetByRole(AriaRole.Group, new() { Name = "Allocated", Exact = true })).ToContainTextAsync("+3,000.00");
+        await Expect(Row.GetByRole(AriaRole.Group, new() { Name = "Spent", Exact = true })).ToContainTextAsync("−50.00");
+        await Expect(Row.GetByText(new Regex("[€$£]|zł"))).ToHaveCountAsync(0);
     }
 
     [Fact]
-    public async Task Chart_WhenOpened_ShouldDescribeSameFundFigures()
+    public async Task Statistics_WhenTransactionsAreFiltered_ShouldNotScrollSideways()
     {
+        // Arrange
+        await Page.GotoAsync("/dashboard");
+
         // Act
-        await Page.GotoAsync("/statistics");
+        await Page.GetByLabel("Search", new() { Exact = true }).FillAsync("Stats E2E");
 
         // Assert
-        var chart = Page.GetByRole(AriaRole.Img, new() { NameRegex = new Regex(@"^By fund\.") });
-        await Expect(chart).ToHaveAttributeAsync("aria-label", new Regex(@"Food.*allocated.*600\.00.*EUR.*spent"));
-    }
-
-    [Fact]
-    public async Task Statistics_WhenOpened_ShouldNotScrollSideways()
-    {
-        // Act
-        await Page.GotoAsync("/statistics");
-
-        // Assert
-        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Fund balances" })).ToBeVisibleAsync();
+        await Expect(Row.GetByRole(AriaRole.Group, new() { Name = "Net", Exact = true })).ToBeVisibleAsync();
         await Page.ExpectNoHorizontalScrollAsync();
     }
 }
