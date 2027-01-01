@@ -23,7 +23,7 @@ public class ReopenPositionTests(ITestOutputHelper testOutputHelper, Application
         var position = await GetPositionAsync(id);
         (position.IsClosed, position.ResultId).ShouldBe((false, null));
         (await DbContext.AccountTransactions.CountAsync(x => x.Account.BudgetId == budget.Id && !x.IsInitial)).ShouldBe(0);
-        (await DbContext.Allocations.CountAsync(x => x.BudgetId == budget.Id)).ShouldBe(0);
+        (await DbContext.Allocations.CountAsync(x => x.BudgetId == budget.Id)).ShouldBe(1);
     }
 
     [Fact]

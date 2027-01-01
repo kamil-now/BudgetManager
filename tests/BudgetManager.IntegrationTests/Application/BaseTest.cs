@@ -152,11 +152,25 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
         => DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.Id == id);
 
     /// <summary>
-    /// A budget as of <see cref="SeedBudgetAsync"/> with the funds "Food" and "Rent" and a position of 100 EUR of "Food" in "Cash".
+    /// A budget with the funds "Food" and "Rent" and 200 EUR in "Cash", all of it allocated to "Food" by the initial allocation.
+    /// </summary>
+    protected async Task<BudgetDTO> SeedFundedBudgetAsync()
+    {
+        var budgetId = await Mediator.Send(new CreateBudgetCommand(
+            $"Budget {Guid.NewGuid()}",
+            [new CreateFundDTO("Food"), new CreateFundDTO("Rent")],
+            [new CreateAccountDTO(new(200, "EUR"), "Cash")],
+            [new InitialFundAmountDTO("Food", new(200, "EUR"))]));
+
+        return await Mediator.Send(new GetBudgetQuery(budgetId));
+    }
+
+    /// <summary>
+    /// A budget as of <see cref="SeedFundedBudgetAsync"/> with a position of 100 EUR of "Food" in "Cash".
     /// </summary>
     protected async Task<(BudgetDTO Budget, Guid PositionId)> SeedBudgetWithPositionAsync()
     {
-        var budget = await SeedBudgetAsync("Food", "Rent");
+        var budget = await SeedFundedBudgetAsync();
         return (budget, await SeedPositionAsync(budget.Accounts.Single().Id, FundId(budget, "Food")));
     }
 

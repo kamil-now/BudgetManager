@@ -136,6 +136,19 @@ public sealed class Position : Entity, IAccessControlled<Position>
         ResultId = null;
     }
 
+    /// <summary>
+    /// Needs <see cref="Payouts"/> loaded. Adds to the account of a successor budget a copy that holds every payout as an earlier one, because their money is in its initial balance.
+    /// </summary>
+    internal void ContinueIn(Account account, Fund fund)
+    {
+        var position = Create(account, fund, Name, OpenedOn, OpeningValue, AllPayouts());
+        position.LastValue = LastValue;
+        position.LastValueDate = LastValueDate;
+        position.TaxPercent = TaxPercent;
+        position.CreatedAt = CreatedAt;
+        account.Positions.Add(position);
+    }
+
     public void EnsureNotLocked()
     {
         Account.EnsureNotArchived();

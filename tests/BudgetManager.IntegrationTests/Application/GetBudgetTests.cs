@@ -143,7 +143,11 @@ public class GetBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var (budget, _) = await SeedBudgetWithPositionAsync();
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var cash = budget.Accounts.Single().Id;
+        var incomeId = await SeedIncomeAsync(cash, amounts: new FundAmount(FundId(budget, "Food"), 100));
+        await ClosePositionAsync(await SeedPositionAsync(cash, FundId(budget, "Food")), 100);
+        await Mediator.Send(new DeleteAccountTransactionCommand(cash, incomeId));
 
         // Act
         var result = await Mediator.Send(new GetBudgetQuery(budget.Id));
@@ -157,7 +161,7 @@ public class GetBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var budget = await SeedBudgetAsync("Food");
+        var budget = await SeedFundedBudgetAsync();
         var cash = budget.Accounts.Single().Id;
         var positionId = await Mediator.Send(new CreatePositionCommand(
             cash, FundId(budget, "Food"), "Bond", PositionDate, new(100, "EUR"), [new(PositionDate.AddDays(365), 5)]));

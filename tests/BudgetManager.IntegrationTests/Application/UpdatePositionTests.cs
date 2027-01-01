@@ -18,6 +18,8 @@ public class UpdatePositionTests(ITestOutputHelper testOutputHelper, Application
         var (budget, id) = await SeedBudgetWithPositionAsync();
         var bank = await SeedAccountAsync(budget.Id);
         var rent = FundId(budget, "Rent");
+        await SeedInitialBalanceAsync(bank, new(200, "USD"));
+        await SeedAllocationAsync(budget.Id, "USD", PositionDate, new FundAmount(rent, 200));
 
         // Act
         await Mediator.Send(new UpdatePositionCommand(id, bank, rent, "Shares", PositionDate.AddDays(1), new(200, "USD"), 210, 19));
@@ -51,7 +53,7 @@ public class UpdatePositionTests(ITestOutputHelper testOutputHelper, Application
         (transaction.Id, transaction.CreatedAt, transaction.Value, transaction.Title, transaction.Date)
             .ShouldBe((booked.Id, booked.CreatedAt, new Money(result, "EUR"), "Shares", PositionDate.AddDays(10)));
         (await FundBalanceAsync(budget.Id, rent)).ShouldBe(result);
-        (await FundBalanceAsync(budget.Id, FundId(budget, "Food"))).ShouldBe(0);
+        (await FundBalanceAsync(budget.Id, FundId(budget, "Food"))).ShouldBe(200);
     }
 
     [Fact]
@@ -70,7 +72,7 @@ public class UpdatePositionTests(ITestOutputHelper testOutputHelper, Application
         // Assert
         (await GetPositionAsync(id)).ResultId.ShouldBeNull();
         (await DbContext.AccountTransactions.CountAsync(x => x.AccountId == cash && !x.IsInitial)).ShouldBe(0);
-        (await FundBalanceAsync(budget.Id, food)).ShouldBe(0);
+        (await FundBalanceAsync(budget.Id, food)).ShouldBe(200);
     }
 
     [Fact]
@@ -124,7 +126,8 @@ public class UpdatePositionTests(ITestOutputHelper testOutputHelper, Application
         await MockAuthenticatedUserAsync();
         var (budget, id) = await SeedBudgetWithPositionAsync();
         var cash = budget.Accounts.Single().Id;
-        var bank = await SeedAccountAsync(budget.Id);
+        var bank = await SeedAccountAsync(budget.Id, 100);
+        await SeedAllocationAsync(budget.Id, "EUR", PositionDate, new FundAmount(FundId(budget, "Rent"), 100));
         var incomeId = await SeedPayoutAsync(cash, id);
 
         // Act

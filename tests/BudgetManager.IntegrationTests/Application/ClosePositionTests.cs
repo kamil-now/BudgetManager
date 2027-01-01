@@ -30,7 +30,7 @@ public class ClosePositionTests(ITestOutputHelper testOutputHelper, ApplicationF
             .ShouldBe((cash, new Money(30, "EUR"), "Bond", PositionDate.AddDays(365), null));
         var allocation = (await FindAllocationOfIncomeAsync(income.Id)).ShouldNotBeNull();
         allocation.Steps.ShouldHaveSingleItem().Type.ShouldBe(AllocationStepType.Remainder);
-        (await FundBalanceAsync(budget.Id, food)).ShouldBe(30);
+        (await FundBalanceAsync(budget.Id, food)).ShouldBe(230);
         (await UnallocatedAsync(budget.Id)).ShouldBe(0);
     }
 
@@ -49,7 +49,7 @@ public class ClosePositionTests(ITestOutputHelper testOutputHelper, ApplicationF
         var position = await GetPositionAsync(id);
         var expense = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.Id == position.ResultId);
         (expense.Value, expense.FundId).ShouldBe((new Money(-20, "EUR"), food));
-        (await FundBalanceAsync(budget.Id, food)).ShouldBe(-20);
+        (await FundBalanceAsync(budget.Id, food)).ShouldBe(180);
     }
 
     [Fact]

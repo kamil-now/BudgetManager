@@ -176,7 +176,7 @@ public class ClosedBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         await Mediator.Send(new CloseBudgetCommand(
             budgetId,
             "Next",
-            [new("Food")],
+            [new("Food", food)],
             [.. balance.Where(x => x.Value > 0).Select(x => new InitialFundAmountDTO("Food", new(x.Value, x.Key)))]));
         return seed;
     }

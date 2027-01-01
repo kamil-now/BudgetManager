@@ -21,7 +21,8 @@ public abstract class PositionTest(ITestOutputHelper testOutputHelper, ApiFixtur
         var response = await Client.PostAsJsonAsync("/api/budgets", new CreateBudgetCommand(
             "[budget name]",
             [new CreateFundDTO("Food")],
-            [new(new(0, "EUR"), "[account name]")]));
+            [new(new(100, "EUR"), "[account name]")],
+            [new("Food", new(100, "EUR"))]));
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return await GetBudgetAsync(await response.Content.ReadFromJsonAsync<Guid>());
     }

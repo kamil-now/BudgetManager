@@ -63,7 +63,10 @@ public class DeleteFundTests(ITestOutputHelper testOutputHelper, ApplicationFixt
                 await SeedAllocationAsync(budget.Id, "EUR", DateTimeOffset.UtcNow, new FundAmount(food, 20));
                 break;
             case "position":
-                await SeedPositionAsync(budget.Accounts.Single().Id, food);
+                var cash = budget.Accounts.Single().Id;
+                var incomeId = await SeedIncomeAsync(cash, amounts: new FundAmount(food, 100));
+                await ClosePositionAsync(await SeedPositionAsync(cash, food), 100);
+                await Mediator.Send(new DeleteAccountTransactionCommand(cash, incomeId));
                 break;
             default:
                 await SeedExpenseAsync(budget.Accounts.Single().Id, food, 20);

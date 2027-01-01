@@ -252,4 +252,78 @@ public class CloseBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFix
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new CloseBudgetCommand(budget.Id, "Next", [new("Food")])));
         (await DbContext.Budgets.AsNoTracking().SingleAsync(x => x.Id == budget.Id)).SuccessorId.ShouldBeNull();
     }
+
+    [Fact]
+    public async Task CloseBudget_WhenItHasPositions_ShouldContinueTheOpenOnes_And_SkipTheClosedOnes()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedFundedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
+        await Mediator.Send(new UpdateAccountCommand(cash, "Cash", IsInvestmentAccount: true));
+        var openId = await Mediator.Send(new CreatePositionCommand(cash, food, "Bond", PositionDate, new(100, "EUR"), [new(PositionDate, 1)]));
+        await Mediator.Send(new UpdatePositionCommand(openId, cash, food, "Bond", PositionDate, new(100, "EUR"), 110, 19, EarlierPayouts: [new(PositionDate, 1)]));
+        await SeedPayoutAsync(cash, openId);
+        await ClosePositionAsync(await SeedPositionAsync(cash, food, 100, "Shares"), 100);
+        var open = await GetPositionAsync(openId);
+
+        // Act
+        var successorId = await Mediator.Send(new CloseBudgetCommand(budget.Id, "Next", [new("Groceries", food)], [new("Groceries", new(205, "EUR"))]));
+
+        // Assert
+        var successor = await Mediator.Send(new GetBudgetQuery(successorId));
+        var account = successor.Accounts.ShouldHaveSingleItem();
+        account.IsInvestmentAccount.ShouldBeTrue();
+        var copy = await DbContext.Positions.AsNoTracking().SingleAsync(x => x.Account.BudgetId == successorId);
+        (copy.AccountId, copy.FundId, copy.Name, copy.OpenedOn, copy.OpeningValue, copy.CreatedAt)
+            .ShouldBe((account.Id, FundId(successor, "Groceries"), "Bond", PositionDate, open.OpeningValue, open.CreatedAt));
+        (copy.LastValue, copy.LastValueDate, copy.TaxPercent).ShouldBe((110, open.LastValueDate, 19));
+        copy.EarlierPayouts.ShouldBe([new(PositionDate, 1), new(PositionDate.AddDays(30), 5)]);
+    }
+
+    [Fact]
+    public async Task CloseBudget_WhenFundOfOpenPositionIsNotContinued_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, _) = await SeedBudgetWithPositionAsync();
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new CloseBudgetCommand(
+            budget.Id, "Next", [new("Food")], [new("Food", new(200, "EUR"))])));
+        ex.Message.ShouldBe("Fund Food has to be continued, because it has the open investment Bond.");
+    }
+
+    [Fact]
+    public async Task CloseBudget_WhenFundOfOpenPositionGetsLessThanInvested_ShouldThrowDomainException_And_KeepItOpen()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, _) = await SeedBudgetWithPositionAsync();
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new CloseBudgetCommand(
+            budget.Id,
+            "Next",
+            [new("Food", FundId(budget, "Food")), new("Rent")],
+            [new("Food", new(99, "EUR")), new("Rent", new(101, "EUR"))])));
+        ex.Message.ShouldBe("Fund Food must keep at least 100.00 EUR for its open investments.");
+        (await DbContext.Budgets.AsNoTracking().SingleAsync(x => x.Id == budget.Id)).SuccessorId.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task CloseBudget_WhenAccountOfOpenPositionIsExcluded_ShouldLeaveThePositionOut()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, _) = await SeedBudgetWithPositionAsync();
+        await SeedAccountAsync(budget.Id);
+
+        // Act
+        var successorId = await Mediator.Send(new CloseBudgetCommand(budget.Id, "Next", [new("Rent")], ExcludedAccountIds: [budget.Accounts.Single().Id]));
+
+        // Assert
+        (await DbContext.Positions.AnyAsync(x => x.Account.BudgetId == successorId)).ShouldBeFalse();
+    }
 }

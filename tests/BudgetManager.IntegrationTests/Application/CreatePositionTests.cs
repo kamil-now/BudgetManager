@@ -15,7 +15,7 @@ public class CreatePositionTests(ITestOutputHelper testOutputHelper, Application
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var budget = await SeedBudgetAsync("Food");
+        var budget = await SeedFundedBudgetAsync();
         var cash = budget.Accounts.Single().Id;
         var food = FundId(budget, "Food");
 
@@ -76,7 +76,7 @@ public class CreatePositionTests(ITestOutputHelper testOutputHelper, Application
     {
         // Arrange
         await MockAuthenticatedUserAsync();
-        var budget = await SeedBudgetAsync("Food");
+        var budget = await SeedFundedBudgetAsync();
 
         // Act
         var id = await Mediator.Send(new CreatePositionCommand(

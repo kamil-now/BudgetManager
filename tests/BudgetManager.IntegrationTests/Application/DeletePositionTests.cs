@@ -27,7 +27,7 @@ public class DeletePositionTests(ITestOutputHelper testOutputHelper, Application
         // Assert
         (await DbContext.Positions.AnyAsync(x => x.Id == id)).ShouldBeFalse();
         (await DbContext.AccountTransactions.CountAsync(x => x.Account.BudgetId == budget.Id && !x.IsInitial)).ShouldBe(0);
-        (await DbContext.Allocations.CountAsync(x => x.BudgetId == budget.Id)).ShouldBe(0);
+        (await DbContext.Allocations.CountAsync(x => x.BudgetId == budget.Id)).ShouldBe(1);
     }
 
     [Fact]

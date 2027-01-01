@@ -564,6 +564,6 @@ public class GetBudgetFeedTests(ITestOutputHelper testOutputHelper, ApplicationF
         var result = await Mediator.Send(new GetBudgetFeedQuery(budget.Id, new() { Types = [FeedItemType.Income] }));
 
         // Assert
-        result.Items.ShouldHaveSingleItem().PositionId.ShouldBe(positionId);
+        result.Items.Where(x => x.PositionId is not null).ShouldHaveSingleItem().PositionId.ShouldBe(positionId);
     }
 }
