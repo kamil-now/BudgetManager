@@ -1,0 +1,30 @@
+@if (drafts().length > 1) {
+  <p class="muted small">{{ 'wizard.closeCurrencies' | t }}</p>
+}
+@for (draft of drafts(); track draft.currency) {
+  <section class="plan" [attr.aria-labelledby]="'sa-title-' + draft.currency">
+    <h2 class="section-title" [id]="'sa-title-' + draft.currency">
+      {{
+        (draft.total > 0 ? 'step.toAllocate' : 'step.nothing')
+          | t: { currency: draft.currency, total: formatMoney(draft.total, draft.currency) }
+      }}
+    </h2>
+    @if (draft.total <= 0) {
+      <p class="muted small">{{ 'wizard.closeNoMoney' | t }}</p>
+    }
+    <app-allocation-steps
+      [typedFunds]="true"
+      [funds]="suggestions()"
+      [currency]="draft.currency"
+      [steps]="draft.steps"
+      (stepsChange)="setSteps(draft.currency, $event)"
+      [sample]="draft.total"
+      [allowZero]="true"
+    />
+  </section>
+}
+<div role="status">
+  @if (lostTemplates().length > 0) {
+    <p class="warning">{{ 'wizard.closeLostTemplates' | t: { names: lostTemplates().join(', ') } }}</p>
+  }
+</div>

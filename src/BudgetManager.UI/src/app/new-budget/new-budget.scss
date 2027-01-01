@@ -181,8 +181,12 @@
   flex-wrap: wrap;
   column-gap: 16px;
 
-  > :first-child {
+  .name {
     flex: 1;
+  }
+
+  &.excluded {
+    opacity: 0.55;
   }
 }
 

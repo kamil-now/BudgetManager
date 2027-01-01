@@ -29,19 +29,20 @@
 
   <main class="card wizard" aria-labelledby="wiz-title">
     <ol class="stepper" [attr.aria-label]="'wizard.progress' | t">
-      @for (label of stepLabels; track label; let i = $index; let last = $last) {
+      @for (name of steps; track name; let i = $index; let last = $last) {
+        @let label = stepLabels[name];
         <li
           class="step"
-          [class.done]="step() > i + 1"
-          [class.current]="step() === i + 1"
-          [attr.aria-current]="step() === i + 1 ? 'step' : null"
+          [class.done]="stepNumber() > i + 1"
+          [class.current]="step() === name"
+          [attr.aria-current]="step() === name ? 'step' : null"
         >
-          @if (step() > i + 1) {
+          @if (stepNumber() > i + 1) {
             <button
               type="button"
               class="step-btn"
               [title]="'wizard.backTo' | t: { step: (label | t) }"
-              (click)="goTo(i + 1)"
+              (click)="goTo(name)"
             >
               <span class="dot">
                 <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
@@ -56,14 +57,14 @@
           }
         </li>
         @if (!last) {
-          <li class="step-line" [class.filled]="step() > i + 1" aria-hidden="true"></li>
+          <li class="step-line" [class.filled]="stepNumber() > i + 1" aria-hidden="true"></li>
         }
       }
     </ol>
 
     <div class="wiz-body">
       @switch (step()) {
-        @case (1) {
+        @case ('budget') {
           <section aria-labelledby="wiz-title">
             <div class="sec-head">
               <h1 class="page-title" id="wiz-title">
@@ -73,7 +74,7 @@
                   {{ (hasBudgets() ? 'wizard.titleNew' : 'wizard.titleFirst') | t }}
                 }
               </h1>
-              <span class="chip chip--accent">{{ 'wizard.stepOf' | t: { n: 1, total: lastStep() } }}</span>
+              <span class="chip chip--accent">{{ 'wizard.stepOf' | t: { n: stepNumber(), total: steps.length } }}</span>
             </div>
             @if (closedBudget(); as closed) {
               <p class="muted small intro">{{ 'wizard.closeIntro1' | t: { name: closed.name } }}</p>
@@ -84,7 +85,7 @@
               <p class="muted small" role="status">{{ 'wizard.loading' | t }}</p>
             } @else {
               <div class="field">
-                <label for="budget-name">{{ 'common.name' | t }}</label>
+                <label for="budget-name">{{ (closing ? 'wizard.closeName' : 'common.name') | t }}</label>
                 <div class="input">
                   <input
                     id="budget-name"
@@ -99,15 +100,13 @@
             }
           </section>
         }
-        @case (2) {
+        @case ('funds') {
           <section aria-labelledby="wiz-title">
             <div class="sec-head">
-              <h1 class="page-title" id="wiz-title">
-                {{ (closing ? 'wizard.closeFundsTitle' : 'wizard.fundsTitle') | t }}
-              </h1>
-              <span class="chip chip--accent">{{ 'wizard.stepOf' | t: { n: 2, total: lastStep() } }}</span>
+              <h1 class="page-title" id="wiz-title">{{ 'wizard.fundsTitle' | t }}</h1>
+              <span class="chip chip--accent">{{ 'wizard.stepOf' | t: { n: stepNumber(), total: steps.length } }}</span>
             </div>
-            <p class="muted small intro">{{ (closing ? 'wizard.closeIntro2' : 'wizard.intro2') | t }}</p>
+            <p class="muted small intro">{{ 'wizard.intro2' | t }}</p>
 
             <ul class="flat-list" [attr.aria-label]="'wizard.step.funds' | t">
               @for (fund of funds(); track fund; let i = $index) {
@@ -141,28 +140,37 @@
             </button>
           </section>
         }
-        @case (3) {
+        @case ('accounts') {
           <section aria-labelledby="wiz-title">
             <div class="sec-head">
               <h1 class="page-title" id="wiz-title">
                 {{ (closing ? 'wizard.closeAccountsTitle' : 'wizard.accountsTitle') | t }}
               </h1>
-              <span class="chip chip--accent">{{ 'wizard.stepOf' | t: { n: 3, total: lastStep() } }}</span>
+              <span class="chip chip--accent">{{ 'wizard.stepOf' | t: { n: stepNumber(), total: steps.length } }}</span>
             </div>
             <p class="muted small intro">{{ (closing ? 'wizard.closeIntro3' : 'wizard.intro3') | t }}</p>
             @if (closing) {
               <ul class="flat-list" [attr.aria-label]="'wizard.step.accounts' | t">
-                @for (account of closedAccounts(); track account.name) {
-                  <li class="flat-row copied">
-                    <span>{{ account.name }}</span>
-                    @for (line of account.lines; track line.currency) {
-                      <span class="amount"
-                        >{{ line.number }}<span class="ccy">{{ line.currency }}</span></span
-                      >
-                    } @empty {
-                      <span class="muted" aria-hidden="true">—</span>
-                      <span class="sr-only">{{ 'common.empty' | t }}</span>
-                    }
+                @for (account of closedAccounts(); track account.id) {
+                  @let excluded = excludedIds().has(account.id);
+                  <li class="flat-row">
+                    <label class="check copied" [class.excluded]="excluded">
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="account.name"
+                        [checked]="!excluded"
+                        (change)="toggleAccount(account.id)"
+                      />
+                      <span class="name">{{ account.name }}</span>
+                      @for (line of account.lines; track line.currency) {
+                        <span class="amount"
+                          >{{ line.number }}<span class="ccy">{{ line.currency }}</span></span
+                        >
+                      } @empty {
+                        <span class="muted" aria-hidden="true">—</span>
+                        <span class="sr-only">{{ 'common.empty' | t }}</span>
+                      }
+                    </label>
                   </li>
                 }
               </ul>
@@ -242,18 +250,29 @@
             }
           </section>
         }
-        @case (4) {
+        @case ('allocate') {
           <section aria-labelledby="wiz-title">
             <div class="sec-head">
-              <h1 class="page-title" id="wiz-title">{{ 'wizard.allocateTitle' | t }}</h1>
-              <span class="chip chip--accent">{{ 'wizard.stepOf' | t: { n: 4, total: lastStep() } }}</span>
+              <h1 class="page-title" id="wiz-title">
+                {{ (closing ? 'wizard.closeFundsTitle' : 'wizard.allocateTitle') | t }}
+              </h1>
+              <span class="chip chip--accent">{{ 'wizard.stepOf' | t: { n: stepNumber(), total: steps.length } }}</span>
             </div>
-            <p class="muted small intro">{{ 'wizard.intro4' | t }}</p>
-            <app-allocate-step
-              [funds]="funds()"
-              [plans]="plans()"
-              (changed)="plans.set($event)"
-            />
+            <p class="muted small intro">{{ (closing ? 'wizard.closeIntro4' : 'wizard.intro4') | t }}</p>
+            @if (closing) {
+              <app-successor-allocation-step
+                [drafts]="drafts()"
+                [funds]="activeFunds()"
+                [lostTemplates]="lostTemplates()"
+                (changed)="drafts.set($event)"
+              />
+            } @else {
+              <app-allocate-step
+                [funds]="funds()"
+                [plans]="plans()"
+                (changed)="plans.set($event)"
+              />
+            }
           </section>
         }
       }
@@ -264,13 +283,13 @@
         <span class="error note" role="alert">{{ error() }}</span>
       }
       <div class="actions">
-        @if (step() > 1) {
+        @if (stepNumber() > 1) {
           <button type="button" class="btn btn-ghost" [disabled]="submitting()" (click)="back()">
             {{ 'wizard.back' | t }}
           </button>
         }
         <button type="button" class="btn btn-primary" [disabled]="loading() || submitting()" (click)="next()">
-          @if (step() < lastStep()) {
+          @if (stepNumber() < steps.length) {
             {{ 'wizard.continue' | t }}
             <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" />

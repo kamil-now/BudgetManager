@@ -11,7 +11,8 @@ public record CloseBudgetCommand(
   Guid BudgetId,
   string SuccessorName,
   IEnumerable<SuccessorFundDTO> Funds,
-  IEnumerable<InitialFundAmountDTO>? InitialFundAmounts = null
+  IEnumerable<InitialFundAmountDTO>? InitialFundAmounts = null,
+  IEnumerable<Guid>? ExcludedAccountIds = null
 ) : IRequest<Guid>, IRequiresAccess
 {
     IEnumerable<Resource> IRequiresAccess.Resources => [Resource.Of<Budget>(BudgetId)];

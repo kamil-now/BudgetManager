@@ -1,38 +1,51 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, computed, effect, inject, signal, viewChildren } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild, viewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { SessionService } from '../auth/session';
 import { TranslationKey, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { InitialFundAmount } from '../shared/allocation-models';
 import { httpErrorMessage } from '../shared/http-error';
+import { StepDraft } from '../shared/allocation-steps/allocation-steps';
 import { BudgetService } from '../shared/budget';
-import { BudgetDTO, BudgetDefaults, CloseBudgetCommand, CreateBudgetCommand, pickable } from '../shared/models';
+import {
+  AllocationTemplateDTO,
+  BudgetDTO,
+  BudgetDefaults,
+  CloseBudgetCommand,
+  CreateBudgetCommand,
+  pickable,
+} from '../shared/models';
 import { balanceLines, formatMoney, hasAtMostTwoDecimals } from '../shared/money';
 import { PreferencesService } from '../shared/preferences';
 import { PrivateModeToggle } from '../shared/private-mode-toggle';
 import { AllocateStep } from './allocate-step';
 import {
   AllocationPlan,
+  PlanFund,
   leftover,
   planAllocations,
   toInitialFundAmounts,
   withoutFund,
 } from './initial-allocation';
+import {
+  SuccessorDraft,
+  draftSteps,
+  fundNames,
+  lostTemplates,
+  successorAmounts,
+  successorFunds,
+  successorProblem,
+} from './successor-allocation';
+import { SuccessorAllocationStep } from './successor-allocation-step';
 
 type CreateBudgetBody = CreateBudgetCommand & { initialFundAmounts: InitialFundAmount[] };
 
-type Step = number;
+type Step = 'budget' | 'funds' | 'accounts' | 'allocate';
 
 const maxNameLength = 100;
-const allocateStep = 4;
-
-interface FundForm {
-  name: string;
-  continuedFundId: string | null;
-}
 
 interface AccountForm {
   name: string;
@@ -40,18 +53,31 @@ interface AccountForm {
   currency: string;
 }
 
-const blankFund = (name = ''): FundForm => ({ name, continuedFundId: null });
-
-const stepLabels: readonly TranslationKey[] = [
-  'wizard.step.budget',
-  'wizard.step.funds',
-  'wizard.step.accounts',
-  'wizard.step.allocate',
-];
+const stepLabels: Record<Step, TranslationKey> = {
+  budget: 'wizard.step.budget',
+  funds: 'wizard.step.funds',
+  accounts: 'wizard.step.accounts',
+  allocate: 'wizard.step.allocate',
+};
+const closeStepLabels: Record<Step, TranslationKey> = {
+  ...stepLabels,
+  budget: 'wizard.step.newBudget',
+  allocate: 'wizard.step.funds',
+};
+const createSteps: readonly Step[] = ['budget', 'funds', 'accounts', 'allocate'];
+/* The funds of a successor come from its allocation steps. */
+const closeSteps: readonly Step[] = ['budget', 'accounts', 'allocate'];
 
 @Component({
   selector: 'app-new-budget',
-  imports: [AllocateStep, FormsModule, PrivateModeToggle, RouterLink, TranslatePipe],
+  imports: [
+    AllocateStep,
+    FormsModule,
+    PrivateModeToggle,
+    RouterLink,
+    SuccessorAllocationStep,
+    TranslatePipe,
+  ],
   templateUrl: './new-budget.html',
   styleUrl: './new-budget.scss',
 })
@@ -65,20 +91,28 @@ export class NewBudget {
 
   protected readonly maxNameLength = maxNameLength;
   protected readonly currencyOptions = this.prefs.currencyOptions;
-  protected readonly stepLabels = stepLabels;
   protected readonly formatMoney = formatMoney;
 
   protected readonly closing = !!this.route.snapshot.data['closing'];
   protected readonly closedBudget = signal<BudgetDTO | null>(null);
+  private readonly activeAccounts = computed(() => pickable(this.closedBudget()?.accounts ?? []));
   protected readonly closedAccounts = computed(() =>
-    pickable(this.closedBudget()?.accounts ?? []).map((account) => ({
+    this.activeAccounts().map((account) => ({
+      id: account.id,
       name: account.name,
       lines: balanceLines(account.balance),
     })),
   );
+  /* By id, so that the choice survives a reload of the budget. */
+  protected readonly excludedIds = signal<ReadonlySet<string>>(new Set());
+  private readonly keptAccounts = computed(() =>
+    this.activeAccounts().filter((account) => !this.excludedIds().has(account.id)),
+  );
 
-  protected readonly step = signal<Step>(1);
-  protected readonly lastStep = computed(() => this.stepLabels.length);
+  protected readonly stepLabels = this.closing ? closeStepLabels : stepLabels;
+  protected readonly steps = this.closing ? closeSteps : createSteps;
+  protected readonly step = signal<Step>('budget');
+  protected readonly stepNumber = computed(() => this.steps.indexOf(this.step()) + 1);
   protected readonly submitting = signal(false);
   protected readonly error = signal('');
 
@@ -92,10 +126,19 @@ export class NewBudget {
   protected readonly budgetName = signal('');
   private nameEdited = false;
 
-  protected readonly funds = signal<FundForm[]>([blankFund()]);
+  protected readonly funds = signal<PlanFund[]>([{ name: '' }]);
   protected readonly accounts = signal<AccountForm[]>([this.blankAccount()]);
   private readonly balanceInputs = viewChildren<ElementRef<HTMLInputElement>>('balanceInput');
   protected readonly plans = signal<AllocationPlan[]>([]);
+  private readonly successorStep = viewChild(SuccessorAllocationStep);
+
+  private readonly templates = signal<AllocationTemplateDTO[]>([]);
+  protected readonly drafts = signal<SuccessorDraft[]>([]);
+  /* The last steps of each currency that had money, so that they come back with an account that is included again. */
+  private readonly fundedSteps = new Map<string, StepDraft[]>();
+  protected readonly activeFunds = computed(() => pickable(this.closedBudget()?.funds ?? []));
+  private readonly successorFunds = computed(() => successorFunds(fundNames(this.drafts()), this.activeFunds()));
+  protected readonly lostTemplates = computed(() => lostTemplates(this.templates(), this.successorFunds()));
 
   constructor() {
     this.budgets.refreshBudgets();
@@ -118,49 +161,66 @@ export class NewBudget {
       this.leaveClosing();
       return;
     }
-    this.budgets.getBudget(id).subscribe({
-      next: (budget) => {
+    this.fetchClosing(id).subscribe({
+      next: ({ budget, templates }) => {
         if (budget.successorId) {
           this.leaveClosing();
           return;
         }
-        this.setClosedBudget(budget);
-        this.funds.set(pickable(budget.funds).map(({ id, name }) => ({ name, continuedFundId: id })));
+        this.setClosedBudget(budget, templates);
         this.loading.set(false);
       },
       error: () => this.leaveClosing(),
     });
   }
 
-  private setClosedBudget(budget: BudgetDTO): void {
-    this.closedBudget.set(budget);
-    this.accounts.set(
-      pickable(budget.accounts).flatMap(({ name, balance }) =>
-        Object.entries(balance).map(([currency, amount]) => ({ name, amount, currency })),
-      ),
-    );
+  private fetchClosing(id: string) {
+    return forkJoin({
+      budget: this.budgets.getBudget(id),
+      templates: this.budgets.getAllocationTemplates(id),
+    });
   }
 
-  /* The budget may have changed or been closed since the wizard loaded it. A fund that is no longer active stays as a new one. */
+  private setClosedBudget(budget: BudgetDTO, templates: AllocationTemplateDTO[]): void {
+    this.closedBudget.set(budget);
+    this.templates.set(templates);
+  }
+
+  protected toggleAccount(id: string): void {
+    this.error.set('');
+    this.excludedIds.update((ids) => {
+      const next = new Set(ids);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  /* The budget may have changed or been closed since the wizard loaded it. */
   private reloadClosing(id: string): void {
-    this.budgets
-      .getBudget(id)
+    this.fetchClosing(id)
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
-        next: (budget) => {
+        next: ({ budget, templates }) => {
           if (budget.successorId) {
             this.leaveClosing();
             return;
           }
-          this.setClosedBudget(budget);
-          const active = new Set<string | null>(pickable(budget.funds).map((fund) => fund.id));
-          this.funds.update((list) =>
-            list.map((fund) => (active.has(fund.continuedFundId) ? fund : blankFund(fund.name))),
-          );
-          this.plans.set(planAllocations(this.accounts(), this.plans()));
+          this.setClosedBudget(budget, templates);
+          this.refreshDrafts();
         },
         error: () => undefined,
       });
+  }
+
+  private refreshDrafts(): void {
+    const balances = this.keptAccounts().flatMap(({ balance }) =>
+      Object.entries(balance).map(([currency, amount]) => ({ amount, currency })),
+    );
+    const funds = this.activeFunds().map((fund) => fund.name);
+    for (const { currency, total, steps } of this.drafts()) {
+      if (total > 0) this.fundedSteps.set(currency, steps);
+    }
+    this.drafts.set(draftSteps(balances, this.drafts(), this.fundedSteps, funds, this.defaultCurrency));
   }
 
   private leaveClosing(): void {
@@ -171,7 +231,7 @@ export class NewBudget {
   private applyDefaults(defaults: BudgetDefaults): void {
     if (!this.hasBudgets()) this.budgetName.set(defaults.name);
     if (defaults.funds.length > 0) {
-      this.funds.set(defaults.funds.map((name) => blankFund(name)));
+      this.funds.set(defaults.funds.map((name) => ({ name })));
     }
     if (defaults.accounts.length > 0) {
       this.accounts.set(defaults.accounts.map((name) => this.blankAccount(name)));
@@ -194,14 +254,18 @@ export class NewBudget {
 
   protected goTo(step: Step): void {
     this.error.set('');
-    if (step === allocateStep) {
-      this.plans.set(planAllocations(this.accounts(), this.plans()));
+    if (step === 'allocate') {
+      if (this.closing) {
+        this.refreshDrafts();
+      } else {
+        this.plans.set(planAllocations(this.accounts(), this.plans()));
+      }
     }
     this.step.set(step);
   }
 
   protected back(): void {
-    this.goTo(Math.max(1, this.step() - 1));
+    this.goTo(this.steps[this.stepNumber() - 2]);
   }
 
   protected next(): void {
@@ -210,15 +274,15 @@ export class NewBudget {
       this.error.set(problem);
       return;
     }
-    if (this.step() >= this.lastStep()) {
+    if (this.stepNumber() >= this.steps.length) {
       this.submit();
     } else {
-      this.goTo(this.step() + 1);
+      this.goTo(this.steps[this.stepNumber()]);
     }
   }
 
   protected addFund(): void {
-    this.funds.update((list) => [...list, blankFund()]);
+    this.funds.update((list) => [...list, { name: '' }]);
   }
 
   protected removeFund(index: number): void {
@@ -235,10 +299,10 @@ export class NewBudget {
   }
 
   private validate(step: Step): string {
-    if (step === 1) {
+    if (step === 'budget') {
       return this.budgetName().trim() ? '' : translate('wizard.err.budgetName');
     }
-    if (step === 2) {
+    if (step === 'funds') {
       const funds = this.funds();
       if (funds.length === 0) return translate('wizard.err.addFund');
       if (funds.some((f) => !f.name.trim())) return translate('error.fundName');
@@ -247,7 +311,8 @@ export class NewBudget {
       }
       return '';
     }
-    if (step === 3) {
+    if (step === 'accounts') {
+      if (this.closing) return this.keptAccounts().length > 0 ? '' : translate('wizard.err.keepAccount');
       if (this.accounts().some((a) => !a.name.trim())) return translate('wizard.err.accountName');
       if (this.balanceInputs().some((input) => input.nativeElement.validity.badInput)) {
         return translate('account.invalidBalance');
@@ -257,7 +322,10 @@ export class NewBudget {
       }
       return '';
     }
-    if (step !== allocateStep) return '';
+    if (this.closing) {
+      if (this.successorStep()?.hasBadInput()) return translate('error.lineValue');
+      return successorProblem(this.drafts());
+    }
     for (const plan of this.plans()) {
       if (plan.total <= 0) continue;
       const amounts = Object.values(plan.amounts);
@@ -290,11 +358,13 @@ export class NewBudget {
   }
 
   private buildCloseCommand(): CloseBudgetCommand {
-    const funds = this.funds().map((f) => ({ ...f, name: f.name.trim() }));
     return {
       successorName: this.budgetName().trim(),
-      funds,
-      initialFundAmounts: toInitialFundAmounts(funds, this.plans()),
+      funds: this.successorFunds(),
+      initialFundAmounts: successorAmounts(this.drafts()),
+      excludedAccountIds: this.activeAccounts()
+        .map((account) => account.id)
+        .filter((id) => this.excludedIds().has(id)),
     };
   }
 

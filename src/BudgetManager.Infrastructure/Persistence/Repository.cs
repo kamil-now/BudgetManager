@@ -189,7 +189,8 @@ public sealed class Repository(
         var successor = budget.Close(
             command.SuccessorName,
             [.. command.Funds.Select(x => (x.Name, x.ContinuedFundId))],
-            await GetAccountBalancesAsync(command.BudgetId, cancellationToken));
+            await GetAccountBalancesAsync(command.BudgetId, cancellationToken),
+            command.ExcludedAccountIds?.ToArray());
 
         return await SaveNewBudgetAsync(successor, command.InitialFundAmounts, cancellationToken);
     }

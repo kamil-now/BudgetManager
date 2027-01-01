@@ -74,6 +74,26 @@ public class CloseBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFix
     }
 
     [Fact]
+    public async Task CloseBudget_WhenAccountIsExcluded_ShouldAllocateOnlyTheRest()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budgetId = await Mediator.Send(new CreateBudgetCommand(
+            "Budget",
+            [new("Food")],
+            [new(new(50, "EUR"), "Cash"), new(new(20, "EUR"), "Card")],
+            [new("Food", new(70, "EUR"))]));
+        var card = (await Mediator.Send(new GetBudgetQuery(budgetId))).Accounts.Single(x => x.Name == "Card").Id;
+
+        // Act
+        var successor = await Mediator.Send(new CloseBudgetCommand(budgetId, "Next", [new("Food")], [new("Food", new(50, "EUR"))], [card]));
+
+        // Assert
+        var result = await Mediator.Send(new GetBudgetQuery(successor));
+        result.Funds.Single().Balance.ShouldBe(new Balance([new Money(50, "EUR")]));
+    }
+
+    [Fact]
     public async Task CloseBudget_WhenItemsAreOrdered_ShouldKeepTheOrder()
     {
         // Arrange

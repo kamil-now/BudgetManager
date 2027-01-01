@@ -70,6 +70,7 @@
           <div class="valcell">
           <div class="input val">
             <input
+              #valueInput
               class="num-in"
               type="number"
               inputmode="decimal"
@@ -93,18 +94,33 @@
           </div>
         }
         <div class="input fund">
-          <select
-            [name]="id + 'fund' + step.key"
-            [attr.aria-label]="'split.fundN' | t: { n: n }"
-            [disabled]="disabled()"
-            [ngModel]="step.fundId"
-            (ngModelChange)="patch(step.key, { fundId: $event })"
-          >
-            <option value="" disabled>{{ 'split.chooseFund' | t }}</option>
-            @for (f of funds(); track f.id) {
-              <option [value]="f.id">{{ f.label }}</option>
-            }
-          </select>
+          @if (typedFunds()) {
+            <input
+              type="text"
+              maxlength="100"
+              [attr.list]="id + '-funds'"
+              [name]="id + 'fund' + step.key"
+              [attr.aria-label]="'split.fundN' | t: { n: n }"
+              [placeholder]="'split.newFundName' | t"
+              [disabled]="disabled()"
+              [ngModel]="step.fundId"
+              (ngModelChange)="patch(step.key, { fundId: $event })"
+              (keydown.enter)="$event.preventDefault()"
+            />
+          } @else {
+            <select
+              [name]="id + 'fund' + step.key"
+              [attr.aria-label]="'split.fundN' | t: { n: n }"
+              [disabled]="disabled()"
+              [ngModel]="step.fundId"
+              (ngModelChange)="patch(step.key, { fundId: $event })"
+            >
+              <option value="" disabled>{{ 'split.chooseFund' | t }}</option>
+              @for (f of funds(); track f.id) {
+                <option [value]="f.id">{{ f.label }}</option>
+              }
+            </select>
+          }
         </div>
         @if (row && !rest) {
           <p class="takes" aria-live="off">
@@ -138,6 +154,14 @@
       <li class="hint">{{ 'split.noLines' | t }}</li>
     }
   </ol>
+
+  @if (typedFunds()) {
+    <datalist [id]="id + '-funds'">
+      @for (f of funds(); track f.id) {
+        <option [value]="f.label"></option>
+      }
+    </datalist>
+  }
 
   <div class="steps-foot">
     <button type="button" class="btn btn-sm btn-secondary" [id]="id + '-add'" [disabled]="disabled()" (click)="add()">
