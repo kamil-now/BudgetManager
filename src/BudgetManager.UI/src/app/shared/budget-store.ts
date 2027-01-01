@@ -5,6 +5,7 @@ import { CurrencyTotal, currencyTotals } from '../dashboard/dashboard-data';
 import { BudgetService } from './budget';
 import { AccountDTO, FundDTO, BudgetDTO } from './models';
 import { PageState } from './page-status';
+import { UiState } from './ui-state';
 
 @Injectable({ providedIn: 'root' })
 export class BudgetStore {
@@ -18,6 +19,7 @@ export class BudgetStore {
   readonly status = this._status.asReadonly();
   readonly accounts = computed<AccountDTO[]>(() => this._budget()?.accounts ?? []);
   readonly funds = computed<FundDTO[]>(() => this._budget()?.funds ?? []);
+  readonly showArchived = inject(UiState).persisted('dashboard.showArchived', false);
   readonly closed = computed(() => !!this._budget()?.successorId);
   readonly totals = computed<CurrencyTotal[]>(() => {
     const budget = this._budget();

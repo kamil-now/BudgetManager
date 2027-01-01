@@ -1,7 +1,12 @@
 <div class="app">
   <aside cdkScrollable class="sidebar" [class.open]="menuOpen()" id="sidebar">
     <nav class="nav" [attr.aria-label]="'nav.main' | t">
-      <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="active"
+        #dashboardLink="routerLinkActive"
+        ariaCurrentWhenActive="page"
+      >
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="3" width="7" height="9" />
           <rect x="14" y="3" width="7" height="5" />
@@ -192,6 +197,9 @@
         >
           <span class="language-code">{{ language() }}</span>
         </app-menu-button>
+        @if (dashboardLink.isActive) {
+          <app-archived-toggle />
+        }
         <app-private-mode-toggle />
         <button
           type="button"

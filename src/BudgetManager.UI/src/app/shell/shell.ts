@@ -28,6 +28,7 @@ import { TranslatePipe } from '../i18n/t.pipe';
 import { NewTransaction } from '../new-transaction/new-transaction';
 import { RenameBudget } from '../rename-budget/rename-budget';
 import { formatDate, toIso } from '../shared/date';
+import { ArchivedToggle } from '../shared/archived-toggle';
 import { BudgetService } from '../shared/budget';
 import { BudgetStore } from '../shared/budget-store';
 import { MenuButton, MenuEntry } from '../shared/menu-button';
@@ -58,6 +59,7 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
     AddAccount,
     AllocateFunds,
     AllocationTemplates,
+    ArchivedToggle,
     BalanceCard,
     CdkScrollable,
     ConfirmDelete,
