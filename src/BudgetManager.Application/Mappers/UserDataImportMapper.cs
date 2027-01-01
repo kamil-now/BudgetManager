@@ -5,13 +5,12 @@ using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 using static BudgetManager.Application.Models.UserDataDTO;
-using BudgetData = BudgetManager.Application.Models.UserDataV2DTO.BudgetData;
 
 namespace BudgetManager.Application.Mappers;
 
 internal static class UserDataImportMapper
 {
-    public static UserData ToUserData(Guid ownerId, UserDataV2DTO data)
+    public static UserData ToUserData(Guid ownerId, UserDataDTO data)
     {
         var budgets = new List<Budget>();
         var transfers = new List<AccountTransfer>();
@@ -30,17 +29,26 @@ internal static class UserDataImportMapper
             }
         }
 
-        return new UserData(ToPreferences(data.Preferences), budgets, transfers, allocations);
+        return new UserData(ToPreferences(data.Preferences, budgetsById), budgets, transfers, allocations);
     }
 
-    private static UserPreferences ToPreferences(PreferencesData preferences)
-        => Restoring("preferences", () => UserPreferences.Create(
-            preferences.Theme,
-            preferences.DateFormat,
-            preferences.DefaultCurrency,
-            preferences.FavoriteCurrencies,
-            preferences.Language,
-            new DashboardLayout([.. preferences.Dashboard.Columns.Select(c => new DashboardColumn(c.Width, [.. c.Panels.Select(p => new DashboardPanel(p.Name, p.Height))]))])));
+    private static UserPreferences ToPreferences(PreferencesData data, Dictionary<int, Budget> budgets)
+    {
+        var preferences = Restoring("preferences", () => UserPreferences.Create(
+            data.Theme,
+            data.DateFormat,
+            data.DefaultCurrency,
+            data.FavoriteCurrencies,
+            data.Language));
+
+        foreach (var (index, dashboard) in data.Dashboards.Index())
+        {
+            var layout = new DashboardLayout([.. dashboard.Columns.Select(c => new DashboardColumn(c.Width, [.. c.Panels.Select(p => new DashboardPanel(p.Name, p.Height))]))]);
+            Restoring($"preferences.dashboards[{index}]", () => preferences.SetDashboard(budgets[dashboard.Budget].Id, layout));
+        }
+
+        return preferences;
+    }
 
     private static Budget ToBudget(Guid ownerId, BudgetData data, string path, List<AccountTransfer> transfers, List<Allocation> allocations)
     {

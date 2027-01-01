@@ -1,5 +1,3 @@
-using BudgetManager.Domain.Models;
-
 namespace BudgetManager.Application.Models;
 
 public record UserPreferencesDTO(
@@ -7,5 +5,4 @@ public record UserPreferencesDTO(
     string DateFormat,
     string DefaultCurrency,
     IEnumerable<string> FavoriteCurrencies,
-    string Language,
-    DashboardLayout Dashboard);
+    string Language);

@@ -9,7 +9,7 @@ using BudgetManager.Application.Validators;
 namespace BudgetManager.Application.Commands;
 
 /// <summary>
-/// <paramref name="Data"/> stays raw because <paramref name="FormatVersion"/> decides how it is read. Every released version stays readable.
+/// <paramref name="Data"/> stays raw because <paramref name="FormatVersion"/> decides how it is read.
 /// </summary>
 public record ImportUserDataCommand(int FormatVersion, JsonElement Data) : IRequest, IRequiresAccess, IBlockDemoUser
 {
@@ -22,8 +22,7 @@ public sealed class ImportUserDataHandler(IRepository repository, ICurrentUserSe
     {
         var data = command.FormatVersion switch
         {
-            1 => UserDataV2DTO.From(Read<UserDataDTO>(command.Data)),
-            2 => Read<UserDataV2DTO>(command.Data),
+            1 => Read<UserDataDTO>(command.Data),
             _ => throw new ValidationException($"File format version {command.FormatVersion} is not supported.")
         };
         data.EnsureValid();

@@ -64,7 +64,10 @@ export class Dashboard {
   ];
   protected readonly tab = signal<PanelName>('accounts');
 
-  protected readonly layout = linkedSignal(() => this.prefs.preferences().dashboard);
+  private readonly savedLayout = computed(
+    () => this.prefs.dashboards()[this.store.budget()?.id ?? ''] ?? DEFAULT_DASHBOARD,
+  );
+  protected readonly layout = linkedSignal(this.savedLayout);
   protected readonly dragged = signal<PanelName | null>(null);
   protected readonly canAddColumn = computed(
     () => !this.viewport.phone() && this.layout().columns.length < MAX_DASHBOARD_COLUMNS,
@@ -175,8 +178,8 @@ export class Dashboard {
 
   private save(layout: DashboardLayout): void {
     this.layout.set(layout);
-    if (JSON.stringify(layout) !== JSON.stringify(this.prefs.preferences().dashboard)) {
-      this.prefs.setDashboard(layout);
+    if (JSON.stringify(layout) !== JSON.stringify(this.savedLayout())) {
+      this.prefs.setDashboard(this.store.budget()!.id, layout);
     }
   }
 }

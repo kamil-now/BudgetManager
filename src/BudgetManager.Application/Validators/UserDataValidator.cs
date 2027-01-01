@@ -1,8 +1,6 @@
 using BudgetManager.Application.Models;
 using BudgetManager.Domain;
-using BudgetManager.Domain.Models;
 using static BudgetManager.Application.Models.UserDataDTO;
-using BudgetData = BudgetManager.Application.Models.UserDataV2DTO.BudgetData;
 
 namespace BudgetManager.Application.Validators;
 
@@ -11,7 +9,7 @@ namespace BudgetManager.Application.Validators;
 /// </summary>
 public static class UserDataValidator
 {
-    public static void EnsureValid(this UserDataV2DTO data)
+    public static void EnsureValid(this UserDataDTO data)
     {
         EnsureValidPreferences(data.Preferences);
         foreach (var (index, budget) in data.Budgets.Index())
@@ -19,14 +17,21 @@ public static class UserDataValidator
             EnsureValidBudget(budget, $"budgets[{index}]");
         }
         EnsureValidSuccessors(data.Budgets);
+        EnsureValidDashboards(data.Preferences.Dashboards, data.Budgets);
     }
 
     private static void EnsureValidPreferences(PreferencesData preferences)
-    {
-        var dashboard = new DashboardLayout([.. preferences.Dashboard.Columns.Select(c => new DashboardColumn(c.Width, [.. c.Panels.Select(p => new DashboardPanel(p.Name, p.Height))]))]);
-
-        new UserPreferencesDTO(preferences.Theme, preferences.DateFormat, preferences.DefaultCurrency, preferences.FavoriteCurrencies, preferences.Language, dashboard)
+        => new UserPreferencesDTO(preferences.Theme, preferences.DateFormat, preferences.DefaultCurrency, preferences.FavoriteCurrencies, preferences.Language)
             .EnsureValidPreferences();
+
+    private static void EnsureValidDashboards(IReadOnlyList<DashboardData> dashboards, IReadOnlyList<BudgetData> budgets)
+    {
+        var ids = budgets.Select(x => x.Id).ToHashSet();
+        foreach (var (index, dashboard) in dashboards.Index())
+        {
+            EnsureKnown(dashboard.Budget, ids, $"preferences.dashboards[{index}] budget", "the file");
+        }
+        EnsureUnique(dashboards.Select(x => x.Budget), "preferences.dashboards budget");
     }
 
     private static void EnsureValidSuccessors(IReadOnlyList<BudgetData> budgets)

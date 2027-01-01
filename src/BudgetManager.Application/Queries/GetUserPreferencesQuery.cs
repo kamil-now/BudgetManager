@@ -4,14 +4,14 @@ using BudgetManager.Application.Security;
 
 namespace BudgetManager.Application.Queries;
 
-public record GetUserPreferencesQuery() : IRequest<UserPreferencesDTO>, IRequiresAccess
+public record GetUserPreferencesQuery() : IRequest<CurrentUserPreferencesDTO>, IRequiresAccess
 {
     IEnumerable<Resource> IRequiresAccess.Resources => [];
 }
 
 public sealed class GetUserPreferencesHandler(IRepository repository)
-    : IRequestHandler<GetUserPreferencesQuery, UserPreferencesDTO>
+    : IRequestHandler<GetUserPreferencesQuery, CurrentUserPreferencesDTO>
 {
-    public async Task<UserPreferencesDTO> Handle(GetUserPreferencesQuery query, CancellationToken cancellationToken)
+    public async Task<CurrentUserPreferencesDTO> Handle(GetUserPreferencesQuery query, CancellationToken cancellationToken)
         => await repository.GetCurrentUserPreferencesAsync(query, cancellationToken);
 }

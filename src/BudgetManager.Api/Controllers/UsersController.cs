@@ -56,6 +56,17 @@ public class UsersController(IMediator mediator) : BaseController
         return NoContent();
     }
 
+    [HttpPut("me/preferences/dashboards/{budgetId}")]
+    public async Task<ActionResult> UpdateDashboard([FromRoute] Guid budgetId, [FromBody] UpdateDashboardCommand request)
+    {
+        if (budgetId != request.BudgetId)
+        {
+            return BadRequest();
+        }
+        await mediator.Send(request);
+        return NoContent();
+    }
+
     [HttpDelete("me")]
     [EnableRateLimiting(AuthRateLimit.PolicyName)]
     public async Task<ActionResult> DeleteMe([FromBody] DeleteUserCommand request)

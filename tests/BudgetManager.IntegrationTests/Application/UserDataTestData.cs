@@ -21,15 +21,20 @@ public static class UserDataTestData
               "defaultCurrency": "EUR",
               "favoriteCurrencies": ["EUR", "USD"],
               "language": "en",
-              "dashboard": {
-                "columns": [
-                  { "width": 25, "panels": [{ "name": "accounts", "height": 40 }, { "name": "funds", "height": 60 }] },
-                  { "width": 75, "panels": [{ "name": "transactions", "height": 100 }] }
-                ]
-              }
+              "dashboards": [
+                {
+                  "budget": 1,
+                  "columns": [
+                    { "width": 25, "panels": [{ "name": "accounts", "height": 40 }, { "name": "funds", "height": 60 }] },
+                    { "width": 75, "panels": [{ "name": "transactions", "height": 100 }] }
+                  ]
+                }
+              ]
             },
             "budgets": [
               {
+                "id": 1,
+                "successor": null,
                 "name": "Home",
                 "accounts": [
                   {

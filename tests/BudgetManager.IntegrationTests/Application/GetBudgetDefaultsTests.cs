@@ -1,6 +1,5 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Queries;
-using BudgetManager.Domain.Models;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -131,5 +130,5 @@ public class GetBudgetDefaultsTests(ITestOutputHelper testOutputHelper, Applicat
         => $$"""{ "name": "{{budget}}", "funds": ["{{fund}}"], "accounts": ["{{account}}"] }""";
 
     private Task SetLanguageAsync(string language)
-        => Mediator.Send(new UpdateUserPreferencesCommand("light", "yyyy-MM-dd", "PLN", ["PLN"], language, DashboardLayout.Default));
+        => Mediator.Send(new UpdateUserPreferencesCommand("light", "yyyy-MM-dd", "PLN", ["PLN"], language));
 }

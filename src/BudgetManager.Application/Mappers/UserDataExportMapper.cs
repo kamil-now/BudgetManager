@@ -4,13 +4,12 @@ using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Interfaces;
 using BudgetManager.Domain.Models;
 using static BudgetManager.Application.Models.UserDataDTO;
-using BudgetData = BudgetManager.Application.Models.UserDataV2DTO.BudgetData;
 
 namespace BudgetManager.Application.Mappers;
 
 internal static class UserDataExportMapper
 {
-    private const int FormatVersion = 2;
+    private const int FormatVersion = 1;
 
     public static UserDataFileDTO ToFile(string? name, string email, UserData data)
     {
@@ -22,19 +21,22 @@ internal static class UserDataExportMapper
             FormatVersion,
             DateTimeOffset.UtcNow,
             new UserDataFileDTO.UserInfo(name, email),
-            new UserDataV2DTO(
-                ToPreferencesData(data.Preferences),
+            new UserDataDTO(
+                ToPreferencesData(data.Preferences, data.Budgets, budgetNumbers),
                 [.. data.Budgets.Select(x => ToBudget(x, budgetNumbers, transfersByBudget[x.Id], allocationsByBudget[x.Id]))]));
     }
 
-    private static PreferencesData ToPreferencesData(UserPreferences preferences)
+    private static PreferencesData ToPreferencesData(UserPreferences preferences, IReadOnlyList<Budget> budgets, Dictionary<Guid, int> budgetNumbers)
         => new(
             preferences.Theme,
             preferences.DateFormat,
             preferences.DefaultCurrency,
             [.. preferences.FavoriteCurrencies],
             preferences.Language,
-            new DashboardData([.. preferences.Dashboard.Columns.Select(c => new DashboardColumnData(c.Width, [.. c.Panels.Select(p => new DashboardPanelData(p.Name, p.Height))]))]));
+            [.. budgets.Where(x => preferences.Dashboards.ContainsKey(x.Id)).Select(x => ToDashboardData(budgetNumbers[x.Id], preferences.Dashboards[x.Id]))]);
+
+    private static DashboardData ToDashboardData(int budget, DashboardLayout dashboard)
+        => new(budget, [.. dashboard.Columns.Select(c => new DashboardColumnData(c.Width, [.. c.Panels.Select(p => new DashboardPanelData(p.Name, p.Height))]))]);
 
     private static BudgetData ToBudget(Budget budget, Dictionary<Guid, int> budgetNumbers, IEnumerable<AccountTransfer> transfers, IEnumerable<Allocation> allocations)
     {

@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using BudgetManager.Application.Commands;
-using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
@@ -32,7 +31,7 @@ public class RegisterTests(ITestOutputHelper testOutputHelper, ApiFixture fixtur
     public async Task Register_WhenPreferencesAreGiven_ShouldStoreThem()
     {
         // Arrange
-        var command = new CreateUserCommand($"test{Guid.NewGuid()}@email.com", "password", null, new("dark", "dd.MM.yyyy", "PLN", ["PLN", "EUR"], "pl", DashboardLayout.Default));
+        var command = new CreateUserCommand($"test{Guid.NewGuid()}@email.com", "password", null, new("dark", "dd.MM.yyyy", "PLN", ["PLN", "EUR"], "pl"));
 
         // Act
         var response = await Client.PostAsJsonAsync(_url, command);

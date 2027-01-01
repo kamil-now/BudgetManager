@@ -1,4 +1,5 @@
 using BudgetManager.Application.Commands;
+using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,21 @@ public class DeleteBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
 
         // Assert
         (await CountRowsAsync(kept)).ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task DeleteBudget_WhenBudgetHasLayout_ShouldRemoveIt()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync();
+        await Mediator.Send(new UpdateDashboardCommand(budget.Id, UserPreferencesTestData.ThreeColumns));
+
+        // Act
+        await Mediator.Send(new DeleteBudgetCommand(budget.Id));
+
+        // Assert
+        (await Mediator.Send(new GetUserPreferencesQuery())).Dashboards.ShouldBeEmpty();
     }
 
     [Fact]

@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { AuthService } from '../auth/auth';
 import { Language, isLanguage, setLanguage } from '../i18n/i18n';
-import { DEFAULT_DASHBOARD, DashboardLayout, normalizeDashboard } from './dashboard-layout';
+import { DashboardLayout, normalizeDashboard } from './dashboard-layout';
 import { DEFAULT_DATE_FORMAT, DateFormat, isDateFormat, setDateFormat } from './date';
 import { currencyOptions, setCurrencyOrder } from './money';
 import { ThemePreference, ThemeService, isThemePreference, nextTheme } from './theme';
@@ -14,7 +14,6 @@ export interface UserPreferences {
   defaultCurrency: string;
   favoriteCurrencies: string[];
   language: Language;
-  dashboard: DashboardLayout;
 }
 
 /** Matches Constants.MaxFavoriteCurrencies in the API. */
@@ -26,7 +25,6 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   defaultCurrency: 'EUR',
   favoriteCurrencies: ['EUR', 'USD', 'PLN'],
   language: 'en',
-  dashboard: DEFAULT_DASHBOARD,
 };
 
 const isCurrency = (value: unknown): value is string =>
@@ -45,8 +43,14 @@ export function normalizePreferences(value: unknown): UserPreferences {
       : DEFAULT_PREFERENCES.defaultCurrency,
     favoriteCurrencies: favorites,
     language: isLanguage(raw.language) ? raw.language : DEFAULT_PREFERENCES.language,
-    dashboard: normalizeDashboard(raw.dashboard),
   };
+}
+
+function normalizeDashboards(value: unknown): Record<string, DashboardLayout> {
+  const raw = (value as { dashboards?: Record<string, unknown> } | null)?.dashboards ?? {};
+  return Object.fromEntries(
+    Object.entries(raw).map(([budgetId, dashboard]) => [budgetId, normalizeDashboard(dashboard)]),
+  );
 }
 
 @Injectable({ providedIn: 'root' })
@@ -59,6 +63,8 @@ export class PreferencesService {
 
   private readonly _preferences = signal<UserPreferences>(this.cached());
   readonly preferences = this._preferences.asReadonly();
+  private readonly _dashboards = signal(normalizeDashboards(this.stored()));
+  readonly dashboards = this._dashboards.asReadonly();
   readonly theme = computed(() => this._preferences().theme);
   readonly dateFormat = computed(() => this._preferences().dateFormat);
   readonly language = computed(() => this._preferences().language);
@@ -74,6 +80,7 @@ export class PreferencesService {
 
   load(): Observable<UserPreferences> {
     return this.http.get<unknown>(this.url).pipe(
+      tap((response) => this._dashboards.set(normalizeDashboards(response))),
       map(normalizePreferences),
       tap((preferences) => this.set(preferences)),
     );
@@ -109,8 +116,13 @@ export class PreferencesService {
     this.change({ theme: nextTheme(this._preferences().theme) });
   }
 
-  setDashboard(dashboard: DashboardLayout): void {
-    this.change({ dashboard });
+  setDashboard(budgetId: string, dashboard: DashboardLayout): void {
+    this._dashboards.update((dashboards) => ({ ...dashboards, [budgetId]: dashboard }));
+    this.cache();
+    if (!this.auth.isAuthenticated) return;
+    this.http
+      .put<void>(`${this.url}/dashboards/${budgetId}`, { budgetId, dashboard })
+      .subscribe({ error: () => undefined });
   }
 
   /* Saved before it is applied: a language change re-creates the page, which may load the preferences again. */
@@ -127,8 +139,15 @@ export class PreferencesService {
   private set(preferences: UserPreferences): void {
     this._preferences.set(preferences);
     this.apply(preferences);
+    this.cache();
+  }
+
+  private cache(): void {
     try {
-      localStorage.setItem(this.storageKey, JSON.stringify(preferences));
+      localStorage.setItem(
+        this.storageKey,
+        JSON.stringify({ ...this._preferences(), dashboards: this._dashboards() }),
+      );
     } catch {
       // storage unavailable; the server copy still applies after sign-in
     }
@@ -142,13 +161,14 @@ export class PreferencesService {
   }
 
   private cached(): UserPreferences {
-    let stored: unknown;
+    return { ...normalizePreferences(this.stored()), theme: this.themes.preference() };
+  }
+
+  private stored(): unknown {
     try {
-      stored = JSON.parse(localStorage.getItem(this.storageKey) ?? 'null');
+      return JSON.parse(localStorage.getItem(this.storageKey) ?? 'null');
     } catch {
-      stored = null;
+      return null;
     }
-    const preferences = normalizePreferences(stored);
-    return { ...preferences, theme: this.themes.preference() };
   }
 }

@@ -56,6 +56,7 @@ public interface IRepository
     Task UpdateIncomeAsync(UpdateIncomeCommand command, CancellationToken cancellationToken);
     Task UpdateInitialBalanceAsync(UpdateInitialBalanceCommand command, CancellationToken cancellationToken);
     Task UpdateCurrentUserPreferencesAsync(UpdateUserPreferencesCommand command, CancellationToken cancellationToken);
+    Task UpdateDashboardAsync(UpdateDashboardCommand command, CancellationToken cancellationToken);
 
     Task<AccountDTO> GetAccountAsync(GetAccountQuery query, CancellationToken cancellationToken);
     Task<AccountTransactionDTO> GetAccountTransactionAsync(GetAccountTransactionQuery query, CancellationToken cancellationToken);
@@ -67,6 +68,6 @@ public interface IRepository
     Task<BudgetDTO> GetBudgetAsync(GetBudgetQuery query, CancellationToken cancellationToken);
     Task<IEnumerable<BudgetListItemDTO>> GetCurrentUserBudgetsAsync(GetBudgetsQuery query, CancellationToken cancellationToken);
     Task<BudgetStatisticsDTO> GetBudgetStatisticsAsync(GetBudgetStatisticsQuery query, CancellationToken cancellationToken);
-    Task<UserPreferencesDTO> GetCurrentUserPreferencesAsync(GetUserPreferencesQuery query, CancellationToken cancellationToken);
+    Task<CurrentUserPreferencesDTO> GetCurrentUserPreferencesAsync(GetUserPreferencesQuery query, CancellationToken cancellationToken);
     Task<(string? Name, string Email, UserData Data)> GetCurrentUserDataAsync(CancellationToken cancellationToken);
 }

@@ -192,6 +192,9 @@ public sealed class Repository(
             await GetAccountBalancesAsync(command.BudgetId, cancellationToken),
             command.ExcludedAccountIds?.ToArray());
 
+        var user = await dbContext.GetAsync<User>(currentUser.UserId, cancellationToken);
+        user.Preferences.CopyDashboard(budget.Id, successor.Id);
+
         return await SaveNewBudgetAsync(successor, command.InitialFundAmounts, cancellationToken);
     }
 
@@ -205,7 +208,7 @@ public sealed class Repository(
 
             Preferences = command.Preferences is null
                 ? new UserPreferences()
-                : UserPreferences.Create(command.Preferences.Theme, command.Preferences.DateFormat, command.Preferences.DefaultCurrency, command.Preferences.FavoriteCurrencies, command.Preferences.Language, command.Preferences.Dashboard)
+                : UserPreferences.Create(command.Preferences.Theme, command.Preferences.DateFormat, command.Preferences.DefaultCurrency, command.Preferences.FavoriteCurrencies, command.Preferences.Language)
         };
         await dbContext.AddAsync(user, cancellationToken);
 
@@ -286,6 +289,8 @@ public sealed class Repository(
             .ExecuteDeleteAsync(cancellationToken);
         // Not ExecuteDelete: the row version refuses a budget that was closed in the meantime.
         dbContext.Remove(budget);
+        var user = await dbContext.GetAsync<User>(currentUser.UserId, cancellationToken);
+        user.Preferences.RemoveDashboard(budget.Id);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
@@ -618,7 +623,16 @@ public sealed class Repository(
     {
         var user = await dbContext.GetAsync<User>(currentUser.UserId, cancellationToken);
 
-        user.Preferences = UserPreferences.Create(command.Theme, command.DateFormat, command.DefaultCurrency, command.FavoriteCurrencies, command.Language, command.Dashboard);
+        user.Preferences.Update(command.Theme, command.DateFormat, command.DefaultCurrency, command.FavoriteCurrencies, command.Language);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task UpdateDashboardAsync(UpdateDashboardCommand command, CancellationToken cancellationToken)
+    {
+        var user = await dbContext.GetAsync<User>(currentUser.UserId, cancellationToken);
+
+        user.Preferences.SetDashboard(command.BudgetId, command.Dashboard);
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -1080,23 +1094,27 @@ public sealed class Repository(
         };
     }
 
-    public async Task<UserPreferencesDTO> GetCurrentUserPreferencesAsync(GetUserPreferencesQuery query, CancellationToken cancellationToken)
+    public async Task<CurrentUserPreferencesDTO> GetCurrentUserPreferencesAsync(GetUserPreferencesQuery query, CancellationToken cancellationToken)
     {
         var preferences = (await dbContext.GetAsync<User>(currentUser.UserId, cancellationToken)).Preferences;
 
-        return new UserPreferencesDTO(
+        return new CurrentUserPreferencesDTO(
             preferences.Theme,
             preferences.DateFormat,
             preferences.DefaultCurrency,
             preferences.FavoriteCurrencies,
             preferences.Language,
-            preferences.Dashboard);
+            preferences.Dashboards);
     }
 
     public async Task ImportCurrentUserDataAsync(UserData data, CancellationToken cancellationToken)
     {
         var user = await dbContext.GetAsync<User>(currentUser.UserId, cancellationToken);
 
+        foreach (var (budgetId, dashboard) in user.Preferences.Dashboards)
+        {
+            data.Preferences.SetDashboard(budgetId, dashboard);
+        }
         user.Preferences = data.Preferences;
         await dbContext.AddRangeAsync(data.Budgets, cancellationToken);
         await dbContext.AddRangeAsync(data.Transfers, cancellationToken);

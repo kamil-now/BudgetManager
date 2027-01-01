@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Validators;
@@ -24,6 +25,22 @@ public class CloseBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFix
         // Assert
         (await DbContext.Budgets.AsNoTracking().SingleAsync(x => x.Id == budget.Id)).SuccessorId.ShouldBe(successor);
         (await Mediator.Send(new GetBudgetQuery(successor))).Name.ShouldBe("Next");
+    }
+
+    [Fact]
+    public async Task CloseBudget_WhenBudgetHasLayout_ShouldCopyItToSuccessor()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync("Food");
+        await Mediator.Send(new UpdateDashboardCommand(budget.Id, UserPreferencesTestData.ThreeColumns));
+
+        // Act
+        var successor = await Mediator.Send(new CloseBudgetCommand(budget.Id, "Next", [new("Food")]));
+
+        // Assert
+        var dashboards = (await Mediator.Send(new GetUserPreferencesQuery())).Dashboards;
+        JsonSerializer.Serialize(dashboards[successor]).ShouldBe(JsonSerializer.Serialize(UserPreferencesTestData.ThreeColumns));
     }
 
     [Fact]

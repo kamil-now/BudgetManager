@@ -73,8 +73,8 @@ public class ReplaceLedgersWithBudgetsMigrationTests
         await MigrateAsync(connectionString);
 
         // Assert
-        var dashboard = await QueryAsync(connectionString, """SELECT "Dashboard"::text FROM "Users" """);
-        var json = (string)dashboard.ShouldHaveSingleItem()[0];
+        var dashboards = await QueryAsync(connectionString, """SELECT "Dashboards"::text FROM "Users" """);
+        var json = (string)dashboards.ShouldHaveSingleItem()[0];
         json.ShouldContain("\"funds\"");
         json.ShouldNotContain("\"budgets\"");
     }

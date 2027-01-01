@@ -2,7 +2,6 @@ using BudgetManager.Application.Interfaces;
 using BudgetManager.Application.Models;
 using BudgetManager.Application.Security;
 using BudgetManager.Application.Validators;
-using BudgetManager.Domain.Models;
 
 namespace BudgetManager.Application.Commands;
 
@@ -11,8 +10,7 @@ public record UpdateUserPreferencesCommand(
   string DateFormat,
   string DefaultCurrency,
   IEnumerable<string> FavoriteCurrencies,
-  string Language,
-  DashboardLayout Dashboard
+  string Language
 ) : IRequest, IRequiresAccess
 {
     IEnumerable<Resource> IRequiresAccess.Resources => [];
@@ -22,7 +20,7 @@ public sealed class UpdateUserPreferencesHandler(IRepository repository) : IRequ
 {
     public async Task Handle(UpdateUserPreferencesCommand command, CancellationToken cancellationToken)
     {
-        new UserPreferencesDTO(command.Theme, command.DateFormat, command.DefaultCurrency, command.FavoriteCurrencies, command.Language, command.Dashboard)
+        new UserPreferencesDTO(command.Theme, command.DateFormat, command.DefaultCurrency, command.FavoriteCurrencies, command.Language)
             .EnsureValidPreferences();
 
         await repository.UpdateCurrentUserPreferencesAsync(command, cancellationToken);

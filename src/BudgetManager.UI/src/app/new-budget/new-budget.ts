@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, signal, viewChild, viewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { catchError, concatMap, finalize, forkJoin, map, of } from 'rxjs';
 import { SessionService } from '../auth/session';
 import { TranslationKey, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
@@ -374,7 +374,15 @@ export class NewBudget {
     this.submitting.set(true);
     const closed = this.closedBudget();
     const request = closed
-      ? this.budgets.closeBudget(closed.id, this.buildCloseCommand())
+      ? this.budgets.closeBudget(closed.id, this.buildCloseCommand()).pipe(
+        /* The successor's layout is a copy made by the server; without it the dashboard still opens. */
+        concatMap((id) =>
+          this.prefs.load().pipe(
+            map(() => id),
+            catchError(() => of(id)),
+          ),
+        ),
+      )
       : this.budgets.createBudget(this.buildCommand());
     request.subscribe({
       next: (id) => {

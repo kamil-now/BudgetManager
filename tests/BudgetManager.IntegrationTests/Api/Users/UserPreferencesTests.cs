@@ -16,15 +16,7 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
         dateFormat = "dd/MM/yyyy",
         defaultCurrency = "USD",
         favoriteCurrencies = new[] { "USD", "EUR" },
-        language = "pl",
-        dashboard = new
-        {
-            columns = new[]
-            {
-                new { width = 70, panels = new[] { new { name = "transactions", height = 100 } } },
-                new { width = 30, panels = new[] { new { name = "funds", height = 60 }, new { name = "accounts", height = 40 } } }
-            }
-        }
+        language = "pl"
     };
 
     [Fact]
@@ -44,8 +36,7 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
         json.RootElement.GetProperty("defaultCurrency").GetString().ShouldBe("EUR");
         json.RootElement.GetProperty("favoriteCurrencies").EnumerateArray().Select(x => x.GetString()).ShouldBe(["EUR", "USD", "PLN"]);
         json.RootElement.GetProperty("language").GetString().ShouldBe("en");
-        json.RootElement.GetProperty("dashboard").GetProperty("columns").EnumerateArray()
-            .Select(x => x.GetProperty("width").GetInt32()).ShouldBe([25, 75]);
+        json.RootElement.GetProperty("dashboards").EnumerateObject().ShouldBeEmpty();
     }
 
     [Fact]
@@ -65,7 +56,35 @@ public class UserPreferencesTests(ITestOutputHelper testOutputHelper, ApiFixture
         json.RootElement.GetProperty("defaultCurrency").GetString().ShouldBe("USD");
         json.RootElement.GetProperty("favoriteCurrencies").EnumerateArray().Select(x => x.GetString()).ShouldBe(["USD", "EUR"]);
         json.RootElement.GetProperty("language").GetString().ShouldBe("pl");
-        json.RootElement.GetProperty("dashboard").GetProperty("columns").EnumerateArray()
+    }
+
+    [Fact]
+    public async Task UpdateDashboard_WhenBodyIsValid_ShouldReturn204_And_StoreLayout()
+    {
+        // Arrange
+        await RegisterAndLogin();
+        var created = await Client.PostAsJsonAsync("/api/budgets", Budgets.BudgetsControllerTests.ValidCommand);
+        var budgetId = await created.Content.ReadFromJsonAsync<Guid>();
+        var body = new
+        {
+            budgetId,
+            dashboard = new
+            {
+                columns = new[]
+                {
+                    new { width = 70, panels = new[] { new { name = "transactions", height = 100 } } },
+                    new { width = 30, panels = new[] { new { name = "funds", height = 60 }, new { name = "accounts", height = 40 } } }
+                }
+            }
+        };
+
+        // Act
+        var response = await Client.PutAsJsonAsync($"{Url}/dashboards/{budgetId}", body);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
+        using var json = JsonDocument.Parse(await Client.GetStringAsync(Url));
+        json.RootElement.GetProperty("dashboards").GetProperty(budgetId.ToString()).GetProperty("columns").EnumerateArray()
             .SelectMany(x => x.GetProperty("panels").EnumerateArray())
             .Select(x => x.GetProperty("name").GetString()).ShouldBe(["transactions", "funds", "accounts"]);
     }

@@ -2,12 +2,21 @@ namespace BudgetManager.Application.Models;
 
 public sealed record UserDataDTO(UserDataDTO.PreferencesData Preferences, IReadOnlyList<UserDataDTO.BudgetData> Budgets)
 {
-    public sealed record PreferencesData(string Theme, string DateFormat, string DefaultCurrency, IReadOnlyList<string> FavoriteCurrencies, string Language, DashboardData Dashboard);
-    public sealed record DashboardData(IReadOnlyList<DashboardColumnData> Columns);
+    public sealed record PreferencesData(string Theme, string DateFormat, string DefaultCurrency, IReadOnlyList<string> FavoriteCurrencies, string Language, IReadOnlyList<DashboardData> Dashboards);
+
+    /// <summary>
+    /// <paramref name="Budget"/> is the id of a budget of the file.
+    /// </summary>
+    public sealed record DashboardData(int Budget, IReadOnlyList<DashboardColumnData> Columns);
     public sealed record DashboardColumnData(int Width, IReadOnlyList<DashboardPanelData> Panels);
     public sealed record DashboardPanelData(string Name, int Height);
 
+    /// <summary>
+    /// <paramref name="Id"/> is local to the file; <paramref name="Successor"/> is the id of the budget that continues this one.
+    /// </summary>
     public sealed record BudgetData(
+        int Id,
+        int? Successor,
         string Name,
         IReadOnlyList<AccountData> Accounts,
         IReadOnlyList<FundData> Funds,
