@@ -114,6 +114,7 @@ export const pl: Record<TranslationKey, string> = {
   'funds.actionsFor': 'Akcje dla: {name}',
 
   'tx.title': 'Transakcje',
+  'investments.title': 'Inwestycje',
   'tx.updating': 'Aktualizowanie…',
   'tx.period': 'Okres',
   'tx.type': 'Typ transakcji',

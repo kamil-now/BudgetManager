@@ -50,11 +50,11 @@ public sealed class UserPreferences
     public void RemoveDashboard(Guid budgetId)
         => Dashboards = Dashboards.Where(x => x.Key != budgetId).ToDictionary();
 
-    public void CopyDashboard(Guid fromBudgetId, Guid toBudgetId)
+    public void CopyDashboard(Guid fromBudgetId, Guid toBudgetId, IReadOnlyDictionary<Guid, Guid> accountIds)
     {
         if (Dashboards.TryGetValue(fromBudgetId, out var dashboard))
         {
-            SetDashboard(toBudgetId, dashboard);
+            SetDashboard(toBudgetId, dashboard.ContinueWith(accountIds));
         }
     }
 }

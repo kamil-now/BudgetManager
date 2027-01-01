@@ -6,6 +6,7 @@ using BudgetManager.Application.Models;
 using BudgetManager.Application.Queries;
 using BudgetManager.Application.Services;
 using BudgetManager.Application.Validators;
+using BudgetManager.Domain;
 using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
@@ -212,14 +213,13 @@ public sealed class Repository(
             .SingleOrDefaultAsync(x => x.Id == command.BudgetId, cancellationToken)
             ?? throw new NotFoundException($"Budget {command.BudgetId} not found.");
 
+        var user = await dbContext.GetAsync<User>(currentUser.UserId, cancellationToken);
         var successor = budget.Close(
             command.SuccessorName,
             [.. command.Funds.Select(x => (x.Name, x.ContinuedFundId))],
             await GetAccountBalancesAsync(command.BudgetId, cancellationToken),
-            command.ExcludedAccountIds?.ToArray());
-
-        var user = await dbContext.GetAsync<User>(currentUser.UserId, cancellationToken);
-        user.Preferences.CopyDashboard(budget.Id, successor.Id);
+            command.ExcludedAccountIds?.ToArray(),
+            user.Preferences);
 
         await SaveNewBudgetAsync(successor, command.InitialFundAmounts, cancellationToken);
         await SaveWithPositionsCoveredAsync(successor.Id, write, cancellationToken);
@@ -734,6 +734,10 @@ public sealed class Repository(
         var user = await dbContext.GetAsync<User>(currentUser.UserId, cancellationToken);
 
         user.Preferences.SetDashboard(command.BudgetId, command.Dashboard);
+        command.Dashboard.EnsureShowsOnlyAccounts(await dbContext.Accounts
+            .Where(x => x.BudgetId == command.BudgetId)
+            .Select(x => x.Id)
+            .ToArrayAsync(cancellationToken));
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -1252,11 +1256,26 @@ public sealed class Repository(
             data.Preferences.SetDashboard(budgetId, dashboard);
         }
         user.Preferences = data.Preferences;
+        await using var write = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         await dbContext.AddRangeAsync(data.Budgets, cancellationToken);
         await dbContext.AddRangeAsync(data.Transfers, cancellationToken);
         await dbContext.AddRangeAsync(data.Allocations, cancellationToken);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        foreach (var budget in data.Budgets)
+        {
+            try
+            {
+                await EnsurePositionsCoveredAsync(budget.Id, cancellationToken);
+            }
+            catch (DomainException ex)
+            {
+                throw new ValidationException($"Budget {budget.Name}: {ex.Message}");
+            }
+        }
+
+        await write.CommitAsync(cancellationToken);
     }
 
     public async Task<(string? Name, string Email, UserData Data)> GetCurrentUserDataAsync(CancellationToken cancellationToken)
@@ -1269,6 +1288,7 @@ public sealed class Repository(
             .Where(x => x.OwnerId == user.Id)
             .OrderBy(x => x.Name).ThenBy(x => x.CreatedAt)
             .Include(x => x.Accounts.OrderBy(a => a.Sequence).ThenBy(a => a.Name)).ThenInclude(x => x.Transactions.OrderBy(t => t.CreatedAt).ThenBy(t => t.Id))
+            .Include(x => x.Accounts).ThenInclude(x => x.Positions).ThenInclude(x => x.Result)
             .Include(x => x.Funds.OrderBy(f => f.Sequence).ThenBy(f => f.Name))
             .Include(x => x.AllocationTemplates.OrderBy(t => t.Name)).ThenInclude(x => x.Steps)
             .ToArrayAsync(cancellationToken);
@@ -1354,7 +1374,12 @@ public sealed class Repository(
     private async Task SaveWithPositionsCoveredAsync(Guid budgetId, IDbContextTransaction write, CancellationToken cancellationToken)
     {
         await dbContext.SaveChangesAsync(cancellationToken);
+        await EnsurePositionsCoveredAsync(budgetId, cancellationToken);
+        await write.CommitAsync(cancellationToken);
+    }
 
+    private async Task EnsurePositionsCoveredAsync(Guid budgetId, CancellationToken cancellationToken)
+    {
         if (await dbContext.Positions.AnyAsync(x => x.Account.BudgetId == budgetId && !x.IsClosed, cancellationToken))
         {
             var budget = await dbContext.Budgets.AsNoTrackingWithIdentityResolution().AsSplitQuery()
@@ -1365,8 +1390,6 @@ public sealed class Repository(
                 await GetAccountBalancesAsync(budgetId, cancellationToken),
                 await GetFundBalancesAsync(budgetId, cancellationToken));
         }
-
-        await write.CommitAsync(cancellationToken);
     }
 
     private async Task<Guid> GetBudgetIdOfPositionAsync(Guid positionId, CancellationToken cancellationToken)

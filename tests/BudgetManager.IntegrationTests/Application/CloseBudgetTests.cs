@@ -44,6 +44,29 @@ public class CloseBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFix
     }
 
     [Fact]
+    public async Task CloseBudget_WhenAccountOfInvestmentsPanelIsExcluded_ShouldCopyLayoutWithoutItsPanel()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync("Food");
+        var excluded = await SeedAccountAsync(budget.Id);
+        await Mediator.Send(new UpdateDashboardCommand(budget.Id, new([new(100,
+        [
+            new("accounts", 20), new("funds", 20), new("transactions", 20),
+            new("investments", 20, budget.Accounts.Single().Id), new("investments", 20, excluded)
+        ])])));
+
+        // Act
+        var successor = await Mediator.Send(new CloseBudgetCommand(budget.Id, "Next", [new("Food")], ExcludedAccountIds: [excluded]));
+
+        // Assert
+        var account = (await Mediator.Send(new GetBudgetQuery(successor))).Accounts.Single().Id;
+        var dashboards = (await Mediator.Send(new GetUserPreferencesQuery())).Dashboards;
+        dashboards[successor].Columns.Single().Panels.Select(x => (x.Name, x.Height, x.AccountId))
+            .ShouldBe([("accounts", 20, null), ("funds", 20, null), ("transactions", 20, null), ("investments", 40, account)]);
+    }
+
+    [Fact]
     public async Task CloseBudget_WhenAccountsHaveBalances_ShouldOpenSuccessorAccountsWithThem()
     {
         // Arrange

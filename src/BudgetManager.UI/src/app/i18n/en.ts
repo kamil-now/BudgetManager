@@ -112,6 +112,7 @@ export const en = {
   'funds.actionsFor': 'Actions for {name}',
 
   'tx.title': 'Transactions',
+  'investments.title': 'Investments',
   'tx.updating': 'Updating…',
   'tx.period': 'Period',
   'tx.type': 'Transaction type',

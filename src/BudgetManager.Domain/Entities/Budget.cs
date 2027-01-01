@@ -61,6 +61,14 @@ public class Budget : Entity, IAccessControlled<Budget>
 
     public void RestoreSuccessor(Budget successor) => SuccessorId = successor.Id;
 
+    public void RestoreInvestmentAccounts(IReadOnlySet<Guid> accountIds)
+    {
+        foreach (var account in Accounts.Where(x => accountIds.Contains(x.Id)))
+        {
+            account.IsInvestmentAccount = true;
+        }
+    }
+
     public void RestoreArchived(IReadOnlySet<Guid> accountIds, IReadOnlySet<Guid> fundIds)
     {
         foreach (var account in Accounts.Where(x => accountIds.Contains(x.Id)))
@@ -97,7 +105,8 @@ public class Budget : Entity, IAccessControlled<Budget>
         string successorName,
         IReadOnlyCollection<(string Name, Guid? ContinuedFundId)> successorFunds,
         IReadOnlyDictionary<Guid, Balance> accountBalances,
-        IReadOnlyCollection<Guid>? excludedAccountIds = null)
+        IReadOnlyCollection<Guid>? excludedAccountIds = null,
+        UserPreferences? preferences = null)
     {
         EnsureOpen();
 
@@ -137,6 +146,7 @@ public class Budget : Entity, IAccessControlled<Budget>
         }
 
         SuccessorId = successor.Id;
+        preferences?.CopyDashboard(Id, successor.Id, continuedAccounts.ToDictionary(x => x.Key, x => x.Value.Id));
         return successor;
     }
 

@@ -28,6 +28,7 @@ const panelLabels: Record<PanelName, TranslationKey> = {
   accounts: 'accounts.title',
   funds: 'funds.title',
   transactions: 'tx.title',
+  investments: 'investments.title',
 };
 
 const COLUMN_LIST = 'panel-column-';

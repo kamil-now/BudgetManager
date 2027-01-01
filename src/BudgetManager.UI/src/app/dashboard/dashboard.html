@@ -56,7 +56,7 @@
         (cdkDropListDropped)="dropPanel($event)"
         [style.--share]="column.width"
       >
-        @for (panel of column.panels; track panel.name; let i = $index) {
+        @for (panel of column.panels; track panel.accountId ?? panel.name; let i = $index) {
           @if (i > 0) {
             <div
               class="handle"

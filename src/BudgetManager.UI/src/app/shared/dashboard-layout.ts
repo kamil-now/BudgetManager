@@ -1,10 +1,12 @@
-export type PanelName = 'accounts' | 'funds' | 'transactions';
+export type PanelName = 'accounts' | 'funds' | 'transactions' | 'investments';
 
 export const PANELS: readonly PanelName[] = ['accounts', 'funds', 'transactions'];
 
 export interface DashboardPanel {
   name: PanelName;
   height: number;
+  /** The account of an investments panel; the other panels have none. */
+  accountId?: string;
 }
 
 export interface DashboardColumn {
@@ -49,8 +51,18 @@ export function normalizeDashboard(value: unknown): DashboardLayout {
     validShares(columns.map((c) => c?.width)) &&
     columns.every((c) => Array.isArray(c.panels) && validShares(c.panels.map((p) => p?.height)));
   const names = sized ? columns.flatMap((c) => c.panels.map((p) => p.name)) : [];
-  const complete = names.length === PANELS.length && PANELS.every((p) => names.includes(p));
-  return complete ? (value as DashboardLayout) : DEFAULT_DASHBOARD;
+  const fixed: PanelName[] = names.filter((n) => n !== 'investments');
+  const complete = fixed.length === PANELS.length && PANELS.every((p) => fixed.includes(p));
+  if (!complete) return DEFAULT_DASHBOARD;
+  /* The API sends a null account for the other panels, which would differ from the default layout. */
+  return {
+    columns: columns.map((c) => ({
+      width: c.width,
+      panels: c.panels.map(({ name, height, accountId }) =>
+        accountId ? { name, height, accountId } : { name, height },
+      ),
+    })),
+  };
 }
 
 /** Moves the boundary after item `index` so the items up to it take `percent` of the whole. */
@@ -76,13 +88,13 @@ export function movePanel(layout: DashboardLayout, name: PanelName, target: Drop
   if ('newColumn' in target) {
     const stays = target.newColumn === from || target.newColumn === from + 1;
     if (source.panels.length === 1 && stays) return layout;
-    source.panels.splice(at, 1);
-    columns.splice(target.newColumn, 0, { width: 0, panels: [{ name, height: 100 }] });
+    const [moved] = source.panels.splice(at, 1);
+    columns.splice(target.newColumn, 0, { width: 0, panels: [{ ...moved, height: 100 }] });
   } else {
     if (target.column === from && target.index === at) return layout;
     const [moved] = source.panels.splice(at, 1);
     const height = target.column === from ? moved.height : 0;
-    columns[target.column].panels.splice(target.index, 0, { name, height });
+    columns[target.column].panels.splice(target.index, 0, { ...moved, height });
   }
 
   columns = columns.filter((c) => c.panels.length > 0);

@@ -111,15 +111,17 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
             x => FieldsOf(x["data"]!["preferences"]).ShouldBe(["theme", "dateFormat", "defaultCurrency", "favoriteCurrencies", "language", "dashboards"]),
             x => FieldsOf(x["data"]!["preferences"]!["dashboards"]![0]).ShouldBe(["budget", "columns"]),
             x => FieldsOf(x["data"]!["preferences"]!["dashboards"]![0]!["columns"]![0]).ShouldBe(["width", "panels"]),
-            x => FieldsOf(x["data"]!["preferences"]!["dashboards"]![0]!["columns"]![0]!["panels"]![0]).ShouldBe(["name", "height"]),
-            x => FieldsOf(budget).ShouldBe(["id", "successor", "name", "accounts", "funds", "transfers", "exchanges", "initialAllocations", "allocations", "allocationTemplates"]),
-            x => FieldsOf(account).ShouldBe(["id", "name", "archived", "initialBalances", "incomes", "expenses"]),
+            x => FieldsOf(x["data"]!["preferences"]!["dashboards"]![0]!["columns"]![0]!["panels"]![0]).ShouldBe(["name", "height", "account"]),
+            x => FieldsOf(budget).ShouldBe(["id", "successor", "name", "accounts", "funds", "transfers", "exchanges", "initialAllocations", "allocations", "allocationTemplates", "positions"]),
+            x => FieldsOf(account).ShouldBe(["id", "name", "archived", "initialBalances", "incomes", "expenses", "investmentAccount"]),
             x => FieldsOf(account["initialBalances"]![0]).ShouldBe(["amount", "currency", "title", "createdAt"]),
-            x => FieldsOf(income).ShouldBe(["amount", "currency", "date", "title", "createdAt", "allocation"]),
+            x => FieldsOf(income).ShouldBe(["amount", "currency", "date", "title", "createdAt", "allocation", "position"]),
             x => FieldsOf(income["allocation"]).ShouldBe(["steps", "amounts"]),
             x => FieldsOf(income["allocation"]!["steps"]![0]).ShouldBe(["fund", "type", "value"]),
             x => FieldsOf(income["allocation"]!["amounts"]![0]).ShouldBe(["fund", "amount"]),
             x => FieldsOf(account["expenses"]![0]).ShouldBe(["amount", "currency", "date", "title", "createdAt", "fund"]),
+            x => FieldsOf(budget["positions"]![0]).ShouldBe(["id", "account", "fund", "name", "openedOn", "openingValue", "currency", "value", "valueDate", "closed", "taxPercent", "createdAt", "resultCreatedAt", "earlierPayouts"]),
+            x => FieldsOf(budget["positions"]![0]!["earlierPayouts"]![0]).ShouldBe(["date", "amount"]),
             x => FieldsOf(budget["funds"]![0]).ShouldBe(["id", "name", "archived"]),
             x => FieldsOf(budget["transfers"]![0]).ShouldBe(["from", "to", "amount", "currency", "date", "title", "createdAt"]),
             x => FieldsOf(budget["exchanges"]![0]).ShouldBe(["from", "to", "sold", "bought", "date", "title", "createdAt"]),
@@ -158,6 +160,7 @@ public class GetUserDataTests(ITestOutputHelper testOutputHelper, ApplicationFix
         var rent = FundId(budget, "Rent");
 
         await SeedIncomeAsync(cash, Date, new FundAmount(food, 20), new FundAmount(rent, 30));
+        await Mediator.Send(new CreatePositionCommand(cash, food, "Bond", PositionDate, new(10, "EUR"), [new(PositionDate, 1)]));
         await SeedExpenseAsync(cash, food, 5, Date);
         await Mediator.Send(new CreateAccountTransferCommand(cash, euros, new(10, "EUR"), Date, "Cash"));
         await Mediator.Send(new CreateCurrencyExchangeCommand(cash, dollars, new(11, "USD"), new(10, "EUR"), Date, null));

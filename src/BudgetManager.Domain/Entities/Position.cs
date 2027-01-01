@@ -42,6 +42,51 @@ public sealed class Position : Entity, IAccessControlled<Position>
     }
 
     /// <summary>
+    /// A stored position, added to its account. A closed one books its result again, and <paramref name="allocation"/> is the allocation of a gain, which has to be saved with it.
+    /// </summary>
+    public static Position Restore(
+        Account account,
+        Fund fund,
+        string name,
+        DateTimeOffset openedOn,
+        Money openingValue,
+        decimal? lastValue,
+        DateTimeOffset? lastValueDate,
+        bool isClosed,
+        decimal? taxPercent,
+        IEnumerable<Payout> earlierPayouts,
+        out Allocation? allocation)
+    {
+        var position = Create(account, fund, name, openedOn, openingValue, earlierPayouts);
+        EnsureValidTaxPercent(taxPercent);
+        position.TaxPercent = taxPercent;
+
+        allocation = null;
+        if (isClosed)
+        {
+            if (lastValue is null || lastValueDate is null)
+            {
+                throw ClosingValueMissing();
+            }
+            allocation = position.Book(lastValueDate.Value, lastValue.Value);
+            position.IsClosed = true;
+        }
+        else
+        {
+            if (lastValue is null != lastValueDate is null)
+            {
+                throw new DomainException("An investment value and its date belong together.");
+            }
+            EnsureValidValue(lastValue);
+            position.LastValue = lastValue;
+            position.LastValueDate = lastValueDate;
+        }
+
+        account.Positions.Add(position);
+        return position;
+    }
+
+    /// <summary>
     /// Needs <see cref="Payouts"/> loaded.
     /// </summary>
     public IEnumerable<Payout> AllPayouts() => EarlierPayouts.Concat(Payouts.Select(x => new Payout(x.Date, x.Value.Amount)));
@@ -65,10 +110,7 @@ public sealed class Position : Entity, IAccessControlled<Position>
         {
             throw new DomainException("Investment target account must belong to the same budget as the current account.");
         }
-        if (taxPercent is < 0 or > 100)
-        {
-            throw new DomainException("Tax percent must be between 0 and 100.");
-        }
+        EnsureValidTaxPercent(taxPercent);
         if (!IsClosed && closedOn is not null)
         {
             throw new DomainException("Only a closed investment has a closing date.");
@@ -90,7 +132,7 @@ public sealed class Position : Entity, IAccessControlled<Position>
         {
             if (lastValue is null || closedOn is null)
             {
-                throw new DomainException("A closed investment needs a closing value and date.");
+                throw ClosingValueMissing();
             }
             return Book(closedOn.Value, lastValue.Value);
         }
@@ -190,6 +232,16 @@ public sealed class Position : Entity, IAccessControlled<Position>
         }
 
         EarlierPayouts = ordered;
+    }
+
+    private static DomainException ClosingValueMissing() => new("A closed investment needs a closing value and date.");
+
+    private static void EnsureValidTaxPercent(decimal? taxPercent)
+    {
+        if (taxPercent is < 0 or > 100)
+        {
+            throw new DomainException("Tax percent must be between 0 and 100.");
+        }
     }
 
     private static void EnsureValidValue(decimal? value)

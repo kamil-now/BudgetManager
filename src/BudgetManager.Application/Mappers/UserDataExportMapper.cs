@@ -33,39 +33,63 @@ internal static class UserDataExportMapper
             preferences.DefaultCurrency,
             [.. preferences.FavoriteCurrencies],
             preferences.Language,
-            [.. budgets.Where(x => preferences.Dashboards.ContainsKey(x.Id)).Select(x => ToDashboardData(budgetNumbers[x.Id], preferences.Dashboards[x.Id]))]);
+            [.. budgets.Where(x => preferences.Dashboards.ContainsKey(x.Id)).Select(x => ToDashboardData(budgetNumbers[x.Id], preferences.Dashboards[x.Id], Number(x.Accounts.Select(a => a.Id))))]);
 
-    private static DashboardData ToDashboardData(int budget, DashboardLayout dashboard)
-        => new(budget, [.. dashboard.Columns.Select(c => new DashboardColumnData(c.Width, [.. c.Panels.Select(p => new DashboardPanelData(p.Name, p.Height))]))]);
+    private static DashboardData ToDashboardData(int budget, DashboardLayout dashboard, Dictionary<Guid, int> accountNumbers)
+        => new(budget, [.. dashboard.Columns.Select(c => new DashboardColumnData(c.Width, [.. c.Panels.Select(p => new DashboardPanelData(p.Name, p.Height, p.AccountId is { } id ? accountNumbers[id] : null))]))]);
 
     private static BudgetData ToBudget(Budget budget, Dictionary<Guid, int> budgetNumbers, IEnumerable<AccountTransfer> transfers, IEnumerable<Allocation> allocations)
     {
         var accountNumbers = Number(budget.Accounts.Select(x => x.Id));
         var fundNumbers = Number(budget.Funds.Select(x => x.Id));
-        var transferTransactionIds = transfers.SelectMany(x => new[] { x.IncomeId, x.ExpenseId }).ToHashSet();
+        var positions = budget.Accounts.SelectMany(x => x.Positions).OrderBy(x => x.CreatedAt).ThenBy(x => x.Id).ToArray();
+        var positionNumbers = Number(positions.Select(x => x.Id));
+        // transactions that the file holds as a part of something else
+        var otherTransactionIds = transfers.SelectMany(x => new[] { x.IncomeId, x.ExpenseId })
+            .Concat(positions.Select(x => x.ResultId).OfType<Guid>())
+            .ToHashSet();
         var allocationsByIncome = allocations.Where(x => x.IncomeId is not null).ToDictionary(x => x.IncomeId!.Value);
 
         return new BudgetData(
             budgetNumbers[budget.Id],
             budget.SuccessorId is { } successorId ? budgetNumbers[successorId] : null,
             budget.Name,
-            [.. budget.Accounts.Select(x => ToAccount(x, accountNumbers[x.Id], transferTransactionIds, allocationsByIncome, fundNumbers))],
+            [.. budget.Accounts.Select(x => ToAccount(x, accountNumbers[x.Id], otherTransactionIds, allocationsByIncome, fundNumbers, positionNumbers))],
             [.. budget.Funds.Select(x => new FundData(fundNumbers[x.Id], x.Name, x.IsArchived))],
             [.. transfers.Where(x => !x.IsExchange).Select(x => ToTransfer(x, accountNumbers))],
             [.. transfers.Where(x => x.IsExchange).Select(x => ToExchange(x, accountNumbers))],
             [.. allocations.Where(x => x.IsInitial).Select(x => new InitialAllocationData(x.Currency, x.Title, x.CreatedAt, ToSteps(x.Steps, fundNumbers), ToAmounts(x, fundNumbers)))],
             [.. allocations.Where(x => x is { IsInitial: false, IncomeId: null }).Select(x => new AllocationData(x.Date, x.Currency, x.Title, x.CreatedAt, ToSteps(x.Steps, fundNumbers), ToAmounts(x, fundNumbers)))],
-            [.. budget.AllocationTemplates.Select(x => new AllocationTemplateData(x.Name, ToSteps(x.Steps, fundNumbers)))]);
+            [.. budget.AllocationTemplates.Select(x => new AllocationTemplateData(x.Name, ToSteps(x.Steps, fundNumbers)))],
+            [.. positions.Select(x => ToPosition(x, positionNumbers[x.Id], accountNumbers, fundNumbers))]);
     }
+
+    private static PositionData ToPosition(Position position, int number, Dictionary<Guid, int> accountNumbers, Dictionary<Guid, int> fundNumbers)
+        => new(
+            number,
+            accountNumbers[position.AccountId],
+            fundNumbers[position.FundId],
+            position.Name,
+            position.OpenedOn,
+            position.OpeningValue.Amount,
+            position.OpeningValue.Currency,
+            position.LastValue,
+            position.LastValueDate,
+            position.IsClosed,
+            position.TaxPercent,
+            position.CreatedAt,
+            position.Result?.CreatedAt,
+            [.. position.EarlierPayouts.Select(x => new PayoutData(x.Date, x.Amount))]);
 
     private static AccountData ToAccount(
         Account account,
         int number,
-        HashSet<Guid> transferTransactionIds,
+        HashSet<Guid> otherTransactionIds,
         Dictionary<Guid, Allocation> allocationsByIncome,
-        Dictionary<Guid, int> fundNumbers)
+        Dictionary<Guid, int> fundNumbers,
+        Dictionary<Guid, int> positionNumbers)
     {
-        var transactions = account.Transactions.Where(x => !x.IsInitial && !transferTransactionIds.Contains(x.Id)).ToArray();
+        var transactions = account.Transactions.Where(x => !x.IsInitial && !otherTransactionIds.Contains(x.Id)).ToArray();
 
         return new AccountData(
             number,
@@ -78,14 +102,16 @@ internal static class UserDataExportMapper
                 x.Date,
                 x.Title,
                 x.CreatedAt,
-                allocationsByIncome.TryGetValue(x.Id, out var allocation) ? new IncomeAllocationData(ToSteps(allocation.Steps, fundNumbers), ToAmounts(allocation, fundNumbers)) : null))],
+                allocationsByIncome.TryGetValue(x.Id, out var allocation) ? new IncomeAllocationData(ToSteps(allocation.Steps, fundNumbers), ToAmounts(allocation, fundNumbers)) : null,
+                x.PositionId is { } positionId ? positionNumbers[positionId] : null))],
             [.. transactions.Where(x => x.Value.Amount < 0).Select(x => new ExpenseData(
                 -x.Value.Amount,
                 x.Value.Currency,
                 x.Date,
                 x.Title,
                 x.CreatedAt,
-                x.FundId is { } fundId ? fundNumbers[fundId] : null))]);
+                x.FundId is { } fundId ? fundNumbers[fundId] : null))],
+            account.IsInvestmentAccount);
     }
 
     private static TransferData ToTransfer(AccountTransfer transfer, Dictionary<Guid, int> accountNumbers)

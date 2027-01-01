@@ -309,8 +309,57 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
 
         // Assert
         var exported = await Mediator.Send(new GetUserDataQuery());
-        var expected = JsonNode.Parse(UserDataTestData.VersionOne)!["data"].Deserialize<UserDataDTO>(UserDataFileDTO.JsonOptions)!;
+        var file = JsonNode.Parse(UserDataTestData.VersionOne)!["data"].Deserialize<UserDataDTO>(UserDataFileDTO.JsonOptions)!;
+        var expected = file with { Budgets = [.. file.Budgets.Select(x => x with { Positions = [] })] };
         Normalized(exported.Data).ShouldBe(Normalized(expected));
+    }
+
+    [Fact]
+    public async Task ImportUserData_WhenBudgetHasPositions_ShouldRestoreThem()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, openId) = await SeedBudgetWithPositionAsync();
+        var cash = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
+        await SetCreatedAtOfInitialRowsAsync(budget.Id, cash, "EUR", Date);
+        await Mediator.Send(new UpdateAccountCommand(cash, "Cash", IsInvestmentAccount: true));
+        await Mediator.Send(new UpdatePositionCommand(openId, cash, food, "Bond", PositionDate, new(100, "EUR"), 110, 19, EarlierPayouts: [new(PositionDate, 1)]));
+        await SeedPayoutAsync(cash, openId);
+        await ClosePositionAsync(await SeedPositionAsync(cash, food, 50, "Shares"), 60);
+        await ClosePositionAsync(await SeedPositionAsync(cash, food, 20, "Coins"), 15);
+        await Mediator.Send(new UpdateDashboardCommand(budget.Id, new([new(100, [new("accounts", 25), new("funds", 25), new("transactions", 25), new("investments", 25, cash)])])));
+        var exported = await Mediator.Send(new GetUserDataQuery());
+        var resultsOfA = await QueryAllAsync(budget.Id);
+        await MockAuthenticatedUserAsync();
+
+        // Act
+        await Mediator.Send(ImportCommandOf(exported));
+
+        // Assert
+        var resultsOfB = await QueryAllAsync((await Mediator.Send(new GetBudgetsQuery())).Single().Id);
+        var reexported = await Mediator.Send(new GetUserDataQuery());
+        resultsOfB.ShouldSatisfyAllConditions(
+            x => WithoutIds(x.Budget).ShouldBe(WithoutIds(resultsOfA.Budget)),
+            x => WithoutIds(x.Feed).ShouldBe(WithoutIds(resultsOfA.Feed)));
+        Normalized(reexported.Data).ShouldBe(Normalized(exported.Data));
+    }
+
+    [Fact]
+    public async Task ImportUserData_WhenPositionsAreNotCovered_ShouldThrowValidationException_And_ChangeNothing()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, _) = await SeedBudgetWithPositionAsync();
+        var exported = await Mediator.Send(new GetUserDataQuery());
+        var data = JsonSerializer.SerializeToNode(exported.Data, UserDataFileDTO.JsonOptions)!;
+        data["budgets"]![0]!["positions"]![0]!["openingValue"] = 500;
+        await MockAuthenticatedUserAsync();
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new ImportUserDataCommand(1, data.Deserialize<JsonElement>())));
+        ex.Message.ShouldBe($"Budget {budget.Name}: Account Cash must keep at least 500.00 EUR for its open investments.");
+        (await Mediator.Send(new GetBudgetsQuery())).ShouldBeEmpty();
     }
 
     [Fact]
