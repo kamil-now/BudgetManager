@@ -114,15 +114,12 @@ public static class DemoBuilder
         {
             foreach (var account in source.Accounts.Where(x => x.Archived))
             {
-                _budget.UpdateAccount(AccountOf(account.Name), account.Name, true);
+                _budget.UpdateAccount(AccountOf(account.Name), account.Name, true, account.InvestmentAccount);
             }
         }
 
         private IEnumerable<Event> Dated<T>(IEnumerable<T> rows, Action<T, DateTimeOffset> apply) where T : DemoUsersPreset.Row
-            => rows.SelectMany(row => DatesOf(row).Select(date => new Event(date, row.Title, () => apply(row, date))));
-
-        private IEnumerable<DateTimeOffset> DatesOf(DemoUsersPreset.Row row)
-            => DatesOf(row.Title, row.Month, row.Day);
+            => rows.SelectMany(row => DatesOf(row.Title, row.Month, row.Day).Select(date => new Event(date, row.Title, () => apply(row, date))));
 
         private IEnumerable<DateTimeOffset> DatesOf(string title, int? month, int day)
         {

@@ -99,6 +99,7 @@ public static class ValidationExtensions
 
     public static void EnsureValidPayouts(this IEnumerable<Payout> payouts)
     {
+        payouts.EnsureNotLongerThan(Constants.MaxEarlierPayouts, "Earlier payouts");
         foreach (var payout in payouts)
         {
             if (payout == null)

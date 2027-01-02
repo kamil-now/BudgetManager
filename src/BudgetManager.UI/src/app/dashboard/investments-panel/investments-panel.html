@@ -67,7 +67,7 @@
           <li>
             <button type="button" class="position" [class.closed]="position.isClosed" (click)="openDetails(position.id)">
               <span class="name">
-                <span class="text" [title]="position.name">{{ position.name }}</span>
+                <span class="tile-name" [title]="position.name">{{ position.name }}</span>
                 @if (position.isClosed) {
                   <span class="muted tiny">{{ 'investments.closedOn' | t: { date: formatDate(position.lastValueDate!) } }}</span>
                 }

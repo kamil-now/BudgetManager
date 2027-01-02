@@ -40,5 +40,5 @@ public class UpdatePositionTests(ITestOutputHelper testOutputHelper, ApiFixture 
     }
 
     private static UpdatePositionCommand Change(BudgetShape budget, Guid id)
-        => new(id, budget.Accounts.Single().Id, budget.Funds.Single().Id, "Shares", Date, new(100, "EUR"), 120, 19, EarlierPayouts: [new(Date, 7)]);
+        => new(id, budget.Accounts.Single().Id, budget.Funds.Single().Id, "Shares", Date, new(100, "EUR"), 120, 19, Date, EarlierPayouts: [new(Date, 7)]);
 }

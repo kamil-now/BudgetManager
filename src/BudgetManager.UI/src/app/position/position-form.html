@@ -187,7 +187,13 @@
           </button>
         </div>
       }
-      <button #add type="button" class="btn btn-dashed btn-sm" (click)="addPayout()">
+      <button
+        #add
+        type="button"
+        class="btn btn-dashed btn-sm"
+        [disabled]="payouts().length >= maxEarlierPayouts"
+        (click)="addPayout()"
+      >
         <span aria-hidden="true">+</span>
         {{ 'position.addEarlier' | t }}
       </button>

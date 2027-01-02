@@ -286,7 +286,7 @@ public class CloseBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFix
         var food = FundId(budget, "Food");
         await Mediator.Send(new UpdateAccountCommand(cash, "Cash", IsInvestmentAccount: true));
         var openId = await Mediator.Send(new CreatePositionCommand(cash, food, "Bond", PositionDate, new(100, "EUR"), [new(PositionDate, 1)]));
-        await Mediator.Send(new UpdatePositionCommand(openId, cash, food, "Bond", PositionDate, new(100, "EUR"), 110, 19, EarlierPayouts: [new(PositionDate, 1)]));
+        await Mediator.Send(new UpdatePositionCommand(openId, cash, food, "Bond", PositionDate, new(100, "EUR"), 110, 19, PositionDate, [new(PositionDate, 1)]));
         await SeedPayoutAsync(cash, openId);
         await ClosePositionAsync(await SeedPositionAsync(cash, food, 100, "Shares"), 100);
         var open = await GetPositionAsync(openId);

@@ -3,7 +3,6 @@ using BudgetManager.Application.Queries;
 using BudgetManager.Common;
 using BudgetManager.Domain;
 using BudgetManager.Domain.Models;
-using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit.Abstractions;
 
@@ -40,10 +39,12 @@ public class PositionCoverageTests(ITestOutputHelper testOutputHelper, Applicati
         [nameof(CreateAllocationCommand)] = (s, m) => m.Send(new CreateAllocationCommand(s.Budget, 0, "EUR", StepsOf(new(s.Food, -1), new(s.Rent, 1)))),
         [nameof(UpdateAllocationCommand)] = (s, m) => m.Send(new UpdateAllocationCommand(s.Allocation, "EUR", 49, StepsOf(new FundAmount(s.Food, 49)), PositionDate)),
         [nameof(DeleteAllocationCommand)] = (s, m) => m.Send(new DeleteAllocationCommand(s.Budget, s.Allocation)),
-        [nameof(UpdateIncomeCommand)] = (s, m) => m.Send(new UpdateIncomeCommand(s.Income, s.Cash, new(99, "EUR"), PositionDate, null, null)),
+        [nameof(UpdateIncomeCommand)] = (s, m) => m.Send(new UpdateIncomeCommand(s.Income, s.Cash, new(99, "EUR"), PositionDate, null, StepsOf(new FundAmount(s.Food, 99)))),
         [nameof(UpdateInitialBalanceCommand)] = (s, m) => m.Send(new UpdateInitialBalanceCommand(s.InitialBalance, s.Cash, new(99, "EUR"), null)),
         [nameof(DeleteAccountTransactionCommand)] = (s, m) => m.Send(new DeleteAccountTransactionCommand(s.Cash, s.Income)),
     };
+
+    public static TheoryData<string> WriteCommands => [.. Writes.Keys];
 
     [Theory]
     [InlineData(nameof(CreateExpenseCommand), AccountShort)]
@@ -74,19 +75,7 @@ public class PositionCoverageTests(ITestOutputHelper testOutputHelper, Applicati
     }
 
     [Theory]
-    [InlineData(nameof(CreateExpenseCommand))]
-    [InlineData(nameof(UpdateExpenseCommand))]
-    [InlineData(nameof(CreateAccountTransferCommand))]
-    [InlineData(nameof(UpdateAccountTransferCommand))]
-    [InlineData(nameof(DeleteAccountTransferCommand))]
-    [InlineData(nameof(CreateCurrencyExchangeCommand))]
-    [InlineData(nameof(UpdateCurrencyExchangeCommand))]
-    [InlineData(nameof(CreateAllocationCommand))]
-    [InlineData(nameof(UpdateAllocationCommand))]
-    [InlineData(nameof(DeleteAllocationCommand))]
-    [InlineData(nameof(UpdateIncomeCommand))]
-    [InlineData(nameof(UpdateInitialBalanceCommand))]
-    [InlineData(nameof(DeleteAccountTransactionCommand))]
+    [MemberData(nameof(WriteCommands))]
     public async Task Write_WhenThereIsNoOpenPosition_ShouldChangeTheBalances(string command)
     {
         // Arrange
@@ -140,7 +129,7 @@ public class PositionCoverageTests(ITestOutputHelper testOutputHelper, Applicati
     [Theory]
     [InlineData(nameof(ReopenPositionCommand))]
     [InlineData(nameof(DeletePositionCommand))]
-    public async Task ClosedPosition_WhenItsGainIsSpent_ShouldNotBeReopenedOrDeleted(string command)
+    public async Task Write_WhenGainOfClosedPositionIsSpent_ShouldThrowDomainException(string command)
     {
         // Arrange
         await MockAuthenticatedUserAsync();

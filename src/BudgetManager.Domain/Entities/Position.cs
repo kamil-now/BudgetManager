@@ -64,22 +64,12 @@ public sealed class Position : Entity, IAccessControlled<Position>
         allocation = null;
         if (isClosed)
         {
-            if (lastValue is null || lastValueDate is null)
-            {
-                throw ClosingValueMissing();
-            }
-            allocation = position.Book(lastValueDate.Value, lastValue.Value);
+            allocation = position.Book(lastValueDate, lastValue);
             position.IsClosed = true;
         }
         else
         {
-            if (lastValue is null != lastValueDate is null)
-            {
-                throw new DomainException("An investment value and its date belong together.");
-            }
-            EnsureValidValue(lastValue);
-            position.LastValue = lastValue;
-            position.LastValueDate = lastValueDate;
+            position.SetLastValue(lastValue, lastValueDate);
         }
 
         account.Positions.Add(position);
@@ -102,7 +92,7 @@ public sealed class Position : Entity, IAccessControlled<Position>
         Money openingValue,
         decimal? lastValue,
         decimal? taxPercent,
-        DateTimeOffset? closedOn,
+        DateTimeOffset? lastValueDate,
         IEnumerable<Payout>? earlierPayouts = null)
     {
         EnsureNotLocked();
@@ -111,10 +101,6 @@ public sealed class Position : Entity, IAccessControlled<Position>
             throw new DomainException("Investment target account must belong to the same budget as the current account.");
         }
         EnsureValidTaxPercent(taxPercent);
-        if (!IsClosed && closedOn is not null)
-        {
-            throw new DomainException("Only a closed investment has a closing date.");
-        }
         if (openingValue.Currency != OpeningValue.Currency && AllPayouts().Any())
         {
             throw new DomainException("The currency of an investment with payouts cannot be changed.");
@@ -130,19 +116,10 @@ public sealed class Position : Entity, IAccessControlled<Position>
 
         if (IsClosed)
         {
-            if (lastValue is null || closedOn is null)
-            {
-                throw ClosingValueMissing();
-            }
-            return Book(closedOn.Value, lastValue.Value);
+            return Book(lastValueDate, lastValue);
         }
 
-        if (lastValue != LastValue)
-        {
-            EnsureValidValue(lastValue);
-            LastValue = lastValue;
-            LastValueDate = lastValue is null ? null : new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero);
-        }
+        SetLastValue(lastValue, lastValue == LastValue ? LastValueDate : lastValueDate);
         return null;
     }
 
@@ -183,7 +160,8 @@ public sealed class Position : Entity, IAccessControlled<Position>
     /// </summary>
     internal void ContinueIn(Account account, Fund fund)
     {
-        var position = Create(account, fund, Name, OpenedOn, OpeningValue, AllPayouts());
+        // EF maps Money as owned, so one instance cannot belong to two positions.
+        var position = Create(account, fund, Name, OpenedOn, OpeningValue with { }, AllPayouts());
         position.LastValue = LastValue;
         position.LastValueDate = LastValueDate;
         position.TaxPercent = TaxPercent;
@@ -234,7 +212,21 @@ public sealed class Position : Entity, IAccessControlled<Position>
         EarlierPayouts = ordered;
     }
 
-    private static DomainException ClosingValueMissing() => new("A closed investment needs a closing value and date.");
+    private void SetLastValue(decimal? value, DateTimeOffset? date)
+    {
+        if (value is null != date is null)
+        {
+            throw new DomainException("An investment value and its date belong together.");
+        }
+        EnsureValidValue(value);
+        if (date < OpenedOn)
+        {
+            throw new DomainException("Opening date cannot be after the last update.");
+        }
+
+        LastValue = value;
+        LastValueDate = date;
+    }
 
     private static void EnsureValidTaxPercent(decimal? taxPercent)
     {
@@ -253,8 +245,12 @@ public sealed class Position : Entity, IAccessControlled<Position>
     }
 
     // The booked transaction is changed in place, so it keeps its place in the list.
-    private Allocation? Book(DateTimeOffset closedOn, decimal closingValue)
+    private Allocation? Book(DateTimeOffset? closedOn, decimal? closingValue)
     {
+        if (closedOn is null || closingValue is null)
+        {
+            throw new DomainException("A closed investment needs a closing value and date.");
+        }
         if (closedOn < OpenedOn)
         {
             throw new DomainException("Closing date cannot be before the opening date.");
@@ -264,7 +260,7 @@ public sealed class Position : Entity, IAccessControlled<Position>
         LastValue = closingValue;
         LastValueDate = closedOn;
 
-        var gain = closingValue - OpeningValue.Amount;
+        var gain = closingValue.Value - OpeningValue.Amount;
         if (gain == 0)
         {
             Result = null;
@@ -276,12 +272,12 @@ public sealed class Position : Entity, IAccessControlled<Position>
         var expenseFund = gain < 0 ? Fund : null;
         if (Result is null)
         {
-            Result = AccountTransaction.Create(Account, value, closedOn, Name, expenseFund);
+            Result = AccountTransaction.Create(Account, value, closedOn.Value, Name, expenseFund);
             ResultId = Result.Id;
         }
         else
         {
-            Result.Set(Account, value, closedOn, Name);
+            Result.Set(Account, value, closedOn.Value, Name);
             Result.PayFrom(expenseFund, Account);
         }
 

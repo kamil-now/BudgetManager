@@ -18,7 +18,7 @@ import { translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { BudgetService } from '../shared/budget';
 import { BudgetStore } from '../shared/budget-store';
-import { calendarDate, toIso, today } from '../shared/date';
+import { calendarDate, formatDate, toIso, today } from '../shared/date';
 import { httpErrorMessage } from '../shared/http-error';
 import { Modal } from '../shared/modal';
 import { pickable } from '../shared/models';
@@ -26,6 +26,9 @@ import { balanceLines, currencyOptions, formatAmount, hasAtMostTwoDecimals } fro
 import { PositionBody, PositionService } from '../shared/position';
 import { PreferencesService } from '../shared/preferences';
 import { DialogOf } from '../shared/ui-actions';
+
+/** Matches Constants.MaxEarlierPayouts in the API. */
+const MAX_EARLIER_PAYOUTS = 1000;
 
 interface PayoutRow {
   date: string;
@@ -47,6 +50,7 @@ export class PositionForm {
   protected readonly store = inject(BudgetStore);
   protected readonly pickable = pickable;
   protected readonly formatAmount = formatAmount;
+  protected readonly maxEarlierPayouts = MAX_EARLIER_PAYOUTS;
 
   readonly dialog = input<DialogOf<'positionForm'> | null>(null);
   readonly closed = output<void>();
@@ -67,7 +71,15 @@ export class PositionForm {
   protected taxPercent: number | null = null;
 
   /** The currencies to choose from; none when the account holds no money yet, so any currency goes. */
-  protected readonly accountCurrencies = computed(() => this.currenciesOf(this.accountId()));
+  protected readonly accountCurrencies = computed(() => {
+    const position = this.dialog()?.position;
+    // A position with payouts keeps its currency.
+    if (position && position.payouts.length + position.earlierPayouts.length > 0) {
+      return [position.openingValue.currency];
+    }
+    const held = balanceLines(this.store.accounts().find((a) => a.id === this.accountId())?.balance).map((l) => l.currency);
+    return position ? [...new Set([position.openingValue.currency, ...held])] : held;
+  });
 
   protected readonly allCurrencies = computed(() =>
     currencyOptions(this.prefs.favoriteCurrencies(), [this.currency()]),
@@ -81,7 +93,7 @@ export class PositionForm {
 
   protected setAccount(accountId: string): void {
     this.accountId.set(accountId);
-    const choices = this.currenciesOf(accountId);
+    const choices = this.accountCurrencies();
     if (choices.length > 0 && !choices.includes(this.currency())) {
       const preferred = this.prefs.defaultCurrency();
       this.currency.set(choices.includes(preferred) ? preferred : choices[0]);
@@ -115,7 +127,7 @@ export class PositionForm {
         ...body,
         lastValue: this.lastValue,
         taxPercent: this.taxPercent,
-        closedOn: position.isClosed ? toIso(this.closedOn) : null,
+        lastValueDate: this.lastValueDate(),
       })
       : this.positions.createPosition(body);
 
@@ -140,14 +152,12 @@ export class PositionForm {
     });
   }
 
-  private currenciesOf(accountId: string): string[] {
-    const position = this.dialog()?.position;
-    // A position with payouts keeps its currency.
-    if (position && position.payouts.length + position.earlierPayouts.length > 0) {
-      return [position.openingValue.currency];
-    }
-    const held = balanceLines(this.store.accounts().find((a) => a.id === accountId)?.balance).map((l) => l.currency);
-    return position ? [...new Set([position.openingValue.currency, ...held])] : held;
+  /** Of the edited position: the closing date, or the day of the value, which stays the stored one while the value is unchanged. */
+  private lastValueDate(): string | null {
+    const position = this.dialog()!.position!;
+    if (position.isClosed) return toIso(this.closedOn);
+    if (this.lastValue === null) return null;
+    return toIso(this.lastValue === position.lastValue ? calendarDate(position.lastValueDate!) : today());
   }
 
   private problem(): string {
@@ -165,6 +175,10 @@ export class PositionForm {
     if (this.taxPercent !== null && (this.taxPercent < 0 || this.taxPercent > 100)) return translate('position.taxRange');
     if (this.payouts().some((p) => !p.date || p.amount === null || p.amount <= 0)) {
       return translate('position.payoutIncomplete');
+    }
+    if (position && !position.isClosed && this.lastValue !== null) {
+      const updated = this.lastValueDate()!;
+      if (updated < toIso(this.openedOn)) return translate('position.openedAfterUpdate', { date: formatDate(updated) });
     }
     const numbers = [this.openingValue, this.lastValue, this.taxPercent, ...this.payouts().map((p) => p.amount)];
     return numbers.every(hasAtMostTwoDecimals) ? '' : translate('error.twoDecimalPlaces');

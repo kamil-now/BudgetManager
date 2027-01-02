@@ -12,7 +12,7 @@ import { calendarDate, formatDate } from '../shared/date';
 import { FeedItemDTO } from '../shared/feed-models';
 import { httpErrorMessage } from '../shared/http-error';
 import { Modal } from '../shared/modal';
-import { LinkedPayoutDTO, archivedIdsOf } from '../shared/models';
+import { LinkedPayoutDTO } from '../shared/models';
 import { formatAmount, formatMoney, signedMoney, signedPercent } from '../shared/money';
 import { PositionService } from '../shared/position';
 import { UiActions } from '../shared/ui-actions';
@@ -44,6 +44,8 @@ export class PositionDetails {
   protected readonly signedPercent = signedPercent;
   protected readonly submitting = signal(false);
   protected readonly error = signal('');
+  /* Until the budget is read again, the position shown is the one from before the last save. */
+  protected readonly busy = computed(() => this.submitting() || this.store.loading());
 
   protected readonly view = computed(() => {
     const budget = this.store.budget();
@@ -83,7 +85,6 @@ export class PositionDetails {
     });
   }
 
-  /** Closes an open position in its own dialog, or reopens a closed one. */
   protected submit(): void {
     const position = this.view()!.position;
     if (this.submitting()) return;
@@ -125,8 +126,7 @@ export class PositionDetails {
 
     this.run(item, 'position.payoutFallback', (found) => {
       if (!found) return this.error.set(translate('delete.gone'));
-      const archived = archivedIdsOf([...this.store.accounts(), ...this.store.funds()]);
-      if (feedRow(found, archived).locked) return this.error.set(translate('tx.locked'));
+      if (feedRow(found, this.store.archivedIds()).locked) return this.error.set(translate('tx.locked'));
       then(found);
     });
   }

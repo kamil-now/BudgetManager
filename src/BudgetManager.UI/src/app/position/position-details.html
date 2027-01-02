@@ -12,6 +12,7 @@
     [submitLabel]="(p.isClosed ? 'position.reopen' : 'position.close') | t"
     [busyLabel]="'common.saving' | t"
     [submitting]="submitting()"
+    [submitDisabled]="busy()"
     [error]="error()"
     (closed)="closed.emit()"
     (submitted)="submit()"
@@ -85,6 +86,7 @@
                     class="btn-icon btn-icon-sm"
                     [attr.aria-label]="editLabel"
                     [title]="editLabel"
+                    [disabled]="busy()"
                     (click)="editPayout(payout.linked)"
                   >
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -96,6 +98,7 @@
                     class="btn-icon btn-icon-sm remove"
                     [attr.aria-label]="deleteLabel"
                     [title]="deleteLabel"
+                    [disabled]="busy()"
                     (click)="deletePayout(payout.linked)"
                   >
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -108,7 +111,7 @@
           }
         </ul>
         @if (!readOnly) {
-          <button type="button" class="btn btn-dashed btn-sm" (click)="addPayout()">
+          <button type="button" class="btn btn-dashed btn-sm" [disabled]="busy()" (click)="addPayout()">
             <span aria-hidden="true">+</span>
             {{ 'position.addPayout' | t }}
           </button>
@@ -121,12 +124,12 @@
     }
 
     @if (actions) {
-      <button modalFootStart type="button" class="btn btn-danger" (click)="remove()">
+      <button modalFootStart type="button" class="btn btn-danger" [disabled]="busy()" (click)="remove()">
         {{ 'delete.submit' | t }}
       </button>
     }
     @if (actions) {
-      <button modalFootEnd type="button" class="btn btn-secondary" (click)="edit()">
+      <button modalFootEnd type="button" class="btn btn-secondary" [disabled]="busy()" (click)="edit()">
         {{ 'tx.action.edit' | t }}
       </button>
     }

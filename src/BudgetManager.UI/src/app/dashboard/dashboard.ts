@@ -14,6 +14,7 @@ import {
   panelKey,
   resizeShares,
   withCards,
+  withHiddenCards,
 } from '../shared/dashboard-layout';
 import { BudgetStore } from '../shared/budget-store';
 import { BudgetDTO } from '../shared/models';
@@ -81,13 +82,12 @@ export class Dashboard {
   });
   protected readonly panelLabels = panelLabels;
 
+  private readonly storedLayout = computed(
+    () => this.prefs.dashboards()[this.store.budget()?.id ?? ''] ?? DEFAULT_DASHBOARD,
+  );
   /* With a card for every investments account, which is saved with the next move or resize. */
   private readonly savedLayout = computed(
-    () =>
-      withCards(
-        this.prefs.dashboards()[this.store.budget()?.id ?? ''] ?? DEFAULT_DASHBOARD,
-        this.cards().map((a) => a.id),
-      ),
+    () => withCards(this.storedLayout(), this.cards().map((a) => a.id)),
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
   protected readonly layout = linkedSignal(this.savedLayout);
@@ -206,7 +206,11 @@ export class Dashboard {
   private save(layout: DashboardLayout): void {
     this.layout.set(layout);
     if (JSON.stringify(layout) !== JSON.stringify(this.savedLayout())) {
-      this.prefs.setDashboard(this.store.budget()!.id, layout);
+      const budget = this.store.budget()!;
+      const hidden = cardAccounts(budget.accounts, budget.positions, true)
+        .map((a) => a.id)
+        .filter((id) => !this.cardsById().has(id));
+      this.prefs.setDashboard(budget.id, withHiddenCards(layout, this.storedLayout(), hidden));
     }
   }
 }

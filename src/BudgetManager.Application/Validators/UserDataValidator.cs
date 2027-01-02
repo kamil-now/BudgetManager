@@ -26,17 +26,18 @@ public static class UserDataValidator
 
     private static void EnsureValidDashboards(IReadOnlyList<DashboardData> dashboards, IReadOnlyList<BudgetData> budgets)
     {
-        var ids = budgets.Select(x => x.Id).ToHashSet();
+        EnsureUnique(dashboards.Select(x => x.Budget), "preferences.dashboards budget");
+        var budgetsById = budgets.ToDictionary(x => x.Id);
+        var ids = budgetsById.Keys.ToHashSet();
         foreach (var (index, dashboard) in dashboards.Index())
         {
             EnsureKnown(dashboard.Budget, ids, $"preferences.dashboards[{index}] budget", "the file");
-            var accounts = budgets.Single(x => x.Id == dashboard.Budget).Accounts.Select(x => x.Id).ToHashSet();
+            var accounts = budgetsById[dashboard.Budget].Accounts.Select(x => x.Id).ToHashSet();
             foreach (var account in dashboard.Columns.SelectMany(x => x.Panels).Select(x => x.Account).OfType<int>())
             {
                 EnsureKnown(account, accounts, $"preferences.dashboards[{index}] account", "its budget");
             }
         }
-        EnsureUnique(dashboards.Select(x => x.Budget), "preferences.dashboards budget");
     }
 
     private static void EnsureValidSuccessors(IReadOnlyList<BudgetData> budgets)
@@ -133,6 +134,7 @@ public static class UserDataValidator
         position.OpeningValue.EnsureValidAmount($"{path} openingValue");
         position.Value?.EnsureValidAmount($"{path} value");
         position.TaxPercent?.EnsureValidPercent($"{path} taxPercent");
+        position.EarlierPayouts.EnsureNotLongerThan(Constants.MaxEarlierPayouts, $"{path} earlierPayouts");
         foreach (var (index, payout) in position.EarlierPayouts.Index())
         {
             payout.Amount.EnsureValidAmount($"{path}.earlierPayouts[{index}] amount");

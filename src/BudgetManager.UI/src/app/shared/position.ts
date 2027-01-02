@@ -16,8 +16,8 @@ export interface UpdatePositionBody extends PositionBody {
   /** The stored value unchanged keeps its date; null means never updated. */
   lastValue: number | null;
   taxPercent: number | null;
-  /** Only for a closed position, and required there. */
-  closedOn: string | null;
+  /** The closing date of a closed position, otherwise the day the value was entered, which the server ignores while the value is unchanged; null without a value. */
+  lastValueDate: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

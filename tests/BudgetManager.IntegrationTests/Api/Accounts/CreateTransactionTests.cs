@@ -76,7 +76,7 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
     }
 
     [Fact]
-    public async Task UpdateIncome_WhenRequestIsValid_204_And_TransactionReturnsItsPosition()
+    public async Task UpdateIncome_WhenRequestIsValid_ShouldReturnNoContent_And_BindThePosition()
     {
         // Arrange
         await RegisterAndLogin();

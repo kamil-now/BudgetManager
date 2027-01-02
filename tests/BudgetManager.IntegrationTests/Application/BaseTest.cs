@@ -82,18 +82,13 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
     }
 
     /// <summary>
-    /// A budget as of <see cref="SeedBudgetAsync"/> with 100 EUR in "Cash", all of it allocated to "Food" by the initial allocation.
+    /// A budget as of <see cref="SeedFundedBudgetAsync"/> with 100 EUR, and the id of its initial allocation.
     /// </summary>
     protected async Task<(BudgetDTO Budget, Guid AllocationId)> SeedBudgetWithInitialAllocationAsync()
     {
-        var budgetId = await Mediator.Send(new CreateBudgetCommand(
-            $"Budget {Guid.NewGuid()}",
-            [new CreateFundDTO("Food"), new CreateFundDTO("Rent")],
-            [new CreateAccountDTO(new(100, "EUR"), "Cash")],
-            [new InitialFundAmountDTO("Food", new(100, "EUR"))]));
-
-        var allocation = await DbContext.Allocations.AsNoTracking().SingleAsync(x => x.BudgetId == budgetId);
-        return (await Mediator.Send(new GetBudgetQuery(budgetId)), allocation.Id);
+        var budget = await SeedFundedBudgetAsync(100);
+        var allocation = await DbContext.Allocations.AsNoTracking().SingleAsync(x => x.BudgetId == budget.Id);
+        return (budget, allocation.Id);
     }
 
     protected async Task<Guid> SeedAccountAsync(Guid budgetId, decimal initialBalance = 0, bool isArchived = false)
@@ -152,15 +147,15 @@ public abstract class BaseTest(ITestOutputHelper testOutputHelper, ApplicationFi
         => DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.Id == id);
 
     /// <summary>
-    /// A budget with the funds "Food" and "Rent" and 200 EUR in "Cash", all of it allocated to "Food" by the initial allocation.
+    /// A budget with the funds "Food" and "Rent" and <paramref name="amount"/> EUR in "Cash", all of it allocated to "Food" by the initial allocation.
     /// </summary>
-    protected async Task<BudgetDTO> SeedFundedBudgetAsync()
+    protected async Task<BudgetDTO> SeedFundedBudgetAsync(decimal amount = 200)
     {
         var budgetId = await Mediator.Send(new CreateBudgetCommand(
             $"Budget {Guid.NewGuid()}",
             [new CreateFundDTO("Food"), new CreateFundDTO("Rent")],
-            [new CreateAccountDTO(new(200, "EUR"), "Cash")],
-            [new InitialFundAmountDTO("Food", new(200, "EUR"))]));
+            [new CreateAccountDTO(new(amount, "EUR"), "Cash")],
+            [new InitialFundAmountDTO("Food", new(amount, "EUR"))]));
 
         return await Mediator.Send(new GetBudgetQuery(budgetId));
     }

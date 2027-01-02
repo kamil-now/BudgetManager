@@ -44,8 +44,7 @@ internal static class UserDataExportMapper
         var fundNumbers = Number(budget.Funds.Select(x => x.Id));
         var positions = budget.Accounts.SelectMany(x => x.Positions).OrderBy(x => x.CreatedAt).ThenBy(x => x.Id).ToArray();
         var positionNumbers = Number(positions.Select(x => x.Id));
-        // transactions that the file holds as a part of something else
-        var otherTransactionIds = transfers.SelectMany(x => new[] { x.IncomeId, x.ExpenseId })
+        var transferAndResultIds = transfers.SelectMany(x => new[] { x.IncomeId, x.ExpenseId })
             .Concat(positions.Select(x => x.ResultId).OfType<Guid>())
             .ToHashSet();
         var allocationsByIncome = allocations.Where(x => x.IncomeId is not null).ToDictionary(x => x.IncomeId!.Value);
@@ -54,7 +53,7 @@ internal static class UserDataExportMapper
             budgetNumbers[budget.Id],
             budget.SuccessorId is { } successorId ? budgetNumbers[successorId] : null,
             budget.Name,
-            [.. budget.Accounts.Select(x => ToAccount(x, accountNumbers[x.Id], otherTransactionIds, allocationsByIncome, fundNumbers, positionNumbers))],
+            [.. budget.Accounts.Select(x => ToAccount(x, accountNumbers[x.Id], transferAndResultIds, allocationsByIncome, fundNumbers, positionNumbers))],
             [.. budget.Funds.Select(x => new FundData(fundNumbers[x.Id], x.Name, x.IsArchived))],
             [.. transfers.Where(x => !x.IsExchange).Select(x => ToTransfer(x, accountNumbers))],
             [.. transfers.Where(x => x.IsExchange).Select(x => ToExchange(x, accountNumbers))],
@@ -84,12 +83,12 @@ internal static class UserDataExportMapper
     private static AccountData ToAccount(
         Account account,
         int number,
-        HashSet<Guid> otherTransactionIds,
+        HashSet<Guid> transferAndResultIds,
         Dictionary<Guid, Allocation> allocationsByIncome,
         Dictionary<Guid, int> fundNumbers,
         Dictionary<Guid, int> positionNumbers)
     {
-        var transactions = account.Transactions.Where(x => !x.IsInitial && !otherTransactionIds.Contains(x.Id)).ToArray();
+        var transactions = account.Transactions.Where(x => !x.IsInitial && !transferAndResultIds.Contains(x.Id)).ToArray();
 
         return new AccountData(
             number,

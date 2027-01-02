@@ -73,10 +73,19 @@ public class Budget : Entity, IAccessControlled<Budget>
     {
         foreach (var account in Accounts.Where(x => accountIds.Contains(x.Id)))
         {
+            if (OpenPositionsOf(account).Any())
+            {
+                throw OpenPositionsPreventArchiving("Account", account.Name);
+            }
             account.IsArchived = true;
         }
+        var investedFundIds = Accounts.SelectMany(OpenPositionsOf).Select(x => x.FundId).ToHashSet();
         foreach (var fund in Funds.Where(x => fundIds.Contains(x.Id)))
         {
+            if (investedFundIds.Contains(fund.Id))
+            {
+                throw OpenPositionsPreventArchiving("Fund", fund.Name);
+            }
             fund.IsArchived = true;
         }
 
@@ -131,17 +140,17 @@ public class Budget : Entity, IAccessControlled<Budget>
             }
         }
 
-        var fundIds = successorFunds.Zip(successor.Funds)
+        var continuedFunds = successorFunds.Zip(successor.Funds)
             .Where(x => x.First.ContinuedFundId is not null)
-            .ToDictionary(x => x.First.ContinuedFundId!.Value, x => x.Second.Id);
+            .ToDictionary(x => x.First.ContinuedFundId!.Value, x => x.Second);
         var continuedAccounts = accounts.Zip(successor.Accounts).ToDictionary(x => x.First.Id, x => x.Second);
         foreach (var position in positions)
         {
-            position.ContinueIn(continuedAccounts[position.AccountId], successor.Funds.Single(x => x.Id == fundIds[position.FundId]));
+            position.ContinueIn(continuedAccounts[position.AccountId], continuedFunds[position.FundId]);
         }
-        foreach (var template in AllocationTemplates.Where(x => x.Steps.All(step => fundIds.ContainsKey(step.FundId))).OrderBy(x => x.Name))
+        foreach (var template in AllocationTemplates.Where(x => x.Steps.All(step => continuedFunds.ContainsKey(step.FundId))).OrderBy(x => x.Name))
         {
-            var steps = template.Steps.Select(x => new CopiedStep(fundIds[x.FundId], x.Sequence, x.Type, x.Value));
+            var steps = template.Steps.Select(x => new CopiedStep(continuedFunds[x.FundId].Id, x.Sequence, x.Type, x.Value));
             successor.RestoreAllocationTemplate(template.Name, steps, [.. successor.Funds]);
         }
 
@@ -285,7 +294,7 @@ public class Budget : Entity, IAccessControlled<Budget>
         }
         if (isArchived && OpenPositionsOf(account).Any())
         {
-            throw new DomainException($"Account {account.Name} has open investments and cannot be archived.");
+            throw OpenPositionsPreventArchiving("Account", account.Name);
         }
         if (account.IsArchived != isArchived)
         {
@@ -331,7 +340,7 @@ public class Budget : Entity, IAccessControlled<Budget>
         }
         if (isArchived && fund.Positions.Any(x => !x.IsClosed))
         {
-            throw new DomainException($"Fund {fund.Name} has open investments and cannot be archived.");
+            throw OpenPositionsPreventArchiving("Fund", fund.Name);
         }
         if (fund.IsArchived != isArchived)
         {
@@ -445,6 +454,8 @@ public class Budget : Entity, IAccessControlled<Budget>
             throw NameTaken(item, duplicate.Key);
         }
     }
+
+    private static DomainException OpenPositionsPreventArchiving(string item, string name) => new($"{item} {name} has open investments and cannot be archived.");
 
     private static DomainException NameTaken(string item, string name) => new($"{item} with name {name} already exists in the budget.");
 

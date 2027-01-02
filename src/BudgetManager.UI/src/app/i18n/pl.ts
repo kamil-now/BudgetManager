@@ -158,6 +158,7 @@ export const pl: Record<TranslationKey, string> = {
   'position.deletePayouts': 'Jej wypłaty zostaną jako zwykłe przychody.',
   'position.nameRequired': 'Wpisz nazwę.',
   'position.taxRange': 'Podatek musi być między 0 a 100.',
+  'position.openedAfterUpdate': 'Data otwarcia nie może być późniejsza niż ostatnia aktualizacja ({date}).',
   'position.payoutIncomplete': 'Każda wypłata wymaga daty i kwoty większej od zera.',
   'position.gone': 'Ta inwestycja nie jest już dostępna.',
   'position.fallback': 'Nie udało się zapisać inwestycji. Spróbuj ponownie.',

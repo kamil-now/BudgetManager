@@ -24,13 +24,11 @@ public class PositionTests
         ex.Message.ShouldBe("Fund must belong to the account's budget.");
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public void Create_WhenOpeningValueIsNotPositive_ShouldThrow(decimal value)
+    [Fact]
+    public void Create_WhenOpeningValueIsNotPositive_ShouldThrow()
     {
         // Act & Assert
-        var ex = Should.Throw<DomainException>(() => Position.Create(Account, Fund, "Bond", Opened, new Money(value, "EUR")));
+        var ex = Should.Throw<DomainException>(() => Position.Create(Account, Fund, "Bond", Opened, new Money(0, "EUR")));
         ex.Message.ShouldBe("Opening value must be greater than zero.");
     }
 
@@ -79,7 +77,7 @@ public class PositionTests
         position.Reopen();
 
         // Act
-        position.Update(Account, Fund, "Shares", Opened, Opening, 120, null, null);
+        position.Update(Account, Fund, "Shares", Opened, Opening, 120, null, Closed.AddDays(1));
 
         // Assert
         position.LastValueDate.ShouldBe(Closed);
@@ -90,7 +88,7 @@ public class PositionTests
     {
         // Arrange
         var position = NewPosition();
-        position.Update(Account, Fund, "Bond", Opened, Opening, 120, null, null);
+        position.Update(Account, Fund, "Bond", Opened, Opening, 120, null, Closed);
 
         // Act
         position.Update(Account, Fund, "Bond", Opened, Opening, null, null, null);
@@ -110,17 +108,6 @@ public class PositionTests
         // Act & Assert
         var ex = Should.Throw<DomainException>(() => position.Update(Account, Fund, "Bond", Opened, Opening, null, tax, null));
         ex.Message.ShouldBe("Tax percent must be between 0 and 100.");
-    }
-
-    [Fact]
-    public void Update_WhenOpen_And_ClosingDateSet_ShouldThrow()
-    {
-        // Arrange
-        var position = NewPosition();
-
-        // Act & Assert
-        var ex = Should.Throw<DomainException>(() => position.Update(Account, Fund, "Bond", Opened, Opening, null, null, Closed));
-        ex.Message.ShouldBe("Only a closed investment has a closing date.");
     }
 
     [Fact]

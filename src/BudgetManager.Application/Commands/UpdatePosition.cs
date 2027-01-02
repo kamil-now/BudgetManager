@@ -16,7 +16,7 @@ public record UpdatePositionCommand(
   Money OpeningValue,
   decimal? LastValue = null,
   decimal? TaxPercent = null,
-  DateTimeOffset? ClosedOn = null,
+  DateTimeOffset? LastValueDate = null,
   IEnumerable<Payout>? EarlierPayouts = null
 ) : IRequest, IRequiresAccess
 {

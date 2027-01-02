@@ -99,17 +99,6 @@ li + li {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  font-weight: 600;
-
-  .tiny {
-    font-weight: 400;
-  }
-}
-
-.text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .percent {

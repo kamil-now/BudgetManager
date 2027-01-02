@@ -62,7 +62,6 @@ public class PositionConfiguration : IEntityTypeConfiguration<Position>
             .HasForeignKey(x => x.FundId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // SetNull: a cascade that deletes the transaction must not be blocked by its position
         builder.HasOne(x => x.Result)
             .WithOne(x => x.ClosedPosition)
             .HasForeignKey<Position>(x => x.ResultId)

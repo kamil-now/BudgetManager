@@ -156,6 +156,7 @@ export const en = {
   'position.deletePayouts': 'Its payouts stay as ordinary incomes.',
   'position.nameRequired': 'Enter a name.',
   'position.taxRange': 'Tax must be between 0 and 100.',
+  'position.openedAfterUpdate': 'The opening date cannot be later than the last update ({date}).',
   'position.payoutIncomplete': 'Every payout needs a date and an amount greater than zero.',
   'position.gone': 'That investment is no longer available.',
   'position.fallback': 'Could not save the investment. Try again.',

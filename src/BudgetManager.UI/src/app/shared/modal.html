@@ -42,7 +42,7 @@
           class="btn"
           [class.btn-danger]="danger()"
           [class.btn-primary]="!danger()"
-          [disabled]="submitting()"
+          [disabled]="submitting() || submitDisabled()"
         >
           @if (submitting()) {
             {{ busyLabel() || ('common.saving' | t) }}

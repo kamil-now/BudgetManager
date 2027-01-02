@@ -100,6 +100,20 @@ public class CreatePositionTests(ITestOutputHelper testOutputHelper, Application
         ex.Message.ShouldBe("Payout amount value '1.001' cannot have more than 2 decimal places.");
     }
 
+    [Fact]
+    public async Task CreatePosition_WhenThereAreTooManyEarlierPayouts_ShouldThrowValidationException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync("Food");
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new CreatePositionCommand(
+            budget.Accounts.Single().Id, FundId(budget, "Food"), "Bond", PositionDate, new(100, "EUR"),
+            [.. Enumerable.Repeat(new Payout(PositionDate, 1), 1001)])));
+        ex.Message.ShouldBe("Earlier payouts value is too long. Max length is 1000.");
+    }
+
     [Theory]
     [InlineData(0, 0, "Payout amount must be greater than zero.")]
     [InlineData(1, -1, "Payout date cannot be before the opening date.")]

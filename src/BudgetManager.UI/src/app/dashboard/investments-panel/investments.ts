@@ -16,7 +16,6 @@ export interface FundPositions {
   positions: PositionDTO[];
 }
 
-/** The accounts with an investments card: the marked ones and those with a position. */
 export function cardAccounts(
   accounts: readonly AccountDTO[],
   positions: readonly PositionDTO[],
@@ -48,7 +47,6 @@ export function gainPercent(positions: readonly PositionDTO[]): number | null {
   return (returned(positions) / opened - 1) * 100;
 }
 
-/** The totals of an account, one per currency. */
 export function investmentTotals(
   account: AccountDTO,
   positions: readonly PositionDTO[],
@@ -74,7 +72,6 @@ export function investmentTotals(
   }));
 }
 
-/** The positions under their funds, in the order of the funds, the closed ones last. */
 export function fundPositions(funds: readonly FundDTO[], positions: readonly PositionDTO[]): FundPositions[] {
   return funds
     .map((fund) => ({

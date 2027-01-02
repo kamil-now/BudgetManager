@@ -102,6 +102,37 @@ export function withCards(layout: DashboardLayout, accountIds: readonly string[]
   return { columns };
 }
 
+/** The layout with the cards of the hidden accounts back where the saved layout has them; a card without room stays out. */
+export function withHiddenCards(
+  layout: DashboardLayout,
+  saved: DashboardLayout,
+  hidden: readonly string[],
+): DashboardLayout {
+  const isShown = (p: DashboardPanel) => !p.accountId || !hidden.includes(p.accountId);
+  return saved.columns
+    .flatMap((column) => column.panels.filter((p) => !isShown(p)).map((card) => ({ column, card })))
+    .reduce(({ columns }, { column, card }) => {
+      const place = placeBeside(columns, column.panels, card);
+      if (place) {
+        const target = columns[place.column];
+        if (target.panels.length >= MAX_COLUMN_PANELS) return { columns };
+        const share = restoredShare(column.panels, card, isShown, (p) => p.height);
+        const panels = withHeights(
+          insertScaled(target.panels, place.index, card, share, (p) => p.height, (p, height) => ({ ...p, height })),
+        );
+        return { columns: columns.map((c) => (c === target ? { ...c, panels } : c)) };
+      }
+      if (columns.length >= MAX_DASHBOARD_COLUMNS) return { columns };
+      const share = restoredShare(saved.columns, column, (c) => c.panels.some(isShown), (c) => c.width);
+      const added = { width: 0, panels: [{ ...card, height: 100 }] };
+      return {
+        columns: withWidths(
+          insertScaled(columns, saved.columns.indexOf(column), added, share, (c) => c.width, (c, width) => ({ ...c, width })),
+        ),
+      };
+    }, layout);
+}
+
 export function movePanel(layout: DashboardLayout, key: string, target: DropTarget): DashboardLayout {
   const from = layout.columns.findIndex((c) => c.panels.some((p) => panelKey(p) === key));
   let columns = layout.columns.map((c) => ({ ...c, panels: [...c.panels] }));
@@ -148,6 +179,43 @@ function addCard(columns: DashboardColumn[], accountId: string): DashboardColumn
     ...columns.map((c) => (c === widest ? { ...c, width: c.width - width } : c)),
     { width, panels: [{ ...card, height: 100 }] },
   ];
+}
+
+/* Beside the nearest panel of its saved column that the layout has, wherever that one is now: after one before the card, else before one after it. */
+function placeBeside(
+  columns: DashboardColumn[],
+  saved: DashboardPanel[],
+  card: DashboardPanel,
+): { column: number; index: number } | null {
+  const at = saved.indexOf(card);
+  for (const neighbour of [...saved.slice(0, at).reverse(), ...saved.slice(at + 1)]) {
+    for (const [column, { panels }] of columns.entries()) {
+      const found = panels.findIndex((p) => panelKey(p) === panelKey(neighbour));
+      if (found >= 0) return { column, index: saved.indexOf(neighbour) < at ? found + 1 : found };
+    }
+  }
+  return null;
+}
+
+/* The percent `item` had among the shown items and the hidden ones up to it. */
+function restoredShare<T>(items: T[], item: T, isShown: (item: T) => boolean, get: (item: T) => number): number {
+  const at = items.indexOf(item);
+  const total = items.filter((i, n) => n <= at || isShown(i)).reduce((sum, i) => sum + get(i), 0);
+  return (get(item) * 100) / total;
+}
+
+/* The others are scaled down to make room for the share of the inserted item. */
+function insertScaled<T>(
+  items: T[],
+  index: number,
+  item: T,
+  share: number,
+  get: (item: T) => number,
+  set: (item: T, share: number) => T,
+): T[] {
+  const scaled = items.map((i) => set(i, (get(i) * (100 - share)) / 100));
+  scaled.splice(index, 0, set(item, share));
+  return scaled;
 }
 
 function withHeights(panels: DashboardPanel[]): DashboardPanel[] {

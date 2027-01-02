@@ -324,7 +324,7 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         var food = FundId(budget, "Food");
         await SetCreatedAtOfInitialRowsAsync(budget.Id, cash, "EUR", Date);
         await Mediator.Send(new UpdateAccountCommand(cash, "Cash", IsInvestmentAccount: true));
-        await Mediator.Send(new UpdatePositionCommand(openId, cash, food, "Bond", PositionDate, new(100, "EUR"), 110, 19, EarlierPayouts: [new(PositionDate, 1)]));
+        await Mediator.Send(new UpdatePositionCommand(openId, cash, food, "Bond", PositionDate, new(100, "EUR"), 110, 19, PositionDate, [new(PositionDate, 1)]));
         await SeedPayoutAsync(cash, openId);
         await ClosePositionAsync(await SeedPositionAsync(cash, food, 50, "Shares"), 60);
         await ClosePositionAsync(await SeedPositionAsync(cash, food, 20, "Coins"), 15);
@@ -360,6 +360,24 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
         var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new ImportUserDataCommand(1, data.Deserialize<JsonElement>())));
         ex.Message.ShouldBe($"Budget {budget.Name}: Account Cash must keep at least 500.00 EUR for its open investments.");
         (await Mediator.Send(new GetBudgetsQuery())).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("accounts", "Account Cash")]
+    [InlineData("funds", "Fund Food")]
+    public async Task ImportUserData_WhenAnOpenPositionIsOnAnArchivedItem_ShouldThrowValidationException(string items, string item)
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        await SeedBudgetWithPositionAsync();
+        var exported = await Mediator.Send(new GetUserDataQuery());
+        var data = JsonSerializer.SerializeToNode(exported.Data, UserDataFileDTO.JsonOptions)!;
+        data["budgets"]![0]![items]![0]!["archived"] = true;
+        await MockAuthenticatedUserAsync();
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<ValidationException>(() => Mediator.Send(new ImportUserDataCommand(1, data.Deserialize<JsonElement>())));
+        ex.Message.ShouldBe($"budgets[0]: {item} has open investments and cannot be archived.");
     }
 
     [Fact]
@@ -532,6 +550,23 @@ public class ImportUserDataTests(ITestOutputHelper testOutputHelper, Application
             Add(UserDataTestData.Edit(file => file["data"]!["budgets"]![0]!["allocations"]![0]!["amounts"]![0]!["amount"] = 0), "budgets[0].allocations[0]: Allocated amount cannot be zero.");
             Add(UserDataTestData.Edit(file => file["data"]!["budgets"]![0]!["exchanges"]![0]!["bought"]!["currency"] = "EUR"), "budgets[0].exchanges[0]: Buy and sell values cannot have the same currency.");
             Add(UserDataTestData.Edit(file => file["data"]!["preferences"]!["dashboards"]![0]!["columns"]![0]!["width"] = 50), "preferences.dashboards[0]: Dashboard column widths must each be at least 10 and add up to 100.");
+            Add(UserDataTestData.Edit(file => file["data"]!["budgets"]![0]!["positions"] = new JsonArray(new JsonObject
+            {
+                ["id"] = 1,
+                ["account"] = 1,
+                ["fund"] = 1,
+                ["name"] = "Bond",
+                ["openedOn"] = "2026-01-01T00:00:00+00:00",
+                ["openingValue"] = 100,
+                ["currency"] = "EUR",
+                ["value"] = null,
+                ["valueDate"] = null,
+                ["closed"] = false,
+                ["taxPercent"] = null,
+                ["createdAt"] = "2026-01-01T00:00:00+00:00",
+                ["resultCreatedAt"] = null,
+                ["earlierPayouts"] = new JsonArray([.. Enumerable.Range(0, 1001).Select(_ => new JsonObject { ["date"] = "2026-01-01T00:00:00+00:00", ["amount"] = 1 })])
+            })), "budgets[0].positions[0] earlierPayouts value is too long. Max length is 1000.");
         }
     }
 

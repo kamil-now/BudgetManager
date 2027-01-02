@@ -25,7 +25,7 @@ public class ClosePositionTests(ITestOutputHelper testOutputHelper, ApplicationF
         // Assert
         var position = await GetPositionAsync(id);
         (position.IsClosed, position.LastValue, position.LastValueDate).ShouldBe((true, 130, PositionDate.AddDays(365)));
-        var income = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.Id == position.ResultId);
+        var income = await GetTransactionAsync(position.ResultId!.Value);
         (income.AccountId, income.Value, income.Title, income.Date, income.FundId)
             .ShouldBe((cash, new Money(30, "EUR"), "Bond", PositionDate.AddDays(365), null));
         var allocation = (await FindAllocationOfIncomeAsync(income.Id)).ShouldNotBeNull();
@@ -47,7 +47,7 @@ public class ClosePositionTests(ITestOutputHelper testOutputHelper, ApplicationF
 
         // Assert
         var position = await GetPositionAsync(id);
-        var expense = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.Id == position.ResultId);
+        var expense = await GetTransactionAsync(position.ResultId!.Value);
         (expense.Value, expense.FundId).ShouldBe((new Money(-20, "EUR"), food));
         (await FundBalanceAsync(budget.Id, food)).ShouldBe(180);
     }

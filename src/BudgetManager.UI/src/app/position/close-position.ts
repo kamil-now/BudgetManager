@@ -34,7 +34,6 @@ export class ClosePosition {
   protected readonly value = signal<number | null>(null);
   protected date = today();
 
-  /** What closing at the entered value books on the account and the fund. */
   protected readonly booking = computed(() => {
     const position = this.position();
     const value = this.value();

@@ -1,7 +1,6 @@
 import { Component } from '@angular/core';
 import { TranslatePipe } from '../i18n/t.pipe';
 
-/** Marks an investments account. */
 @Component({
   selector: 'app-investment-icon',
   imports: [TranslatePipe],

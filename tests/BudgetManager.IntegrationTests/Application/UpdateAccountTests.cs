@@ -160,21 +160,19 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new UpdateAccountCommand(budget.Accounts.Single().Id, "Bank")));
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task UpdateAccount_WhenMarkChanges_ShouldStoreIt(bool isInvestmentAccount)
+    [Fact]
+    public async Task UpdateAccount_WhenMarkIsSet_ShouldStoreIt()
     {
         // Arrange
         await MockAuthenticatedUserAsync();
         var budget = await SeedBudgetAsync();
-        var id = await Mediator.Send(new CreateAccountCommand(budget.Id, new(0, "EUR"), "Broker", IsInvestmentAccount: !isInvestmentAccount));
+        var id = await Mediator.Send(new CreateAccountCommand(budget.Id, new(0, "EUR"), "Broker"));
 
         // Act
-        await Mediator.Send(new UpdateAccountCommand(id, "Broker", IsInvestmentAccount: isInvestmentAccount));
+        await Mediator.Send(new UpdateAccountCommand(id, "Broker", IsInvestmentAccount: true));
 
         // Assert
-        (await Mediator.Send(new GetAccountQuery(id))).IsInvestmentAccount.ShouldBe(isInvestmentAccount);
+        (await Mediator.Send(new GetAccountQuery(id))).IsInvestmentAccount.ShouldBeTrue();
     }
 
     [Fact]

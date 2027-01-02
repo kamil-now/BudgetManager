@@ -178,9 +178,9 @@ public sealed class Repository(
 
     public async Task<Guid> CreatePositionAsync(CreatePositionCommand command, CancellationToken cancellationToken)
     {
+        await using var write = await LockBudgetOfAccountAsync(command.AccountId, cancellationToken);
         var account = await dbContext.GetAsync<Account>(command.AccountId, cancellationToken);
         var fund = await dbContext.GetAsync<Fund>(command.FundId, cancellationToken);
-        await using var write = await LockBudgetAsync(account.BudgetId, cancellationToken);
         await EnsureBudgetOpenAsync(account.BudgetId, cancellationToken);
 
         var position = Position.Create(account, fund, command.Name, command.OpenedOn, command.OpeningValue, command.EarlierPayouts);
@@ -329,6 +329,7 @@ public sealed class Repository(
 
     public async Task DeleteFundAsync(DeleteFundCommand command, CancellationToken cancellationToken)
     {
+        await using var write = await LockBudgetOfFundAsync(command.Id, cancellationToken);
         var fund = await dbContext.Funds.AsSplitQuery()
             .Include(x => x.AllocationTemplateSteps)
             .Include(x => x.AllocationSteps)
@@ -342,12 +343,12 @@ public sealed class Repository(
         dbContext.Remove(fund);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        await write.CommitAsync(cancellationToken);
     }
 
     public async Task DeletePositionAsync(DeletePositionCommand command, CancellationToken cancellationToken)
     {
-        var budgetId = await GetBudgetIdOfPositionAsync(command.Id, cancellationToken);
-        await using var write = await LockBudgetAsync(budgetId, cancellationToken);
+        await using var write = await LockBudgetOfPositionAsync(command.Id, cancellationToken);
         var position = await GetPositionAsync(command.Id, cancellationToken);
         position.EnsureNotLocked();
 
@@ -357,13 +358,12 @@ public sealed class Repository(
             dbContext.Remove(position.Result);
         }
 
-        await SaveWithPositionsCoveredAsync(budgetId, write, cancellationToken);
+        await SaveWithPositionsCoveredAsync(position.Account.BudgetId, write, cancellationToken);
     }
 
     public async Task ClosePositionAsync(ClosePositionCommand command, CancellationToken cancellationToken)
     {
-        var budgetId = await GetBudgetIdOfPositionAsync(command.Id, cancellationToken);
-        await using var write = await LockBudgetAsync(budgetId, cancellationToken);
+        await using var write = await LockBudgetOfPositionAsync(command.Id, cancellationToken);
         var position = await GetPositionAsync(command.Id, cancellationToken);
 
         var allocation = position.Close(command.ClosedOn, command.Value);
@@ -373,8 +373,7 @@ public sealed class Repository(
 
     public async Task ReopenPositionAsync(ReopenPositionCommand command, CancellationToken cancellationToken)
     {
-        var budgetId = await GetBudgetIdOfPositionAsync(command.Id, cancellationToken);
-        await using var write = await LockBudgetAsync(budgetId, cancellationToken);
+        await using var write = await LockBudgetOfPositionAsync(command.Id, cancellationToken);
         var position = await GetPositionAsync(command.Id, cancellationToken);
         var booked = position.Result;
 
@@ -540,12 +539,14 @@ public sealed class Repository(
 
     public async Task UpdateAccountAsync(UpdateAccountCommand command, CancellationToken cancellationToken)
     {
+        await using var write = await LockBudgetOfAccountAsync(command.Id, cancellationToken);
         var account = await dbContext.GetAsync<Account>(command.Id, [x => x.Positions], cancellationToken);
         var budget = await dbContext.GetAsync<Budget>(account.BudgetId, [x => x.Accounts], cancellationToken);
 
         budget.UpdateAccount(account, command.Name, command.IsArchived, command.IsInvestmentAccount);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        await write.CommitAsync(cancellationToken);
     }
 
     public async Task UpdateAccountTransferAsync(UpdateAccountTransferCommand command, CancellationToken cancellationToken)
@@ -601,8 +602,7 @@ public sealed class Repository(
 
     public async Task UpdatePositionAsync(UpdatePositionCommand command, CancellationToken cancellationToken)
     {
-        var budgetId = await GetBudgetIdOfPositionAsync(command.Id, cancellationToken);
-        await using var write = await LockBudgetAsync(budgetId, cancellationToken);
+        await using var write = await LockBudgetOfPositionAsync(command.Id, cancellationToken);
         var position = await GetPositionAsync(command.Id, cancellationToken);
         var account = await dbContext.GetAsync<Account>(command.AccountId, cancellationToken);
         var fund = await dbContext.GetAsync<Fund>(command.FundId, cancellationToken);
@@ -616,7 +616,7 @@ public sealed class Repository(
             command.OpeningValue,
             command.LastValue,
             command.TaxPercent,
-            command.ClosedOn,
+            command.LastValueDate,
             command.EarlierPayouts);
 
         await SaveBookingAsync(position, booked, allocation, write, cancellationToken);
@@ -658,12 +658,14 @@ public sealed class Repository(
 
     public async Task UpdateFundAsync(UpdateFundCommand command, CancellationToken cancellationToken)
     {
+        await using var write = await LockBudgetOfFundAsync(command.Id, cancellationToken);
         var fund = await dbContext.GetAsync<Fund>(command.Id, [x => x.Positions], cancellationToken);
         var budget = await dbContext.GetAsync<Budget>(fund.BudgetId, [x => x.Funds], cancellationToken);
 
         budget.UpdateFund(fund, command.Name, command.IsArchived);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        await write.CommitAsync(cancellationToken);
     }
 
     public async Task UpdateIncomeAsync(UpdateIncomeCommand command, CancellationToken cancellationToken)
@@ -1366,8 +1368,14 @@ public sealed class Repository(
         }
     }
 
-    private async Task<Guid> GetBudgetIdOfPositionAsync(Guid positionId, CancellationToken cancellationToken)
-        => await dbContext.Positions.Where(x => x.Id == positionId).Select(x => x.Account.BudgetId).SingleOrDefaultAsync(cancellationToken);
+    private async Task<IDbContextTransaction> LockBudgetOfAccountAsync(Guid accountId, CancellationToken cancellationToken)
+        => await LockBudgetAsync(await dbContext.Accounts.Where(x => x.Id == accountId).Select(x => x.BudgetId).SingleOrDefaultAsync(cancellationToken), cancellationToken);
+
+    private async Task<IDbContextTransaction> LockBudgetOfFundAsync(Guid fundId, CancellationToken cancellationToken)
+        => await LockBudgetAsync(await dbContext.Funds.Where(x => x.Id == fundId).Select(x => x.BudgetId).SingleOrDefaultAsync(cancellationToken), cancellationToken);
+
+    private async Task<IDbContextTransaction> LockBudgetOfPositionAsync(Guid positionId, CancellationToken cancellationToken)
+        => await LockBudgetAsync(await dbContext.Positions.Where(x => x.Id == positionId).Select(x => x.Account.BudgetId).SingleOrDefaultAsync(cancellationToken), cancellationToken);
 
     private async Task<Dictionary<Guid, Balance>> GetFundBalancesAsync(Guid budgetId, CancellationToken cancellationToken)
         => BalanceRows.ToBalances(await FundMovement.Create(dbContext)

@@ -22,14 +22,29 @@ public class UpdatePositionTests(ITestOutputHelper testOutputHelper, Application
         await SeedAllocationAsync(budget.Id, "USD", PositionDate, new FundAmount(rent, 200));
 
         // Act
-        await Mediator.Send(new UpdatePositionCommand(id, bank, rent, "Shares", PositionDate.AddDays(1), new(200, "USD"), 210, 19));
+        await Mediator.Send(new UpdatePositionCommand(id, bank, rent, "Shares", PositionDate.AddDays(1), new(200, "USD"), 210, 19, PositionDate.AddDays(5)));
 
         // Assert
         var position = await GetPositionAsync(id);
         (position.AccountId, position.FundId, position.Name, position.OpenedOn, position.OpeningValue)
             .ShouldBe((bank, rent, "Shares", PositionDate.AddDays(1), new Money(200, "USD")));
         (position.LastValue, position.TaxPercent).ShouldBe((210, 19));
-        position.LastValueDate.ShouldBe(new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero));
+        position.LastValueDate.ShouldBe(PositionDate.AddDays(5));
+    }
+
+    [Fact]
+    public async Task UpdatePosition_WhenOpeningDateIsAfterTheLastUpdate_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, id) = await SeedBudgetWithPositionAsync();
+        var command = new UpdatePositionCommand(
+            id, budget.Accounts.Single().Id, FundId(budget, "Food"), "Bond", PositionDate, new(100, "EUR"), 110, LastValueDate: PositionDate);
+        await Mediator.Send(command);
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(command with { OpenedOn = PositionDate.AddDays(1) }));
+        ex.Message.ShouldBe("Opening date cannot be after the last update.");
     }
 
     [Theory]
@@ -46,7 +61,7 @@ public class UpdatePositionTests(ITestOutputHelper testOutputHelper, Application
         var booked = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.AccountId == cash && !x.IsInitial);
 
         // Act
-        await Mediator.Send(new UpdatePositionCommand(id, cash, rent, "Shares", PositionDate, new(100, "EUR"), value, ClosedOn: PositionDate.AddDays(10)));
+        await Mediator.Send(new UpdatePositionCommand(id, cash, rent, "Shares", PositionDate, new(100, "EUR"), value, LastValueDate: PositionDate.AddDays(10)));
 
         // Assert
         var transaction = await DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.AccountId == cash && !x.IsInitial);
@@ -67,7 +82,7 @@ public class UpdatePositionTests(ITestOutputHelper testOutputHelper, Application
         await ClosePositionAsync(id, 120);
 
         // Act
-        await Mediator.Send(new UpdatePositionCommand(id, cash, food, "Bond", PositionDate, new(100, "EUR"), 100, ClosedOn: PositionDate));
+        await Mediator.Send(new UpdatePositionCommand(id, cash, food, "Bond", PositionDate, new(100, "EUR"), 100, LastValueDate: PositionDate));
 
         // Assert
         (await GetPositionAsync(id)).ResultId.ShouldBeNull();

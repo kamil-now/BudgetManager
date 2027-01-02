@@ -244,7 +244,6 @@ export class Shell {
     if (dialog) this.ui.open(dialog);
   }
 
-  /** Returns from a dialog of an investment to its details; without one just closes. */
   protected showPosition(id: string | undefined): void {
     if (id) this.ui.open({ kind: 'position', id });
     else this.ui.close();

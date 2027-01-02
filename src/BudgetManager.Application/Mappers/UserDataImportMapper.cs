@@ -42,9 +42,10 @@ internal static class UserDataImportMapper
             data.FavoriteCurrencies,
             data.Language));
 
+        var fileBudgets = file.Budgets.ToDictionary(x => x.Id);
         foreach (var (index, dashboard) in data.Dashboards.Index())
         {
-            var accountIds = file.Budgets.Single(x => x.Id == dashboard.Budget).Accounts
+            var accountIds = fileBudgets[dashboard.Budget].Accounts
                 .Zip(budgets[dashboard.Budget].Accounts)
                 .ToDictionary(x => x.First.Id, x => x.Second.Id);
             var layout = new DashboardLayout([.. dashboard.Columns.Select(c => new DashboardColumn(c.Width, [.. c.Panels.Select(p => new DashboardPanel(p.Name, p.Height, p.Account is { } account ? accountIds[account] : null))]))]);

@@ -98,19 +98,6 @@ public class AnnualReturnTests
     }
 
     [Fact]
-    public void PercentOf_WhenPayoutsWithoutAnUpdate_ShouldCountEachOnItsDate()
-    {
-        // Arrange
-        var position = NewPosition(0, payouts: [new(Opened.AddDays(365), 5), new(Opened.AddDays(730), 5)]);
-
-        // Act
-        var result = AnnualReturn.PercentOf([position]);
-
-        // Assert
-        result.ShouldBe(5);
-    }
-
-    [Fact]
     public void PercentOf_WhenPayoutIsAfterTheLastUpdate_ShouldCountTheValueOnItsDate()
     {
         // Arrange
