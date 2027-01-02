@@ -1,16 +1,20 @@
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
-import { TranslationKey } from '../i18n/i18n';
+import { TranslationKey, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import {
   DEFAULT_DASHBOARD,
   DashboardColumn,
   DashboardLayout,
+  DashboardPanel,
   MAX_DASHBOARD_COLUMNS,
   PanelList,
   PanelName,
   movePanel,
+  panelKey,
   resizeShares,
+  withCards,
+  withHiddenCards,
 } from '../shared/dashboard-layout';
 import { BudgetStore } from '../shared/budget-store';
 import { BudgetDTO } from '../shared/models';
@@ -22,12 +26,15 @@ import { BalanceCard } from '../shell/balance-card/balance-card';
 import { AccountsPanel } from './accounts-panel/accounts-panel';
 import { Scope } from './dashboard-data';
 import { FundsPanel } from './funds-panel/funds-panel';
+import { cardAccounts } from './investments-panel/investments';
+import { InvestmentsPanel } from './investments-panel/investments-panel';
 import { TransactionsPanel } from './transactions-panel/transactions-panel';
 
 const panelLabels: Record<PanelName, TranslationKey> = {
   accounts: 'accounts.title',
   funds: 'funds.title',
   transactions: 'tx.title',
+  investments: 'investments.title',
 };
 
 const COLUMN_LIST = 'panel-column-';
@@ -42,6 +49,7 @@ const KEY_STEP = 2;
     CdkDrag,
     CdkDropList,
     FundsPanel,
+    InvestmentsPanel,
     PageStatus,
     TransactionsPanel,
     TranslatePipe,
@@ -56,19 +64,34 @@ export class Dashboard {
 
   protected readonly scope = signal<Scope | null>(null);
 
+  protected readonly panelKey = panelKey;
+  private readonly cards = computed(() => {
+    const budget = this.store.budget();
+    return budget ? cardAccounts(budget.accounts, budget.positions, this.store.showArchived()) : [];
+  });
+  protected readonly cardsById = computed(() => new Map(this.cards().map((a) => [a.id, a])));
+  protected readonly tabs = computed((): PanelName[] => [
+    'accounts',
+    'funds',
+    'transactions',
+    ...(this.cards().length > 0 ? (['investments'] as const) : []),
+  ]);
+  protected readonly tab = linkedSignal<PanelName[], PanelName>({
+    source: this.tabs,
+    computation: (tabs, previous) => (previous && tabs.includes(previous.value) ? previous.value : tabs[0]),
+  });
   protected readonly panelLabels = panelLabels;
-  protected readonly tabs: { id: PanelName; label: TranslationKey }[] = [
-    { id: 'accounts', label: panelLabels.accounts },
-    { id: 'funds', label: panelLabels.funds },
-    { id: 'transactions', label: panelLabels.transactions },
-  ];
-  protected readonly tab = signal<PanelName>('accounts');
 
-  private readonly savedLayout = computed(
+  private readonly storedLayout = computed(
     () => this.prefs.dashboards()[this.store.budget()?.id ?? ''] ?? DEFAULT_DASHBOARD,
   );
+  /* With a card for every investments account, which is saved with the next move or resize. */
+  private readonly savedLayout = computed(
+    () => withCards(this.storedLayout(), this.cards().map((a) => a.id)),
+    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+  );
   protected readonly layout = linkedSignal(this.savedLayout);
-  protected readonly dragged = signal<PanelName | null>(null);
+  protected readonly dragged = signal<string | null>(null);
   protected readonly canAddColumn = computed(
     () => !this.viewport.phone() && this.layout().columns.length < MAX_DASHBOARD_COLUMNS,
   );
@@ -114,7 +137,11 @@ export class Dashboard {
     return JSON.stringify(column.panels) === JSON.stringify(DEFAULT_DASHBOARD.columns[0].panels);
   }
 
-  protected dropPanel(event: CdkDragDrop<PanelList, PanelList, PanelName>): void {
+  protected panelLabel(panel: DashboardPanel): string {
+    return panel.accountId ? this.cardsById().get(panel.accountId)!.name : translate(panelLabels[panel.name]);
+  }
+
+  protected dropPanel(event: CdkDragDrop<PanelList, PanelList, string>): void {
     const list = event.container.data;
     this.save(
       movePanel(
@@ -179,7 +206,11 @@ export class Dashboard {
   private save(layout: DashboardLayout): void {
     this.layout.set(layout);
     if (JSON.stringify(layout) !== JSON.stringify(this.savedLayout())) {
-      this.prefs.setDashboard(this.store.budget()!.id, layout);
+      const budget = this.store.budget()!;
+      const hidden = cardAccounts(budget.accounts, budget.positions, true)
+        .map((a) => a.id)
+        .filter((id) => !this.cardsById().has(id));
+      this.prefs.setDashboard(budget.id, withHiddenCards(layout, this.storedLayout(), hidden));
     }
   }
 }

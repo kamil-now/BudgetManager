@@ -9,7 +9,7 @@
     (closed)="closed.emit()"
     (submitted)="submit()"
   >
-    @if (!isEdit || initialBalance()) {
+    @if (!payoutOf() && (!isEdit || initialBalance())) {
       <div class="tx-top">
         <div
           class="segment"
@@ -132,6 +132,28 @@
           />
         </div>
       </div>
+
+      @if (kind() === 'income' && !initialBalance() && positions().length > 0) {
+        <div class="field span-2">
+          <label for="tx-investment">{{ 'txd.investment' | t }}</label>
+          <div class="input">
+            <select
+              id="tx-investment"
+              name="investment"
+              [ngModel]="positionId"
+              (ngModelChange)="setPosition($event)"
+              [disabled]="allocLoading()"
+            >
+              <option value="">{{ 'txd.noInvestment' | t }}</option>
+              @for (p of positions(); track p.id) {
+                <option [value]="p.id">
+                  {{ p.isClosed ? ('txd.closedInvestment' | t: { name: p.name }) : p.name }} · {{ accountName(p.accountId) }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+      }
     </div>
 
     @if (!initialBalance()) {

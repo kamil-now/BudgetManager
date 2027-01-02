@@ -125,6 +125,7 @@
     padding-right: 16px;
   }
   .modal-foot {
+    flex-wrap: wrap;
     padding-bottom: max(var(--modal-pad-y), env(safe-area-inset-bottom));
   }
   .modal-foot .btn {

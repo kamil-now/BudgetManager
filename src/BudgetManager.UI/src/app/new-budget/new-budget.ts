@@ -8,6 +8,7 @@ import { TranslationKey, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { InitialFundAmount } from '../shared/allocation-models';
 import { httpErrorMessage } from '../shared/http-error';
+import { InvestmentIcon } from '../shared/investment-icon';
 import { StepDraft } from '../shared/allocation-steps/allocation-steps';
 import { BudgetService } from '../shared/budget';
 import {
@@ -34,6 +35,8 @@ import {
   SuccessorDraft,
   draftSteps,
   fundNames,
+  fundNeeds,
+  investmentProblem,
   lostTemplates,
   successorAmounts,
   successorFunds,
@@ -73,6 +76,7 @@ const closeSteps: readonly Step[] = ['budget', 'accounts', 'allocate'];
   imports: [
     AllocateStep,
     FormsModule,
+    InvestmentIcon,
     PrivateModeToggle,
     RouterLink,
     SuccessorAllocationStep,
@@ -100,6 +104,7 @@ export class NewBudget {
     this.activeAccounts().map((account) => ({
       id: account.id,
       name: account.name,
+      isInvestmentAccount: account.isInvestmentAccount,
       lines: balanceLines(account.balance),
     })),
   );
@@ -107,6 +112,14 @@ export class NewBudget {
   protected readonly excludedIds = signal<ReadonlySet<string>>(new Set());
   private readonly keptAccounts = computed(() =>
     this.activeAccounts().filter((account) => !this.excludedIds().has(account.id)),
+  );
+  private readonly openPositions = computed(() =>
+    (this.closedBudget()?.positions ?? []).filter((position) => !position.isClosed),
+  );
+  protected readonly lostInvestments = computed(() =>
+    this.openPositions()
+      .filter((position) => this.excludedIds().has(position.accountId))
+      .map((position) => position.name),
   );
 
   protected readonly stepLabels = this.closing ? closeStepLabels : stepLabels;
@@ -139,6 +152,12 @@ export class NewBudget {
   protected readonly activeFunds = computed(() => pickable(this.closedBudget()?.funds ?? []));
   private readonly successorFunds = computed(() => successorFunds(fundNames(this.drafts()), this.activeFunds()));
   protected readonly lostTemplates = computed(() => lostTemplates(this.templates(), this.successorFunds()));
+  protected readonly fundNeeds = computed(() =>
+    fundNeeds(
+      this.openPositions().filter((position) => !this.excludedIds().has(position.accountId)),
+      this.activeFunds(),
+    ),
+  );
 
   constructor() {
     this.budgets.refreshBudgets();
@@ -324,7 +343,7 @@ export class NewBudget {
     }
     if (this.closing) {
       if (this.successorStep()?.hasBadInput()) return translate('error.lineValue');
-      return successorProblem(this.drafts());
+      return successorProblem(this.drafts()) || investmentProblem(this.drafts(), this.fundNeeds());
     }
     for (const plan of this.plans()) {
       if (plan.total <= 0) continue;

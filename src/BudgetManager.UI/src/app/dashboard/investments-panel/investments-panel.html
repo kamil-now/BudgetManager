@@ -1,0 +1,99 @@
+@let titleId = 'h-investments-' + account().id;
+<section class="card panel" [attr.aria-labelledby]="titleId">
+  <div class="card-head" cdkDragHandle>
+    <div class="title">
+      <h2 class="section-title" [id]="titleId" [title]="account().name">{{ account().name }}</h2>
+      @if (account().isInvestmentAccount) {
+        <app-investment-icon />
+      }
+    </div>
+    @if (!closed() && !account().isArchived) {
+      @let addLabel = 'investments.add' | t: { name: account().name };
+      <button
+        type="button"
+        class="btn-icon btn-icon-sm"
+        [attr.aria-label]="addLabel"
+        [title]="noFund() ? ('new.addFundFirst' | t) : addLabel"
+        [disabled]="noFund()"
+        (click)="add()"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    }
+  </div>
+  <div class="panel-scroll" cdkScrollable>
+    @for (t of totals(); track t.currency) {
+      <dl class="totals" role="group" [attr.aria-label]="'investments.totals' | t: { currency: t.currency }">
+        @if (totals().length > 1) {
+          <div class="muted tiny" aria-hidden="true">{{ t.currency }}</div>
+        }
+        @if (t.value !== null) {
+          <div class="total main">
+            <dt>{{ 'investments.value' | t }}</dt>
+            <dd class="amount">{{ formatAmount(t.value) }}<span class="ccy">{{ t.currency }}</span></dd>
+          </div>
+        }
+        @if (t.gain !== null) {
+          @let gain = signedPercent(t.gain);
+          <div class="total">
+            <dt>{{ 'investments.gain' | t }}</dt>
+            <dd class="amount" [class]="gain.amountClass">{{ gain.text }}</dd>
+          </div>
+        }
+        @if (t.roi !== null) {
+          @let roi = signedPercent(t.roi);
+          <div class="total">
+            <dt>{{ 'investments.roi' | t }}</dt>
+            <dd class="amount" [class]="roi.amountClass">{{ roi.text }}</dd>
+          </div>
+        }
+        @if (t.waiting !== null) {
+          <div class="total" [class.main]="t.value === null">
+            <dt>{{ 'investments.waiting' | t }}</dt>
+            <dd class="amount" [class.amount--negative]="t.waiting < 0">
+              {{ formatAmount(t.waiting) }}<span class="ccy">{{ t.currency }}</span>
+            </dd>
+          </div>
+        }
+      </dl>
+    }
+    @for (group of groups(); track group.fund.id) {
+      <h3 class="fund"><span class="muted">{{ 'common.fund' | t }}</span> {{ group.fund.name }}</h3>
+      <ul class="positions">
+        @for (position of group.positions; track position.id) {
+          @let percent = gainPercent([position]);
+          <li>
+            <button type="button" class="position" [class.closed]="position.isClosed" (click)="openDetails(position.id)">
+              <span class="name">
+                <span class="tile-name" [title]="position.name">{{ position.name }}</span>
+                @if (position.isClosed) {
+                  <span class="muted tiny">{{ 'investments.closedOn' | t: { date: formatDate(position.lastValueDate!) } }}</span>
+                }
+              </span>
+              <span class="amount"
+                >{{ formatAmount(positionValue(position)) }}<span class="ccy">{{ position.openingValue.currency }}</span></span
+              >
+              <span class="percent">
+                @if (percent !== null) {
+                  @let gain = signedPercent(percent);
+                  <span class="amount" [class]="gain.amountClass">{{ gain.text }}</span>
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (positions().length === 0) {
+      <p class="muted small none">{{ 'investments.none' | t }}</p>
+    }
+  </div>
+  @if (closedCount() > 0) {
+    <label class="check muted show-closed">
+      <input type="checkbox" [checked]="showClosed()" (change)="showClosed.set(!showClosed())" />
+      {{ 'shell.showClosed' | t: { count: closedCount() } }}
+    </label>
+  }
+</section>

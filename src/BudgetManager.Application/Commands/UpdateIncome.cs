@@ -14,7 +14,8 @@ public record UpdateIncomeCommand(
   Money Value,
   DateTimeOffset Date,
   string? Title,
-  IEnumerable<AllocationStepDTO>? Allocations
+  IEnumerable<AllocationStepDTO>? Allocations,
+  Guid? PositionId = null
 ) : IRequest, IRequiresAccess
 {
     IEnumerable<Resource> IRequiresAccess.Resources =>
@@ -22,6 +23,7 @@ public record UpdateIncomeCommand(
         Resource.Of<Account>(AccountId),
         Resource.Of<AccountTransaction>(Id),
         .. AllocationStepDTO.ToResources(Allocations),
+        .. PositionId is { } positionId ? [Resource.Of<Position>(positionId)] : Array.Empty<Resource>(),
       ];
 }
 

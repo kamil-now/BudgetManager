@@ -18,6 +18,7 @@ import { SessionService } from '../auth/session';
 import { ConfirmDeleteBudget } from '../dashboard/confirm-delete-budget/confirm-delete-budget';
 import { ConfirmDelete } from '../dashboard/confirm-delete/confirm-delete';
 import { ConfirmDeleteFund } from '../dashboard/confirm-delete-fund/confirm-delete-fund';
+import { ConfirmDeletePosition } from '../dashboard/confirm-delete-position/confirm-delete-position';
 import { DemoService } from '../demo/demo';
 import { SwitchProfile } from '../demo/switch-profile/switch-profile';
 import { Exchange } from '../exchange/exchange';
@@ -26,8 +27,12 @@ import { FundTransfer } from '../fund-transfer/fund-transfer';
 import { LANGUAGES, TranslationKey, currentLocale, isLanguage, translate } from '../i18n/i18n';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { NewTransaction } from '../new-transaction/new-transaction';
+import { ClosePosition } from '../position/close-position';
+import { PositionDetails } from '../position/position-details';
+import { PositionForm } from '../position/position-form';
 import { RenameBudget } from '../rename-budget/rename-budget';
 import { formatDate, toIso } from '../shared/date';
+import { ArchivedToggle } from '../shared/archived-toggle';
 import { BudgetService } from '../shared/budget';
 import { BudgetStore } from '../shared/budget-store';
 import { MenuButton, MenuEntry } from '../shared/menu-button';
@@ -47,6 +52,7 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
   transfer: { kind: 'transfer' },
   exchange: { kind: 'exchange' },
   allocate: { kind: 'allocate' },
+  investment: { kind: 'positionForm' },
   fundTransfer: { kind: 'fundTransfer' },
   account: { kind: 'account' },
   fund: { kind: 'fund' },
@@ -58,16 +64,21 @@ const newMenuDialogs: Record<string, ActiveDialog> = {
     AddAccount,
     AllocateFunds,
     AllocationTemplates,
+    ArchivedToggle,
     BalanceCard,
     CdkScrollable,
+    ClosePosition,
     ConfirmDelete,
     ConfirmDeleteBudget,
     ConfirmDeleteFund,
+    ConfirmDeletePosition,
     Exchange,
     FundForm,
     FundTransfer,
     MenuButton,
     NewTransaction,
+    PositionDetails,
+    PositionForm,
     PrivateModeToggle,
     RenameBudget,
     RouterLink,
@@ -181,6 +192,12 @@ export class Shell {
       },
       {
         type: 'item',
+        id: 'investment',
+        label: translate('new.investment'),
+        disabledReason: noAccount ?? (pickable(this.store.funds()).length === 0 ? translate('new.addFundFirst') : null),
+      },
+      {
+        type: 'item',
         id: 'fundTransfer',
         label: translate('new.fundTransfer'),
         disabledReason: pickable(this.store.funds()).length < 2 ? translate('new.needsTwoFunds') : null,
@@ -225,6 +242,11 @@ export class Shell {
   protected onNew(id: string): void {
     const dialog = newMenuDialogs[id];
     if (dialog) this.ui.open(dialog);
+  }
+
+  protected showPosition(id: string | undefined): void {
+    if (id) this.ui.open({ kind: 'position', id });
+    else this.ui.close();
   }
 
   protected onBudgetAction(id: string): void {

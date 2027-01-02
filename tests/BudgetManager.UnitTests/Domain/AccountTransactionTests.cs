@@ -140,6 +140,19 @@ public class AccountTransactionTests
             x => x.Title.ShouldBe("Opening"));
     }
 
+    [Fact]
+    public void Create_WhenAnExpenseIsLinkedToAPosition_ShouldThrowDomainException()
+    {
+        // Arrange
+        var budget = Budget.Create(Guid.NewGuid(), "Budget", [("Cash", Salary)], ["Food"]);
+        var account = budget.Accounts.Single();
+        var position = Position.Create(account, budget.Funds.Single(), "Bond", Date, Salary);
+
+        // Act & Assert
+        var ex = Should.Throw<DomainException>(() => AccountTransaction.Create(account, -Salary, Date, "Fee", position: position));
+        ex.Message.ShouldBe("Only an income can be a payout of an investment.");
+    }
+
     private static Account NewAccount()
         => Budget.Create(Guid.NewGuid(), "Budget", [("Cash", new Money(100, "EUR"))], []).Accounts.Single();
 

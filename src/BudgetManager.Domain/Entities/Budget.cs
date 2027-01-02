@@ -61,14 +61,31 @@ public class Budget : Entity, IAccessControlled<Budget>
 
     public void RestoreSuccessor(Budget successor) => SuccessorId = successor.Id;
 
+    public void RestoreInvestmentAccounts(IReadOnlySet<Guid> accountIds)
+    {
+        foreach (var account in Accounts.Where(x => accountIds.Contains(x.Id)))
+        {
+            account.IsInvestmentAccount = true;
+        }
+    }
+
     public void RestoreArchived(IReadOnlySet<Guid> accountIds, IReadOnlySet<Guid> fundIds)
     {
         foreach (var account in Accounts.Where(x => accountIds.Contains(x.Id)))
         {
+            if (OpenPositionsOf(account).Any())
+            {
+                throw OpenPositionsPreventArchiving("Account", account.Name);
+            }
             account.IsArchived = true;
         }
+        var investedFundIds = Accounts.SelectMany(OpenPositionsOf).Select(x => x.FundId).ToHashSet();
         foreach (var fund in Funds.Where(x => fundIds.Contains(x.Id)))
         {
+            if (investedFundIds.Contains(fund.Id))
+            {
+                throw OpenPositionsPreventArchiving("Fund", fund.Name);
+            }
             fund.IsArchived = true;
         }
 
@@ -91,24 +108,28 @@ public class Budget : Entity, IAccessControlled<Budget>
     }
 
     /// <summary>
-    /// The returned successor has to be saved together with this budget.
+    /// Needs the <see cref="Account.Positions"/> with their <see cref="Position.Payouts"/> loaded. The returned successor has to be saved together with this budget.
     /// </summary>
     public Budget Close(
         string successorName,
         IReadOnlyCollection<(string Name, Guid? ContinuedFundId)> successorFunds,
         IReadOnlyDictionary<Guid, Balance> accountBalances,
-        IReadOnlyCollection<Guid>? excludedAccountIds = null)
+        IReadOnlyCollection<Guid>? excludedAccountIds = null,
+        UserPreferences? preferences = null)
     {
         EnsureOpen();
 
         var accounts = AccountsToContinue(excludedAccountIds ?? []);
         EnsureContinuable([.. successorFunds.Select(x => x.ContinuedFundId).OfType<Guid>()]);
+        var positions = accounts.SelectMany(OpenPositionsOf).ToArray();
+        EnsureFundsContinued(positions, successorFunds);
 
         var successor = Restore(OwnerId, successorName, accounts.Select(x => x.Name), successorFunds.Select(x => x.Name));
         successor.EnsureUniqueActiveFundNames();
 
         foreach (var (account, continued) in accounts.Zip(successor.Accounts))
         {
+            continued.IsInvestmentAccount = account.IsInvestmentAccount;
             if (!accountBalances.TryGetValue(account.Id, out var balance))
             {
                 continue;
@@ -119,17 +140,61 @@ public class Budget : Entity, IAccessControlled<Budget>
             }
         }
 
-        var fundIds = successorFunds.Zip(successor.Funds)
+        var continuedFunds = successorFunds.Zip(successor.Funds)
             .Where(x => x.First.ContinuedFundId is not null)
-            .ToDictionary(x => x.First.ContinuedFundId!.Value, x => x.Second.Id);
-        foreach (var template in AllocationTemplates.Where(x => x.Steps.All(step => fundIds.ContainsKey(step.FundId))).OrderBy(x => x.Name))
+            .ToDictionary(x => x.First.ContinuedFundId!.Value, x => x.Second);
+        var continuedAccounts = accounts.Zip(successor.Accounts).ToDictionary(x => x.First.Id, x => x.Second);
+        foreach (var position in positions)
         {
-            var steps = template.Steps.Select(x => new CopiedStep(fundIds[x.FundId], x.Sequence, x.Type, x.Value));
+            position.ContinueIn(continuedAccounts[position.AccountId], continuedFunds[position.FundId]);
+        }
+        foreach (var template in AllocationTemplates.Where(x => x.Steps.All(step => continuedFunds.ContainsKey(step.FundId))).OrderBy(x => x.Name))
+        {
+            var steps = template.Steps.Select(x => new CopiedStep(continuedFunds[x.FundId].Id, x.Sequence, x.Type, x.Value));
             successor.RestoreAllocationTemplate(template.Name, steps, [.. successor.Funds]);
         }
 
         SuccessorId = successor.Id;
+        preferences?.CopyDashboard(Id, successor.Id, continuedAccounts.ToDictionary(x => x.Key, x => x.Value.Id));
         return successor;
+    }
+
+    /// <summary>
+    /// Needs the <see cref="Account.Positions"/> loaded.
+    /// </summary>
+    public void EnsurePositionsCovered(IReadOnlyDictionary<Guid, Balance> accountBalances, IReadOnlyDictionary<Guid, Balance> fundBalances)
+    {
+        var positions = Accounts.SelectMany(OpenPositionsOf).ToArray();
+        EnsureCovered("Account", positions.GroupBy(x => (Id: x.AccountId, x.OpeningValue.Currency)), id => Accounts.Single(x => x.Id == id).Name, accountBalances);
+        EnsureCovered("Fund", positions.GroupBy(x => (Id: x.FundId, x.OpeningValue.Currency)), id => Funds.Single(x => x.Id == id).Name, fundBalances);
+    }
+
+    private static IEnumerable<Position> OpenPositionsOf(Account account) => account.Positions.Where(x => !x.IsClosed);
+
+    private static void EnsureCovered(
+        string item,
+        IEnumerable<IGrouping<(Guid Id, string Currency), Position>> positions,
+        Func<Guid, string> nameOf,
+        IReadOnlyDictionary<Guid, Balance> balances)
+    {
+        foreach (var group in positions)
+        {
+            var (id, currency) = group.Key;
+            var needed = group.Sum(x => x.OpeningValue.Amount);
+            if ((balances.GetValueOrDefault(id)?.GetValueOrDefault(currency) ?? 0) < needed)
+            {
+                throw new DomainException(FormattableString.Invariant($"{item} {nameOf(id)} must keep at least {needed:0.00} {currency} for its open investments."));
+            }
+        }
+    }
+
+    private void EnsureFundsContinued(IEnumerable<Position> positions, IReadOnlyCollection<(string Name, Guid? ContinuedFundId)> successorFunds)
+    {
+        var dropped = positions.FirstOrDefault(x => successorFunds.All(f => f.ContinuedFundId != x.FundId));
+        if (dropped is not null)
+        {
+            throw new DomainException($"Fund {Funds.Single(x => x.Id == dropped.FundId).Name} has to be continued, because it has the open investment {dropped.Name}.");
+        }
     }
 
     private Account[] AccountsToContinue(IReadOnlyCollection<Guid> excludedIds)
@@ -203,16 +268,20 @@ public class Budget : Entity, IAccessControlled<Budget>
             currency.Select(x => new FundAmount(FundIdOf(x.FundName), x.Value.Amount))))];
     }
 
-    public Account AddAccount(string name, Money initialBalance)
+    public Account AddAccount(string name, Money initialBalance, bool isInvestmentAccount = false)
     {
         EnsureOpen();
         EnsureAccountNameFree(name, null);
         var account = Account.Open(Id, name, initialBalance, SequenceOfNew(Accounts));
+        account.IsInvestmentAccount = isInvestmentAccount;
         Accounts.Add(account);
         return account;
     }
 
-    public void UpdateAccount(Account account, string name, bool isArchived)
+    /// <summary>
+    /// Needs the <see cref="Account.Positions"/> loaded.
+    /// </summary>
+    public void UpdateAccount(Account account, string name, bool isArchived, bool isInvestmentAccount = false)
     {
         EnsureOpen();
         if (isArchived && name != account.Name)
@@ -223,6 +292,10 @@ public class Budget : Entity, IAccessControlled<Budget>
         {
             EnsureAccountNameFree(name, account.Id);
         }
+        if (isArchived && OpenPositionsOf(account).Any())
+        {
+            throw OpenPositionsPreventArchiving("Account", account.Name);
+        }
         if (account.IsArchived != isArchived)
         {
             MoveToEdge(account, Accounts, toEnd: isArchived);
@@ -230,6 +303,7 @@ public class Budget : Entity, IAccessControlled<Budget>
 
         account.Name = name;
         account.IsArchived = isArchived;
+        account.IsInvestmentAccount = isInvestmentAccount;
     }
 
     public void MoveAccount(Account account, int sequence)
@@ -250,6 +324,9 @@ public class Budget : Entity, IAccessControlled<Budget>
         return fund;
     }
 
+    /// <summary>
+    /// Needs the <see cref="Fund.Positions"/> loaded.
+    /// </summary>
     public void UpdateFund(Fund fund, string name, bool isArchived)
     {
         EnsureOpen();
@@ -260,6 +337,10 @@ public class Budget : Entity, IAccessControlled<Budget>
         if (!isArchived)
         {
             EnsureFundNameFree(name, fund.Id);
+        }
+        if (isArchived && fund.Positions.Any(x => !x.IsClosed))
+        {
+            throw OpenPositionsPreventArchiving("Fund", fund.Name);
         }
         if (fund.IsArchived != isArchived)
         {
@@ -373,6 +454,8 @@ public class Budget : Entity, IAccessControlled<Budget>
             throw NameTaken(item, duplicate.Key);
         }
     }
+
+    private static DomainException OpenPositionsPreventArchiving(string item, string name) => new($"{item} {name} has open investments and cannot be archived.");
 
     private static DomainException NameTaken(string item, string name) => new($"{item} with name {name} already exists in the budget.");
 

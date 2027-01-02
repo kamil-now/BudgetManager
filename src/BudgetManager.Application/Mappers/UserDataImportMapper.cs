@@ -29,11 +29,12 @@ internal static class UserDataImportMapper
             }
         }
 
-        return new UserData(ToPreferences(data.Preferences, budgetsById), budgets, transfers, allocations);
+        return new UserData(ToPreferences(data, budgetsById), budgets, transfers, allocations);
     }
 
-    private static UserPreferences ToPreferences(PreferencesData data, Dictionary<int, Budget> budgets)
+    private static UserPreferences ToPreferences(UserDataDTO file, Dictionary<int, Budget> budgets)
     {
+        var data = file.Preferences;
         var preferences = Restoring("preferences", () => UserPreferences.Create(
             data.Theme,
             data.DateFormat,
@@ -41,9 +42,13 @@ internal static class UserDataImportMapper
             data.FavoriteCurrencies,
             data.Language));
 
+        var fileBudgets = file.Budgets.ToDictionary(x => x.Id);
         foreach (var (index, dashboard) in data.Dashboards.Index())
         {
-            var layout = new DashboardLayout([.. dashboard.Columns.Select(c => new DashboardColumn(c.Width, [.. c.Panels.Select(p => new DashboardPanel(p.Name, p.Height))]))]);
+            var accountIds = fileBudgets[dashboard.Budget].Accounts
+                .Zip(budgets[dashboard.Budget].Accounts)
+                .ToDictionary(x => x.First.Id, x => x.Second.Id);
+            var layout = new DashboardLayout([.. dashboard.Columns.Select(c => new DashboardColumn(c.Width, [.. c.Panels.Select(p => new DashboardPanel(p.Name, p.Height, p.Account is { } account ? accountIds[account] : null))]))]);
             Restoring($"preferences.dashboards[{index}]", () => preferences.SetDashboard(budgets[dashboard.Budget].Id, layout));
         }
 
@@ -62,6 +67,11 @@ internal static class UserDataImportMapper
         var funds = data.Funds.Zip(budget.Funds).ToDictionary(x => x.First.Id, x => x.Second);
         var restore = new BudgetRestore(budget, accounts, funds, transfers, allocations);
 
+        // positions come first, because incomes refer to them
+        foreach (var (index, position) in (data.Positions ?? []).Index())
+        {
+            restore.AddPosition(position, $"{path}.positions[{index}]");
+        }
         foreach (var (index, account) in data.Accounts.Index())
         {
             restore.AddAccountHistory(account, $"{path}.accounts[{index}]");
@@ -88,6 +98,7 @@ internal static class UserDataImportMapper
         }
         Restoring($"{path}.allocationTemplates", budget.EnsureUniqueTemplateNames);
 
+        budget.RestoreInvestmentAccounts(data.Accounts.Where(x => x.InvestmentAccount).Select(x => accounts[x.Id].Id).ToHashSet());
         var archivedAccounts = data.Accounts.Where(x => x.Archived).Select(x => accounts[x.Id].Id).ToHashSet();
         var archivedFunds = data.Funds.Where(x => x.Archived).Select(x => funds[x.Id].Id).ToHashSet();
         Restoring(path, () => budget.RestoreArchived(archivedAccounts, archivedFunds));
@@ -124,6 +135,39 @@ internal static class UserDataImportMapper
 
     private sealed class BudgetRestore(Budget budget, Dictionary<int, Account> accounts, Dictionary<int, Fund> funds, List<AccountTransfer> transfers, List<Allocation> allocations)
     {
+        private readonly Dictionary<int, Position> positions = [];
+
+        public void AddPosition(PositionData data, string path)
+        {
+            Allocation? allocation = null;
+            var position = Restoring(path, () => Position.Restore(
+                accounts[data.Account],
+                funds[data.Fund],
+                data.Name,
+                data.OpenedOn.ToUniversalTime(),
+                new Money(data.OpeningValue, data.Currency),
+                data.Value,
+                data.ValueDate?.ToUniversalTime(),
+                data.Closed,
+                data.TaxPercent,
+                data.EarlierPayouts.Select(x => new Payout(x.Date.ToUniversalTime(), x.Amount)),
+                out allocation));
+            positions.Add(data.Id, Created(position, data.CreatedAt));
+
+            if (position.Result is { } result && data.ResultCreatedAt is { } resultCreatedAt)
+            {
+                Created(result, resultCreatedAt);
+                if (allocation is not null)
+                {
+                    Created(allocation, resultCreatedAt);
+                }
+            }
+            if (allocation is not null)
+            {
+                allocations.Add(allocation);
+            }
+        }
+
         public void AddAccountHistory(AccountData data, string path)
         {
             var account = accounts[data.Id];
@@ -134,7 +178,8 @@ internal static class UserDataImportMapper
             foreach (var (index, income) in data.Incomes.Index())
             {
                 var incomePath = $"{path}.incomes[{index}]";
-                var transaction = Created(Restoring(incomePath, () => AccountTransaction.Create(account, new Money(income.Amount, income.Currency), income.Date.ToUniversalTime(), income.Title)), income.CreatedAt);
+                var position = income.Position is { } number ? positions[number] : null;
+                var transaction = Created(Restoring(incomePath, () => AccountTransaction.Create(account, new Money(income.Amount, income.Currency), income.Date.ToUniversalTime(), income.Title, position: position)), income.CreatedAt);
                 account.Transactions.Add(transaction);
                 if (income.Allocation is { } allocation)
                 {

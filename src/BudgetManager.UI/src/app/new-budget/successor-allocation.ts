@@ -7,8 +7,8 @@ import {
   stepsProblemText,
   withRemainder,
 } from '../shared/allocation-steps/allocation-steps';
-import { AllocationTemplateDTO, CloseBudgetCommand, FundDTO } from '../shared/models';
-import { formatMoney } from '../shared/money';
+import { AllocationTemplateDTO, CloseBudgetCommand, FundDTO, PositionDTO } from '../shared/models';
+import { formatMoney, sumBalances } from '../shared/money';
 import { PlanAccount, accountTotals } from './initial-allocation';
 
 /** The `fundId` of a step holds the typed fund name. */
@@ -19,6 +19,13 @@ export interface SuccessorDraft {
 }
 
 type SuccessorFund = CloseBudgetCommand['funds'][number];
+
+/** What the open investments of a fund need it to get in one currency. */
+export interface FundNeed {
+  name: string;
+  currency: string;
+  amount: number;
+}
 
 /*
   A currency that has no money to allocate any more keeps its steps, without amounts, only while they name a fund that no section before it names, so that no typed name is lost.
@@ -84,6 +91,34 @@ export function successorAmounts(drafts: readonly SuccessorDraft[]): InitialFund
       .filter(([, sum]) => sum > 0)
       .map(([fundName, sum]) => ({ fundName, value: { amount: sum / 100, currency } }));
   });
+}
+
+export function fundNeeds(openPositions: readonly PositionDTO[], funds: readonly FundDTO[]): FundNeed[] {
+  return funds.flatMap((fund) => {
+    const openingValues = openPositions
+      .filter((position) => position.fundId === fund.id)
+      .map(({ openingValue }) => ({ [openingValue.currency]: openingValue.amount }));
+    return Object.entries(sumBalances(openingValues)).map(([currency, amount]) => ({
+      name: fund.name.trim(),
+      currency,
+      amount,
+    }));
+  });
+}
+
+/** A fund that is not named any more gets nothing, so this also refuses to drop it. */
+export function investmentProblem(drafts: readonly SuccessorDraft[], needs: readonly FundNeed[]): string {
+  const amounts = successorAmounts(drafts);
+  const unmet = needs.find(({ name, currency, amount }) => {
+    const given = amounts.find((a) => a.fundName === name && a.value.currency === currency);
+    return (given?.value.amount ?? 0) < amount;
+  });
+  return unmet
+    ? translate('wizard.err.investments', {
+        fund: unmet.name,
+        amount: formatMoney(unmet.amount, unmet.currency),
+      })
+    : '';
 }
 
 /** Mirrors the server's `Budget.Close`. */

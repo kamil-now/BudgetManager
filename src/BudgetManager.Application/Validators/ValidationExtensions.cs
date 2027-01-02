@@ -12,7 +12,6 @@ public static class ValidationExtensions
 {
     private const int MinPasswordLength = 8;
     private const int MaxPasswordBytes = 72; // bcrypt ignores everything past 72 bytes
-    private const int PercentDecimalPlaces = 2;
     private const int MaxSearchLength = 100;
 
     public static IEnumerable<T> EnsureNotLongerThan<T>(this IEnumerable<T> val, int max, [CallerArgumentExpression(nameof(val))] string? paramName = null)
@@ -96,6 +95,19 @@ public static class ValidationExtensions
         }
 
         return array;
+    }
+
+    public static void EnsureValidPayouts(this IEnumerable<Payout> payouts)
+    {
+        payouts.EnsureNotLongerThan(Constants.MaxEarlierPayouts, "Earlier payouts");
+        foreach (var payout in payouts)
+        {
+            if (payout == null)
+            {
+                throw new ValidationException("Payout cannot be empty.");
+            }
+            payout.Amount.EnsureValidAmount("Payout amount");
+        }
     }
 
     public static void EnsureValidRange(this DateTimeOffset? from, DateTimeOffset? to)
@@ -188,7 +200,7 @@ public static class ValidationExtensions
     }
 
     public static decimal EnsureValidPercent(this decimal val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
-        => val.EnsureNotMorePreciseThan(PercentDecimalPlaces, paramName);
+        => val.EnsureNotMorePreciseThan(Constants.PercentDecimalPlaces, paramName);
 
     public static string EnsureValidCurrency(this string val, [CallerArgumentExpression(nameof(val))] string? paramName = null)
     {

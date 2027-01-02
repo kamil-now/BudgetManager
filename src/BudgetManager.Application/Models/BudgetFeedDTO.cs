@@ -18,6 +18,7 @@ public record BudgetFeedDTO(IEnumerable<BudgetFeedDTO.Item> Items, int Total, in
         Money Value,
         Money? Received,
         bool IsInitial,
+        Guid? PositionId,
         decimal Allocated,
         IEnumerable<FundTransaction> FundTransactions);
 

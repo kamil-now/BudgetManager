@@ -43,6 +43,11 @@
 .tabs {
   display: flex;
   height: 40px;
+
+  // Four tabs have to fit a narrow phone.
+  button {
+    padding: 0 4px;
+  }
 }
 
 // --share is the column's width in percent of what the handles leave, or the panel's height in percent of its column.

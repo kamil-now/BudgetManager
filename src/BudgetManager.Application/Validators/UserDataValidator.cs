@@ -26,12 +26,18 @@ public static class UserDataValidator
 
     private static void EnsureValidDashboards(IReadOnlyList<DashboardData> dashboards, IReadOnlyList<BudgetData> budgets)
     {
-        var ids = budgets.Select(x => x.Id).ToHashSet();
+        EnsureUnique(dashboards.Select(x => x.Budget), "preferences.dashboards budget");
+        var budgetsById = budgets.ToDictionary(x => x.Id);
+        var ids = budgetsById.Keys.ToHashSet();
         foreach (var (index, dashboard) in dashboards.Index())
         {
             EnsureKnown(dashboard.Budget, ids, $"preferences.dashboards[{index}] budget", "the file");
+            var accounts = budgetsById[dashboard.Budget].Accounts.Select(x => x.Id).ToHashSet();
+            foreach (var account in dashboard.Columns.SelectMany(x => x.Panels).Select(x => x.Account).OfType<int>())
+            {
+                EnsureKnown(account, accounts, $"preferences.dashboards[{index}] account", "its budget");
+            }
         }
-        EnsureUnique(dashboards.Select(x => x.Budget), "preferences.dashboards budget");
     }
 
     private static void EnsureValidSuccessors(IReadOnlyList<BudgetData> budgets)
@@ -72,9 +78,15 @@ public static class UserDataValidator
         var accounts = EnsureUnique(budget.Accounts.Select(x => x.Id), $"{path}.accounts id");
         var funds = EnsureUnique(budget.Funds.Select(x => x.Id), $"{path}.funds id");
 
+        var positions = EnsureUnique((budget.Positions ?? []).Select(x => x.Id), $"{path}.positions id");
+
+        foreach (var (index, position) in (budget.Positions ?? []).Index())
+        {
+            EnsureValidPosition(position, accounts, funds, $"{path}.positions[{index}]");
+        }
         foreach (var (index, account) in budget.Accounts.Index())
         {
-            EnsureValidAccount(account, funds, $"{path}.accounts[{index}]");
+            EnsureValidAccount(account, funds, positions, $"{path}.accounts[{index}]");
         }
         foreach (var (index, fund) in budget.Funds.Index())
         {
@@ -113,7 +125,23 @@ public static class UserDataValidator
         }
     }
 
-    private static void EnsureValidAccount(AccountData account, HashSet<int> funds, string path)
+    private static void EnsureValidPosition(PositionData position, HashSet<int> accounts, HashSet<int> funds, string path)
+    {
+        EnsureKnown(position.Account, accounts, $"{path} account");
+        EnsureKnown(position.Fund, funds, $"{path} fund");
+        EnsureValidName(position.Name, $"{path} name");
+        position.Currency.EnsureValidCurrency($"{path} currency");
+        position.OpeningValue.EnsureValidAmount($"{path} openingValue");
+        position.Value?.EnsureValidAmount($"{path} value");
+        position.TaxPercent?.EnsureValidPercent($"{path} taxPercent");
+        position.EarlierPayouts.EnsureNotLongerThan(Constants.MaxEarlierPayouts, $"{path} earlierPayouts");
+        foreach (var (index, payout) in position.EarlierPayouts.Index())
+        {
+            payout.Amount.EnsureValidAmount($"{path}.earlierPayouts[{index}] amount");
+        }
+    }
+
+    private static void EnsureValidAccount(AccountData account, HashSet<int> funds, HashSet<int> positions, string path)
     {
         EnsureValidName(account.Name, $"{path} name");
         foreach (var (index, initial) in account.InitialBalances.Index())
@@ -127,6 +155,10 @@ public static class UserDataValidator
             var incomePath = $"{path}.incomes[{index}]";
             income.Amount.EnsurePositive($"{incomePath} amount");
             EnsureValidTransaction(income.Amount, income.Currency, income.Title, incomePath);
+            if (income.Position is { } position)
+            {
+                EnsureKnown(position, positions, $"{incomePath} position");
+            }
             if (income.Allocation is { } allocation)
             {
                 EnsureValidSteps(allocation.Steps, funds, $"{incomePath}.allocation");

@@ -304,3 +304,13 @@
     gap: 8px;
   }
 }
+
+@media (max-width: 359.98px) {
+  .topbar {
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .topbar-actions {
+    gap: 4px;
+  }
+}

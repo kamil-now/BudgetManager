@@ -159,4 +159,31 @@ public class UpdateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new UpdateAccountCommand(budget.Accounts.Single().Id, "Bank")));
     }
+
+    [Fact]
+    public async Task UpdateAccount_WhenMarkIsSet_ShouldStoreIt()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync();
+        var id = await Mediator.Send(new CreateAccountCommand(budget.Id, new(0, "EUR"), "Broker"));
+
+        // Act
+        await Mediator.Send(new UpdateAccountCommand(id, "Broker", IsInvestmentAccount: true));
+
+        // Assert
+        (await Mediator.Send(new GetAccountQuery(id))).IsInvestmentAccount.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task UpdateAccount_WhenArchivedWithAnOpenPosition_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, _) = await SeedBudgetWithPositionAsync();
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new UpdateAccountCommand(budget.Accounts.Single().Id, "Cash", IsArchived: true)));
+        ex.Message.ShouldBe("Account Cash has open investments and cannot be archived.");
+    }
 }

@@ -20,6 +20,8 @@ public class Fund : SequencedEntity, IAccessControlled<Fund>
 
     public virtual ICollection<AccountTransaction> Expenses { get; private set; } = [];
 
+    public virtual ICollection<Position> Positions { get; private set; } = [];
+
     public static Expression<Func<Fund, Guid>> OwnerSelector => x => x.Budget.OwnerId;
 
     internal static Fund Create(Guid budgetId, string name, int sequence) => new() { BudgetId = budgetId, Name = name, Sequence = sequence };
@@ -45,6 +47,10 @@ public class Fund : SequencedEntity, IAccessControlled<Fund>
         if (Expenses.Count > 0)
         {
             throw new DomainException("A fund used by an expense cannot be deleted, archive it instead.");
+        }
+        if (Positions.Count > 0)
+        {
+            throw new DomainException("A fund used by an investment cannot be deleted, archive it instead.");
         }
     }
 }

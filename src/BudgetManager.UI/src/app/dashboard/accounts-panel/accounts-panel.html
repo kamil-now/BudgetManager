@@ -46,10 +46,15 @@
                     <span class="sr-only">{{ 'common.empty' | t }}</span>
                   }
                 </span>
-                <span class="tile-name">
-                  {{ account.name }}
-                  @if (account.isArchived) {
-                    <span class="muted tiny">· {{ 'common.archived' | t }}</span>
+                <span class="tile-label">
+                  <span class="tile-name">
+                    {{ account.name }}
+                    @if (account.isArchived) {
+                      <span class="muted tiny">· {{ 'common.archived' | t }}</span>
+                    }
+                  </span>
+                  @if (account.isInvestmentAccount) {
+                    <app-investment-icon />
                   }
                 </span>
               </button>
@@ -73,16 +78,6 @@
     }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
-    }
-    @if (archivedCount() > 0) {
-      <label class="check show-archived">
-        <input
-          type="checkbox"
-          [checked]="showArchived()"
-          (change)="showArchived.set(!showArchived())"
-        />
-        {{ 'common.showArchived' | t: { count: archivedCount() } }}
-      </label>
     }
   }
 </section>

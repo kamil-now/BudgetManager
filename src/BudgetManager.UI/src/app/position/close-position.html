@@ -1,0 +1,39 @@
+@if (position(); as p) {
+  <app-modal
+    size="sm"
+    [title]="'position.closeTitle' | t: { name: p.name }"
+    [submitting]="submitting()"
+    [submitLabel]="'position.close' | t"
+    [busyLabel]="'common.saving' | t"
+    [error]="error()"
+    (closed)="closed.emit()"
+    (submitted)="submit()"
+  >
+    <div class="form-grid">
+      <div class="field">
+        <label for="close-date">{{ 'position.closingDate' | t }}</label>
+        <div class="input"><input id="close-date" name="date" type="date" [(ngModel)]="date" /></div>
+      </div>
+      <div class="field">
+        <label for="close-value">{{ 'position.closingValue' | t }}</label>
+        <div class="input">
+          <input
+            id="close-value"
+            name="value"
+            class="num-in"
+            type="number"
+            inputmode="decimal"
+            step="0.01"
+            min="0"
+            placeholder="0.00"
+            autocomplete="off"
+            [ngModel]="value()"
+            (ngModelChange)="value.set($event)"
+          />
+          <span class="suffix">{{ p.openingValue.currency }}</span>
+        </div>
+      </div>
+    </div>
+    <p class="small" aria-live="polite">{{ booking() }}</p>
+  </app-modal>
+}

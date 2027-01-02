@@ -76,7 +76,7 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
     }
 
     [Fact]
-    public async Task UpdateIncome_WhenRequestIsValid_204()
+    public async Task UpdateIncome_WhenRequestIsValid_ShouldReturnNoContent_And_BindThePosition()
     {
         // Arrange
         await RegisterAndLogin();
@@ -87,13 +87,19 @@ public class CreateTransactionTests(ITestOutputHelper testOutputHelper, ApiFixtu
             new CreateIncomeCommand(new(100, "EUR"), accountId, steps, DateTimeOffset.UtcNow, "Salary"));
         create.StatusCode.ShouldBe(HttpStatusCode.Created, await create.Content.ReadAsStringAsync());
         var id = await create.Content.ReadFromJsonAsync<Guid>();
+        var createPosition = await Client.PostAsJsonAsync("/api/positions",
+            new CreatePositionCommand(accountId, FundId(budget, "Food"), "Bond", DateTimeOffset.UtcNow.AddDays(-1), new(10, "EUR")));
+        createPosition.StatusCode.ShouldBe(HttpStatusCode.Created, await createPosition.Content.ReadAsStringAsync());
+        var positionId = await createPosition.Content.ReadFromJsonAsync<Guid>();
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/accounts/{accountId}/income/{id}",
-            new UpdateIncomeCommand(id, accountId, new(120, "EUR"), DateTimeOffset.UtcNow, "Salary", steps));
+            new UpdateIncomeCommand(id, accountId, new(120, "EUR"), DateTimeOffset.UtcNow, "Salary", steps, positionId));
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
+        var transaction = await Client.GetFromJsonAsync<AccountTransactionDTO>($"/api/accounts/{accountId}/transaction/{id}");
+        transaction.ShouldNotBeNull().PositionId.ShouldBe(positionId);
     }
 
     private static Guid FundId(BudgetShape budget, string name)

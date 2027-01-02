@@ -145,4 +145,16 @@ public class UpdateFundTests(ITestOutputHelper testOutputHelper, ApplicationFixt
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(new UpdateFundCommand(FundId(budget, "Food"), "Groceries")));
     }
+
+    [Fact]
+    public async Task UpdateFund_WhenArchivedWithAnOpenPosition_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, _) = await SeedBudgetWithPositionAsync();
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => ArchiveFundAsync(budget, "Food"));
+        ex.Message.ShouldBe("Fund Food has open investments and cannot be archived.");
+    }
 }

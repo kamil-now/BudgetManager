@@ -51,6 +51,7 @@ export class AddAccount {
 
   protected name = '';
   protected archived = false;
+  protected investment = false;
   protected amount: number | null = null;
   protected currency = 'EUR';
 
@@ -88,6 +89,7 @@ export class AddAccount {
       .createAccount({
         budgetId,
         name,
+        isInvestmentAccount: this.investment,
         initialBalance: {
           amount: this.amount ?? 0,
           currency: this.currency,
@@ -124,7 +126,7 @@ export class AddAccount {
     this.error.set('');
     this.submitting.set(true);
     this.accountsApi
-      .updateAccount(account.id, name, this.archived)
+      .updateAccount(account.id, name, this.archived, this.investment)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.done(),
@@ -154,6 +156,7 @@ export class AddAccount {
     this.currency = this.prefs.defaultCurrency();
     this.name = this.account()?.name ?? '';
     this.archived = this.account()?.isArchived ?? false;
+    this.investment = this.account()?.isInvestmentAccount ?? false;
     this.amount = null;
   }
 }

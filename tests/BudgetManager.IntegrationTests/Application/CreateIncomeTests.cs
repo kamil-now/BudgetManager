@@ -172,4 +172,61 @@ public class CreateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
         // Act & Assert
         await Should.ThrowAsync<AuthorizationException>(() => Mediator.Send(command));
     }
+
+    [Fact]
+    public async Task CreateIncome_WhenPositionIsClosed_And_InAnotherAccount_ShouldLinkIt()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, positionId) = await SeedBudgetWithPositionAsync();
+        var bank = await SeedAccountAsync(budget.Id);
+        await ClosePositionAsync(positionId, 100);
+
+        // Act
+        var id = await Mediator.Send(new CreateIncomeCommand(new(5, "EUR"), bank, [], PositionDate.AddDays(400), "Dividend", positionId));
+
+        // Assert
+        (await GetTransactionAsync(id)).PositionId.ShouldBe(positionId);
+    }
+
+    [Theory]
+    [InlineData("USD", 0, "A payout must be in the currency of its investment, EUR.")]
+    [InlineData("EUR", -1, "Payout date cannot be before the opening date of the investment.")]
+    public async Task CreateIncome_WhenItDoesNotFitThePosition_ShouldThrowDomainException(string currency, int days, string message)
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, positionId) = await SeedBudgetWithPositionAsync();
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => Mediator.Send(new CreateIncomeCommand(
+            new(5, currency), budget.Accounts.Single().Id, [], PositionDate.AddDays(days), null, positionId)));
+        ex.Message.ShouldBe(message);
+    }
+
+    [Fact]
+    public async Task CreateIncome_WhenPositionOfAnotherBudget_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (_, positionId) = await SeedBudgetWithPositionAsync();
+        var budget = await SeedBudgetAsync("Food");
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() => SeedPayoutAsync(budget.Accounts.Single().Id, positionId));
+        ex.Message.ShouldBe("Investment must belong to the account's budget.");
+    }
+
+    [Fact]
+    public async Task CreateIncome_WhenPositionOfAnotherUser_ShouldThrowAuthorizationException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (_, positionId) = await SeedBudgetWithPositionAsync();
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync("Food");
+
+        // Act & Assert
+        await Should.ThrowAsync<AuthorizationException>(() => SeedPayoutAsync(budget.Accounts.Single().Id, positionId));
+    }
 }

@@ -14,4 +14,5 @@ public record AccountTransactionDTO(
     Guid? TargetAccountId,
     string? Title,
     IReadOnlyList<AllocationStepDTO> Steps,
-    Guid? FundId = null);
+    Guid? FundId = null,
+    Guid? PositionId = null);

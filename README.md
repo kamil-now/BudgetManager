@@ -8,7 +8,9 @@ A user owns budgets. A budget holds accounts, where money actually sits, and fun
 
 A transaction adds or removes money from an account. A transfer is two transactions of one budget, one negative and one positive, joined by a link row. A currency exchange has the same shape with a different currency on each side, so nothing in the system holds exchange rates.
 
-Closing a budget starts a new one that continues it: the active accounts the user keeps, with their current balances as initial balances, the funds named in the allocation steps of the closing wizard, and the allocation templates whose funds all keep their names. The closed budget cannot be changed any more until the new one is deleted.
+An investment has a name, an account, a fund and an opening value. Its payouts, such as dividends and interest, are ordinary incomes linked to it; a payout whose money is already in the initial balance is only noted on the investment. Closing an investment books its gain as an income allocated to the fund, or its loss as an expense paid from the fund. Any account can hold investments, and an account can be marked as an investments account. The money behind open investments cannot be spent from their account or fund.
+
+Closing a budget starts a new one that continues it: the active accounts the user keeps, with their current balances as initial balances, the funds named in the allocation steps of the closing wizard, and the allocation templates whose funds all keep their names. Open investments of the kept accounts continue in the new budget, so their funds have to be kept with at least their opening values; closed investments stay. An account can be left out together with its open investments, which then stay in the closed budget. The closed budget cannot be changed any more until the new one is deleted.
 
 Every amount carries its currency. Amounts in different currencies are never added together, so a balance is one total per currency rather than a single number.
 

@@ -20,6 +20,7 @@ public interface IRepository
     Task<Guid> CreateCurrencyExchangeAsync(CreateCurrencyExchangeCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateExpenseAsync(CreateExpenseCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateIncomeAsync(CreateIncomeCommand command, CancellationToken cancellationToken);
+    Task<Guid> CreatePositionAsync(CreatePositionCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateBudgetAsync(CreateBudgetCommand command, CancellationToken cancellationToken);
     Task<Guid> CloseBudgetAsync(CloseBudgetCommand command, CancellationToken cancellationToken);
     Task<Guid> CreateUserAsync(CreateUserCommand command, CancellationToken cancellationToken);
@@ -30,6 +31,7 @@ public interface IRepository
     Task DeleteAllocationTemplateAsync(DeleteAllocationTemplateCommand command, CancellationToken cancellationToken);
     Task DeleteBudgetAsync(DeleteBudgetCommand command, CancellationToken cancellationToken);
     Task DeleteFundAsync(DeleteFundCommand command, CancellationToken cancellationToken);
+    Task DeletePositionAsync(DeletePositionCommand command, CancellationToken cancellationToken);
     Task DeleteCurrentUserAsync(DeleteUserCommand command, CancellationToken cancellationToken);
 
     Task ImportCurrentUserDataAsync(UserData data, CancellationToken cancellationToken);
@@ -45,6 +47,9 @@ public interface IRepository
     Task MoveAccountAsync(MoveAccountCommand command, CancellationToken cancellationToken);
     Task MoveFundAsync(MoveFundCommand command, CancellationToken cancellationToken);
 
+    Task ClosePositionAsync(ClosePositionCommand command, CancellationToken cancellationToken);
+    Task ReopenPositionAsync(ReopenPositionCommand command, CancellationToken cancellationToken);
+
     Task UpdateAccountAsync(UpdateAccountCommand command, CancellationToken cancellationToken);
     Task UpdateAccountTransferAsync(UpdateAccountTransferCommand command, CancellationToken cancellationToken);
     Task UpdateAllocationAsync(UpdateAllocationCommand command, CancellationToken cancellationToken);
@@ -55,6 +60,7 @@ public interface IRepository
     Task UpdateExpenseAsync(UpdateExpenseCommand command, CancellationToken cancellationToken);
     Task UpdateIncomeAsync(UpdateIncomeCommand command, CancellationToken cancellationToken);
     Task UpdateInitialBalanceAsync(UpdateInitialBalanceCommand command, CancellationToken cancellationToken);
+    Task UpdatePositionAsync(UpdatePositionCommand command, CancellationToken cancellationToken);
     Task UpdateCurrentUserPreferencesAsync(UpdateUserPreferencesCommand command, CancellationToken cancellationToken);
     Task UpdateDashboardAsync(UpdateDashboardCommand command, CancellationToken cancellationToken);
 

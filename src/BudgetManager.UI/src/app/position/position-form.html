@@ -1,0 +1,202 @@
+@if (dialog(); as d) {
+  @let position = d.position;
+  <app-modal
+    size="md"
+    [title]="(position ? 'position.edit' : 'position.new') | t"
+    [submitting]="submitting()"
+    [submitLabel]="(position ? 'common.saveChanges' : 'position.add') | t"
+    [busyLabel]="'common.saving' | t"
+    [error]="error()"
+    (closed)="closed.emit()"
+    (submitted)="submit()"
+  >
+    <div class="field">
+      <label for="pos-name">{{ 'common.name' | t }}</label>
+      <div class="input">
+        <input id="pos-name" name="name" type="text" maxlength="100" autocomplete="off" [(ngModel)]="name" />
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="pos-fund">{{ 'common.fund' | t }}</label>
+        <div class="input">
+          <select id="pos-fund" name="fund" [(ngModel)]="fundId">
+            <option value="" disabled>{{ 'split.chooseFund' | t }}</option>
+            @for (f of pickable(store.funds()); track f.id) {
+              <option [value]="f.id">{{ f.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="pos-account">{{ 'common.account' | t }}</label>
+        <div class="input">
+          <select id="pos-account" name="account" [ngModel]="accountId()" (ngModelChange)="setAccount($event)">
+            @for (a of pickable(store.accounts()); track a.id) {
+              <option [value]="a.id">{{ a.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="pos-opened">{{ 'position.opened' | t }}</label>
+        <div class="input"><input id="pos-opened" name="openedOn" type="date" [(ngModel)]="openedOn" /></div>
+      </div>
+
+      <div class="field">
+        <label for="pos-opening">{{ 'position.openingValue' | t }}</label>
+        <div class="input">
+          @let choices = accountCurrencies();
+          @if (choices.length !== 1) {
+            <select
+              class="ccy-select"
+              name="currency"
+              [attr.aria-label]="'common.currency' | t"
+              [ngModel]="currency()"
+              (ngModelChange)="currency.set($event)"
+            >
+              @if (choices.length > 1) {
+                @for (c of choices; track c) {
+                  <option [value]="c">{{ c }}</option>
+                }
+              } @else {
+                @let ccy = allCurrencies();
+                @if (ccy.favorites.length > 0) {
+                  <optgroup [label]="'currency.favorites' | t">
+                    @for (c of ccy.favorites; track c) {
+                      <option [value]="c">{{ c }}</option>
+                    }
+                  </optgroup>
+                }
+                <optgroup [label]="'currency.all' | t">
+                  @for (c of ccy.others; track c) {
+                    <option [value]="c">{{ c }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+          }
+          <input
+            id="pos-opening"
+            name="openingValue"
+            class="num-in"
+            type="number"
+            inputmode="decimal"
+            step="0.01"
+            min="0"
+            placeholder="0.00"
+            autocomplete="off"
+            [(ngModel)]="openingValue"
+          />
+          @if (choices.length === 1) {
+            <span class="suffix">{{ currency() }}</span>
+          }
+        </div>
+      </div>
+
+      @if (position) {
+        @if (position.isClosed) {
+          <div class="field">
+            <label for="pos-closed">{{ 'position.closingDate' | t }}</label>
+            <div class="input"><input id="pos-closed" name="closedOn" type="date" [(ngModel)]="closedOn" /></div>
+          </div>
+        }
+
+        <div class="field">
+          <label for="pos-value">{{ (position.isClosed ? 'position.closingValue' : 'investments.value') | t }}</label>
+          <div class="input">
+            <input
+              id="pos-value"
+              name="lastValue"
+              class="num-in"
+              type="number"
+              inputmode="decimal"
+              step="0.01"
+              min="0"
+              autocomplete="off"
+              [placeholder]="formatAmount(position.openingValue.amount)"
+              [(ngModel)]="lastValue"
+            />
+            <span class="suffix">{{ currency() }}</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="pos-tax">{{ 'position.tax' | t }}</label>
+          <div class="input">
+            <input
+              id="pos-tax"
+              name="tax"
+              class="num-in"
+              type="number"
+              inputmode="decimal"
+              step="0.01"
+              min="0"
+              max="100"
+              autocomplete="off"
+              aria-describedby="pos-tax-hint"
+              [(ngModel)]="taxPercent"
+            />
+          </div>
+          <span class="hint" id="pos-tax-hint">{{ 'position.taxHint' | t }}</span>
+        </div>
+      }
+    </div>
+
+    <fieldset aria-describedby="pos-payouts-hint">
+      <legend>{{ 'position.earlierPayouts' | t }}</legend>
+      <span class="hint" id="pos-payouts-hint">{{ 'position.earlierHint' | t }}</span>
+      @for (payout of payouts(); track payout; let i = $index) {
+        <div class="payout">
+          <div class="input">
+            <input
+              type="date"
+              [name]="'payoutDate' + i"
+              [attr.aria-label]="'position.payoutDate' | t: { n: i + 1 }"
+              [(ngModel)]="payout.date"
+            />
+          </div>
+          <div class="input">
+            <input
+              class="num-in"
+              type="number"
+              inputmode="decimal"
+              step="0.01"
+              min="0"
+              placeholder="0.00"
+              autocomplete="off"
+              [name]="'payoutAmount' + i"
+              [attr.aria-label]="'position.payoutAmount' | t: { n: i + 1 }"
+              [(ngModel)]="payout.amount"
+            />
+            <span class="suffix">{{ currency() }}</span>
+          </div>
+          <button
+            type="button"
+            class="btn-icon btn-icon-sm remove"
+            [attr.aria-label]="'position.removePayout' | t: { n: i + 1 }"
+            [title]="'position.removePayout' | t: { n: i + 1 }"
+            (click)="removePayout(payout); add.focus()"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      }
+      <button
+        #add
+        type="button"
+        class="btn btn-dashed btn-sm"
+        [disabled]="payouts().length >= maxEarlierPayouts"
+        (click)="addPayout()"
+      >
+        <span aria-hidden="true">+</span>
+        {{ 'position.addEarlier' | t }}
+      </button>
+    </fieldset>
+  </app-modal>
+}

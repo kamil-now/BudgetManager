@@ -1,7 +1,6 @@
 using BudgetManager.Application.Commands;
 using BudgetManager.Application.Validators;
 using BudgetManager.Domain;
-using BudgetManager.Domain.Entities;
 using BudgetManager.Domain.Enums;
 using BudgetManager.Domain.Models;
 using Microsoft.EntityFrameworkCore;
@@ -239,6 +238,67 @@ public class UpdateIncomeTests(ITestOutputHelper testOutputHelper, ApplicationFi
         ex.Message.ShouldBe("This operation is not allowed on an archived fund.");
     }
 
-    private Task<AccountTransaction> GetTransactionAsync(Guid id)
-        => DbContext.AccountTransactions.AsNoTracking().SingleAsync(x => x.Id == id);
+    [Fact]
+    public async Task UpdateIncome_WhenTransactionIsBookedByAPosition_ShouldThrowDomainException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, positionId) = await SeedBudgetWithPositionAsync();
+        var cash = budget.Accounts.Single().Id;
+        await ClosePositionAsync(positionId, 130);
+        var bookedId = (await GetPositionAsync(positionId)).ResultId!.Value;
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            Mediator.Send(new UpdateIncomeCommand(bookedId, cash, new(1, "EUR"), Date, null, null)));
+        ex.Message.ShouldBe("Transaction is the result of a closed investment and can only be changed through the investment.");
+    }
+
+    [Fact]
+    public async Task UpdateIncome_WhenPositionIsGiven_ShouldLinkIt()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, positionId) = await SeedBudgetWithPositionAsync();
+        var cash = budget.Accounts.Single().Id;
+        var id = await SeedIncomeAsync(cash, PositionDate, new FundAmount(FundId(budget, "Food"), 5));
+
+        // Act
+        await Mediator.Send(new UpdateIncomeCommand(id, cash, new(5, "EUR"), PositionDate, "Dividend", null, positionId));
+
+        // Assert
+        (await GetTransactionAsync(id)).PositionId.ShouldBe(positionId);
+    }
+
+    [Fact]
+    public async Task UpdateIncome_WhenPositionIsNotGiven_ShouldRemoveTheLink()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, positionId) = await SeedBudgetWithPositionAsync();
+        var cash = budget.Accounts.Single().Id;
+        var id = await SeedPayoutAsync(cash, positionId);
+
+        // Act
+        await Mediator.Send(new UpdateIncomeCommand(id, cash, new(5, "EUR"), PositionDate, "Dividend", null));
+
+        // Assert
+        (await GetTransactionAsync(id)).PositionId.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task UpdateIncome_WhenPositionOfAnotherUser_ShouldThrowAuthorizationException()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (_, positionId) = await SeedBudgetWithPositionAsync();
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync("Food");
+        var cash = budget.Accounts.Single().Id;
+        var id = await SeedIncomeAsync(cash, PositionDate, new FundAmount(FundId(budget, "Food"), 5));
+
+        // Act & Assert
+        await Should.ThrowAsync<AuthorizationException>(() =>
+            Mediator.Send(new UpdateIncomeCommand(id, cash, new(5, "EUR"), PositionDate, null, null, positionId)));
+    }
 }

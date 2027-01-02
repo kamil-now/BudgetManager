@@ -23,7 +23,6 @@ import { FeedFilters, FeedItemDTO, BudgetFeedPageDTO } from '../../shared/feed-m
 import { BudgetService } from '../../shared/budget';
 import { BudgetStore } from '../../shared/budget-store';
 import { MenuButton, MenuEntry } from '../../shared/menu-button';
-import { archivedIdsOf } from '../../shared/models';
 import { UiActions } from '../../shared/ui-actions';
 import { UiState } from '../../shared/ui-state';
 import { Viewport } from '../../shared/viewport';
@@ -193,10 +192,6 @@ export class TransactionsPanel {
   private firstVisible = 0;
   private appliedMetrics: RowMetrics | null = null;
 
-  private readonly archivedIds = computed(() =>
-    archivedIdsOf([...this.store.accounts(), ...this.store.funds()]),
-  );
-
   private readonly rows = computed(() => {
     const items = new Map([...this.pages()].map(([page, entry]) => [page, entry.items]));
     return displayRows(
@@ -205,7 +200,7 @@ export class TransactionsPanel {
       FEED_PAGE_SIZE,
       this.expanded(),
       this.metrics(),
-      this.archivedIds(),
+      this.store.archivedIds(),
       this.closed(),
       this.showDays(),
     );
@@ -359,6 +354,10 @@ export class TransactionsPanel {
 
   protected newTransaction(): void {
     this.ui.open({ kind: 'transaction', initialKind: 'expense' });
+  }
+
+  protected openInvestment(id: string): void {
+    this.ui.open({ kind: 'position', id });
   }
 
   protected toggle(row: FeedRow): void {

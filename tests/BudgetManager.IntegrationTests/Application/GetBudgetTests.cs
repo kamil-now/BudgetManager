@@ -116,4 +116,65 @@ public class GetBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFixtu
         await MockAuthenticatedUserAsync();
         return budget.Id;
     }
+
+    [Fact]
+    public async Task GetBudget_WhenItHasPositions_ShouldReturnThemWithTheirAnnualNetRoi()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, open) = await SeedBudgetWithPositionAsync();
+        var cash = budget.Accounts.Single().Id;
+        var food = FundId(budget, "Food");
+        var closed = await SeedPositionAsync(cash, food, 100, "Shares");
+        await ClosePositionAsync(closed, 110);
+
+        // Act
+        var result = await Mediator.Send(new GetBudgetQuery(budget.Id));
+
+        // Assert
+        result.Positions.Select(x => x with { Payouts = [], EarlierPayouts = [] }).ShouldBe([
+            new(open, cash, food, "Bond", PositionDate, new(100, "EUR"), null, null, false, null, null, [], []),
+            new(closed, cash, food, "Shares", PositionDate, new(100, "EUR"), 110, PositionDate.AddDays(365), true, null, 10, [], [])]);
+        result.AnnualNetRois.ShouldBe([new(cash, "EUR", 10)]);
+    }
+
+    [Fact]
+    public async Task GetBudget_WhenFundHasOnlyAPosition_ShouldMarkItUsed()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync("Food", "Rent");
+        var cash = budget.Accounts.Single().Id;
+        var incomeId = await SeedIncomeAsync(cash, amounts: new FundAmount(FundId(budget, "Food"), 100));
+        await ClosePositionAsync(await SeedPositionAsync(cash, FundId(budget, "Food")), 100);
+        await Mediator.Send(new DeleteAccountTransactionCommand(cash, incomeId));
+
+        // Act
+        var result = await Mediator.Send(new GetBudgetQuery(budget.Id));
+
+        // Assert
+        result.Funds.Select(x => (x.Name, x.IsUsed)).ShouldBe([("Food", true), ("Rent", false)]);
+    }
+
+    [Fact]
+    public async Task GetBudget_WhenPositionHasPayouts_ShouldReturnBothKinds_And_CountThemInTheAnnualNetRoi()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedFundedBudgetAsync();
+        var cash = budget.Accounts.Single().Id;
+        var positionId = await Mediator.Send(new CreatePositionCommand(
+            cash, FundId(budget, "Food"), "Bond", PositionDate, new(100, "EUR"), [new(PositionDate.AddDays(365), 5)]));
+        var incomeId = await Mediator.Send(new CreateIncomeCommand(new(5, "EUR"), cash, [], PositionDate.AddDays(730), "Dividend", positionId));
+
+        // Act
+        var result = await Mediator.Send(new GetBudgetQuery(budget.Id));
+
+        // Assert
+        var position = result.Positions.ShouldHaveSingleItem();
+        position.EarlierPayouts.ShouldBe([new(PositionDate.AddDays(365), 5)]);
+        position.Payouts.ShouldBe([new(incomeId, cash, PositionDate.AddDays(730), 5)]);
+        position.AnnualNetRoi.ShouldBe(5);
+        result.AnnualNetRois.ShouldBe([new(cash, "EUR", 5)]);
+    }
 }

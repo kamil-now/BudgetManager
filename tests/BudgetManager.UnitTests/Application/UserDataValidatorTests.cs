@@ -40,7 +40,8 @@ public class UserDataValidatorTests
                 [new ExchangeData(1, 2, new MoneyData(100m, "EUR"), new MoneyData(108.5m, "USD"), Date, null, Date)],
                 [new InitialAllocationData("EUR", null, Date, [new(1, StepType.Fixed, 100m)], [new(1, 100m)])],
                 [new AllocationData(Date, "EUR", "Move", Date, [new(1, StepType.Fixed, -50m), new(2, StepType.Fixed, 50m)], [new(1, -50m), new(2, 50m)])],
-                [new AllocationTemplateData("Salary", [new(2, StepType.Fixed, 900m), new(1, StepType.Remainder, null)])])
+                [new AllocationTemplateData("Salary", [new(2, StepType.Fixed, 900m), new(1, StepType.Remainder, null)])],
+                [new PositionData(1, 1, 1, "Bond", Date, 100m, "EUR", 110m, Date, false, 19m, Date, null, [new(Date, 5m)])])
         ]);
 
     public sealed class InvalidFiles : TheoryData<UserDataDTO, string>
@@ -57,6 +58,14 @@ public class UserDataValidatorTests
             Add(Valid with { Preferences = Valid.Preferences with { Theme = "blue" } }, "Theme value 'blue' is not valid. Allowed values are: system, light, dark.");
             Add(WithDashboards(Valid.Preferences.Dashboards[0] with { Budget = 9 }), "preferences.dashboards[0] budget 9 does not exist in the file.");
             Add(WithDashboards(Valid.Preferences.Dashboards[0], Valid.Preferences.Dashboards[0]), "preferences.dashboards budget 1 is used more than once.");
+            Add(WithDashboards(Valid.Preferences.Dashboards[0] with { Columns = [new(100, [new("investments", 100, 9)])] }), "preferences.dashboards[0] account 9 does not exist in its budget.");
+            Add(WithPosition(x => x with { Account = 9 }), "budgets[0].positions[0] account 9 does not exist in the budget.");
+            Add(WithPosition(x => x with { Fund = 9 }), "budgets[0].positions[0] fund 9 does not exist in the budget.");
+            Add(WithPosition(x => x with { Name = "" }), "budgets[0].positions[0] name cannot be empty.");
+            Add(WithPosition(x => x with { OpeningValue = 0.001m }), "budgets[0].positions[0] openingValue value '0.001' cannot have more than 2 decimal places.");
+            Add(WithPosition(x => x with { TaxPercent = 12.345m }), "budgets[0].positions[0] taxPercent value '12.345' cannot have more than 2 decimal places.");
+            Add(WithBudget(x => x with { Positions = [x.Positions![0], x.Positions[0]] }), "budgets[0].positions id 1 is used more than once.");
+            Add(WithIncome(x => x with { Position = 9 }), $"{income} position 9 does not exist in the budget.");
             Add(WithBudgets(Valid.Budgets[0] with { Successor = 9 }), "budgets[0] successor 9 does not exist in the file.");
             Add(WithBudgets(Valid.Budgets[0] with { Id = 1 }, Valid.Budgets[0] with { Id = 1 }), "budgets id 1 is used more than once.");
             Add(WithBudgets(Valid.Budgets[0] with { Successor = 1 }), "budgets[0] successor leads back to the budget itself.");
@@ -125,6 +134,9 @@ public class UserDataValidatorTests
 
     private static UserDataDTO WithIncome(Func<IncomeData, IncomeData> change)
         => WithAccount(x => x with { Incomes = [change(x.Incomes[0])] });
+
+    private static UserDataDTO WithPosition(Func<PositionData, PositionData> change)
+        => WithBudget(x => x with { Positions = [change(x.Positions![0])] });
 
     private static UserDataDTO WithExpense(Func<ExpenseData, ExpenseData> change)
         => WithAccount(x => x with { Expenses = [change(x.Expenses[0])] });

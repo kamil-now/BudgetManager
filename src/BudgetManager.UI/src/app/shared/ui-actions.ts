@@ -9,7 +9,7 @@ import {
   TransferCopy,
   TransferRef,
 } from './feed-models';
-import { AccountDTO, AccountTransactionDTO, BudgetDTO, FundDTO } from './models';
+import { AccountDTO, AccountTransactionDTO, BudgetDTO, FundDTO, PositionDTO } from './models';
 
 export type TransactionKind = 'income' | 'expense';
 
@@ -20,12 +20,17 @@ export type ActiveDialog =
     transaction?: AccountTransactionDTO;
     copy?: TransactionCopy;
     startAllocating?: boolean;
+    payoutOf?: PositionDTO;
   }
   | { kind: 'transfer'; transfer?: TransferRef; copy?: TransferCopy }
   | { kind: 'exchange'; transfer?: TransferRef; copy?: TransferCopy }
   | { kind: 'fundTransfer'; transfer?: FundTransferEdit; copy?: FundTransferCopy }
   | { kind: 'confirmDelete'; item: FeedItemDTO }
   | { kind: 'account'; account?: AccountDTO }
+  | { kind: 'position'; id: string }
+  | { kind: 'positionForm'; position?: PositionDTO; accountId?: string }
+  | { kind: 'closePosition'; position: PositionDTO }
+  | { kind: 'deletePosition'; position: PositionDTO }
   | { kind: 'fund'; fund?: FundDTO }
   | { kind: 'templates'; funds: readonly FundDTO[] }
   | { kind: 'deleteFund'; fund: FundDTO }

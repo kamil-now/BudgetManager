@@ -23,7 +23,8 @@ public class OwnerResolutionTests(ITestOutputHelper testOutputHelper, Persistenc
         var transfer = AccountTransfer.Transfer(account, AccountOf(budget, "Card"), new Money(1, "EUR"), Date, null);
         var allocation = Allocation.Create(budget.Id, new Money(1, "EUR"), Date, null, steps, [fund]);
         var template = budget.AddAllocationTemplate("Salary", steps, [fund]);
-        dbContext.AddRange(transfer, allocation, template);
+        var position = Position.Create(account, fund, "Bond", Date, new Money(1, "EUR"));
+        dbContext.AddRange(transfer, allocation, template, position);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         // Act
@@ -36,7 +37,8 @@ public class OwnerResolutionTests(ITestOutputHelper testOutputHelper, Persistenc
             await SelectOwnerIdAsync<Fund>(fund.Id),
             await SelectOwnerIdAsync<Allocation>(allocation.Id),
             await SelectOwnerIdAsync<FundTransaction>(allocation.Transactions.Single().Id),
-            await SelectOwnerIdAsync<AllocationTemplate>(template.Id)
+            await SelectOwnerIdAsync<AllocationTemplate>(template.Id),
+            await SelectOwnerIdAsync<Position>(position.Id)
         ];
 
         // Assert

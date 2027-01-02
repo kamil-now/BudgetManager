@@ -161,7 +161,12 @@
                         [checked]="!excluded"
                         (change)="toggleAccount(account.id)"
                       />
-                      <span class="name">{{ account.name }}</span>
+                      <span class="name">
+                        {{ account.name }}
+                        @if (account.isInvestmentAccount) {
+                          <app-investment-icon />
+                        }
+                      </span>
                       @for (line of account.lines; track line.currency) {
                         <span class="amount"
                           >{{ line.number }}<span class="ccy">{{ line.currency }}</span></span
@@ -174,6 +179,13 @@
                   </li>
                 }
               </ul>
+              <div role="status">
+                @if (lostInvestments().length > 0) {
+                  <p class="warning">
+                    {{ 'wizard.closeLostInvestments' | t: { names: lostInvestments().join(', ') } }}
+                  </p>
+                }
+              </div>
             } @else {
               <div class="flat-row account account-cols" aria-hidden="true">
                 <span>{{ 'common.name' | t }}</span>
@@ -264,6 +276,7 @@
                 [drafts]="drafts()"
                 [funds]="activeFunds()"
                 [lostTemplates]="lostTemplates()"
+                [needs]="fundNeeds()"
                 (changed)="drafts.set($event)"
               />
             } @else {

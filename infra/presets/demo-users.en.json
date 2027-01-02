@@ -5,6 +5,198 @@
   "months": 6,
   "users": [
     {
+      "title": "Freelancer from London",
+      "description": "Self-employed web development, an online shop run as a limited company and personal money in separate budgets. Irregular invoices, tax set aside and a month without work. Part of the savings is invested.",
+      "budgets": [
+        {
+          "name": "Personal",
+          "accounts": [
+            {"name": "Current account", "balance": 3000},
+            {"name": "Savings", "balance": 5000},
+            {"name": "Investments", "balance": 4800, "investmentAccount": true}
+          ],
+          "funds": [
+            {"name": "Rent and bills", "balance": 0},
+            {"name": "Groceries", "balance": 20},
+            {"name": "Going out", "balance": 20},
+            {"name": "Transport", "balance": 0},
+            {"name": "Gym and health", "balance": 0},
+            {"name": "Trips", "balance": 400},
+            {"name": "Pension", "balance": 3600},
+            {"name": "Emergency fund", "balance": 6960},
+            {"name": "House deposit", "balance": 1800}
+          ],
+          "positions": [
+            {"month": -5, "day": 5, "title": "Global index fund", "amount": 2000, "account": "Investments", "fund": "Pension", "value": {"month": 0, "day": 1, "amount": 2048}, "payouts": [{"month": -2, "day": 18, "title": "Dividend", "amount": 18}]},
+            {"month": -3, "day": 9, "title": "Technology fund", "amount": 1200, "account": "Investments", "fund": "Pension", "value": {"month": 0, "day": 1, "amount": 1166}},
+            {"month": -4, "day": 15, "title": "3-month deposit", "amount": 500, "account": "Investments", "fund": "House deposit", "taxPercent": 20, "value": {"month": -1, "day": 15, "amount": 507}, "closed": true},
+            {"month": -2, "day": 6, "title": "Corporate bond fund", "amount": 800, "account": "Investments", "fund": "House deposit"},
+            {"month": -5, "day": 12, "title": "Fixed-rate bond", "amount": 2000, "account": "Savings", "fund": "Emergency fund", "payouts": [{"month": -1, "day": 12, "title": "Interest", "amount": 32}]}
+          ],
+          "incomes": [
+            {"day": 1, "title": "Pay from web development", "amount": 1900, "account": "Current account", "rest": "Rent and bills"},
+            {"day": 2, "title": "Pay from the online shop", "amount": 1000, "account": "Current account", "split": {"Rent and bills": 50, "Groceries": 285, "Going out": 150, "Transport": 90, "Gym and health": 60, "Trips": 200, "Pension": 150}, "rest": "Emergency fund"}
+          ],
+          "expenses": [
+            {"day": 3, "title": "Rent", "amount": 1500, "account": "Current account", "fund": "Rent and bills"},
+            {"day": 10, "title": "Bills", "amount": 450, "account": "Current account", "fund": "Rent and bills"},
+            {"month": -5, "day": 3, "title": "Groceries", "amount": 73.19, "account": "Current account", "fund": "Groceries"},
+            {"month": -5, "day": 14, "title": "Groceries", "amount": 76.24, "account": "Current account", "fund": "Groceries"},
+            {"month": -5, "day": 16, "title": "Groceries", "amount": 76.24, "account": "Current account", "fund": "Groceries"},
+            {"month": -5, "day": 26, "title": "Groceries", "amount": 79.28, "account": "Current account", "fund": "Groceries"},
+            {"month": -4, "day": 7, "title": "Groceries", "amount": 66.26, "account": "Current account", "fund": "Groceries"},
+            {"month": -4, "day": 9, "title": "Groceries", "amount": 66.26, "account": "Current account", "fund": "Groceries"},
+            {"month": -4, "day": 19, "title": "Groceries", "amount": 68.91, "account": "Current account", "fund": "Groceries"},
+            {"month": -4, "day": 25, "title": "Groceries", "amount": 63.62, "account": "Current account", "fund": "Groceries"},
+            {"month": -3, "day": 2, "title": "Groceries", "amount": 72.68, "account": "Current account", "fund": "Groceries"},
+            {"month": -3, "day": 12, "title": "Groceries", "amount": 75.58, "account": "Current account", "fund": "Groceries"},
+            {"month": -3, "day": 18, "title": "Groceries", "amount": 69.77, "account": "Current account", "fund": "Groceries"},
+            {"month": -3, "day": 27, "title": "Groceries", "amount": 72.67, "account": "Current account", "fund": "Groceries"},
+            {"month": -2, "day": 5, "title": "Groceries", "amount": 72.62, "account": "Current account", "fund": "Groceries"},
+            {"month": -2, "day": 11, "title": "Groceries", "amount": 67.03, "account": "Current account", "fund": "Groceries"},
+            {"month": -2, "day": 20, "title": "Groceries", "amount": 69.82, "account": "Current account", "fund": "Groceries"},
+            {"month": -2, "day": 24, "title": "Groceries", "amount": 69.83, "account": "Current account", "fund": "Groceries"},
+            {"month": -1, "day": 4, "title": "Groceries", "amount": 65.66, "account": "Current account", "fund": "Groceries"},
+            {"month": -1, "day": 13, "title": "Groceries", "amount": 68.4, "account": "Current account", "fund": "Groceries"},
+            {"month": -1, "day": 17, "title": "Groceries", "amount": 68.4, "account": "Current account", "fund": "Groceries"},
+            {"month": -1, "day": 28, "title": "Groceries", "amount": 71.14, "account": "Current account", "fund": "Groceries"},
+            {"month": 0, "day": 6, "title": "Groceries", "amount": 74.1, "account": "Current account", "fund": "Groceries"},
+            {"month": 0, "day": 10, "title": "Groceries", "amount": 74.1, "account": "Current account", "fund": "Groceries"},
+            {"month": 0, "day": 21, "title": "Groceries", "amount": 77.06, "account": "Current account", "fund": "Groceries"},
+            {"month": 0, "day": 23, "title": "Groceries", "amount": 71.14, "account": "Current account", "fund": "Groceries"},
+            {"month": -5, "day": 10, "title": "Pub and cinema", "amount": 76.5, "account": "Current account", "fund": "Going out"},
+            {"month": -5, "day": 21, "title": "Pub and cinema", "amount": 76.5, "account": "Current account", "fund": "Going out"},
+            {"month": -4, "day": 13, "title": "Pub and cinema", "amount": 73.5, "account": "Current account", "fund": "Going out"},
+            {"month": -4, "day": 20, "title": "Pub and cinema", "amount": 73.5, "account": "Current account", "fund": "Going out"},
+            {"month": -3, "day": 12, "title": "Pub and cinema", "amount": 72, "account": "Current account", "fund": "Going out"},
+            {"month": -3, "day": 22, "title": "Pub and cinema", "amount": 72, "account": "Current account", "fund": "Going out"},
+            {"month": -2, "day": 14, "title": "Pub and cinema", "amount": 78, "account": "Current account", "fund": "Going out"},
+            {"month": -2, "day": 19, "title": "Pub and cinema", "amount": 78, "account": "Current account", "fund": "Going out"},
+            {"month": -1, "day": 11, "title": "Pub and cinema", "amount": 80.25, "account": "Current account", "fund": "Going out"},
+            {"month": -1, "day": 23, "title": "Pub and cinema", "amount": 80.25, "account": "Current account", "fund": "Going out"},
+            {"month": 0, "day": 15, "title": "Pub and cinema", "amount": 69.75, "account": "Current account", "fund": "Going out"},
+            {"month": 0, "day": 18, "title": "Pub and cinema", "amount": 69.75, "account": "Current account", "fund": "Going out"},
+            {"day": 6, "title": "Bus pass", "amount": 45, "account": "Current account", "fund": "Transport"},
+            {"day": 22, "title": "Train tickets", "amount": 45, "account": "Current account", "fund": "Transport"},
+            {"day": 8, "title": "Gym", "amount": 60, "account": "Current account", "fund": "Gym and health"},
+            {"month": -2, "day": 20, "title": "Trip", "amount": 640, "account": "Current account", "fund": "Trips"}
+          ],
+          "transfers": [
+            {"day": 10, "title": "Monthly saving", "amount": 365, "from": "Current account", "to": "Savings"}
+          ]
+        },
+        {
+          "name": "Web development",
+          "accounts": [
+            {"name": "Business", "balance": 6120},
+            {"name": "Tax pot", "balance": 2000},
+            {"name": "Euros", "currency": "EUR", "balance": 0}
+          ],
+          "funds": [
+            {"name": "Tax and National Insurance", "balance": 2000},
+            {"name": "Co-working", "balance": 380},
+            {"name": "Accountant and software", "balance": 240},
+            {"name": "Equipment", "balance": 1100},
+            {"name": "Pay", "balance": 1900},
+            {"name": "Months without work", "balance": 2500}
+          ],
+          "incomes": [
+            {"month": -5, "day": 12, "title": "Invoice 1", "amount": 4600, "account": "Business", "split": {"Tax and National Insurance": 1150, "Co-working": 190, "Accountant and software": 120, "Equipment": 100, "Months without work": 500}, "rest": "Pay"},
+            {"month": -4, "day": 14, "title": "Invoice 2", "amount": 5350, "account": "Business", "split": {"Tax and National Insurance": 1337.5, "Co-working": 190, "Accountant and software": 120, "Equipment": 100, "Months without work": 500}, "rest": "Pay"},
+            {"month": -2, "day": 11, "title": "Invoice 3", "amount": 6100, "account": "Business", "split": {"Tax and National Insurance": 1525, "Co-working": 190, "Accountant and software": 120, "Equipment": 100, "Months without work": 500}, "rest": "Pay"},
+            {"month": -1, "day": 13, "title": "Invoice 4", "amount": 5000, "account": "Business", "split": {"Tax and National Insurance": 1250, "Co-working": 190, "Accountant and software": 120, "Equipment": 100, "Months without work": 500}, "rest": "Pay"},
+            {"month": 0, "day": 9, "title": "Invoice 5", "amount": 5500, "account": "Business", "split": {"Tax and National Insurance": 1375, "Co-working": 190, "Accountant and software": 120, "Equipment": 100, "Months without work": 500}, "rest": "Pay"},
+            {"month": -1, "day": 20, "title": "Invoice in euros", "amount": 2400, "account": "Euros", "split": {"Tax and National Insurance": 600}, "rest": "Months without work"}
+          ],
+          "expenses": [
+            {"month": -2, "day": 20, "title": "Tax payment", "amount": 5900, "account": "Tax pot", "fund": "Tax and National Insurance"},
+            {"day": 3, "title": "Co-working", "amount": 190, "account": "Business", "fund": "Co-working"},
+            {"day": 8, "title": "Accountant and software", "amount": 120, "account": "Business", "fund": "Accountant and software"},
+            {"day": 1, "title": "Pay for me", "amount": 1900, "account": "Business", "fund": "Pay"},
+            {"month": -4, "day": 16, "title": "New laptop", "amount": 1149, "account": "Business", "fund": "Equipment"}
+          ],
+          "transfers": [
+            {"month": -5, "day": 13, "title": "Set aside for tax", "amount": 1150, "from": "Business", "to": "Tax pot"},
+            {"month": -4, "day": 15, "title": "Set aside for tax", "amount": 1337.5, "from": "Business", "to": "Tax pot"},
+            {"month": -2, "day": 12, "title": "Set aside for tax", "amount": 1525, "from": "Business", "to": "Tax pot"},
+            {"month": -1, "day": 14, "title": "Set aside for tax", "amount": 1250, "from": "Business", "to": "Tax pot"},
+            {"month": 0, "day": 10, "title": "Set aside for tax", "amount": 1375, "from": "Business", "to": "Tax pot"}
+          ],
+          "exchanges": [
+            {"month": -1, "day": 27, "title": "Euros to pounds", "from": "Euros", "sell": 1800, "to": "Business", "buy": 1540, "fund": "Months without work"}
+          ],
+          "moves": [
+            {"month": -3, "day": 1, "title": "From the reserve to pay", "amount": 1900, "from": "Months without work", "to": "Pay"}
+          ]
+        },
+        {
+          "name": "Shop",
+          "accounts": [
+            {"name": "Company", "balance": 4850}
+          ],
+          "funds": [
+            {"name": "Stock", "balance": 1825},
+            {"name": "Postage", "balance": 450},
+            {"name": "Advertising", "balance": 370},
+            {"name": "Running costs", "balance": 95},
+            {"name": "Corporation Tax", "balance": 610},
+            {"name": "Company reserve", "balance": 1500}
+          ],
+          "incomes": [
+            {"month": -5, "day": 9, "title": "Weekly sales", "amount": 1179.36, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -5, "day": 13, "title": "Weekly sales", "amount": 1004.64, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -5, "day": 24, "title": "Weekly sales", "amount": 1135.68, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -5, "day": 26, "title": "Weekly sales", "amount": 1048.32, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -4, "day": 6, "title": "Weekly sales", "amount": 1033.62, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -4, "day": 17, "title": "Weekly sales", "amount": 1168.44, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -4, "day": 19, "title": "Weekly sales", "amount": 1078.56, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -4, "day": 28, "title": "Weekly sales", "amount": 1213.38, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -3, "day": 10, "title": "Weekly sales", "amount": 1015.56, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -3, "day": 12, "title": "Weekly sales", "amount": 937.44, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -3, "day": 22, "title": "Weekly sales", "amount": 1054.62, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -3, "day": 28, "title": "Weekly sales", "amount": 898.38, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -2, "day": 5, "title": "Weekly sales", "amount": 1028.16, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -2, "day": 15, "title": "Weekly sales", "amount": 1156.68, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -2, "day": 21, "title": "Weekly sales", "amount": 985.32, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -2, "day": 28, "title": "Weekly sales", "amount": 1113.84, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -1, "day": 8, "title": "Weekly sales", "amount": 1111.32, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -1, "day": 14, "title": "Weekly sales", "amount": 946.68, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -1, "day": 23, "title": "Weekly sales", "amount": 1070.16, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": -1, "day": 27, "title": "Weekly sales", "amount": 987.84, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": 0, "day": 7, "title": "Weekly sales", "amount": 927.36, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": 0, "day": 16, "title": "Weekly sales", "amount": 1048.32, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": 0, "day": 20, "title": "Weekly sales", "amount": 967.68, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
+            {"month": 0, "day": 28, "title": "Weekly sales", "amount": 1088.64, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"}
+          ],
+          "expenses": [
+            {"day": 10, "title": "Stock order", "amount": 1825, "account": "Company", "fund": "Stock"},
+            {"month": -5, "day": 11, "title": "Courier", "amount": 125.55, "account": "Company", "fund": "Postage"},
+            {"month": -5, "day": 13, "title": "Courier", "amount": 150.66, "account": "Company", "fund": "Postage"},
+            {"month": -5, "day": 23, "title": "Courier", "amount": 142.29, "account": "Company", "fund": "Postage"},
+            {"month": -4, "day": 6, "title": "Courier", "amount": 165.24, "account": "Company", "fund": "Postage"},
+            {"month": -4, "day": 16, "title": "Courier", "amount": 156.06, "account": "Company", "fund": "Postage"},
+            {"month": -4, "day": 22, "title": "Courier", "amount": 137.7, "account": "Company", "fund": "Postage"},
+            {"month": -3, "day": 9, "title": "Courier", "amount": 149.94, "account": "Company", "fund": "Postage"},
+            {"month": -3, "day": 15, "title": "Courier", "amount": 132.3, "account": "Company", "fund": "Postage"},
+            {"month": -3, "day": 24, "title": "Courier", "amount": 158.76, "account": "Company", "fund": "Postage"},
+            {"month": -2, "day": 8, "title": "Courier", "amount": 129.6, "account": "Company", "fund": "Postage"},
+            {"month": -2, "day": 17, "title": "Courier", "amount": 155.52, "account": "Company", "fund": "Postage"},
+            {"month": -2, "day": 21, "title": "Courier", "amount": 146.88, "account": "Company", "fund": "Postage"},
+            {"month": -1, "day": 10, "title": "Courier", "amount": 168.48, "account": "Company", "fund": "Postage"},
+            {"month": -1, "day": 14, "title": "Courier", "amount": 159.12, "account": "Company", "fund": "Postage"},
+            {"month": -1, "day": 25, "title": "Courier", "amount": 140.4, "account": "Company", "fund": "Postage"},
+            {"month": 0, "day": 7, "title": "Courier", "amount": 163.71, "account": "Company", "fund": "Postage"},
+            {"month": 0, "day": 18, "title": "Courier", "amount": 144.45, "account": "Company", "fund": "Postage"},
+            {"month": 0, "day": 20, "title": "Courier", "amount": 173.34, "account": "Company", "fund": "Postage"},
+            {"day": 3, "title": "Online advertising", "amount": 370, "account": "Company", "fund": "Advertising"},
+            {"day": 5, "title": "Accountant", "amount": 95, "account": "Company", "fund": "Running costs"},
+            {"month": -2, "day": 28, "title": "Corporation Tax", "amount": 610, "account": "Company", "fund": "Corporation Tax"},
+            {"day": 2, "title": "Owner pay", "amount": 1000, "account": "Company", "fund": "Company reserve"}
+          ]
+        }
+      ]
+    },
+    {
       "title": "Single person from Ludlow",
       "description": "Lives alone in a small town. One salary split between bills, everyday costs and goals such as a holiday and a new laptop.",
       "budgets": [
@@ -259,189 +451,6 @@
             {"day": 20, "title": "Tax", "amount": 90, "account": "Rental", "fund": "Tax"},
             {"month": -3, "day": 18, "title": "Boiler repair", "amount": 240, "account": "Rental", "fund": "Repairs and insurance"},
             {"month": -1, "day": 9, "title": "Landlord insurance", "amount": 185, "account": "Rental", "fund": "Repairs and insurance"}
-          ]
-        }
-      ]
-    },
-    {
-      "title": "Freelancer from London",
-      "description": "Self-employed web development, an online shop run as a limited company and personal money in separate budgets. Irregular invoices, tax set aside and a month without work.",
-      "budgets": [
-        {
-          "name": "Web development",
-          "accounts": [
-            {"name": "Business", "balance": 6120},
-            {"name": "Tax pot", "balance": 2000},
-            {"name": "Euros", "currency": "EUR", "balance": 0}
-          ],
-          "funds": [
-            {"name": "Tax and National Insurance", "balance": 2000},
-            {"name": "Co-working", "balance": 380},
-            {"name": "Accountant and software", "balance": 240},
-            {"name": "Equipment", "balance": 1100},
-            {"name": "Pay", "balance": 1900},
-            {"name": "Months without work", "balance": 2500}
-          ],
-          "incomes": [
-            {"month": -5, "day": 12, "title": "Invoice 1", "amount": 4600, "account": "Business", "split": {"Tax and National Insurance": 1150, "Co-working": 190, "Accountant and software": 120, "Equipment": 100, "Months without work": 500}, "rest": "Pay"},
-            {"month": -4, "day": 14, "title": "Invoice 2", "amount": 5350, "account": "Business", "split": {"Tax and National Insurance": 1337.5, "Co-working": 190, "Accountant and software": 120, "Equipment": 100, "Months without work": 500}, "rest": "Pay"},
-            {"month": -2, "day": 11, "title": "Invoice 3", "amount": 6100, "account": "Business", "split": {"Tax and National Insurance": 1525, "Co-working": 190, "Accountant and software": 120, "Equipment": 100, "Months without work": 500}, "rest": "Pay"},
-            {"month": -1, "day": 13, "title": "Invoice 4", "amount": 5000, "account": "Business", "split": {"Tax and National Insurance": 1250, "Co-working": 190, "Accountant and software": 120, "Equipment": 100, "Months without work": 500}, "rest": "Pay"},
-            {"month": 0, "day": 9, "title": "Invoice 5", "amount": 5500, "account": "Business", "split": {"Tax and National Insurance": 1375, "Co-working": 190, "Accountant and software": 120, "Equipment": 100, "Months without work": 500}, "rest": "Pay"},
-            {"month": -1, "day": 20, "title": "Invoice in euros", "amount": 2400, "account": "Euros", "split": {"Tax and National Insurance": 600}, "rest": "Months without work"}
-          ],
-          "expenses": [
-            {"month": -2, "day": 20, "title": "Tax payment", "amount": 5900, "account": "Tax pot", "fund": "Tax and National Insurance"},
-            {"day": 3, "title": "Co-working", "amount": 190, "account": "Business", "fund": "Co-working"},
-            {"day": 8, "title": "Accountant and software", "amount": 120, "account": "Business", "fund": "Accountant and software"},
-            {"day": 1, "title": "Pay for me", "amount": 1900, "account": "Business", "fund": "Pay"},
-            {"month": -4, "day": 16, "title": "New laptop", "amount": 1149, "account": "Business", "fund": "Equipment"}
-          ],
-          "transfers": [
-            {"month": -5, "day": 13, "title": "Set aside for tax", "amount": 1150, "from": "Business", "to": "Tax pot"},
-            {"month": -4, "day": 15, "title": "Set aside for tax", "amount": 1337.5, "from": "Business", "to": "Tax pot"},
-            {"month": -2, "day": 12, "title": "Set aside for tax", "amount": 1525, "from": "Business", "to": "Tax pot"},
-            {"month": -1, "day": 14, "title": "Set aside for tax", "amount": 1250, "from": "Business", "to": "Tax pot"},
-            {"month": 0, "day": 10, "title": "Set aside for tax", "amount": 1375, "from": "Business", "to": "Tax pot"}
-          ],
-          "exchanges": [
-            {"month": -1, "day": 27, "title": "Euros to pounds", "from": "Euros", "sell": 1800, "to": "Business", "buy": 1540, "fund": "Months without work"}
-          ],
-          "moves": [
-            {"month": -3, "day": 1, "title": "From the reserve to pay", "amount": 1900, "from": "Months without work", "to": "Pay"}
-          ]
-        },
-        {
-          "name": "Online shop",
-          "accounts": [
-            {"name": "Company", "balance": 4850}
-          ],
-          "funds": [
-            {"name": "Stock", "balance": 1825},
-            {"name": "Postage", "balance": 450},
-            {"name": "Advertising", "balance": 370},
-            {"name": "Running costs", "balance": 95},
-            {"name": "Corporation Tax", "balance": 610},
-            {"name": "Company reserve", "balance": 1500}
-          ],
-          "incomes": [
-            {"month": -5, "day": 9, "title": "Weekly sales", "amount": 1179.36, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -5, "day": 13, "title": "Weekly sales", "amount": 1004.64, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -5, "day": 24, "title": "Weekly sales", "amount": 1135.68, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -5, "day": 26, "title": "Weekly sales", "amount": 1048.32, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -4, "day": 6, "title": "Weekly sales", "amount": 1033.62, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -4, "day": 17, "title": "Weekly sales", "amount": 1168.44, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -4, "day": 19, "title": "Weekly sales", "amount": 1078.56, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -4, "day": 28, "title": "Weekly sales", "amount": 1213.38, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -3, "day": 10, "title": "Weekly sales", "amount": 1015.56, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -3, "day": 12, "title": "Weekly sales", "amount": 937.44, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -3, "day": 22, "title": "Weekly sales", "amount": 1054.62, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -3, "day": 28, "title": "Weekly sales", "amount": 898.38, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -2, "day": 5, "title": "Weekly sales", "amount": 1028.16, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -2, "day": 15, "title": "Weekly sales", "amount": 1156.68, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -2, "day": 21, "title": "Weekly sales", "amount": 985.32, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -2, "day": 28, "title": "Weekly sales", "amount": 1113.84, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -1, "day": 8, "title": "Weekly sales", "amount": 1111.32, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -1, "day": 14, "title": "Weekly sales", "amount": 946.68, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -1, "day": 23, "title": "Weekly sales", "amount": 1070.16, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": -1, "day": 27, "title": "Weekly sales", "amount": 987.84, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": 0, "day": 7, "title": "Weekly sales", "amount": 927.36, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": 0, "day": 16, "title": "Weekly sales", "amount": 1048.32, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": 0, "day": 20, "title": "Weekly sales", "amount": 967.68, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"},
-            {"month": 0, "day": 28, "title": "Weekly sales", "amount": 1088.64, "account": "Company", "split": {"Stock": 456.25, "Postage": 112.5, "Advertising": 92.5, "Running costs": 23.75, "Corporation Tax": 25}, "rest": "Company reserve"}
-          ],
-          "expenses": [
-            {"day": 10, "title": "Stock order", "amount": 1825, "account": "Company", "fund": "Stock"},
-            {"month": -5, "day": 11, "title": "Courier", "amount": 125.55, "account": "Company", "fund": "Postage"},
-            {"month": -5, "day": 13, "title": "Courier", "amount": 150.66, "account": "Company", "fund": "Postage"},
-            {"month": -5, "day": 23, "title": "Courier", "amount": 142.29, "account": "Company", "fund": "Postage"},
-            {"month": -4, "day": 6, "title": "Courier", "amount": 165.24, "account": "Company", "fund": "Postage"},
-            {"month": -4, "day": 16, "title": "Courier", "amount": 156.06, "account": "Company", "fund": "Postage"},
-            {"month": -4, "day": 22, "title": "Courier", "amount": 137.7, "account": "Company", "fund": "Postage"},
-            {"month": -3, "day": 9, "title": "Courier", "amount": 149.94, "account": "Company", "fund": "Postage"},
-            {"month": -3, "day": 15, "title": "Courier", "amount": 132.3, "account": "Company", "fund": "Postage"},
-            {"month": -3, "day": 24, "title": "Courier", "amount": 158.76, "account": "Company", "fund": "Postage"},
-            {"month": -2, "day": 8, "title": "Courier", "amount": 129.6, "account": "Company", "fund": "Postage"},
-            {"month": -2, "day": 17, "title": "Courier", "amount": 155.52, "account": "Company", "fund": "Postage"},
-            {"month": -2, "day": 21, "title": "Courier", "amount": 146.88, "account": "Company", "fund": "Postage"},
-            {"month": -1, "day": 10, "title": "Courier", "amount": 168.48, "account": "Company", "fund": "Postage"},
-            {"month": -1, "day": 14, "title": "Courier", "amount": 159.12, "account": "Company", "fund": "Postage"},
-            {"month": -1, "day": 25, "title": "Courier", "amount": 140.4, "account": "Company", "fund": "Postage"},
-            {"month": 0, "day": 7, "title": "Courier", "amount": 163.71, "account": "Company", "fund": "Postage"},
-            {"month": 0, "day": 18, "title": "Courier", "amount": 144.45, "account": "Company", "fund": "Postage"},
-            {"month": 0, "day": 20, "title": "Courier", "amount": 173.34, "account": "Company", "fund": "Postage"},
-            {"day": 3, "title": "Online advertising", "amount": 370, "account": "Company", "fund": "Advertising"},
-            {"day": 5, "title": "Accountant", "amount": 95, "account": "Company", "fund": "Running costs"},
-            {"month": -2, "day": 28, "title": "Corporation Tax", "amount": 610, "account": "Company", "fund": "Corporation Tax"},
-            {"day": 2, "title": "Owner pay", "amount": 1000, "account": "Company", "fund": "Company reserve"}
-          ]
-        },
-        {
-          "name": "Personal",
-          "accounts": [
-            {"name": "Current account", "balance": 3000},
-            {"name": "Savings", "balance": 5000}
-          ],
-          "funds": [
-            {"name": "Rent and bills", "balance": 0},
-            {"name": "Groceries", "balance": 20},
-            {"name": "Going out", "balance": 20},
-            {"name": "Transport", "balance": 0},
-            {"name": "Gym and health", "balance": 0},
-            {"name": "Trips", "balance": 400},
-            {"name": "Pension", "balance": 600},
-            {"name": "Emergency fund", "balance": 6960}
-          ],
-          "incomes": [
-            {"day": 1, "title": "Pay from web development", "amount": 1900, "account": "Current account", "rest": "Rent and bills"},
-            {"day": 2, "title": "Pay from the online shop", "amount": 1000, "account": "Current account", "split": {"Rent and bills": 50, "Groceries": 285, "Going out": 150, "Transport": 90, "Gym and health": 60, "Trips": 200, "Pension": 150}, "rest": "Emergency fund"}
-          ],
-          "expenses": [
-            {"day": 3, "title": "Rent", "amount": 1500, "account": "Current account", "fund": "Rent and bills"},
-            {"day": 10, "title": "Bills", "amount": 450, "account": "Current account", "fund": "Rent and bills"},
-            {"month": -5, "day": 3, "title": "Groceries", "amount": 73.19, "account": "Current account", "fund": "Groceries"},
-            {"month": -5, "day": 14, "title": "Groceries", "amount": 76.24, "account": "Current account", "fund": "Groceries"},
-            {"month": -5, "day": 16, "title": "Groceries", "amount": 76.24, "account": "Current account", "fund": "Groceries"},
-            {"month": -5, "day": 26, "title": "Groceries", "amount": 79.28, "account": "Current account", "fund": "Groceries"},
-            {"month": -4, "day": 7, "title": "Groceries", "amount": 66.26, "account": "Current account", "fund": "Groceries"},
-            {"month": -4, "day": 9, "title": "Groceries", "amount": 66.26, "account": "Current account", "fund": "Groceries"},
-            {"month": -4, "day": 19, "title": "Groceries", "amount": 68.91, "account": "Current account", "fund": "Groceries"},
-            {"month": -4, "day": 25, "title": "Groceries", "amount": 63.62, "account": "Current account", "fund": "Groceries"},
-            {"month": -3, "day": 2, "title": "Groceries", "amount": 72.68, "account": "Current account", "fund": "Groceries"},
-            {"month": -3, "day": 12, "title": "Groceries", "amount": 75.58, "account": "Current account", "fund": "Groceries"},
-            {"month": -3, "day": 18, "title": "Groceries", "amount": 69.77, "account": "Current account", "fund": "Groceries"},
-            {"month": -3, "day": 27, "title": "Groceries", "amount": 72.67, "account": "Current account", "fund": "Groceries"},
-            {"month": -2, "day": 5, "title": "Groceries", "amount": 72.62, "account": "Current account", "fund": "Groceries"},
-            {"month": -2, "day": 11, "title": "Groceries", "amount": 67.03, "account": "Current account", "fund": "Groceries"},
-            {"month": -2, "day": 20, "title": "Groceries", "amount": 69.82, "account": "Current account", "fund": "Groceries"},
-            {"month": -2, "day": 24, "title": "Groceries", "amount": 69.83, "account": "Current account", "fund": "Groceries"},
-            {"month": -1, "day": 4, "title": "Groceries", "amount": 65.66, "account": "Current account", "fund": "Groceries"},
-            {"month": -1, "day": 13, "title": "Groceries", "amount": 68.4, "account": "Current account", "fund": "Groceries"},
-            {"month": -1, "day": 17, "title": "Groceries", "amount": 68.4, "account": "Current account", "fund": "Groceries"},
-            {"month": -1, "day": 28, "title": "Groceries", "amount": 71.14, "account": "Current account", "fund": "Groceries"},
-            {"month": 0, "day": 6, "title": "Groceries", "amount": 74.1, "account": "Current account", "fund": "Groceries"},
-            {"month": 0, "day": 10, "title": "Groceries", "amount": 74.1, "account": "Current account", "fund": "Groceries"},
-            {"month": 0, "day": 21, "title": "Groceries", "amount": 77.06, "account": "Current account", "fund": "Groceries"},
-            {"month": 0, "day": 23, "title": "Groceries", "amount": 71.14, "account": "Current account", "fund": "Groceries"},
-            {"month": -5, "day": 10, "title": "Pub and cinema", "amount": 76.5, "account": "Current account", "fund": "Going out"},
-            {"month": -5, "day": 21, "title": "Pub and cinema", "amount": 76.5, "account": "Current account", "fund": "Going out"},
-            {"month": -4, "day": 13, "title": "Pub and cinema", "amount": 73.5, "account": "Current account", "fund": "Going out"},
-            {"month": -4, "day": 20, "title": "Pub and cinema", "amount": 73.5, "account": "Current account", "fund": "Going out"},
-            {"month": -3, "day": 12, "title": "Pub and cinema", "amount": 72, "account": "Current account", "fund": "Going out"},
-            {"month": -3, "day": 22, "title": "Pub and cinema", "amount": 72, "account": "Current account", "fund": "Going out"},
-            {"month": -2, "day": 14, "title": "Pub and cinema", "amount": 78, "account": "Current account", "fund": "Going out"},
-            {"month": -2, "day": 19, "title": "Pub and cinema", "amount": 78, "account": "Current account", "fund": "Going out"},
-            {"month": -1, "day": 11, "title": "Pub and cinema", "amount": 80.25, "account": "Current account", "fund": "Going out"},
-            {"month": -1, "day": 23, "title": "Pub and cinema", "amount": 80.25, "account": "Current account", "fund": "Going out"},
-            {"month": 0, "day": 15, "title": "Pub and cinema", "amount": 69.75, "account": "Current account", "fund": "Going out"},
-            {"month": 0, "day": 18, "title": "Pub and cinema", "amount": 69.75, "account": "Current account", "fund": "Going out"},
-            {"day": 6, "title": "Bus pass", "amount": 45, "account": "Current account", "fund": "Transport"},
-            {"day": 22, "title": "Train tickets", "amount": 45, "account": "Current account", "fund": "Transport"},
-            {"day": 8, "title": "Gym", "amount": 60, "account": "Current account", "fund": "Gym and health"},
-            {"month": -2, "day": 20, "title": "Trip", "amount": 640, "account": "Current account", "fund": "Trips"}
-          ],
-          "transfers": [
-            {"day": 10, "title": "Monthly saving", "amount": 365, "from": "Current account", "to": "Savings"}
           ]
         }
       ]

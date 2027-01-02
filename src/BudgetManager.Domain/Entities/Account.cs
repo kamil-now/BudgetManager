@@ -10,9 +10,11 @@ public class Account : SequencedEntity, IAccessControlled<Account>
     public string Name { get; internal set; } = null!;
 
     public bool IsArchived { get; internal set; }
+    public bool IsInvestmentAccount { get; internal set; }
 
     public Budget Budget { get; private set; } = null!;
     public virtual ICollection<AccountTransaction> Transactions { get; private set; } = [];
+    public virtual ICollection<Position> Positions { get; private set; } = [];
 
     public static Expression<Func<Account, Guid>> OwnerSelector => x => x.Budget.OwnerId;
 

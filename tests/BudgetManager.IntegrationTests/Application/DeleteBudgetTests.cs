@@ -96,4 +96,21 @@ public class DeleteBudgetTests(ITestOutputHelper testOutputHelper, ApplicationFi
         ex.Message.ShouldBe("This operation is not allowed on a closed budget.");
         (await DbContext.Budgets.AsNoTracking().AnyAsync(x => x.Id == closed)).ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task DeleteBudget_WhenItHasPositionsWithALinkedIncome_ShouldRemoveThem()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var (budget, open) = await SeedBudgetWithPositionAsync();
+        var closed = await SeedPositionAsync(budget.Accounts.Single().Id, FundId(budget, "Food"));
+        await ClosePositionAsync(closed, 130);
+        await SeedPayoutAsync(budget.Accounts.Single().Id, closed);
+
+        // Act
+        await Mediator.Send(new DeleteBudgetCommand(budget.Id));
+
+        // Assert
+        (await DbContext.Positions.AnyAsync(x => x.Id == open || x.Id == closed)).ShouldBeFalse();
+    }
 }

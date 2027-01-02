@@ -13,7 +13,6 @@ import { MenuButton, MenuEntry } from '../../shared/menu-button';
 import { FundDTO } from '../../shared/models';
 import { balanceLines } from '../../shared/money';
 import { UiActions } from '../../shared/ui-actions';
-import { UiState } from '../../shared/ui-state';
 import { Scope, isScope } from '../dashboard-data';
 
 @Component({
@@ -33,9 +32,10 @@ export class FundsPanel {
   readonly scopeChange = output<Scope | null>();
 
   protected readonly balanceLines = balanceLines;
-  protected readonly showArchived = inject(UiState).persisted('funds.showArchived', false);
   protected readonly error = signal('');
-  protected readonly closed = inject(BudgetStore).closed;
+  private readonly store = inject(BudgetStore);
+  protected readonly closed = this.store.closed;
+  protected readonly showArchived = this.store.showArchived;
 
   protected readonly items = linkedSignal(() => this.funds());
   protected readonly archivedCount = computed(() => this.items().filter((f) => f.isArchived).length);

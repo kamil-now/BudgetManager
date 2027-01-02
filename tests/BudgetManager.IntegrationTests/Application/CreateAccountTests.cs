@@ -71,4 +71,18 @@ public class CreateAccountTests(ITestOutputHelper testOutputHelper, ApplicationF
             x => x.BudgetId.ShouldBe(budget.Id),
             x => x.Transactions.ShouldHaveSingleItem().Value.ShouldBe(command.InitialBalance));
     }
+
+    [Fact]
+    public async Task CreateAccount_WhenMarkedAsInvestment_ShouldStoreTheMark()
+    {
+        // Arrange
+        await MockAuthenticatedUserAsync();
+        var budget = await SeedBudgetAsync();
+
+        // Act
+        var id = await Mediator.Send(new CreateAccountCommand(budget.Id, new(0, "EUR"), "Broker", IsInvestmentAccount: true));
+
+        // Assert
+        (await Mediator.Send(new GetAccountQuery(id))).IsInvestmentAccount.ShouldBeTrue();
+    }
 }

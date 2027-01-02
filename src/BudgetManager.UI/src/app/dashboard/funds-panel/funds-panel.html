@@ -100,15 +100,5 @@
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
-    @if (archivedCount() > 0) {
-      <label class="check show-archived">
-        <input
-          type="checkbox"
-          [checked]="showArchived()"
-          (change)="showArchived.set(!showArchived())"
-        />
-        {{ 'common.showArchived' | t: { count: archivedCount() } }}
-      </label>
-    }
   }
 </section>

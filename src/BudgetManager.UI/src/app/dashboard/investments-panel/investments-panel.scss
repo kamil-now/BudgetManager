@@ -1,0 +1,117 @@
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 28px;
+  margin-right: auto;
+}
+
+.card-head .section-title {
+  margin-right: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.totals {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 1px 0;
+
+  &.main {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+// The fund headers and the rows reach the edges of the scroll area.
+.fund,
+.position {
+  margin: 0 -6px;
+  padding-inline: 6px;
+}
+
+.fund {
+  padding-block: 5px;
+  background: var(--field);
+  border-block: 1px solid var(--line);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+
+  .muted {
+    font-weight: 400;
+  }
+}
+
+.positions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.position {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 3.6rem;
+  gap: 6px;
+  align-items: center;
+  width: calc(100% + 12px);
+  padding-block: 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--field);
+  }
+
+  // The scroll area would cut off an outline outside the row.
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &.closed {
+    opacity: 0.65;
+  }
+}
+
+li + li {
+  border-top: 1px solid var(--line);
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.percent {
+  text-align: right;
+  font-size: 0.86rem;
+}
+
+.none {
+  margin: 0;
+}
+
+.show-closed {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 8px;
+}

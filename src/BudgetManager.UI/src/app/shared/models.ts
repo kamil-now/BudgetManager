@@ -20,6 +20,41 @@ export interface AccountDTO {
   balance: Balance;
   name: string;
   isArchived: boolean;
+  isInvestmentAccount: boolean;
+}
+
+export interface PayoutDTO {
+  date: string;
+  amount: number;
+}
+
+/** A payout whose money came to an account as an income of this budget. */
+export interface LinkedPayoutDTO extends PayoutDTO {
+  id: string;
+  accountId: string;
+}
+
+export interface PositionDTO {
+  id: string;
+  accountId: string;
+  fundId: string;
+  name: string;
+  openedOn: string;
+  openingValue: Money;
+  /** The current value of an open position or the closing value of a closed one; null until it is updated. */
+  lastValue: number | null;
+  lastValueDate: string | null;
+  isClosed: boolean;
+  taxPercent: number | null;
+  annualNetRoi: number | null;
+  payouts: LinkedPayoutDTO[];
+  earlierPayouts: PayoutDTO[];
+}
+
+export interface AnnualNetRoiDTO {
+  accountId: string;
+  currency: string;
+  percent: number;
 }
 
 export function pickable<T extends { id: string; isArchived: boolean }>(
@@ -40,6 +75,8 @@ export interface BudgetDTO {
   successorId: string | null;
   funds: FundDTO[];
   accounts: AccountDTO[];
+  positions: PositionDTO[];
+  annualNetRois: AnnualNetRoiDTO[];
 }
 
 export interface BudgetListItem {
@@ -59,6 +96,8 @@ export interface AccountTransactionDTO {
   title?: string | null;
   steps?: AllocationStepDTO[] | null;
   fundId?: string | null;
+  /** The investment that paid an income. */
+  positionId?: string | null;
 }
 
 export interface BudgetStatisticsDTO {
